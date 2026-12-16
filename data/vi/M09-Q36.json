@@ -1,0 +1,130 @@
+{
+  "id": "M09-Q36",
+  "subdomain": "4.1",
+  "difficulty": "hard",
+  "topic": "Binary Authorization & software supply chain",
+  "questionTranslationVi": "Một công ty dùng Binary Authorization cho cụm GKE để bắt buộc chứng thực image. Chính sách yêu cầu MỌI image phải có chứng thực vulnerability-scan-passed do pipeline CI/CD tạo ra. Một lập trình viên cho biết deployment bị chặn dù image đã được quét. Lỗi cho biết image thiếu chứng thực bắt buộc. Lập trình viên nên chẩn đoán vấn đề này như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Tìm lý do chứng thực không khớp với image được triển khai.",
+    "constraints": [
+      "Mọi image phải qua kiểm tra.",
+      "Pipeline phải tạo chứng thực đúng loại."
+    ],
+    "testedKnowledge": "Quan hệ giữa chính sách triển khai, digest và khóa xác minh của attestor."
+  },
+  "keywords": [
+    {
+      "term": "ALL images",
+      "noteVi": "Mọi image phải qua kiểm tra."
+    },
+    {
+      "term": "vulnerability-scan-passed",
+      "noteVi": "Pipeline phải tạo chứng thực đúng loại."
+    },
+    {
+      "term": "image was scanned",
+      "noteVi": "Kết thúc quét chưa chắc đã tạo chữ ký."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tắt cơ chế kiểm tra làm mất bảo vệ cho cả image khác. Triển khai thành công khi tắt cũng không chỉ ra chứng thực nào bị thiếu.",
+      "whenToUse": "Thử nghiệm thay đổi chính sách trong cụm thử nghiệm cô lập. Giữ kiểm tra bắt buộc trên production."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Cờ dry-run của lệnh triển khai không tự chuyển Binary Authorization sang chế độ ghi nhận vi phạm. Nó cũng không liệt kê chứng thực khớp với digest.",
+      "whenToUse": "Dùng chế độ dry-run của chính sách khi đánh giá ảnh hưởng trước khi thực thi. Theo dõi các lần đáng lẽ bị chặn."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "C kiểm tra chính sách bằng gcloud container binauthz policy export và tra chứng thực bằng gcloud container binauthz attestations list. Đối chiếu digest SHA-256, attestor và khóa xác minh còn được tin cậy.",
+      "whenToUse": "Dùng khi CI báo đã quét nhưng admission từ chối triển khai. So sánh digest trong bản phát hành với digest mà pipeline đã ký."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Admission có thể từ chối yêu cầu trước khi Pod được lập lịch. Nhật ký node pool không phải nguồn chính để xác minh attestation.",
+      "whenToUse": "Xem nhật ký node khi Pod đã được chấp nhận nhưng không khởi chạy. Kiểm tra lỗi kéo image hoặc tài nguyên máy."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Tag có thể chuyển sang image khác.",
+    "Attestation gắn với digest cụ thể.",
+    "Attestor phải có khóa phù hợp để xác minh chữ ký."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Scanning vs attestation",
+      "differenceVi": "Quét tạo kết quả đánh giá, attestation là bằng chứng có chữ ký mà chính sách kiểm tra."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “ALL images” và “vulnerability-scan-passed”, hãy xem xét quan hệ giữa chính sách triển khai, digest và khóa xác minh của attestor.",
+    "eliminationKeywords": [
+      "image was scanned → loại A vì cần truy vết bằng chứng thay vì bỏ kiểm tra."
+    ],
+    "traps": [
+      "Quét một digest rồi triển khai digest khác dưới cùng tag."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Lập trình viên → Xác định bước ký bị lỗi",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Lập trình viên",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Xuất chính sách",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Tra attestation theo digest",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Đối chiếu attestor và khóa",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Xác định bước ký bị lỗi",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Binary Authorization & software supply chain",
+      "url": "https://cloud.google.com/binary-authorization/docs/making-attestations"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

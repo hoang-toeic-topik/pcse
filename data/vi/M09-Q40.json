@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q40",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "hard",
+  "subdomain": "4.2",
+  "questionTranslationVi": "Một công ty dùng Cloud Monitoring cho môi trường Google Cloud. Nhóm bảo mật muốn tạo phép giám sát tổng hợp mô phỏng người dùng đã xác thực truy cập ứng dụng web được IAP bảo vệ mỗi 5 phút. Nếu ứng dụng trả về mã khác 200 hoặc xác thực thất bại, nhóm muốn nhận cảnh báo. Tính năng nào của Cloud Monitoring đáp ứng yêu cầu này?",
+  "questionAnalysisVi": {
+    "problem": "Chủ động kiểm tra cả xác thực IAP và kết quả HTTP theo lịch.",
+    "constraints": [
+      "Danh tính kiểm thử phải có quyền truy cập IAP và gửi token có audience phù hợp.",
+      "Phép thử cần chạy theo lịch ngay cả khi không có người dùng thật."
+    ],
+    "testedKnowledge": "Synthetic Monitor tạo yêu cầu thử nghiệm bằng mã tùy chỉnh. Alerting Policy gửi thông báo khi kết quả thỏa điều kiện lỗi."
+  },
+  "keywords": [
+    {
+      "term": "authenticated user",
+      "noteVi": "Danh tính kiểm thử phải có quyền truy cập IAP và gửi token có audience phù hợp."
+    },
+    {
+      "term": "every 5 minutes",
+      "noteVi": "Phép thử cần chạy theo lịch ngay cả khi không có người dùng thật."
+    },
+    {
+      "term": "non-200",
+      "noteVi": "Cần kiểm tra chính xác mã 200 và báo lỗi nếu không lấy được token."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Danh tính kiểm thử phải có quyền truy cập IAP và gửi token có audience phù hợp.",
+    "Phép thử cần chạy theo lịch ngay cả khi không có người dùng thật.",
+    "Cần kiểm tra chính xác mã 200 và báo lỗi nếu không lấy được token."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Synthetic Monitors và Alerting Policies",
+      "differenceVi": "Synthetic Monitor tạo yêu cầu thử nghiệm bằng mã tùy chỉnh. Alerting Policy gửi thông báo khi kết quả thỏa điều kiện lỗi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm tính năng có thể chạy mã lấy token trước khi gọi ứng dụng.",
+    "eliminationKeywords": [
+      "authenticated → loại A vì không thể mặc định kiểm tra HTTPS tự xử lý IAP."
+    ],
+    "traps": [
+      "Trang đăng nhập cũng có thể trả về 200 nên cần xác minh nội dung."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra ứng dụng sau IAP",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Cloud Monitoring chạy mỗi 5 phút",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Hàm thử lấy ID token",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "IAP và ứng dụng xử lý",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cảnh báo khi thử nghiệm thất bại",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Manage",
+      "url": "https://docs.cloud.google.com/monitoring/synthetic-monitors/manage"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B phù hợp về kiểm thử có mã xác thực. Không nên mặc định một hàm kiểm thử tự chạy ứng dụng từ nhiều vùng hoặc tự tạo cảnh báo. Cần cấu hình lịch và chính sách cảnh báo."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Một phép kiểm tra HTTPS thông thường không tự cấu hình danh tính và audience cho IAP. Chỉ nhập URL có thể dẫn đến trang đăng nhập.",
+      "whenToUse": "Dùng uptime check cho endpoint sức khỏe đơn giản có cơ chế xác thực được hỗ trợ. Kiểm tra nội dung để tránh nhận nhầm trang chuyển hướng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B cho phép viết mã lấy ID token, gửi yêu cầu và kiểm tra mã HTTP lẫn nội dung. Lỗi xác thực phải làm lần thử thất bại để chính sách cảnh báo nhận biết.",
+      "whenToUse": "Dùng Synthetic Monitor với lịch năm phút và service account có quyền tối thiểu. Cấu hình thông báo và triển khai riêng nếu cần kiểm tra từ nhiều vùng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Chỉ đếm yêu cầu lỗi không tạo lưu lượng kiểm thử. Yêu cầu bị IAP từ chối còn có thể chưa đến backend để được đếm.",
+      "whenToUse": "Dùng chính sách dựa trên tỷ lệ lỗi để theo dõi lưu lượng thật. Kết hợp với phép thử chủ động khi ứng dụng ít người dùng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Scheduler có thể hỗ trợ gọi theo lịch nhưng D chưa cấu hình token phù hợp. Đây cũng không phải tính năng giám sát tổng hợp của Cloud Monitoring.",
+      "whenToUse": "Dùng Scheduler khi cần tự điều phối một tác vụ định kỳ. Cấu hình xác thực và cơ chế ghi nhận kết quả riêng nếu chọn cách này."
+    }
+  }
+}

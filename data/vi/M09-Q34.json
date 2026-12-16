@@ -1,0 +1,130 @@
+{
+  "id": "M09-Q34",
+  "subdomain": "3.1",
+  "difficulty": "hard",
+  "topic": "VPC Service Controls",
+  "questionTranslationVi": "Một công ty dùng Cloud Dataprep (Trifacta) để làm sạch, sắp xếp và biến đổi dữ liệu nhạy cảm. Nhóm bảo mật lo ngại hai vấn đề, gồm dữ liệu rời khỏi phạm vi bảo vệ của GCP khi Dataprep xử lý và service account của Dataprep có quyền quá rộng. Nên cấu hình Dataprep như thế nào để bảo đảm an toàn?",
+  "questionAnalysisVi": {
+    "problem": "Kiểm soát đường đi dữ liệu và quyền của từng danh tính tham gia xử lý.",
+    "constraints": [
+      "Dữ liệu nhạy cảm phải ở trong phạm vi cho phép.",
+      "Giảm quyền của tài khoản dịch vụ."
+    ],
+    "testedKnowledge": "Phạm vi bảo vệ của VPC Service Controls và quyền của Dataflow worker."
+  },
+  "keywords": [
+    {
+      "term": "data leaving the GCP perimeter",
+      "noteVi": "Dữ liệu nhạy cảm phải ở trong phạm vi cho phép."
+    },
+    {
+      "term": "overly broad access",
+      "noteVi": "Giảm quyền của tài khoản dịch vụ."
+    },
+    {
+      "term": "Dataprep processing",
+      "noteVi": "Phân biệt xử lý job với thao tác thiết kế trên SaaS."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Job có thể chạy trên Dataflow trong dự án khách hàng. Mã hóa trước cũng không xử lý quyền SA quá rộng.",
+      "whenToUse": "Mã hóa hoặc thay thế định danh trước khi chia sẻ với bên thứ ba. Kiểm tra liệu phép biến đổi có cần bản rõ không."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B kết hợp xử lý qua Dataflow với quyền tối thiểu trên bucket và dataset. Cần kiểm tra riêng luồng dữ liệu mẫu và khả năng tương thích với perimeter trước khi kết luận an toàn.",
+      "whenToUse": "Chọn khi đã xác minh môi trường chạy job và chính sách đối với SaaS. Giới hạn quyền đọc nguồn, ghi đích và kiểm thử các đường truy cập."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Giả định mọi job chạy trong dự án Google quản lý bỏ qua vai trò của dự án khách hàng. Chủ dữ liệu vẫn phải cấp quyền thích hợp.",
+      "whenToUse": "Với dịch vụ được quản lý hoàn toàn, xác định phần hạ tầng do nhà cung cấp bảo vệ. Vẫn rà soát IAM của khách hàng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tự viết pipeline là thay đổi kiến trúc. Chưa có căn cứ kết luận mọi cấu hình Dataprep đều vi phạm quy định.",
+      "whenToUse": "Chọn Dataflow riêng nếu quy định cấm công cụ SaaS xử lý mẫu. Đội kỹ thuật phải tự duy trì mã và giám sát."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Dataflow worker cần quyền trên dữ liệu nguồn và đích.",
+    "VPC Service Controls giới hạn trao đổi qua dịch vụ được hỗ trợ.",
+    "Phải đánh giá cả dữ liệu xem trước và siêu dữ liệu thiết kế."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM vs VPC Service Controls",
+      "differenceVi": "IAM giới hạn thao tác của danh tính, perimeter hạn chế luồng truy cập qua ranh giới dịch vụ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “data leaving the GCP perimeter” và “overly broad access”, hãy xem xét phạm vi bảo vệ của VPC Service Controls và quyền của Dataflow worker.",
+    "eliminationKeywords": [
+      "Dataprep processing → loại A vì không phải mọi job đều chạy ngoài GCP."
+    ],
+    "traps": [
+      "Chỉ kiểm tra nơi chạy job rồi kết luận dữ liệu mẫu cũng được bảo vệ."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Nhóm dữ liệu → Chạy job Dataflow",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhóm dữ liệu",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Kiểm tra luồng SaaS",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Giới hạn IAM của worker",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Kiểm thử perimeter",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Chạy job Dataflow",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Dataflow security and permissions",
+      "url": "https://cloud.google.com/dataflow/docs/concepts/security-and-permissions"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất khi job chạy trên Dataflow. Không nên mặc định toàn bộ luồng SaaS tương thích với VPC Service Controls hoặc mọi dữ liệu mẫu đều nằm trong dự án khách hàng."
+  }
+}

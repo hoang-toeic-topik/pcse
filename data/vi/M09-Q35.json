@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q35",
+  "subdomain": "3.2",
+  "difficulty": "hard",
+  "topic": "Cloud HSM, Cloud EKM & key import / CSEK",
+  "questionTranslationVi": "Chính sách bảo mật dữ liệu của công ty yêu cầu dữ liệu nhạy cảm (PII, hồ sơ tài chính) phải được mã hóa bằng khóa do công ty kiểm soát ĐỘC QUYỀN. Google tuyệt đối không được có khả năng giải mã dữ liệu, kể cả để thực hiện hỗ trợ nội bộ. Phương án mã hóa GCP nào đáp ứng yêu cầu độc quyền kiểm soát khóa này?",
+  "questionAnalysisVi": {
+    "problem": "Đánh giá bên nào thực sự có thể tiếp cận bản rõ khi dịch vụ hoạt động.",
+    "constraints": [
+      "Công ty phải độc quyền kiểm soát khóa.",
+      "Google không được có khả năng giải mã."
+    ],
+    "testedKnowledge": "Khác biệt giữa kiểm soát khóa lưu trữ và mã hóa phía máy khách."
+  },
+  "keywords": [
+    {
+      "term": "EXCLUSIVELY",
+      "noteVi": "Công ty phải độc quyền kiểm soát khóa."
+    },
+    {
+      "term": "NO ability to decrypt",
+      "noteVi": "Google không được có khả năng giải mã."
+    },
+    {
+      "term": "internal support operations",
+      "noteVi": "Không có ngoại lệ dành cho hỗ trợ nội bộ."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Google quản lý và sử dụng khóa mặc định. IAM không trao quyền lưu giữ khóa độc quyền cho khách hàng.",
+      "whenToUse": "Dùng mã hóa mặc định khi không cần quản lý vòng đời khóa riêng. Kiểm soát quyền đọc dữ liệu bằng IAM."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "CMEK cho phép quản trị vòng đời khóa trong Cloud KMS. Dịch vụ được ủy quyền vẫn có thể giải mã dữ liệu.",
+      "whenToUse": "Dùng khi cần đặt lịch luân phiên hoặc chủ động vô hiệu hóa khóa. Cho phép dịch vụ xử lý bản rõ theo chính sách."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "C là đáp án nguồn vì CSEK tránh lưu khóa lâu dài và EKM giữ khóa ngoài Google Cloud. Tuy nhiên dịch vụ vẫn có thể xử lý bản rõ khi nhận khóa hoặc được phép dùng khóa ngoài.",
+      "whenToUse": "Dùng EKM khi cần quyền từ chối thao tác khóa từ bên ngoài. Nếu Google tuyệt đối không được thấy bản rõ, phải mã hóa phía khách hàng trước khi tải lên."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Khóa ghi cứng trong mã dễ bị sao chép. Giải mã bằng hàm BigQuery cũng không bảo đảm Google chỉ tiếp nhận bản mã.",
+      "whenToUse": "Dùng AEAD khi cần bảo vệ cột trong quy trình phân tích được phép giải mã. Quản lý khóa tách khỏi mã nguồn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "CSEK đưa vật liệu khóa tới dịch vụ khi cần.",
+    "EKM giữ khóa ngoài Google Cloud nhưng có thể cho phép dịch vụ giải mã.",
+    "Mã hóa phía máy khách giữ khóa và bản rõ bên ngoài môi trường Google."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CSEK vs client-side encryption",
+      "differenceVi": "Với CSEK dịch vụ thực hiện mã hóa, còn client-side encryption hoàn tất mã hóa trước khi gửi dữ liệu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “EXCLUSIVELY” và “NO ability to decrypt”, hãy xem xét khác biệt giữa kiểm soát khóa lưu trữ và mã hóa phía máy khách.",
+    "eliminationKeywords": [
+      "internal support operations → loại A vì Google giữ khóa."
+    ],
+    "traps": [
+      "Nhầm không lưu khóa với không thể giải mã."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Công ty giữ khóa → Giải mã tại công ty",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Công ty giữ khóa",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Mã hóa phía máy khách",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Chỉ gửi bản mã lên Google",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Giải mã tại công ty",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Client-side encryption keys",
+      "url": "https://cloud.google.com/storage/docs/encryption/client-side-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": false,
+    "verificationStatus": "needs-review",
+    "noteVi": "Không phương án nào đáp ứng tuyệt đối. C gần nhất về kiểm soát khóa nhưng vẫn cho phép dịch vụ xử lý bản rõ. Nên mã hóa phía máy khách và giữ toàn bộ khóa bên ngoài Google Cloud."
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q38",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "hard",
+  "subdomain": "4.2",
+  "questionTranslationVi": "Một công ty muốn triển khai chiến lược quản lý thông tin và sự kiện bảo mật (SIEM) cho môi trường Google Cloud bằng Chronicle. Họ muốn Chronicle liên kết các sự kiện Google Cloud với sự kiện từ thiết bị đầu cuối trong môi trường tại chỗ. HAI cơ chế thu thập dữ liệu nào đưa nhật ký Google Cloud vào Chronicle?",
+  "questionAnalysisVi": {
+    "problem": "Xác định hai cách chuyển nhật ký dịch vụ đám mây vào cùng hệ thống phân tích với nhật ký thiết bị.",
+    "constraints": [
+      "Nhật ký dịch vụ đám mây phải được bật và chuyển đến hệ thống SIEM.",
+      "Nhật ký hệ điều hành tại chỗ là nguồn riêng cần chuẩn hóa trước khi đối chiếu."
+    ],
+    "testedKnowledge": "Log Router lọc và chuyển bản ghi đến đích được hỗ trợ. Google Security Operations tiếp nhận, chuẩn hóa và liên kết các sự kiện."
+  },
+  "keywords": [
+    {
+      "term": "GCP events",
+      "noteVi": "Nhật ký dịch vụ đám mây phải được bật và chuyển đến hệ thống SIEM."
+    },
+    {
+      "term": "endpoint events",
+      "noteVi": "Nhật ký hệ điều hành tại chỗ là nguồn riêng cần chuẩn hóa trước khi đối chiếu."
+    },
+    {
+      "term": "TWO",
+      "noteVi": "Phân biệt cơ chế xuất tích hợp với tuyến chuyển qua đích trung gian."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Nhật ký dịch vụ đám mây phải được bật và chuyển đến hệ thống SIEM.",
+    "Nhật ký hệ điều hành tại chỗ là nguồn riêng cần chuẩn hóa trước khi đối chiếu.",
+    "Phân biệt cơ chế xuất tích hợp với tuyến chuyển qua đích trung gian."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Log Router và Google Security Operations",
+      "differenceVi": "Log Router lọc và chuyển bản ghi đến đích được hỗ trợ. Google Security Operations tiếp nhận, chuẩn hóa và liên kết các sự kiện."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Kiểm tra nguồn dữ liệu, đích của sink và thành phần nhận dữ liệu.",
+    "eliminationKeywords": [
+      "GCP logs → loại D nếu cần cả nhật ký dịch vụ được quản lý."
+    ],
+    "traps": [
+      "VPC Flow Logs và nhật ký Cloud Armor không phải các loại Cloud Audit Logs."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Thu thập nhật ký cho SIEM",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Dịch vụ Google Cloud",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Lọc và xuất nhật ký",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Google Security Operations",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Đối chiếu với sự kiện thiết bị",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Ingest gcp logs",
+      "url": "https://docs.cloud.google.com/chronicle/docs/ingestion/default-parsers/ingest-gcp-logs"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Chronicle hiện là Google Security Operations. A và B gần nhất về hai hướng chuyển nhật ký, nhưng tích hợp trực tiếp cần bật xuất nhật ký Google Cloud. Chỉ cấp roles/logging.viewer cho service account không đủ."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "A cho phép tập trung nhật ký từ nhiều dự án bằng aggregated sink. Cần cấu hình thêm nguồn nhập tương thích với đích và định dạng bản ghi.",
+      "whenToUse": "Dùng khi cần lưu một bản sao tại Cloud Storage trước khi nhập vào SIEM. Kiểm tra quyền ghi của sink và quyền đọc của thành phần nhập."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B đúng về khả năng tích hợp trực tiếp nhưng mô tả sai thủ tục. Tích hợp sử dụng cơ chế xuất nhật ký Google Cloud và không đơn thuần dựa vào roles/logging.viewer.",
+      "whenToUse": "Dùng khi muốn gửi trực tiếp các loại nhật ký được hỗ trợ. Bật xuất trong phần tích hợp Google Security Operations và cấu hình bộ lọc cần thiết."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Log sink không cho nhập tùy ý URL webhook HTTPS làm đích. Tích hợp trực tiếp với SIEM có quy trình cấu hình riêng.",
+      "whenToUse": "Dùng Pub/Sub làm đích khi cần chuyển sự kiện đến ứng dụng tự viết. Thành phần đăng ký có thể gọi endpoint HTTPS sau khi nhận bản ghi."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tác nhân trên VM chỉ thu thập các nguồn có thể đọc tại máy đó. Nó không tự có toàn bộ nhật ký kiểm toán của dịch vụ Google Cloud.",
+      "whenToUse": "Dùng tác nhân khi cần bổ sung nhật ký hệ điều hành hoặc ứng dụng cục bộ. Liên kết chúng với nhật ký đám mây theo máy và thời gian."
+    }
+  }
+}

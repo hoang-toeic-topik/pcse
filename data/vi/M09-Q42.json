@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q42",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "subdomain": "4.1",
+  "questionTranslationVi": "Nhóm nền tảng của một công ty quản lý các cụm GKE bằng Config Sync (thuộc Anthos Config Management). Chính sách bảo mật được lưu trong kho Git và tự động đồng bộ đến các cụm. Nhóm bảo mật muốn thêm chính sách yêu cầu mọi Pod phải đặt giới hạn tài nguyên CPU và bộ nhớ. Nếu lập trình viên triển khai Pod thiếu giới hạn tài nguyên, thao tác triển khai phải bị CHẶN. Cần thực thi yêu cầu này bằng Config Sync và Policy Controller như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Phân phối quy tắc từ Git và từ chối Pod thiếu giới hạn ngay khi tiếp nhận yêu cầu tạo.",
+    "constraints": [
+      "Config Sync đồng bộ chính sách từ nguồn Git đến các cụm được quản lý.",
+      "Phải kiểm tra cả limits.cpu và limits.memory của từng container thuộc phạm vi quy định."
+    ],
+    "testedKnowledge": "Config Sync phân phối tài nguyên chính sách. Policy Controller đánh giá đối tượng tại admission và có thể từ chối yêu cầu."
+  },
+  "keywords": [
+    {
+      "term": "Git repository",
+      "noteVi": "Config Sync đồng bộ chính sách từ nguồn Git đến các cụm được quản lý."
+    },
+    {
+      "term": "CPU and memory",
+      "noteVi": "Phải kiểm tra cả limits.cpu và limits.memory của từng container thuộc phạm vi quy định."
+    },
+    {
+      "term": "BLOCKED",
+      "noteVi": "Policy Controller cần thực thi ở chế độ deny thay vì chỉ ghi nhận vi phạm."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Config Sync đồng bộ chính sách từ nguồn Git đến các cụm được quản lý.",
+    "Phải kiểm tra cả limits.cpu và limits.memory của từng container thuộc phạm vi quy định.",
+    "Policy Controller cần thực thi ở chế độ deny thay vì chỉ ghi nhận vi phạm."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Config Sync và Policy Controller",
+      "differenceVi": "Config Sync phân phối tài nguyên chính sách. Policy Controller đánh giá đối tượng tại admission và có thể từ chối yêu cầu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tách thao tác đồng bộ cấu hình khỏi bước chặn đối tượng vi phạm.",
+    "eliminationKeywords": [
+      "BLOCKED → loại A vì điền giá trị mặc định vẫn cho phép tạo Pod."
+    ],
+    "traps": [
+      "Nếu một bộ điều khiển đã điền giới hạn trước bước xác thực, Policy Controller sẽ thấy giá trị đã được bổ sung."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn Pod thiếu giới hạn",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhóm nền tảng cập nhật Git",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Config Sync đồng bộ ràng buộc",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Policy Controller kiểm tra từng Pod",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Từ chối nếu thiếu CPU hoặc bộ nhớ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Creating policy controller constraints",
+      "url": "https://docs.cloud.google.com/kubernetes-engine/policy-controller/docs/how-to/creating-policy-controller-constraints"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "LimitRange có thể cấp giá trị mặc định khi người dùng bỏ trống giới hạn. Khi đó Pod vẫn được tạo thay vì bị từ chối vì thiếu khai báo.",
+      "whenToUse": "Dùng khi tổ chức chấp nhận giới hạn mặc định theo namespace. Kiểm tra cả mức tối thiểu và tối đa nếu cần."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "ConstraintTemplate định nghĩa logic kiểm tra từng container và Constraint chọn phạm vi cùng spec.enforcementAction là deny. Config Sync đưa cả hai vào cụm để Policy Controller chặn Pod vi phạm.",
+      "whenToUse": "Dùng khi muốn quản lý chính sách nhất quán bằng Git. Kiểm thử Pod thiếu từng loại giới hạn và Pod có đủ cả hai trước khi áp dụng rộng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Webhook tự viết có thể từ chối yêu cầu nhưng C không dùng Policy Controller và bỏ qua luồng đồng bộ Git đã yêu cầu. Nhóm còn phải tự vận hành webhook.",
+      "whenToUse": "Dùng khi cần logic xác thực riêng vượt ngoài khả năng chính sách hiện có. Thiết kế dự phòng để webhook không làm gián đoạn cụm."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Node auto-provisioning điều chỉnh năng lực node theo nhu cầu lập lịch. Tính năng này không bắt buộc khai báo giới hạn trong Pod.",
+      "whenToUse": "Dùng khi muốn tạo nhóm node phù hợp với workload đang chờ tài nguyên. Quản lý giới hạn container bằng chính sách admission riêng."
+    }
+  }
+}

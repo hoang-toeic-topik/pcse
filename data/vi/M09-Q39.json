@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q39",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "subdomain": "4.2",
+  "questionTranslationVi": "Một công ty gặp sự cố bảo mật trên dịch vụ Cloud Run khi phát hiện một image container có chứa cửa hậu. Nhóm ứng phó sự cố cần thực hiện ba việc. Thứ nhất, dừng ngay toàn bộ lưu lượng đến revision bị xâm nhập. Thứ hai, bảo toàn image container bị xâm nhập làm bằng chứng. Thứ ba, quay về một revision đã được xác nhận an toàn. Trình tự thao tác đúng trong Cloud Run là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cô lập revision có vấn đề, khôi phục dịch vụ và giữ nguyên vật chứng để điều tra.",
+    "constraints": [
+      "Đặt tỷ lệ về 0% chưa loại bỏ URL riêng nếu revision còn gắn traffic tag.",
+      "Cần ghi nhận digest và bảo vệ bản sao image khỏi bị xóa hoặc thay đổi."
+    ],
+    "testedKnowledge": "Revision lưu cấu hình triển khai của dịch vụ. Artifact Registry lưu image nguồn, nên xóa image không thay đổi tuyến lưu lượng đang chạy."
+  },
+  "keywords": [
+    {
+      "term": "stop all traffic",
+      "noteVi": "Đặt tỷ lệ về 0% chưa loại bỏ URL riêng nếu revision còn gắn traffic tag."
+    },
+    {
+      "term": "preserve",
+      "noteVi": "Cần ghi nhận digest và bảo vệ bản sao image khỏi bị xóa hoặc thay đổi."
+    },
+    {
+      "term": "known-good revision",
+      "noteVi": "Chuyển 100% lưu lượng về revision an toàn thực hiện luôn việc quay lui."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Đặt tỷ lệ về 0% chưa loại bỏ URL riêng nếu revision còn gắn traffic tag.",
+    "Cần ghi nhận digest và bảo vệ bản sao image khỏi bị xóa hoặc thay đổi.",
+    "Chuyển 100% lưu lượng về revision an toàn thực hiện luôn việc quay lui."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Run revision và Artifact Registry",
+      "differenceVi": "Revision lưu cấu hình triển khai của dịch vụ. Artifact Registry lưu image nguồn, nên xóa image không thay đổi tuyến lưu lượng đang chạy."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Ưu tiên cô lập bằng định tuyến trước khi thay đổi tài nguyên chứa bằng chứng.",
+    "eliminationKeywords": [
+      "preserve → loại C vì xóa vật chứng."
+    ],
+    "traps": [
+      "Gắn thẻ image không tự ngăn quyền xóa của quản trị viên."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quay lui và bảo toàn image",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhóm ứng phó",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Chuyển lưu lượng và gỡ tag lỗi",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Revision an toàn nhận yêu cầu",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Lưu image theo digest ở kho cách ly",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Rollouts rollbacks traffic migration",
+      "url": "https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B đúng về chuyển lưu lượng và giữ bằng chứng. Cần xử lý thêm URL gắn thẻ revision. Binary Authorization không có danh sách cấm digest đơn giản như mô tả, nên dùng chính sách yêu cầu chứng thực đáng tin cậy."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Xóa cả dịch vụ làm gián đoạn revision an toàn hiện có. Thao tác này cũng làm mất thông tin cấu hình hữu ích cho điều tra.",
+      "whenToUse": "Chỉ tái tạo toàn bộ khi không còn bản triển khai đáng tin cậy. Lưu cấu hình và bằng chứng trước khi thực hiện."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B chuyển lưu lượng ngay sang bản an toàn và giữ image để điều tra. Cần gỡ cả traffic tag của bản lỗi và không dựa vào danh sách cấm digest giả định trong B.",
+      "whenToUse": "Dùng khi đã có revision an toàn sẵn sàng phục vụ. Sao lưu image vào kho cách ly, ghi digest và yêu cầu chứng thực trước lần triển khai tiếp theo."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Xóa image làm mất vật chứng mà không bảo đảm dừng revision đang chạy. Cloud Run đã nhập image khi triển khai.",
+      "whenToUse": "Chỉ dọn image sau khi kết thúc thời hạn lưu bằng chứng và được phép xóa. Kiểm tra các bản sao cần giữ trước khi dọn."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Giảm số instance không chuyển yêu cầu về bản an toàn. Đặt số tối thiểu bằng không vẫn cho phép dịch vụ tăng số instance khi có yêu cầu.",
+      "whenToUse": "Dùng giới hạn instance để điều chỉnh quy mô hoặc chi phí. Dùng cấu hình traffic để chọn revision phục vụ."
+    }
+  }
+}

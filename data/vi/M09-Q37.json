@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q37",
+  "subdomain": "4.2",
+  "difficulty": "hard",
+  "topic": "Log routing, sinks & log storage",
+  "questionTranslationVi": "Khi rà soát hằng quý, nhóm bảo mật của công ty phát hiện chi phí nạp dữ liệu vào Cloud Logging tăng 400% trong 3 tháng nhưng không ghi nhận mức sử dụng tài nguyên GCP tăng tương ứng. Họ cần xác định nguồn log nào gây tăng chi phí. Phương pháp nào xác định được các nguồn đóng góp dung lượng log lớn nhất?",
+  "questionAnalysisVi": {
+    "problem": "Xếp hạng nguồn log theo số byte và đối chiếu thay đổi qua từng tháng.",
+    "constraints": [
+      "Phải so sánh ba tháng đã qua.",
+      "Cần phân biệt từng nguồn log."
+    ],
+    "testedKnowledge": "Cách phân tích dung lượng log theo loại tài nguyên và tên log."
+  },
+  "keywords": [
+    {
+      "term": "400% over 3 months",
+      "noteVi": "Phải so sánh ba tháng đã qua."
+    },
+    {
+      "term": "WHICH log sources",
+      "noteVi": "Cần phân biệt từng nguồn log."
+    },
+    {
+      "term": "by volume",
+      "noteVi": "Thước đo là số byte thay vì số bản ghi."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Billing chỉ ra chi phí theo SKU và project. Báo cáo đó không tách chi tiết theo từng logName trong project.",
+      "whenToUse": "Dùng Billing để khoanh vùng dự án phát sinh phí. Sau đó đối chiếu số liệu dung lượng theo nguồn."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B chọn đúng hướng nhóm theo loại tài nguyên và tên log rồi tổng hợp số byte. Cần dùng số liệu sẵn có hoặc truy vấn đúng schema vì metric mới không tính ngược lịch sử.",
+      "whenToUse": "Ưu tiên metric logging.googleapis.com/byte_count nếu còn dữ liệu trong kỳ. Đối chiếu với Log Analytics trên log còn lưu để tìm nguồn tăng nhanh."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Data Access ghi nhận hành vi truy cập API. Đếm các lời gọi ghi không đo được dung lượng của từng lô log.",
+      "whenToUse": "Bật nhật ký kiểm tra phù hợp khi cần điều tra ai đọc dữ liệu log. Kiểm soát chi phí phát sinh thêm."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Asset Inventory cho biết cấu hình tài nguyên. Cấu hình chi tiết chưa chắc tạo nhiều byte nếu dịch vụ ít hoạt động.",
+      "whenToUse": "Kiểm kê cấu hình sau khi đã khoanh vùng dịch vụ có log tăng. Tìm thay đổi mức ghi log hoặc bộ lọc loại trừ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Một bản ghi lớn có thể chiếm nhiều byte hơn hàng trăm bản ghi nhỏ.",
+    "Cần so sánh cùng kỳ và cùng cách đo.",
+    "Dung lượng ghi nhận có thể khác dung lượng tính phí sau loại trừ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Billing vs Log Analytics",
+      "differenceVi": "Billing cho biết chi phí, Log Analytics cho phép nhóm bản ghi còn lưu theo nguồn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “400% over 3 months” và “WHICH log sources”, hãy xem xét cách phân tích dung lượng log theo loại tài nguyên và tên log.",
+    "eliminationKeywords": [
+      "by volume → loại C vì số lần gọi API không phản ánh dung lượng."
+    ],
+    "traps": [
+      "Mong metric vừa tạo có đủ dữ liệu ba tháng trước."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Nhóm bảo mật → Xếp hạng mức tăng",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhóm bảo mật",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Lấy số byte theo thời gian",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Nhóm theo loại tài nguyên và log",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Xếp hạng mức tăng",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Log routing, sinks & log storage",
+      "url": "https://cloud.google.com/logging/docs/logs-based-metrics"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B đúng về cách nhóm nhưng biểu thức SQL minh họa không dùng các cột kích thước chuẩn. Cần kiểm tra schema và đo cả JSON. Metric mới không truy hồi dữ liệu lịch sử."
+  }
+}
