@@ -1,0 +1,63 @@
+{
+  "id": "M07-Q17",
+  "subdomain": "2.2",
+  "topic": "Cloud NGFW / VPC firewall rules & policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Nhóm bảo mật của một công ty đang thiết kế phân vùng mạng cho một GCP project gồm ba tầng: web (public), application (nội bộ) và database (private). Họ muốn đảm bảo VM tầng web CHỈ giao tiếp được với tầng application trên cổng 8080, tầng application CHỈ giao tiếp được với tầng database trên cổng 5432, và tầng database không thể khởi tạo BẤT KỲ kết nối outbound nào. Cách nào thực hiện điều này bằng kiểm soát gốc của GCP và tự động áp dụng cho VM mới mà không cần cập nhật firewall rule?",
+  "questionAnalysisVi": {
+    "problem": "Phân vùng ba tầng với rule theo cổng, tự áp dụng cho VM mới.",
+    "constraints": ["web → app chỉ cổng 8080", "app → db chỉ cổng 5432", "db không có outbound", "VM mới tự động được áp rule"],
+    "testedKnowledge": "VPC firewall rule dùng service account làm source/target."
+  },
+  "keywords": [
+    {"term": "network segmentation", "noteVi": "→ firewall rule giữa các tầng"},
+    {"term": "scales to new VMs automatically", "noteVi": "→ dựa trên danh tính (SA), không dựa trên CIDR"},
+    {"term": "cannot initiate ANY outbound connections", "noteVi": "→ egress deny cho tầng db"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Rule theo CIDR subnet hoạt động nhưng phụ thuộc vào vị trí IP; khi thêm subnet hoặc VM đặt sai subnet phải cập nhật rule, không đáp ứng yêu cầu tự mở rộng theo danh tính.", "whenToUse": "Phù hợp khi phân vùng theo dải IP cố định, ví dụ traffic từ on-premises qua VPN."},
+    "B": {"isCorrect": true, "explanation": "Firewall rule theo service account: ingress từ web-sa tới app-sa cổng 8080, từ app-sa tới db-sa cổng 5432, egress deny cho db-sa. VM mới dùng đúng SA tự động được áp rule, không cần sửa CIDR.", "whenToUse": "Dùng khi muốn phân vùng micro-segmentation theo danh tính workload; SA an toàn hơn network tag vì cần quyền actAs để gắn."},
+    "C": {"isCorrect": false, "explanation": "NGFW bên thứ ba thêm chi phí, độ phức tạp và không phải kiểm soát gốc GCP như đề yêu cầu.", "whenToUse": "Phù hợp khi cần IPS/kiểm tra sâu nâng cao hoặc chuẩn hoá với hạ tầng Palo Alto sẵn có (hoặc dùng Cloud NGFW Enterprise)."},
+    "D": {"isCorrect": false, "explanation": "Subnet trong cùng VPC không peer với nhau; VPC peering dành cho các VPC khác nhau và không có 'peering-level firewall rule'.", "whenToUse": "VPC peering dùng để kết nối hai VPC riêng biệt, ví dụ giữa các đơn vị hoặc với dịch vụ managed."}
+  },
+  "coreKnowledgeVi": [
+    "Firewall rule có thể dùng **target service account** và **source service account**.",
+    "Không thể trộn network tag và service account trong cùng một rule.",
+    "Gắn SA vào VM cần `iam.serviceAccounts.actAs`, nên kiểm soát chặt hơn network tag.",
+    "Mặc định VPC cho phép mọi egress (implied allow egress); cần rule deny egress cho tầng db.",
+    "Secure tags của Cloud NGFW là lựa chọn hiện đại, hỗ trợ IAM, dùng trong network firewall policy."
+  ],
+  "confusingServicesVi": [
+    {"services": "Service account vs network tag trong firewall", "differenceVi": "Tag do ai có quyền sửa VM gắn được; SA cần quyền actAs nên an toàn hơn."},
+    {"services": "VPC firewall rules vs network firewall policies", "differenceVi": "Policy gom rule áp cho nhiều VPC/hierarchy và hỗ trợ secure tags; VPC rule áp cho một VPC."}
+  ],
+  "examTipVi": {
+    "recognize": "'Tự áp dụng cho VM mới, không cập nhật rule' → firewall theo service account (hoặc secure tags).",
+    "eliminationKeywords": ["subnet CIDR → phụ thuộc IP", "Palo Alto → không native", "VPC peering between subnets → sai khái niệm"],
+    "traps": ["Quên rằng egress mặc định được cho phép"]
+  },
+  "flowDiagram": {
+    "title": "Phân vùng 3 tầng bằng SA",
+    "nodes": [
+      {"id": "n1", "label": "Web VM (web-sa)", "kind": "resource"},
+      {"id": "n2", "label": "Rule: web-sa → app-sa :8080", "kind": "control"},
+      {"id": "n3", "label": "App VM (app-sa)", "kind": "resource"},
+      {"id": "n4", "label": "Rule: app-sa → db-sa :5432", "kind": "control"},
+      {"id": "n5", "label": "DB VM (db-sa), deny egress", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "VPC firewall rules", "url": "https://cloud.google.com/firewall/docs/firewalls"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

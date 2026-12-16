@@ -1,0 +1,150 @@
+{
+  "id": "M08-Q18",
+  "subdomain": "2.3",
+  "topic": "Private Google Access & Private Service Connect",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Private Service Connect (PSC) để expose dịch vụ GKE nội bộ (đứng sau một Internal Load Balancer) cho một công ty đối tác thuộc một GCP organization KHÁC. Đối tác báo rằng họ kết nối được tới PSC endpoint nhưng độ trễ khoảng ~200ms, trong khi họ kỳ vọng ~10ms vì cả hai đều ở cùng region (us-central1). Nguyên nhân khả dĩ nhất là gì?",
+  "questionAnalysisVi": {
+    "problem": "Đối tác kết nối được qua PSC nhưng độ trễ cao bất thường; cần xác định nguyên nhân gốc rễ liên quan đến vị trí/kiến trúc PSC.",
+    "constraints": [
+      "Producer và consumer thuộc hai organization khác nhau",
+      "Kết nối đã hoạt động, chỉ có độ trễ cao",
+      "Kỳ vọng cùng region us-central1"
+    ],
+    "testedKnowledge": "PSC là cấu trúc theo region; vị trí endpoint (forwarding rule phía consumer) so với service attachment quyết định đường đi của traffic."
+  },
+  "keywords": [
+    {
+      "term": "Private Service Connect",
+      "noteVi": "→ dịch vụ private, đi trên mạng Google, không qua Internet"
+    },
+    {
+      "term": "DIFFERENT GCP organization",
+      "noteVi": "→ bẫy: khác org không làm traffic ra Internet"
+    },
+    {
+      "term": "~200ms latency",
+      "noteVi": "→ dấu hiệu traffic đi liên region"
+    },
+    {
+      "term": "same region",
+      "noteVi": "→ kiểm tra region thực tế của endpoint"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: traffic PSC luôn đi trên backbone riêng của Google, kể cả khi producer và consumer khác organization. Không có chuyện traffic PSC chuyển sang Internet công cộng chỉ vì khác org.",
+      "whenToUse": "Chỉ đúng nếu đối tác truy cập dịch vụ qua một external load balancer/IP công khai thay vì PSC; khi đó traffic có thể đi qua Internet."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng (theo đáp án gốc): PSC là cấu trúc regional, nên vị trí đặt endpoint so với service attachment quyết định độ trễ. Nếu phía consumer đặt endpoint ở region khác thì traffic phải đi đường liên region. Lưu ý: với service attachment cho internal LB regional, thông thường endpoint phải cùng region; con số 200ms cũng bị phóng đại.",
+      "whenToUse": "Phù hợp khi xử lý sự cố hiệu năng PSC: việc đầu tiên là kiểm tra region của consumer endpoint và của service attachment; vị trí địa lý quyết định độ trễ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Internal Load Balancer fronting GKE trong kịch bản PSC này là regional; nó không tự định tuyến traffic qua nhiều region chỉ vì cấu hình backend.",
+      "whenToUse": "Có thể đúng nếu dùng cross-region internal Application Load Balancer có backend ở nhiều region và traffic được gửi tới backend ở xa."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: PSC không thêm overhead cố định 200ms hay lớp mã hoá đặc biệt cho traffic khác organization. Độ trễ PSC gần như tương đương kết nối nội bộ VPC.",
+      "whenToUse": "Không có tình huống thực tế nào; nếu thấy độ trễ cố định cao, hãy kiểm tra vị trí địa lý, proxy trung gian hoặc ứng dụng phía backend."
+    }
+  },
+  "coreKnowledgeVi": [
+    "PSC gồm **service attachment** (producer) và **endpoint/forwarding rule** (consumer); hoạt động xuyên project và xuyên organization.",
+    "Traffic PSC đi trên mạng của Google, không đi qua Internet công cộng.",
+    "PSC là cấu trúc regional: vị trí endpoint ảnh hưởng trực tiếp tới đường đi và độ trễ.",
+    "PSC không yêu cầu IP không trùng lặp giữa producer và consumer (NAT tự động ở phía producer)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PSC vs VPC Peering",
+      "differenceVi": "PSC chỉ expose một dịch vụ cụ thể qua một IP endpoint, hỗ trợ IP trùng lặp; VPC Peering nối cả hai mạng và yêu cầu dải IP không trùng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về độ trễ/hiệu năng của dịch vụ private → nghĩ đến vị trí region của các thành phần.",
+    "eliminationKeywords": [
+      "\"public internet\" → loại A",
+      "\"fixed 200ms overhead\" → loại D",
+      "\"global backend\" → loại C"
+    ],
+    "traps": [
+      "Tưởng rằng khác organization thì traffic phải đi Internet",
+      "Tin vào các con số 'overhead cố định' do đề bịa ra"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đường đi traffic PSC giữa hai organization",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client của đối tác",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "PSC endpoint (consumer)",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Cùng region với attachment?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Service attachment + ILB",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Độ trễ thấp",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Đường liên region, trễ cao",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Private Service Connect overview",
+      "url": "https://cloud.google.com/vpc/docs/private-service-connect"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B là lựa chọn tốt nhất trong các đáp án, nhưng thực tế endpoint PSC cho service attachment của internal LB regional thường phải nằm cùng region với service attachment, và độ trễ us-east1↔us-central1 chỉ khoảng 20-35ms chứ không phải 200ms. Ý chính (vị trí region quyết định độ trễ) vẫn đúng."
+  }
+}

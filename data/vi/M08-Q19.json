@@ -1,0 +1,151 @@
+{
+  "id": "M08-Q19",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "API Cloud Run của một công ty nhận payload JSON từ các client di động. Đội bảo mật muốn phát hiện và chặn các request mà phần thân JSON POST chứa mẫu SQL injection (ví dụ 'OR 1=1', 'UNION SELECT'). Cloud Run đứng sau một Global HTTPS LB có Cloud Armor. Cấu hình Cloud Armor nào phát hiện SQLi trong thân request POST?",
+  "questionAnalysisVi": {
+    "problem": "Cần chặn SQL injection nằm trong body POST (JSON) trước khi tới Cloud Run.",
+    "constraints": [
+      "Payload nằm trong POST body, không chỉ URL",
+      "Đã có Global HTTPS LB + Cloud Armor",
+      "Phải phát hiện nhiều biến thể SQLi"
+    ],
+    "testedKnowledge": "Preconfigured WAF rules của Cloud Armor (OWASP CRS) và phạm vi inspect của chúng."
+  },
+  "keywords": [
+    {
+      "term": "JSON POST body",
+      "noteVi": "→ cần rule inspect body, không chỉ URL"
+    },
+    {
+      "term": "SQL injection patterns",
+      "noteVi": "→ preconfigured WAF rule sqli"
+    },
+    {
+      "term": "Cloud Armor",
+      "noteVi": "→ WAF ở tầng load balancer"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: rule regex tự viết chỉ khớp chuỗi 'OR 1=1' trong URL nên bỏ sót payload trong POST body và hàng trăm biến thể SQLi khác. Đề yêu cầu bắt SQLi trong body.",
+      "whenToUse": "Dùng custom rule khi cần chặn một mẫu rất cụ thể, đã biết trước trong URL/header mà rule set có sẵn không bao phủ, ví dụ một đường dẫn khai thác riêng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: `evaluatePreConfiguredExpr('sqli-v33-stable')` áp dụng bộ rule SQLi của OWASP ModSecurity CRS, kiểm tra URL, query, header, cookie và cả POST body (gồm JSON) với nhiều biến thể tấn công. Lưu ý Cloud Armor chỉ inspect một phần đầu của body (mặc định 8 KB, có thể nâng lên 64 KB).",
+      "whenToUse": "Lựa chọn chuẩn khi cần bảo vệ ứng dụng web/API khỏi các tấn công OWASP Top 10 như SQLi, XSS sau một external Application Load Balancer."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: tính năng JSON parsing chỉ giúp Cloud Armor phân tích đúng cấu trúc JSON, giảm false positive cho các preconfigured rule; bản thân nó không tự chặn SQLi.",
+      "whenToUse": "Bật JSON parsing kèm với rule sqli khi API nhận JSON và đang bị false positive do rule đọc body như văn bản thô."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Bot Management (reCAPTCHA) xác định bot tự động, không phân tích nội dung payload để tìm SQLi; kẻ tấn công thủ công vẫn lọt qua.",
+      "whenToUse": "Dùng Bot Management khi cần chống scraping, credential stuffing hoặc bot tự động hàng loạt."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Armor preconfigured WAF rules dựa trên OWASP ModSecurity CRS: `sqli-v33-stable`, `xss-v33-stable`, ...",
+    "Rule WAF inspect URL, query, header, cookie và POST body (giới hạn kích thước inspect).",
+    "Có thể chỉnh sensitivity level và opt-out từng signature để giảm false positive.",
+    "JSON parsing giúp rule đọc JSON chính xác hơn."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Armor WAF rules vs Bot Management",
+      "differenceVi": "WAF rules kiểm tra NỘI DUNG request; Bot Management đánh giá NGUỒN request là người hay bot."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc tới SQLi/XSS + Cloud Armor → đáp án là preconfigured WAF rule tương ứng.",
+    "eliminationKeywords": [
+      "\"request URL\" only → loại A",
+      "\"Bot Management\" → loại D",
+      "\"automatically blocks\" với JSON parsing → loại C"
+    ],
+    "traps": [
+      "Nhầm JSON parsing là tính năng chặn tấn công",
+      "Custom regex tự viết không đủ bao phủ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cloud Armor chặn SQLi trong POST body",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Mobile client",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Global HTTPS LB",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Armor sqli-v33-stable",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Body chứa SQLi?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Cloud Run API",
+        "kind": "resource"
+      },
+      {
+        "id": "n6",
+        "label": "Bị chặn 403",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "POST JSON"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Armor preconfigured WAF rules",
+      "url": "https://cloud.google.com/armor/docs/waf-rules"
+    },
+    {
+      "title": "Cloud Armor overview",
+      "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

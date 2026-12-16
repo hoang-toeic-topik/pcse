@@ -1,0 +1,150 @@
+{
+  "id": "M08-Q21",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Dịch vụ Cloud Run của một công ty xử lý webhook từ một nhà cung cấp SaaS bên thứ ba, vốn gửi từ các dải IP cố định: 203.0.113.0/24 và 198.51.100.0/24. Đội bảo mật muốn CHỈ các dải IP này được truy cập dịch vụ Cloud Run. Cloud Run đứng sau một Global HTTPS Load Balancer. Cấu hình nào giới hạn truy cập theo các dải IP đã chỉ định?",
+  "questionAnalysisVi": {
+    "problem": "Chỉ cho phép hai dải IP bên ngoài của nhà cung cấp SaaS gọi vào Cloud Run qua Global HTTPS LB.",
+    "constraints": [
+      "Lọc theo IP nguồn bên ngoài",
+      "Cloud Run đứng sau Global HTTPS LB",
+      "Chỉ hai dải IP cụ thể được phép"
+    ],
+    "testedKnowledge": "IP allowlist bằng Cloud Armor security policy gắn vào backend service."
+  },
+  "keywords": [
+    {
+      "term": "fixed IP ranges",
+      "noteVi": "→ allowlist theo IP nguồn"
+    },
+    {
+      "term": "ONLY these IP ranges",
+      "noteVi": "→ allow vài dải + default deny"
+    },
+    {
+      "term": "Global HTTPS Load Balancer",
+      "noteVi": "→ gắn Cloud Armor vào backend service"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: ingress 'internal-and-cloud-load-balancing' chỉ buộc traffic phải đi qua LB/VPC, không lọc theo IP nguồn bên ngoài. Bất kỳ ai trên Internet vẫn gọi được qua LB.",
+      "whenToUse": "Nên dùng KẾT HỢP với Cloud Armor để chặn việc bypass LB qua URL run.app mặc định; bản thân nó không phải allowlist IP."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Cloud Armor security policy với hai rule ALLOW cho 203.0.113.0/24 và 198.51.100.0/24, default rule DENY, gắn vào backend service (serverless NEG) của Cloud Run. Traffic từ IP khác bị chặn ngay tại edge trước khi tới dịch vụ.",
+      "whenToUse": "Lựa chọn chuẩn khi cần allowlist/denylist IP cho dịch vụ HTTP(S) công khai sau external Application Load Balancer; nên kèm ingress setting để chống bypass."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: `--vpc-connector` (Serverless VPC Access) chỉ điều khiển traffic EGRESS từ Cloud Run vào VPC, không lọc traffic ingress. Firewall VPC cũng không áp dụng cho request tới Cloud Run.",
+      "whenToUse": "VPC connector dùng khi Cloud Run cần gọi tài nguyên private trong VPC như Memorystore hay VM nội bộ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: kiểm tra IP trong code chỉ chạy sau khi request đã tới container, tốn tài nguyên và dễ sai (header X-Forwarded-For có thể bị giả mạo). Không phải biện pháp kiểm soát tầng hạ tầng.",
+      "whenToUse": "Có thể dùng như lớp phòng thủ bổ sung hoặc khi không có load balancer, kết hợp xác thực chữ ký webhook (HMAC)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Armor security policy gồm các rule có priority; default rule có priority thấp nhất (2147483647).",
+    "IP allowlist: các rule allow theo `inIpRange` + default deny.",
+    "Cloud Run ingress setting 'internal-and-cloud-load-balancing' ngăn bypass LB qua URL mặc định.",
+    "Serverless VPC Access chỉ dành cho egress."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Armor vs Cloud Run ingress setting",
+      "differenceVi": "Ingress setting quyết định ĐƯỜNG nào được vào (internal/LB/all); Cloud Armor lọc THEO nội dung và IP nguồn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu 'chỉ cho phép dải IP X' với dịch vụ sau external HTTPS LB → Cloud Armor allowlist.",
+    "eliminationKeywords": [
+      "\"vpc-connector\" → loại C (egress)",
+      "\"application code\" → loại D",
+      "ingress setting đơn lẻ → loại A"
+    ],
+    "traps": [
+      "Nhầm VPC connector là kiểm soát ingress",
+      "Quên default rule phải là deny"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Allowlist IP cho webhook Cloud Run",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SaaS webhook sender",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Global HTTPS LB",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Armor allowlist",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "IP thuộc dải cho phép?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Cloud Run service",
+        "kind": "resource"
+      },
+      {
+        "id": "n6",
+        "label": "Bị chặn 403",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Armor security policy overview",
+      "url": "https://cloud.google.com/armor/docs/security-policy-overview"
+    },
+    {
+      "title": "Restricting ingress for Cloud Run",
+      "url": "https://cloud.google.com/run/docs/securing/ingress"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

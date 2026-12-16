@@ -1,0 +1,64 @@
+{
+  "id": "M07-Q14",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng SIEM bên thứ ba (Splunk) cần truy vấn Cloud Logging gần thời gian thực. Tích hợp Splunk dùng một service account (splunk-sa@project.iam.gserviceaccount.com) có roles/logging.viewer. Nhóm bảo mật nhận ra roles/logging.viewer cũng cấp quyền đọc log ứng dụng chứa dữ liệu nhạy cảm — họ muốn Splunk chỉ truy cập AUDIT log (Admin Activity, Data Access, System Event), không truy cập log ứng dụng. Nên giới hạn quyền truy cập log của SA này như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Giới hạn SIEM chỉ nhận audit log, không đọc được log ứng dụng nhạy cảm.",
+    "constraints": ["Gần thời gian thực", "Chỉ audit log", "Không cho đọc log ứng dụng"],
+    "testedKnowledge": "Aggregated log sink có bộ lọc tới Pub/Sub làm ranh giới dữ liệu, thay vì cấp quyền đọc Cloud Logging trực tiếp."
+  },
+  "keywords": [
+    {"term": "near real-time", "noteVi": "→ sink tới Pub/Sub cho Splunk"},
+    {"term": "roles/logging.viewer", "noteVi": "→ quyền đọc rộng mọi log, quá mức"},
+    {"term": "only access AUDIT logs", "noteVi": "→ lọc theo logName cloudaudit.googleapis.com"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "roles/logging.privateLogViewer RỘNG HƠN logging.viewer: nó thêm quyền đọc Data Access log và log private, không hạn chế về chỉ audit log.", "whenToUse": "Dùng khi một người/SA cần đọc thêm Data Access audit log ngoài các log thường."},
+    "B": {"isCorrect": false, "explanation": "Exclusion filter trên sink không giới hạn quyền của SA; với logging.viewer, SA vẫn đọc trực tiếp mọi log qua Logging API.", "whenToUse": "Exclusion phù hợp để giảm chi phí hoặc loại log không cần thiết khỏi một đích cụ thể."},
+    "C": {"isCorrect": true, "explanation": "Aggregated sink cấp org với filter chỉ audit log (logName chứa cloudaudit.googleapis.com) gửi tới Pub/Sub; splunk-sa chỉ có roles/pubsub.subscriber trên subscription đó, không có quyền Cloud Logging. Sink trở thành ranh giới dữ liệu. Lưu ý: cách diễn đạt 'lọc theo bucket _Required/_Default' trong đáp án không chính xác — sink lọc theo log entry, không theo bucket.", "whenToUse": "Mô hình chuẩn để xuất log sang SIEM bên ngoài (Splunk, QRadar) với phạm vi được kiểm soát."},
+    "D": {"isCorrect": false, "explanation": "IAM Conditions không hỗ trợ giới hạn theo tên log trên các permission logging này; cách kiểm soát chi tiết đúng là log view hoặc sink.", "whenToUse": "Nếu cần giới hạn đọc trực tiếp một phần log, dùng log view trên log bucket với roles/logging.viewAccessor."}
+  },
+  "coreKnowledgeVi": [
+    "Aggregated sink (`--include-children`) ở org/folder gom log từ mọi project con.",
+    "Bộ lọc audit log: `logName:\"cloudaudit.googleapis.com\"`.",
+    "Writer identity của sink cần roles/pubsub.publisher trên topic đích.",
+    "**Log views** cho phép giới hạn truy cập một tập con log trong bucket.",
+    "roles/logging.privateLogViewer bao gồm cả Data Access log."
+  ],
+  "confusingServicesVi": [
+    {"services": "roles/logging.viewer vs roles/logging.privateLogViewer", "differenceVi": "privateLogViewer = viewer + Data Access/private log, tức là rộng hơn chứ không hẹp hơn."},
+    {"services": "Log sink vs Log view", "differenceVi": "Sink định tuyến bản sao log tới đích khác; log view giới hạn quyền đọc log trong một bucket."}
+  ],
+  "examTipVi": {
+    "recognize": "SIEM bên ngoài cần một phần log → sink có filter tới Pub/Sub, SA chỉ có quyền subscriber.",
+    "eliminationKeywords": ["privateLogViewer → rộng hơn", "exclusion filter → không giới hạn quyền SA"],
+    "traps": ["Nghĩ 'private' nghĩa là hẹp hơn"]
+  },
+  "flowDiagram": {
+    "title": "Chỉ xuất audit log sang Splunk",
+    "nodes": [
+      {"id": "n1", "label": "Log toàn organization", "kind": "resource"},
+      {"id": "n2", "label": "Aggregated sink (audit filter)", "kind": "control"},
+      {"id": "n3", "label": "Pub/Sub topic", "kind": "service"},
+      {"id": "n4", "label": "splunk-sa (subscriber)", "kind": "actor"},
+      {"id": "n5", "label": "Splunk chỉ nhận audit log", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "pull"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Routing and storage overview", "url": "https://cloud.google.com/logging/docs/routing/overview"},
+    {"title": "Cloud Audit Logs overview", "url": "https://cloud.google.com/logging/docs/audit"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án C đúng về kiến trúc; chi tiết 'lọc theo bucket _Required và _Default' không chính xác, bộ lọc đúng là theo logName cloudaudit.googleapis.com."
+  }
+}

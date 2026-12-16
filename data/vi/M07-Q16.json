@@ -1,0 +1,63 @@
+{
+  "id": "M07-Q16",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty nhận được cảnh báo bảo mật rằng cấu hình TLS 1.0 và 1.1 trên các load balancer GCP khiến họ dễ bị tấn công POODLE và BEAST. Họ cần bắt buộc tối thiểu TLS 1.2 trên mọi HTTPS load balancer trong tổ chức. Cách có khả năng mở rộng nhất để thực thi điều này là gì?",
+  "questionAnalysisVi": {
+    "problem": "Bắt buộc TLS tối thiểu 1.2 trên mọi HTTPS load balancer một cách có thể mở rộng.",
+    "constraints": ["Áp dụng cho mọi HTTPS load balancer", "Tối thiểu TLS 1.2", "Có khả năng mở rộng"],
+    "testedKnowledge": "SSL policy (min TLS version, profile) gắn vào target HTTPS/SSL proxy."
+  },
+  "keywords": [
+    {"term": "TLS 1.2 minimum", "noteVi": "→ SSL policy với MIN_TLS_VERSION=TLS_1_2"},
+    {"term": "HTTPS load balancers", "noteVi": "→ TLS kết thúc tại load balancer, không phải backend"},
+    {"term": "most scalable way", "noteVi": "→ tự động hoá qua Terraform/gcloud"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "TLS của client kết thúc tại Google Front End/load balancer, không phải ở nginx trên backend; sửa backend không thay đổi phiên bản TLS mà client thương lượng, và làm thủ công từng VM không mở rộng được.", "whenToUse": "Phù hợp khi dùng passthrough Network Load Balancer, nơi TLS kết thúc trên backend."},
+    "B": {"isCorrect": false, "explanation": "Cloud Armor lọc request lớp 7 sau khi TLS đã thiết lập; không có rule để chặn phiên bản TLS, đó là việc của SSL policy.", "whenToUse": "Dùng Cloud Armor cho WAF, giới hạn IP/geo, chống DDoS lớp 7."},
+    "C": {"isCorrect": true, "explanation": "SSL policy với min TLS 1.2 và profile MODERN/RESTRICTED gắn vào target HTTPS/SSL proxy kiểm soát phiên bản TLS và cipher mà load balancer chấp nhận. Triển khai bằng Terraform/gcloud giúp áp dụng đồng loạt.", "whenToUse": "Dùng khi cần chuẩn hoá phiên bản TLS và cipher suite cho các load balancer proxy của Google Cloud."},
+    "D": {"isCorrect": false, "explanation": "Không có Org Policy dựng sẵn 'compute.requireSslPolicy' tự ép TLS 1.2 như mô tả.", "whenToUse": "Muốn ép buộc ở cấp tổ chức thì cân nhắc custom Org Policy constraint trên tài nguyên SSL policy/target proxy nếu được hỗ trợ."}
+  },
+  "coreKnowledgeVi": [
+    "**SSL policy**: min TLS version (1.0/1.1/1.2/1.3 tuỳ hỗ trợ) + profile COMPATIBLE, MODERN, RESTRICTED, CUSTOM.",
+    "SSL policy gắn vào target HTTPS proxy hoặc target SSL proxy.",
+    "Không gắn SSL policy thì load balancer dùng policy mặc định của Google (cho phép TLS 1.0).",
+    "Cloud Armor không kiểm soát phiên bản TLS."
+  ],
+  "confusingServicesVi": [
+    {"services": "SSL policy vs Cloud Armor", "differenceVi": "SSL policy kiểm soát bắt tay TLS; Cloud Armor lọc request HTTP sau khi giải mã."}
+  ],
+  "examTipVi": {
+    "recognize": "TLS version/cipher trên load balancer → SSL policy.",
+    "eliminationKeywords": ["SSH into each backend → không mở rộng, sai điểm kết thúc TLS", "Cloud Armor TLS → không làm được", "compute.requireSslPolicy → không tồn tại"],
+    "traps": ["Nghĩ Cloud Armor xử lý mọi thứ liên quan load balancer"]
+  },
+  "flowDiagram": {
+    "title": "Ép TLS 1.2 trên load balancer",
+    "nodes": [
+      {"id": "n1", "label": "Client", "kind": "actor"},
+      {"id": "n2", "label": "Target HTTPS proxy", "kind": "service"},
+      {"id": "n3", "label": "SSL policy min TLS 1.2", "kind": "control"},
+      {"id": "n4", "label": "TLS >= 1.2?", "kind": "decision"},
+      {"id": "n5", "label": "Kết nối an toàn", "kind": "result"},
+      {"id": "n6", "label": "Handshake bị từ chối", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Có"},
+      {"from": "n4", "to": "n6", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "SSL policies overview", "url": "https://cloud.google.com/load-balancing/docs/ssl-policies-concepts"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

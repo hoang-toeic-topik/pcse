@@ -1,0 +1,62 @@
+{
+  "id": "M07-Q15",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Anthos Service Mesh (ASM) để quản lý giao tiếp giữa các dịch vụ trong GKE cluster. Họ muốn bắt buộc mTLS giữa TẤT CẢ dịch vụ trong mesh — bất kỳ dịch vụ nào không trình được certificate hợp lệ của mesh đều bị từ chối. Một developer triển khai dịch vụ mới mà không cấu hình mTLS. ASM có ngăn dịch vụ này giao tiếp với các dịch vụ khác trong mesh không, và resource nào của ASM thực thi điều này?",
+  "questionAnalysisVi": {
+    "problem": "Xác định cách bắt buộc mTLS toàn mesh và hành vi đối với workload không có certificate mesh.",
+    "constraints": ["mTLS giữa TẤT CẢ dịch vụ", "Từ chối workload không có certificate hợp lệ", "Không cấu hình riêng cho từng dịch vụ"],
+    "testedKnowledge": "PeerAuthentication với mtls.mode STRICT ở phạm vi mesh/namespace trong Istio/Cloud Service Mesh."
+  },
+  "keywords": [
+    {"term": "enforce mTLS between ALL services", "noteVi": "→ PeerAuthentication STRICT toàn mesh"},
+    {"term": "valid mesh certificate", "noteVi": "→ workload không có sidecar bị từ chối"},
+    {"term": "Anthos Service Mesh", "noteVi": "→ nay là Cloud Service Mesh"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Mặc định Istio dùng PERMISSIVE (chấp nhận cả mTLS và plaintext) và auto mTLS; không cần DestinationRule cho từng cặp dịch vụ, và để bắt buộc thì dùng PeerAuthentication.", "whenToUse": "Mô tả gần với chế độ PERMISSIVE trong giai đoạn chuyển đổi, khi chưa bật STRICT."},
+    "B": {"isCorrect": true, "explanation": "PeerAuthentication mtls.mode=STRICT áp ở namespace gốc (istio-system) hoặc namespace yêu cầu mọi kết nối inbound dùng mTLS. Workload không có sidecar/certificate mesh sẽ bị từ chối mà không cần cấu hình riêng.", "whenToUse": "Dùng khi muốn bắt buộc mã hoá và xác thực danh tính service-to-service trên toàn mesh."},
+    "C": {"isCorrect": false, "explanation": "Mesh có CA tích hợp (Mesh CA / CA của Cloud Service Mesh) để cấp certificate; Certificate Authority Service là tuỳ chọn, không bắt buộc.", "whenToUse": "Dùng CA Service khi cần kiểm soát CA riêng, chuỗi tin cậy tuỳ chỉnh hoặc yêu cầu tuân thủ về CA."},
+    "D": {"isCorrect": false, "explanation": "PeerAuthentication ở cấp mesh áp cho mọi workload, kể cả dịch vụ mới; DestinationRule chỉ cấu hình phía client gửi.", "whenToUse": "DestinationRule dùng khi cần cấu hình TLS phía client tới dịch vụ ngoài mesh hoặc load balancing."}
+  },
+  "coreKnowledgeVi": [
+    "**PeerAuthentication** điều khiển mTLS phía server (inbound): PERMISSIVE, STRICT, DISABLE.",
+    "Áp ở root namespace (istio-system) = toàn mesh; ở namespace hoặc workload = phạm vi hẹp hơn.",
+    "**AuthorizationPolicy** quyết định danh tính nào được gọi dịch vụ nào.",
+    "Anthos Service Mesh đã được đổi tên thành **Cloud Service Mesh**."
+  ],
+  "confusingServicesVi": [
+    {"services": "PeerAuthentication vs DestinationRule", "differenceVi": "PeerAuthentication quy định server chấp nhận gì; DestinationRule quy định client gửi traffic thế nào."},
+    {"services": "PeerAuthentication vs AuthorizationPolicy", "differenceVi": "PeerAuthentication xác thực (mTLS); AuthorizationPolicy phân quyền theo danh tính."}
+  ],
+  "examTipVi": {
+    "recognize": "'Bắt buộc mTLS toàn mesh' → PeerAuthentication STRICT ở istio-system.",
+    "eliminationKeywords": ["DestinationRules on each pair → cũ/sai", "requires Certificate Authority Service → không bắt buộc"],
+    "traps": ["Nhầm DestinationRule với PeerAuthentication"]
+  },
+  "flowDiagram": {
+    "title": "mTLS STRICT trong mesh",
+    "nodes": [
+      {"id": "n1", "label": "Dịch vụ mới không sidecar", "kind": "threat"},
+      {"id": "n2", "label": "Dịch vụ trong mesh", "kind": "service"},
+      {"id": "n3", "label": "PeerAuthentication STRICT", "kind": "control"},
+      {"id": "n4", "label": "Có cert mesh?", "kind": "decision"},
+      {"id": "n5", "label": "Kết nối được chấp nhận", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n3"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Có"}
+    ]
+  },
+  "references": [
+    {"title": "Cloud Service Mesh overview", "url": "https://cloud.google.com/service-mesh/docs/overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B vẫn đúng về kỹ thuật (PeerAuthentication STRICT), nhưng Anthos Service Mesh đã được đổi tên thành Cloud Service Mesh."
+  }
+}

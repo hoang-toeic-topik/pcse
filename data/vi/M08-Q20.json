@@ -1,0 +1,158 @@
+{
+  "id": "M08-Q20",
+  "subdomain": "2.2",
+  "topic": "VPC design, Shared VPC & VPC peering",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có VPC production (prod-vpc) và VPC development (dev-vpc) trong cùng một GCP project, được kết nối bằng VPC peering. Một VM của developer trong dev-vpc đã truy cập được instance Cloud SQL trong prod-vpc qua private IP. Làm thế nào để chặn riêng traffic từ dev-vpc tới các instance Cloud SQL của prod-vpc mà không làm hỏng toàn bộ traffic peering khác?",
+  "questionAnalysisVi": {
+    "problem": "Chặn có chọn lọc truy cập từ dev-vpc tới Cloud SQL ở prod-vpc mà vẫn giữ các luồng peering khác.",
+    "constraints": [
+      "Không được phá vỡ toàn bộ traffic peering",
+      "Chỉ chặn truy cập tới Cloud SQL",
+      "Hai VPC peering với nhau"
+    ],
+    "testedKnowledge": "VPC firewall rules vẫn áp dụng cho traffic qua peering; ưu tiên (priority) của rule deny/allow."
+  },
+  "keywords": [
+    {
+      "term": "VPC peering",
+      "noteVi": "→ peering chỉ trao đổi route, firewall vẫn áp dụng"
+    },
+    {
+      "term": "blocked specifically",
+      "noteVi": "→ cần biện pháp chi tiết theo nguồn/port"
+    },
+    {
+      "term": "without breaking all other peered traffic",
+      "noteVi": "→ loại xoá peering"
+    },
+    {
+      "term": "private IP",
+      "noteVi": "→ Cloud SQL private IP, kiểm soát ở tầng mạng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: xoá peering cắt toàn bộ kết nối dev↔prod, vi phạm trực tiếp yêu cầu không phá vỡ các traffic peering khác.",
+      "whenToUse": "Phù hợp khi tổ chức quyết định cách ly hoàn toàn môi trường dev và prod, không cần bất kỳ kết nối nào giữa chúng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng (theo đáp án gốc): peering không tạo rule allow ngầm, firewall vẫn áp dụng. Một rule INGRESS DENY với source là CIDR của dev-vpc, port 3306/5432, priority cao hơn rule allow-internal sẽ chặn riêng luồng tới cơ sở dữ liệu mà các luồng khác vẫn chạy. Lưu ý: Cloud SQL private IP thực chất nằm ở VPC của service producer nên rule này cần được kiểm chứng thực tế.",
+      "whenToUse": "Dùng firewall deny có priority cao khi cần chặn có chọn lọc một dải nguồn tới một port/dịch vụ cụ thể mà vẫn giữ kết nối mạng chung."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: authorized networks của Cloud SQL chỉ áp dụng cho kết nối qua public IP; chúng không lọc kết nối qua private IP.",
+      "whenToUse": "Dùng authorized networks khi Cloud SQL có public IP và cần giới hạn dải IP bên ngoài được phép kết nối."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: VPC Service Controls bảo vệ các API của Google (control/data plane API), không lọc kết nối mạng private IP tới cổng database. Hơn nữa hai VPC ở cùng project nên perimeter không phân tách được.",
+      "whenToUse": "Dùng VPC-SC khi cần ngăn rò rỉ dữ liệu qua API Google (ví dụ chặn copy dữ liệu BigQuery/GCS ra project ngoài perimeter)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "VPC peering chỉ trao đổi route; firewall rule của mỗi VPC vẫn được áp dụng độc lập.",
+    "Rule có số priority nhỏ hơn được ưu tiên; deny và allow cùng priority thì deny thắng.",
+    "Cloud SQL private IP dùng private services access (peering tới VPC của Google) hoặc PSC.",
+    "Authorized networks chỉ áp dụng cho public IP."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VPC firewall vs VPC Service Controls",
+      "differenceVi": "Firewall lọc traffic mạng L3/L4 giữa các IP; VPC-SC bảo vệ truy cập API của dịch vụ Google theo perimeter."
+    },
+    {
+      "services": "Authorized networks vs firewall",
+      "differenceVi": "Authorized networks lọc client public IP tới Cloud SQL; firewall lọc traffic trong VPC."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'chặn riêng X mà không ảnh hưởng phần còn lại' → tìm biện pháp chi tiết (firewall theo CIDR/port).",
+    "eliminationKeywords": [
+      "\"Delete the VPC peering\" → loại A",
+      "\"authorized networks\" với private IP → loại C",
+      "\"VPC Service Controls\" cho traffic mạng → loại D"
+    ],
+    "traps": [
+      "Nghĩ rằng peering bỏ qua firewall",
+      "Dùng VPC-SC cho bài toán lọc L4"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn dev-vpc truy cập Cloud SQL",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM trong dev-vpc",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "VPC peering",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Firewall DENY ingress 3306/5432",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Truy cập DB?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Bị chặn",
+        "kind": "threat"
+      },
+      {
+        "id": "n6",
+        "label": "Traffic khác vẫn đi qua",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "VPC firewall rules",
+      "url": "https://cloud.google.com/firewall/docs/firewalls"
+    },
+    {
+      "title": "VPC Network Peering",
+      "url": "https://cloud.google.com/vpc/docs/vpc-peering"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B là đáp án tốt nhất trong các lựa chọn, nhưng kịch bản có điểm không chính xác: Cloud SQL private IP nằm trong VPC của Google (private services access) và VPC peering không có tính bắc cầu, nên thông thường VM ở dev-vpc không tới được Cloud SQL của prod-vpc. Firewall của prod-vpc cũng không áp dụng trực tiếp lên Cloud SQL trong VPC producer."
+  }
+}
