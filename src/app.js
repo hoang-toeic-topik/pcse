@@ -96,7 +96,7 @@ function nav(){const r=location.hash.slice(2).split('/')[0]||'dashboard';const w
   $('#nav').innerHTML=NAV.map(([k,i,t])=>`<a href="#/${k}" class="${r===k?'on':''}"><span class="ic">${i}</span>${t}${k==='wrong'&&wc?`<span class="cnt">${wc}</span>`:''}${k==='bookmarks'&&Object.keys(S.bm).length?`<span class="cnt">${Object.keys(S.bm).length}</span>`:''}</a>`).join('')}
 let timerI;
 function route(){clearInterval(timerI);document.querySelector('.side').classList.remove('open');nav();const[r,a]=location.hash.slice(2).split('/');window.scrollTo(0,0);
-  ({focus:focusPage,dashboard,rubric,exams,practice,wrong,bookmarks,history,settings,exam:()=>examView(a),result:()=>resultView(a),q:()=>qView(a),ps:()=>psView(a)}[r||'dashboard']||dashboard)()}
+  ({focus:()=>focusPage(a),dashboard,rubric,exams,practice,wrong,bookmarks,history:historyView,settings,exam:()=>examView(a),result:()=>resultView(a),q:()=>qView(a),ps:()=>psView(a)}[r||'dashboard']||dashboard)()}
 addEventListener('hashchange',route);
 const M=h=>$('#main').innerHTML=h;
 /* ---------- rubric ---------- */
@@ -104,24 +104,34 @@ let RB={src:'all',sd:null,df:null,page:0,status:'all'};
 function focusLink(){
   return '<div class="row" style="margin-bottom:18px"><a class="btn pri" href="#/focus">Ôn nhanh · Đề 50 câu và 14 mục</a></div>'
 }
-function focusPage(){
+function focusPage(target){
+  window.onkey=null;
   const active=Object.values(S.sess).filter(s=>s.status==='active');
   const exam=active.find(s=>s.ex==='focus50');
-  const button=(sd,title)=>{
-    const session=active.find(s=>s.kind==='practice'&&s.t===title);
-    return session? `<a class="btn pri" href="#/ps/${session.id}">Tiếp tục · câu ${session.cur+1}</a>`:
-      `<button class="btn pri" onclick="startPractice(${sd?`D.focus.drills['${sd}']`:'D.focus.test'},'${title}')">${sd?'Luyện ngay':'Luyện 50 câu'}</button>`
+  const practiceTitle=sd=>sd==='50'?'Ôn nhanh · 50 câu':sd+' · '+SUB[sd];
+  const resume=sd=>active.find(s=>s.kind==='practice'&&s.t===practiceTitle(sd));
+  if(target==='50'||Object.hasOwn(D.focus.drills,target)){
+    const session=resume(target);
+    const ids=target==='50'?D.focus.test:D.focus.drills[target];
+    window.history.replaceState(null,'','#/focus');
+    if(session)location.hash='#/ps/'+session.id;
+    else startPractice(ids,practiceTitle(target));
+    return
+  }
+  const button=sd=>{
+    const session=resume(sd);
+    return `<a class="btn pri" href="#/focus/${sd}">${session?'Tiếp tục · câu '+(session.cur+1):sd==='50'?'Luyện 50 câu':'Luyện ngay'}</a>`
   };
   M(`<h1>Ôn nhanh trước giờ thi</h1>
   <div class="card"><h2>Đề tổng hợp · 50 câu</h2>
   <p>Truy cập 13 · Mạng 11 · Dữ liệu 11 · Vận hành 9 · Tuân thủ 6</p>
-  <p class="muted">Các tình huống đã kiểm tra đáp án, phân bổ gần với <a href="https://services.google.com/fh/files/misc/professional_cloud_security_engineer_exam_guide_english.pdf" target="_blank" rel="noopener">đề cương Google</a>. Khi luyện, bạn tự kiểm tra từng câu. Khi bấm giờ, đồng hồ chạy liên tục và bài tự nộp sau 120 phút.</p>
-  <div class="row">${button('', 'Ôn nhanh · 50 câu')}
+  <p class="muted">Các tình huống đã kiểm tra đáp án, phân bổ gần với <a href="https://services.google.com/fh/files/misc/professional_cloud_security_engineer_exam_guide_english.pdf" target="_blank" rel="noopener">đề cương Google</a>. Khi luyện, bạn tự kiểm tra từng câu. Khi thi thử, chọn đủ đáp án sẽ hiện lời giải ngay. Đồng hồ chạy liên tục và bài tự nộp sau 120 phút.</p>
+  <div class="row">${button('50')}
   ${exam?`<a class="btn" href="#/exam/${exam.id}">Tiếp tục thi</a>`:`<button class="btn" onclick="startExam('focus50',D.focus.test,'Đề tổng hợp · 50 câu',120)">Thi thử · 120 phút</button>`}</div></div>
   <h2>Luyện theo từng mục</h2><p class="sub">Mỗi bộ bắt đầu bằng các câu trong đề tổng hợp. Các câu sau ưu tiên tình huống sát đề cương và đa dạng chủ đề. Đây là gợi ý ôn tập, không phải dự đoán đề thi.</p>
   <div class="grid g3 examlist">${Object.entries(D.focus.drills).map(([sd,ids])=>{
-    const title=sd+' · '+SUB[sd], flagged=ids.filter(id=>Q[id].vi.answerCheck.verificationStatus!=='verified').length;
-    return `<div class="card"><b>${title}</b><p class="small muted">${ids.length} câu · ${ids.filter(id=>S.st[id]?.seen).length} đã học${flagged?' · '+flagged+' có lưu ý':''}</p>${button(sd,title)}</div>`
+    const title=practiceTitle(sd), flagged=ids.filter(id=>Q[id].vi.answerCheck.verificationStatus!=='verified').length;
+    return `<div class="card"><b>${title}</b><p class="small muted">${ids.length} câu · ${ids.filter(id=>S.st[id]?.seen).length} đã học${flagged?' · '+flagged+' có lưu ý':''}</p>${button(sd)}</div>`
   }).join('')}</div>`)
 }
 function rubric(){
@@ -204,12 +214,18 @@ function resultView(id){
   <div class="verdict ${same(sel,q.a)?'ok':'bad'}">Bạn chọn: ${sel.join(', ')||'(bỏ trống)'} · Đáp án: ${q.a.join(', ')}</div><details><summary class="btn sm">Xem lời giải tiếng Việt</summary>${explain(q,sel)}</details></div>`}).join('')}`)}
 /* ---------- practice session (one per screen) ---------- */
 function startPractice(qids,title){if(!qids.length)return toast('Không có câu nào');const id='p'+now();S.sess[id]={id,kind:'practice',t:title,qs:qids,cur:0,ans:{},chk:{},start:now(),status:'active'};saveNow();location.hash='#/ps/'+id}
+function finishFocus(id){
+  const s=S.sess[id];
+  s.status='done';saveNow();location.hash='#/focus'
+}
 function psView(id){const s=S.sess[id];if(!s)return practice();const x=s.qs[s.cur],q=Q[x],sel=s.ans[x]||[],done=s.chk[x];
-  M(`<div class="exambar"><b>${esc(s.t)}</b><span class="sp"></span><span class="muted">Câu ${s.cur+1}/${s.qs.length} · đúng ${s.qs.filter(y=>s.chk[y]&&same(s.ans[y]||[],Q[y].a)).length}</span><a class="btn sm" href="${s.t.startsWith('Ôn nhanh')||/^\d\.\d · /.test(s.t)?'#/focus':'#/practice'}">Thoát</a></div>
+  const focused=s.t.startsWith('Ôn nhanh')||/^\d\.\d · /.test(s.t);
+  M(`<div class="exambar"><b>${esc(s.t)}</b><span class="sp"></span><span class="muted">Câu ${s.cur+1}/${s.qs.length} · đúng ${s.qs.filter(y=>s.chk[y]&&same(s.ans[y]||[],Q[y].a)).length}</span><a class="btn sm" href="${focused?'#/focus':'#/practice'}">Thoát</a></div>
   <div class="card q">${qhead(q,s.cur+1)}<p class="qtext">${done?hl(q):esc(q.q)}${q.n>1?` <span class="choose">(Choose ${q.n})</span>`:''}</p>
   <div class="opts">${q.op.map((o,i)=>{const k=L(i);let c=sel.includes(k)?'sel':'';if(done)c=q.a.includes(k)?'right':sel.includes(k)?'wrong':'';return `<button class="opt ${q.n>1?'multi':''} ${c}" onclick="psPick('${id}','${k}')"><span class="k">${k}</span><span class="t">${esc(o)}</span></button>`}).join('')}</div>
   ${done?`<div class="verdict ${same(sel,q.a)?'ok':'bad'}">${same(sel,q.a)?'✅ Chính xác!':'❌ Chưa đúng.'} Đáp án: ${q.a.join(', ')}</div>`:''}
   <div class="row" style="margin-top:12px"><button class="btn" onclick="psGo('${id}',-1)" ${s.cur?'':'disabled'}>← Previous</button>${done?`<button class="btn" onclick="psRedo('${id}')">↻ Làm lại</button>`:`<button class="btn pri" onclick="psCheck('${id}')">Check Answer</button>`}<span class="sp"></span><button class="btn ${done?'pri':''}" onclick="psGo('${id}',1)" ${s.cur<s.qs.length-1?'':'disabled'}>Next →</button></div>
+  ${focused&&s.qs.every(y=>s.chk[y])?`<button class="btn pri" onclick="finishFocus('${id}')">Hoàn thành và về Ôn nhanh</button>`:''}
   ${done?explain(q,sel):''}</div>`);
   window.onkey=k=>{if(/^[a-f]$/.test(k))psPick(id,k.toUpperCase());if(k==='arrowright')psGo(id,1);if(k==='arrowleft')psGo(id,-1);if(k==='enter'&&!done)psCheck(id)}}
 function psPick(id,k){const s=S.sess[id],x=s.qs[s.cur];if(s.chk[x]||k.charCodeAt(0)-65>=Q[x].op.length)return;pick(s.ans[x]||(s.ans[x]=[]),k,Q[x].n);save();psView(id)}
@@ -247,7 +263,7 @@ function wrong(){
 function qView(id){const q=Q[id];if(!q)return wrong();cardState[id]={sel:[],done:false};
   M(`<a href="javascript:history.back()">← Quay lại</a>${card(id,'','Ôn câu sai')}<div class="card"><b>Lịch sử làm bài</b><table><tr><th>Thời gian</th><th>Chọn</th><th>Kết quả</th><th>Ngữ cảnh</th></tr>${(S.att[id]||[]).slice().reverse().map(a=>`<tr><td>${new Date(a.t).toLocaleString('vi')}</td><td>${a.s.join(',')||'-'}</td><td>${a.ok?'✅':'❌'}</td><td>${esc(a.c||'')}</td></tr>`).join('')}</table></div>`)}
 function bookmarks(){const ids=Object.keys(S.bm).filter(i=>Q[i]);M(`<h1>★ Bookmarks</h1><div class="row"><button class="btn pri" onclick="startPractice(${JSON.stringify(ids).replace(/"/g,"'")},'Bookmarks')">▶ Luyện tập ${ids.length} câu</button></div><br>${ids.map((id,i)=>card(id,i+1,'Bookmark')).join('')||'<div class="empty">Chưa có bookmark</div>'}`)}
-function history(){const H=S.hist.map(i=>S.sess[i]).filter(Boolean);M(`<h1>🕘 Exam History</h1><div class="card tbl-wrap"><table><tr><th>Đề</th><th>Ngày</th><th>Điểm</th><th>Đ/S/Trống</th><th>Thời gian</th><th></th></tr>${H.map(s=>`<tr><td>${esc(s.t)}</td><td>${new Date(s.done).toLocaleString('vi')}</td><td><b>${s.res.pct}%</b></td><td>${s.res.ok}/${s.res.bad}/${s.res.blank}</td><td>${fmt(s.res.dur/1000)}</td><td><a href="#/result/${s.id}">Xem</a></td></tr>`).join('')||'<tr><td colspan=6 class="empty">Chưa có</td></tr>'}</table></div>`)}
+function historyView(){const H=S.hist.map(i=>S.sess[i]).filter(Boolean);M(`<h1>🕘 Exam History</h1><div class="card tbl-wrap"><table><tr><th>Đề</th><th>Ngày</th><th>Điểm</th><th>Đ/S/Trống</th><th>Thời gian</th><th></th></tr>${H.map(s=>`<tr><td>${esc(s.t)}</td><td>${new Date(s.done).toLocaleString('vi')}</td><td><b>${s.res.pct}%</b></td><td>${s.res.ok}/${s.res.bad}/${s.res.blank}</td><td>${fmt(s.res.dur/1000)}</td><td><a href="#/result/${s.id}">Xem</a></td></tr>`).join('')||'<tr><td colspan=6 class="empty">Chưa có</td></tr>'}</table></div>`)}
 /* ---------- dashboard ---------- */
 function dashboard(){
   const uniq=QS.filter(q=>!q.dup),st=Object.entries(S.st).filter(([i])=>Q[i]),seen=st.filter(([,s])=>s.seen).length;
