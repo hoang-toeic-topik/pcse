@@ -1,0 +1,122 @@
+{
+  "id": "M10-Q11",
+  "subdomain": "1.2",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Các dự án Google Cloud của một công ty được quản lý tự động bằng Deployment Manager (nay đã ngừng hỗ trợ) hoặc Config Controller (đề mô tả là Policy Controller dành cho hạ tầng). Nhóm phát hiện service account (SA) của Config Controller có roles/owner trên dự án production, vượt xa quyền cần thiết. Nhóm muốn giảm quyền xuống đúng mức Config Controller cần. Tập quyền tối thiểu mà SA của Config Controller cần là gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định quyền cần cho thành phần trực tiếp quản lý tài nguyên Google Cloud.",
+    "constraints": [
+      "Loại bỏ Owner trên production.",
+      "Vẫn phải tạo và cập nhật tài nguyên theo cấu hình."
+    ],
+    "testedKnowledge": "Phân quyền cho Config Connector ở chế độ namespaced."
+  },
+  "keywords": [
+    {
+      "term": "roles/owner",
+      "noteVi": "Quyền hiện tại quá rộng."
+    },
+    {
+      "term": "prod project",
+      "noteVi": "Giới hạn phạm vi cấp quyền."
+    },
+    {
+      "term": "minimum set of permissions",
+      "noteVi": "Xét loại tài nguyên và thao tác cần thực hiện."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Config Connector gọi API bằng danh tính được cấu hình cho controller. Controller chỉ quản lý bucket không cần toàn quyền quản trị dự án production.",
+      "whenToUse": "Owner có thể dành cho danh tính quản trị dự án chịu trách nhiệm cả về quyền truy cập trong môi trường thử nghiệm. Tách danh tính quản trị đó khỏi SA chạy tự động."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B cho phép mỗi namespace dùng SA riêng với quyền tương ứng các tài nguyên khai báo. Controller có thể đồng bộ trạng thái mà không có Owner. Các vai trò Admin trong ví dụ chỉ là điểm khởi đầu để rà soát quyền.",
+      "whenToUse": "Dùng namespaced mode khi mỗi nhóm quản lý một loại tài nguyên riêng. Liên kết từng namespace với SA tương ứng rồi kiểm tra các thao tác đọc, tạo, sửa và xóa cần thiết trước khi cấp quyền."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Editor cho phép thay đổi nhiều dịch vụ ngoài phạm vi cấu hình. Vai trò này cũng không bảo đảm quyền sửa IAM policy nếu controller phải quản lý các binding.",
+      "whenToUse": "Trong dự án thử nghiệm tách biệt, Editor có thể dùng cho người cần sửa nhiều loại tài nguyên mà không quản lý quyền truy cập. Rà soát lại vai trò khi phạm vi công việc đã rõ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Viewer chỉ hỗ trợ đọc trạng thái. Khi tài nguyên thực tế lệch khỏi khai báo, controller thiếu quyền ghi để sửa sai lệch.",
+      "whenToUse": "Dùng danh tính chỉ đọc cho công cụ kiểm kê tài nguyên toàn dự án. Công cụ này báo cáo sai lệch và chuyển việc khắc phục cho controller riêng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Config Connector đồng bộ tài nguyên theo khai báo Kubernetes.",
+    "Namespaced mode hỗ trợ một IAM service account riêng cho từng namespace.",
+    "Quyền tối thiểu phụ thuộc cả thao tác lẫn phạm vi tài nguyên."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Config Connector và Policy Controller",
+      "differenceVi": "Config Connector quản lý tài nguyên Google Cloud. Policy Controller kiểm tra việc tuân thủ chính sách trên Kubernetes."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm thành phần thực hiện lệnh ghi API và xác định nó quản lý những gì.",
+    "eliminationKeywords": [
+      "minimum → loại A và C",
+      "managed → loại D vì cần ghi"
+    ],
+    "traps": [
+      "Không có một vai trò Admin tối thiểu chung cho mọi namespace."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tách quyền quản lý Cloud SQL",
+    "nodes": [
+      {
+        "id": "n0",
+        "kind": "resource",
+        "label": "Namespace quản lý Cloud SQL"
+      },
+      {
+        "id": "n1",
+        "kind": "service",
+        "label": "Config Connector"
+      },
+      {
+        "id": "n2",
+        "kind": "control",
+        "label": "SA riêng có quyền Cloud SQL"
+      },
+      {
+        "id": "n3",
+        "kind": "result",
+        "label": "Đồng bộ instance trong dự án"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Access control with IAM",
+      "url": "https://docs.cloud.google.com/config-connector/docs/how-to/configure-iam-permissions"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

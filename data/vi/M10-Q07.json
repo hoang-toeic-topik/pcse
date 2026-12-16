@@ -1,0 +1,125 @@
+{
+  "id": "M10-Q07",
+  "subdomain": "1.4",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty sử dụng các cụm Anthos (các cụm GKE đã đăng ký với Anthos Fleet). Công ty muốn dùng một chính sách IAM duy nhất để cấp cùng bộ quyền RBAC trên TẤT CẢ các cụm trong fleet, gồm cả cụm GKE trên Google Cloud và cụm được kết nối từ trung tâm dữ liệu tại chỗ hoặc đám mây khác, mà không phải cấu hình RBAC riêng cho từng cụm. Tính năng nào của Anthos cung cấp khả năng quản lý RBAC trên toàn fleet này?",
+  "questionAnalysisVi": {
+    "problem": "Cần duy trì quyền Kubernetes nhất quán khi thêm cụm hoặc khi cấu hình trên cụm thay đổi.",
+    "constraints": [
+      "Bao gồm các cụm ngoài Google Cloud.",
+      "Quản lý tập trung các liên kết RBAC."
+    ],
+    "testedKnowledge": "Config Sync đối chiếu tài nguyên trên cụm với cấu hình khai báo trong nguồn dùng chung."
+  },
+  "keywords": [
+    {
+      "term": "single IAM policy",
+      "noteVi": "Phân biệt yêu cầu về IAM với cách triển khai bằng Git."
+    },
+    {
+      "term": "ALL clusters",
+      "noteVi": "Kiểm tra cụm nào đã bật đồng bộ."
+    },
+    {
+      "term": "without configuring RBAC separately",
+      "noteVi": "Tránh tạo thủ công từng liên kết."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tạo thủ công có thể cho kết quả giống nhau ở thời điểm ban đầu. Mỗi lần đổi nhóm được cấp quyền, quản trị viên vẫn phải cập nhật từng cụm.",
+      "whenToUse": "Dùng liên kết thủ công cho một cụm thử nghiệm độc lập chưa bật Config Sync. Xóa liên kết sau khi kiểm tra xong quyền của nhóm."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B đặt `ClusterRoleBinding` trong Git để Config Sync áp dụng cho các cụm cùng đồng bộ từ nguồn đó. Đây là cấu hình Kubernetes dùng chung, không phải một chính sách IAM duy nhất như đề mô tả.",
+      "whenToUse": "Chọn Config Sync khi muốn duyệt thay đổi RBAC qua Git và tự sửa sai lệch. Với cụm mới, xác nhận cụm đã đồng bộ đúng nguồn và có `ClusterRole` được tham chiếu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Quyền IAM quản lý fleet cho phép gọi các thao tác tương ứng trên Fleet API. Một liên kết IAM thông thường ở cấp fleet không tự sinh `ClusterRoleBinding` trên mọi cụm.",
+      "whenToUse": "Cấp `roles/gkehub.viewer` khi nhân viên vận hành cần xem thông tin thành viên fleet. Kiểm tra quyền đọc Pod trong cụm riêng nếu công việc cũng cần thao tác đó."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Anthos Service Mesh kiểm soát lưu lượng giữa các dịch vụ. Liên kết các mesh không sao chép quyền truy cập Kubernetes API giữa các cụm.",
+      "whenToUse": "Dùng Cloud Service Mesh khi cần xác thực hai chiều bằng mTLS giữa các dịch vụ. Áp dụng chính sách ủy quyền để giới hạn dịch vụ nào được gọi backend."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Config Sync đối chiếu tài nguyên trên cụm với cấu hình khai báo trong nguồn dùng chung.",
+    "`ClusterRole` định nghĩa quyền, còn `ClusterRoleBinding` gán quyền đó cho chủ thể trên toàn cụm.",
+    "Đăng ký fleet và thiết lập đồng bộ từ Git là hai thao tác khác nhau."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Fleet IAM và Kubernetes RBAC",
+      "differenceVi": "Fleet IAM kiểm soát thao tác quản lý fleet. Kubernetes RBAC quyết định ai được thao tác trên tài nguyên trong cụm."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm cơ chế phân phối đối tượng Kubernetes khi đề yêu cầu quyền giống nhau trên nhiều cụm.",
+    "eliminationKeywords": [
+      "without configuring RBAC separately → loại A"
+    ],
+    "traps": [
+      "Không mặc định mọi cụm được kết nối đều kế thừa cấu hình dành cho GKE trên Google Cloud."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phân phối RBAC từ một kho Git",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Quản trị viên cập nhật Git",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Config Sync đọc ClusterRoleBinding",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Đồng bộ trên từng cụm đã cấu hình",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Các cụm áp dụng cùng quyền RBAC",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Install Config Sync as a fleet default",
+      "url": "https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/how-to/install-fleet"
+    },
+    {
+      "title": "Config Sync overview",
+      "url": "https://docs.cloud.google.com/kubernetes-engine/config-sync/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "B sát nhất với mục tiêu đồng bộ RBAC. Tài liệu hiện hành dùng tên Config Sync trong GKE thay cho cách gọi Anthos Config Management trong đề. Cụm phải được cấu hình đồng bộ cùng nguồn và B không tạo một IAM policy duy nhất."
+  }
+}

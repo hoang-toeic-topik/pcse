@@ -1,0 +1,133 @@
+{
+  "id": "M10-Q13",
+  "subdomain": "1.4",
+  "topic": "BigQuery security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty vận hành ứng dụng SaaS đa khách hàng trên Google Cloud. Dữ liệu của từng khách hàng nằm trong các dataset BigQuery và bucket Cloud Storage riêng biệt thuộc cùng một dự án Google Cloud. Đợt kiểm toán bảo mật yêu cầu chứng minh khách hàng A không thể truy cập dữ liệu của khách hàng B. HAI biện pháp kỹ thuật nào giúp chứng minh sự cách ly giữa các khách hàng trong cùng dự án Google Cloud?",
+  "questionAnalysisVi": {
+    "problem": "Cần chứng minh rằng ngay cả khi ứng dụng tham chiếu nhầm tài nguyên, danh tính của A vẫn không đọc được dữ liệu của B.",
+    "constraints": [
+      "Các khách hàng dùng chung dự án.",
+      "Phải bảo vệ cả BigQuery lẫn Cloud Storage."
+    ],
+    "testedKnowledge": "IAM có thể cấp quyền đọc riêng trên từng dataset BigQuery và bucket Cloud Storage."
+  },
+  "keywords": [
+    {
+      "term": "multi-tenant",
+      "noteVi": "Phân biệt danh tính của từng khách hàng."
+    },
+    {
+      "term": "separate BigQuery datasets",
+      "noteVi": "Cấp quyền tại từng dataset."
+    },
+    {
+      "term": "Cloud Storage buckets",
+      "noteVi": "Kiểm tra cả quyền đọc đối tượng."
+    },
+    {
+      "term": "same GCP project",
+      "noteVi": "Ranh giới dự án không tách được A và B."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "A cấp cho từng service account quyền đọc đúng dataset và bucket của khách hàng tương ứng. Nếu không có đường cấp quyền nào khác, Google Cloud sẽ từ chối yêu cầu của A đọc dữ liệu B dù ứng dụng gửi nhầm tên tài nguyên.",
+      "whenToUse": "Dùng A làm lớp cách ly chính khi mỗi khách hàng có tài nguyên riêng. Xuất chính sách IAM, kiểm tra quyền kế thừa và thử đọc chéo bằng danh tính của A để cung cấp bằng chứng kiểm toán."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Perimeter bao quanh cả dự án đặt tài nguyên của A và B bên trong cùng một ranh giới. Chỉ tạo perimeter không giới hạn A được đọc bucket hay dataset nào bên trong đó.",
+      "whenToUse": "Dùng VPC Service Controls khi cần hạn chế sao chép dữ liệu sang dự án ngoài perimeter. Cấu hình quy tắc egress cho các luồng xuất dữ liệu đã được duyệt."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "C bổ sung bộ lọc `tenant_id` theo danh tính truy vấn khi chủ thể đã có quyền đọc bảng. Chính sách áp dụng trên từng bảng BigQuery, không áp dụng trực tiếp cho dataset hay bảo vệ bucket.",
+      "whenToUse": "Dùng C khi một bảng chứa hàng của nhiều khách hàng hoặc khi cần phòng ngừa quyền đọc bảng quá rộng. Gán bộ lọc riêng cho danh tính từng khách hàng và kiểm thử kết quả bằng chính danh tính đó."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Các Pod dùng cùng một service account sẽ có cùng quyền Google Cloud nếu cùng gọi API bằng danh tính đó. Namespace chung không giúp BigQuery phân biệt yêu cầu của A và B.",
+      "whenToUse": "Dùng namespace và danh tính chung cho các bản sao của cùng một dịch vụ có cùng phạm vi dữ liệu. Với các khách hàng cần cách ly, hãy cấp danh tính workload riêng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM có thể cấp quyền đọc riêng trên từng dataset BigQuery và bucket Cloud Storage.",
+    "Quyền cấp ở dự án có thể mở rộng phạm vi đọc ngoài dự kiến.",
+    "Row access policy lọc hàng theo điều kiện SQL trên từng bảng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM và row-level security",
+      "differenceVi": "IAM giới hạn quyền trên tài nguyên. Row-level security giới hạn những hàng mà chủ thể có quyền truy vấn được thấy."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định tài nguyên riêng của từng khách hàng trước khi xét biện pháp bổ sung.",
+    "eliminationKeywords": [
+      "same GCP project → loại B nếu chỉ tạo một perimeter chung"
+    ],
+    "traps": [
+      "Một service account dùng chung không tự mang theo danh tính khách hàng cuối."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra quyền đọc của khách hàng A",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Ứng dụng dùng service account A",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "IAM kiểm tra dataset và bucket",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "BigQuery lọc hàng trên bảng có policy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Chỉ đọc được dữ liệu của A",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Control access to resources with IAM",
+      "url": "https://docs.cloud.google.com/bigquery/docs/dataset-access-controls"
+    },
+    {
+      "title": "Introduction to BigQuery row-level security",
+      "url": "https://docs.cloud.google.com/bigquery/docs/row-level-security-intro"
+    },
+    {
+      "title": "Identity and Access Management",
+      "url": "https://docs.cloud.google.com/storage/docs/access-control/iam"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "A và C là cặp tốt nhất, nhưng C mô tả sai phạm vi. Row access policy gắn với bảng và chỉ bổ sung cho IAM. Nếu A thiếu quyền đọc bảng của B, truy vấn bị từ chối trước khi có thể trả về hàng đã lọc."
+  }
+}

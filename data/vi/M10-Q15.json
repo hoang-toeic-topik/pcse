@@ -1,0 +1,147 @@
+{
+  "id": "M10-Q15",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty sử dụng GKE với Anthos Service Mesh. Công ty muốn sao chép lưu lượng để đồng thời gửi bản sao của toàn bộ lưu lượng sản xuất đến payment-service sang một deployment có tên payment-service-shadow nhằm kiểm thử, mà không trả phản hồi của deployment thử nghiệm cho máy khách. Lỗi ở bản thử nghiệm không được ảnh hưởng đến môi trường sản xuất. Tính năng nào của ASM/Istio thực hiện việc sao chép lưu lượng này?",
+  "questionAnalysisVi": {
+    "problem": "Cần gửi mỗi yêu cầu đến cả dịch vụ chính và bản thử nghiệm nhưng chỉ dùng phản hồi của dịch vụ chính.",
+    "constraints": [
+      "Sao chép 100% yêu cầu.",
+      "Không chờ phản hồi của bản thử nghiệm.",
+      "Lỗi của bản thử nghiệm không được quyết định kết quả trả về."
+    ],
+    "testedKnowledge": "Phân biệt sao chép yêu cầu HTTP trong service mesh với chia lưu lượng giữa các backend."
+  },
+  "keywords": [
+    {
+      "term": "all production traffic",
+      "noteVi": "Mỗi yêu cầu đều có bản sao."
+    },
+    {
+      "term": "simultaneously mirrored",
+      "noteVi": "Giữ nguyên tuyến chính."
+    },
+    {
+      "term": "WITHOUT",
+      "noteVi": "Loại phản hồi thử nghiệm khỏi đường trả kết quả."
+    },
+    {
+      "term": "Failures in shadow",
+      "noteVi": "Không phụ thuộc kết quả xử lý bản sao."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Các điều kiện trong selector của Kubernetes Service cùng lọc ra tập Pod phù hợp. Ngay cả khi cả hai phiên bản cùng khớp, Service cũng không nhân đôi từng yêu cầu đến hai phiên bản.",
+      "whenToUse": "Dùng Service khi nhiều Pod tương đương cùng phục vụ thanh toán qua một địa chỉ ổn định. Mỗi kết nối có thể được chuyển đến một Pod sẵn sàng trong tập đó."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B chọn đúng tính năng mirror của VirtualService để Envoy gửi bản sao HTTP đến payment-service-shadow mà không chờ kết quả. Máy khách chỉ nhận phản hồi từ payment-service. Trong cấu hình thực tế, đặt mirrorPercentage.value bằng 100 vì mirrorPercentage là một đối tượng.",
+      "whenToUse": "Dùng khi cần kiểm tra phiên bản mới với toàn bộ mẫu yêu cầu thực tế nhưng chưa muốn cho nó trả lời khách hàng. Hãy cô lập cơ sở dữ liệu và cổng thanh toán thử nghiệm để bản sao không tạo giao dịch thật lần thứ hai."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "HorizontalPodAutoscaler điều chỉnh số replica của đối tượng đích dựa trên chỉ số tải. Việc tăng số Pod không tạo thêm bản sao HTTP hay loại bỏ phản hồi của bản thử nghiệm.",
+      "whenToUse": "Dùng khi số yêu cầu tăng khiến CPU của payment-service vượt mức mục tiêu. Nếu bản thử nghiệm cũng cần tự mở rộng, hãy cấu hình HPA riêng cho deployment đó."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chia lưu lượng 50/50 khiến một phần yêu cầu chỉ đến bản thử nghiệm. Khi đó khách hàng có thể nhận phản hồi hoặc lỗi từ bản này và dịch vụ chính không nhận đủ mọi yêu cầu.",
+      "whenToUse": "Dùng phân chia theo trọng số khi chạy thử nghiệm A/B với hai phiên bản đều đủ điều kiện phục vụ khách hàng. Tỷ lệ 50/50 phù hợp nếu muốn hai phiên bản xử lý lượng yêu cầu xấp xỉ nhau."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Tuyến HTTP chính vẫn trỏ tới payment-service.",
+    "mirror.host xác định đích nhận bản sao và mirrorPercentage.value xác định tỷ lệ sao chép.",
+    "Bỏ phản hồi không ngăn tác dụng phụ như ghi dữ liệu hoặc trừ tiền."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Traffic mirroring và traffic splitting",
+      "differenceVi": "Mirroring gửi thêm bản sao ngoài yêu cầu chính. Splitting chọn một đích xử lý yêu cầu và trả kết quả từ đích đó."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi cả hai phiên bản đều nhận cùng yêu cầu nhưng chỉ một phiên bản trả lời khách hàng, hãy tìm mirror.",
+    "eliminationKeywords": [
+      "all production traffic → loại D vì chỉ chuyển một phần.",
+      "mirrored → loại C vì HPA chỉ thay đổi số replica."
+    ],
+    "traps": [
+      "Không dùng cú pháp vô hướng mirrorPercentage: 100 trong manifest Istio."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Hai đường xử lý một yêu cầu thanh toán",
+    "nodes": [
+      {
+        "kind": "actor",
+        "label": "Máy khách gửi yêu cầu HTTP",
+        "id": "n1"
+      },
+      {
+        "kind": "control",
+        "label": "Envoy áp dụng VirtualService",
+        "id": "n2"
+      },
+      {
+        "kind": "service",
+        "label": "payment-service",
+        "id": "n3"
+      },
+      {
+        "kind": "service",
+        "label": "payment-service-shadow",
+        "id": "n4"
+      },
+      {
+        "kind": "result",
+        "label": "Trả phản hồi cho máy khách",
+        "id": "n5"
+      },
+      {
+        "kind": "result",
+        "label": "Bỏ phản hồi thử nghiệm",
+        "id": "n6"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "Tuyến chính"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "Sao chép 100%"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      },
+      {
+        "from": "n4",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "API Support in Managed Cloud Service Mesh",
+      "url": "https://docs.cloud.google.com/service-mesh/docs/onboarding/api-support"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Anthos Service Mesh hiện thuộc Cloud Service Mesh. B đúng về cơ chế mirror nhưng cách viết tỷ lệ trong đáp án chỉ là cách viết tắt. Trường được hỗ trợ là http.mirrorPercentage.value với giá trị 100."
+  }
+}

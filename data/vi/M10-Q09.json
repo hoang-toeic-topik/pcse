@@ -1,0 +1,158 @@
+{
+  "id": "M10-Q09",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng GCP và cần phân tách nhiệm vụ trong quản lý khóa Cloud KMS. Kỹ sư tạo khóa KMS phải là người khác với kỹ sư dùng khóa để mã hóa. Ngoài ra, quản trị viên thứ ba phụ trách các IAM binding trên khóa không được phép dùng hoặc tạo khóa. Nên cấu hình ba vai trò này như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần tách quyền tạo khóa, thực hiện phép mã hóa và quản lý quyền truy cập khóa cho ba người khác nhau.",
+    "constraints": [
+      "Người tạo không được dùng khóa.",
+      "Người quản lý IAM không được tạo hoặc dùng khóa."
+    ],
+    "testedKnowledge": "Phân tích quyền trực tiếp, quyền kế thừa và khả năng tự cấp quyền qua IAM."
+  },
+  "keywords": [
+    {
+      "term": "separation of duties",
+      "noteVi": "Tách nhiệm vụ giữa các chủ thể."
+    },
+    {
+      "term": "CREATES a KMS key",
+      "noteVi": "Kiểm tra quyền tạo CryptoKey."
+    },
+    {
+      "term": "USES the key",
+      "noteVi": "Xét quyền thực hiện phép mã hóa."
+    },
+    {
+      "term": "manages IAM bindings",
+      "noteVi": "Xét quyền sửa chính sách khóa."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Điều kiện thời gian chỉ giới hạn lúc quyền có hiệu lực. Một người vẫn có thể tạo khóa buổi sáng rồi dùng chính khóa đó buổi chiều, trái yêu cầu hai kỹ sư khác nhau.",
+      "whenToUse": "Dùng IAM Conditions để giới hạn quyền của kỹ sư trực trong cửa sổ bảo trì. Có thể đặt thời điểm hết hạn cho binding của nhóm hỗ trợ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B tách quyền tạo, quyền sử dụng và quyền sửa IAM bằng các nhóm không trùng thành viên. Tuy nhiên, người có setIamPolicy trên khóa có thể tự cấp quyền sử dụng nếu thiếu biện pháp ngăn chặn độc lập. Quyền sửa IAM trên key ring còn có thể cho phép tự cấp quyền tạo khóa.",
+      "whenToUse": "Dùng B làm cơ sở khi nhóm vận hành tạo khóa còn ứng dụng thực hiện mã hóa. Chỉ cấp roles/cloudkms.cryptoKeyEncrypter nếu ứng dụng không cần giải mã. Để bảo đảm phân tách nghiêm ngặt, hãy kiểm soát thay đổi IAM qua quy trình phê duyệt độc lập và chặn sửa trực tiếp ngoài quy trình."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Key Access Justifications cung cấp lý do cho yêu cầu truy cập khóa trong các cấu hình được hỗ trợ. Tính năng này không phân chia quyền tạo khóa và sửa IAM giữa ba nhóm nhân viên.",
+      "whenToUse": "Dùng khi tổ chức cần đánh giá lý do Google yêu cầu sử dụng khóa để truy cập dữ liệu. Với hệ thống quản lý khóa ngoài tương thích, có thể từ chối yêu cầu theo lý do nhận được."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Một service account giữ cả ba nhóm quyền có thể thực hiện toàn bộ chuỗi thao tác. Phiếu yêu cầu không tự ngăn người điều khiển tài khoản đó dùng khóa vừa tạo.",
+      "whenToUse": "Dùng hệ thống phiếu để ghi nhận người yêu cầu và căn cứ nghiệp vụ cho tác vụ tự động. Một service account chung chỉ phù hợp nếu các thao tác thuộc cùng phạm vi tin cậy và được phép thực hiện cùng nhau."
+    }
+  },
+  "coreKnowledgeVi": [
+    "cloudkms.cryptoKeys.create được kiểm tra trên key ring chứa khóa mới.",
+    "cloudkms.cryptoKeyVersions.useToEncrypt cho phép mã hóa bằng khóa.",
+    "Cần kiểm tra cả quyền kế thừa từ dự án và tư cách thành viên nhóm lồng nhau.",
+    "Quyền sửa IAM có thể mở đường cho việc tự cấp thêm vai trò."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud KMS Admin và CryptoKey Encrypter/Decrypter",
+      "differenceVi": "Vai trò quản trị cho phép quản lý tài nguyên và chính sách khóa. Vai trò mật mã cho phép mã hóa và giải mã nhưng không cho tạo khóa."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Lập bảng ba người và ba thao tác, sau đó kiểm tra ai có thể thay đổi bảng quyền đó.",
+    "eliminationKeywords": [
+      "different from → loại A vì thay ca vẫn có thể là cùng người.",
+      "third administrator → loại D vì gom quyền vào một danh tính."
+    ],
+    "traps": [
+      "Loại quyền mã hóa khỏi custom role chưa đủ nếu người giữ vai trò có thể sửa binding của chính mình."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phân quyền cho ba nhóm quản lý khóa",
+    "nodes": [
+      {
+        "kind": "control",
+        "label": "Ba nhóm không trùng thành viên",
+        "id": "n1"
+      },
+      {
+        "kind": "actor",
+        "label": "Kỹ sư tạo khóa",
+        "id": "n2"
+      },
+      {
+        "kind": "actor",
+        "label": "Kỹ sư sử dụng khóa",
+        "id": "n3"
+      },
+      {
+        "kind": "actor",
+        "label": "Quản trị viên IAM",
+        "id": "n4"
+      },
+      {
+        "kind": "result",
+        "label": "Tạo CryptoKey trong key ring",
+        "id": "n5"
+      },
+      {
+        "kind": "result",
+        "label": "Mã hóa bằng khóa đã cấp",
+        "id": "n6"
+      },
+      {
+        "kind": "control",
+        "label": "Duyệt độc lập thay đổi IAM",
+        "id": "n7"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n1",
+        "to": "n4"
+      },
+      {
+        "from": "n2",
+        "to": "n5"
+      },
+      {
+        "from": "n3",
+        "to": "n6"
+      },
+      {
+        "from": "n4",
+        "to": "n7"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Separation of duties",
+      "url": "https://docs.cloud.google.com/kms/docs/separation-of-duties"
+    },
+    {
+      "title": "Permissions and roles",
+      "url": "https://docs.cloud.google.com/kms/docs/reference/permissions-and-roles"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B là phương án gần nhất nhưng chỉ tách quyền ban đầu. Người có setIamPolicy có thể tự cấp thêm quyền, nên cần kiểm soát độc lập để đáp ứng điều kiện cấm tuyệt đối."
+  }
+}

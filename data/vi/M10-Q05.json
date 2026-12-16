@@ -1,0 +1,126 @@
+{
+  "id": "M10-Q05",
+  "subdomain": "1.2",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang chuyển ứng dụng nguyên khối sang kiến trúc microservices trên GKE. Ứng dụng cũ chạy bằng một service account (SA) duy nhất là monolith-sa@ với quyền rất rộng. Nhóm muốn tách biệt danh tính bằng cách dùng một SA cho mỗi microservice, nhưng ứng dụng có tới 15 dịch vụ. Một lập trình viên hỏi “Cả 15 dịch vụ có thể dùng chung một SA nếu chúng ta giới hạn quyền của SA đó ở hợp của tất cả các quyền mà các dịch vụ cần không?” Bạn đánh giá thế nào về tính bảo mật của đề xuất này?",
+  "questionAnalysisVi": {
+    "problem": "Đánh giá quyền mà một Pod thực sự có nếu cả hệ thống dùng chung danh tính.",
+    "constraints": [
+      "Có 15 dịch vụ với nhiệm vụ riêng.",
+      "Cần cô lập quyền giữa các microservice."
+    ],
+    "testedKnowledge": "Áp dụng least privilege và truy vết theo danh tính workload trên GKE."
+  },
+  "keywords": [
+    {
+      "term": "15 services",
+      "noteVi": "Phân biệt dịch vụ độc lập với các bản sao."
+    },
+    {
+      "term": "share one SA",
+      "noteVi": "Các lệnh gọi có cùng danh tính."
+    },
+    {
+      "term": "union",
+      "noteVi": "Mỗi dịch vụ nhận cả quyền của dịch vụ khác."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Quyền hợp nhất cho phép Pod thanh toán dùng cả quyền đọc hồ sơ của dịch vụ khác. Giảm quyền so với monolith-sa@ vẫn chưa đạt mức tối thiểu cho từng Pod.",
+      "whenToUse": "Dùng chung danh tính cho các replica của cùng một Deployment có nhiệm vụ giống nhau. Khi đó mọi replica cần cùng tập quyền và được truy vết theo cùng dịch vụ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B tách danh tính nên Pod bị xâm nhập chỉ có quyền của dịch vụ đó. Cloud Audit Logs cũng phân biệt được principal của từng dịch vụ, trong khi chỉ nhìn SA chung thì không xác định được nguồn gọi.",
+      "whenToUse": "Tạo Kubernetes ServiceAccount riêng cho mỗi dịch vụ và dùng Workload Identity Federation for GKE. Cấp quyền trực tiếp cho từng principal hoặc liên kết với IAM service account riêng nếu API yêu cầu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Namespace giới hạn phạm vi của nhiều đối tượng Kubernetes. Các Pod cùng dùng một IAM service account vẫn nhận cùng quyền Google Cloud dù đặt ở namespace nào.",
+      "whenToUse": "Dùng namespace và RBAC để giới hạn nhóm nào được sửa Deployment hoặc đọc Secret. Cấp quyền Google Cloud riêng cho từng workload trong namespace đó."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Không có quyền quản trị IAM vẫn có thể gây lộ dữ liệu. Chẳng hạn, dịch vụ gửi thông báo có thể đọc hồ sơ khách hàng bằng quyền của SA chung.",
+      "whenToUse": "Có thể dùng một SA chỉ đọc cho các worker cùng xử lý một hàng đợi và cùng đọc một bucket. Chỉ chọn cách này khi các worker có chung nhiệm vụ và yêu cầu kiểm toán."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Tính quyền tối thiểu theo từng dịch vụ.",
+    "Một SA chung làm tăng phạm vi thiệt hại khi một Pod bị chiếm quyền.",
+    "Workload Identity Federation for GKE hỗ trợ cấp quyền trực tiếp mà không cần khóa SA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Kubernetes RBAC và IAM",
+      "differenceVi": "RBAC kiểm soát thao tác trên Kubernetes API. IAM kiểm soát truy cập tài nguyên Google Cloud."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Hãy xét quyền của Pod có nhu cầu ít nhất sau khi hợp nhất.",
+    "eliminationKeywords": [
+      "union → loại A",
+      "per-microservice isolation → loại C và D"
+    ],
+    "traps": [
+      "Giảm tổng số quyền không đảm bảo từng dịch vụ đều ít quyền hơn."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cấp quyền riêng cho dịch vụ ghi log",
+    "nodes": [
+      {
+        "id": "n0",
+        "kind": "actor",
+        "label": "Pod ghi log"
+      },
+      {
+        "id": "n1",
+        "kind": "resource",
+        "label": "Kubernetes ServiceAccount riêng"
+      },
+      {
+        "id": "n2",
+        "kind": "control",
+        "label": "Workload Identity Federation for GKE"
+      },
+      {
+        "id": "n3",
+        "kind": "result",
+        "label": "Chỉ ghi vào bucket log"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Identities for workloads",
+      "url": "https://docs.cloud.google.com/iam/docs/workload-identities"
+    },
+    {
+      "title": "Best practices for managing service account keys",
+      "url": "https://docs.cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

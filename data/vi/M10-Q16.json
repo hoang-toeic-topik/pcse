@@ -1,0 +1,129 @@
+{
+  "id": "M10-Q16",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Nhóm bảo mật của một công ty muốn phát hiện và ngăn chặn các cuộc tấn công HTTP request smuggling nhắm vào Global HTTPS Load Balancer của họ. HTTP request smuggling khai thác sự mơ hồ khi lớp trước (bộ cân bằng tải) và lớp sau (Cloud Run) xác định ranh giới giữa các thông điệp HTTP. Thành phần nào trong kiến trúc Google Cloud cung cấp khả năng bảo vệ trước kiểu tấn công này?",
+  "questionAnalysisVi": {
+    "problem": "Cần xác định nơi xử lý yêu cầu HTTP trước Cloud Run và cơ chế phát hiện dấu hiệu request smuggling.",
+    "constraints": [
+      "Lớp trước và backend có thể hiểu khác nhau về độ dài thông điệp.",
+      "Cần phát hiện và chặn yêu cầu đáng ngờ."
+    ],
+    "testedKnowledge": "Proxy lớp ứng dụng xử lý HTTP trước khi gửi yêu cầu tới backend."
+  },
+  "keywords": [
+    {
+      "term": "detect and block",
+      "noteVi": "Tìm chữ ký WAF phù hợp và hành động chặn."
+    },
+    {
+      "term": "Global HTTPS Load Balancer",
+      "noteVi": "Xác định proxy xử lý HTTP."
+    },
+    {
+      "term": "HTTP message boundaries",
+      "noteVi": "Chú ý cách xác định điểm kết thúc yêu cầu."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A chỉ xét mẫu trong một header nên không bao quát các cách diễn giải khác nhau về ranh giới thông điệp. Chặn mọi yêu cầu có `Transfer-Encoding` còn có thể loại nhầm lưu lượng hợp lệ.",
+      "whenToUse": "Dùng quy tắc tùy chỉnh khi một API có quy ước cụ thể về header mà Cloud Armor có thể kiểm tra. Chạy ở chế độ preview để đánh giá các yêu cầu hợp lệ có thể bị chặn."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B xác định đúng vai trò của proxy HTTP trong việc phân tích yêu cầu trước khi chuyển tới Cloud Run. Tuy nhiên, Cloud Armor xếp chữ ký request smuggling vào `protocolattack`, còn `methodenforcement` kiểm tra phương thức HTTP. Không nên coi HTTP/2 là bảo đảm an toàn cho mọi chặng.",
+      "whenToUse": "Chọn bộ cân bằng tải ứng dụng làm điểm xử lý HTTP trước backend. Để phát hiện và chặn mẫu đã biết, thử nhóm `protocolattack` ở chế độ preview rồi áp dụng hành động deny sau khi đánh giá nhật ký."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Thêm NGINX tạo thêm một lớp phân tích HTTP cần cấu hình đồng nhất với các lớp còn lại. Đề không nêu yêu cầu nào buộc phải vận hành proxy riêng trước Cloud Run.",
+      "whenToUse": "Dùng NGINX khi ứng dụng cũ cần quy tắc viết lại đường dẫn đặc thù mà hạ tầng hiện có chưa đáp ứng. Kiểm thử cách proxy và backend xử lý các yêu cầu không hợp lệ trước khi triển khai."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "HTTPS bảo vệ dữ liệu trên đường truyền nhưng không bảo đảm hai thành phần diễn giải HTTP giống nhau sau khi giải mã. Proxy HTTPS vẫn có thể gặp lỗi xử lý ranh giới thông điệp.",
+      "whenToUse": "Chọn TCP passthrough khi backend cần tự kết thúc phiên TLS và xử lý giao thức ứng dụng. Khi đó, đặt biện pháp kiểm tra HTTP tại thành phần giải mã lưu lượng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Proxy lớp ứng dụng xử lý HTTP trước khi gửi yêu cầu tới backend.",
+    "Chữ ký Cloud Armor `921110` thuộc nhóm `protocolattack` và nhắm tới HTTP request smuggling.",
+    "HTTP/2 dùng khung nhị phân, nhưng vẫn cần xét các chặng chuyển đổi phiên bản HTTP."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Method enforcement và Protocol attack",
+      "differenceVi": "Method enforcement giới hạn phương thức HTTP. Protocol attack có chữ ký phát hiện bất thường trong cấu trúc yêu cầu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi đề nhấn mạnh ranh giới thông điệp, hãy xét cách từng proxy phân tích HTTP.",
+    "eliminationKeywords": [
+      "HTTP message boundaries → loại D vì TLS không quyết định ranh giới HTTP"
+    ],
+    "traps": [
+      "Đừng suy ra tên nhóm quy tắc từ việc cả hai đều kiểm tra HTTP."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra yêu cầu trước Cloud Run",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Máy khách gửi yêu cầu HTTPS",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Proxy phân tích thông điệp HTTP",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Armor kiểm tra protocolattack",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Chặn mẫu khớp quy tắc deny",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Preconfigured WAF rules overview",
+      "url": "https://docs.cloud.google.com/armor/docs/waf-rules"
+    },
+    {
+      "title": "Security bulletins for Cloud Load Balancing",
+      "url": "https://docs.cloud.google.com/load-balancing/docs/security-bulletins"
+    },
+    {
+      "title": "Request distribution",
+      "url": "https://docs.cloud.google.com/load-balancing/docs/https/request-distribution"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất về vai trò của proxy nhưng chỉ sai nhóm quy tắc. Chữ ký 921110 thuộc `protocolattack`, không thuộc `methodenforcement`. Không có cơ sở để cam kết proxy luôn sửa mọi header xung đột hoặc mọi cấu hình HTTP/2 đều miễn nhiễm."
+  }
+}

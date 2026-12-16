@@ -1,0 +1,155 @@
+{
+  "id": "M10-Q03",
+  "subdomain": "1.3",
+  "topic": "Access Context Manager & Context-Aware Access",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Identity Premium và muốn áp dụng chính sách truy cập có điều kiện. Người dùng truy cập GCP từ thiết bị cá nhân không được quản lý phải hoàn tất MFA ngay cả khi đã xác thực qua SSO, còn người dùng thiết bị do công ty quản lý và đáp ứng yêu cầu của Endpoint Verification được bỏ qua bước MFA bổ sung. Tính năng nào của GCP hoặc Google Workspace hỗ trợ yêu cầu MFA bổ sung tùy theo thiết bị như vậy?",
+  "questionAnalysisVi": {
+    "problem": "Cần quyết định có yêu cầu xác thực bổ sung hay không dựa trên thiết bị đang dùng.",
+    "constraints": [
+      "SSO chưa đủ trên máy cá nhân không được quản lý.",
+      "Máy công ty đạt chuẩn được miễn bước bổ sung."
+    ],
+    "testedKnowledge": "Phân biệt việc đánh giá thiết bị, kiểm tra bằng chứng MFA và yêu cầu xác thực lại."
+  },
+  "keywords": [
+    {
+      "term": "unmanaged personal devices",
+      "noteVi": "Máy cá nhân cần thêm MFA."
+    },
+    {
+      "term": "already authenticated via SSO",
+      "noteVi": "Phiên đăng nhập đã tồn tại."
+    },
+    {
+      "term": "Endpoint Verification compliance",
+      "noteVi": "Cần kiểm tra trạng thái thiết bị."
+    },
+    {
+      "term": "skip the additional MFA challenge",
+      "noteVi": "Máy đạt chuẩn được miễn bước bổ sung."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Chính sách 2-Step Verification chung không phân biệt hai máy của cùng một người. Chỉ bật chính sách này không tạo ngoại lệ dựa trên Endpoint Verification.",
+      "whenToUse": "Dùng khi công ty yêu cầu mọi tài khoản trong phạm vi áp dụng đăng ký 2-Step Verification. Ví dụ, toàn bộ quản trị viên đều phải bật xác minh hai bước dù dùng máy nào."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B gần nhất vì Context-Aware Access có thể xét thuộc tính thiết bị do Endpoint Verification thu thập. Tuy nhiên, hai access level không tự tạo lời nhắc MFA sau SSO. Kiểm tra bằng chứng MFA trong phiên cũng không bảo đảm người dùng vừa hoàn tất một thử thách mới.",
+      "whenToUse": "Dùng B để phân biệt máy công ty đạt chuẩn với máy cá nhân tại thời điểm truy cập. Nếu bắt buộc xác thực lại, cần kiểm tra khả năng yêu cầu MFA của ứng dụng hoặc nhà cung cấp danh tính trong luồng SSO cụ thể."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls có thể xét access level khi xử lý yêu cầu tới dịch vụ được bảo vệ. Khi yêu cầu không đạt điều kiện, vành đai có thể chặn truy cập nhưng không tự hiển thị thử thách MFA.",
+      "whenToUse": "Dùng khi cần hạn chế sao chép dữ liệu từ Cloud Storage ra ngoài vành đai. Có thể xét trạng thái thiết bị trong quy tắc cho phép truy cập từ bên ngoài."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tên miền phân loại tài khoản chứ không phản ánh máy đang gửi yêu cầu. Một nhân viên có thể đăng nhập cùng tài khoản trên cả máy công ty và máy cá nhân.",
+      "whenToUse": "Tách miền khi hai đơn vị cần không gian tên email riêng sau sáp nhập. Nếu cần chính sách xác thực riêng, hãy xác định thêm nhóm hoặc đơn vị tổ chức tương ứng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Endpoint Verification cung cấp tín hiệu như trạng thái mã hóa ổ đĩa và khóa màn hình.",
+    "Access Context Manager định nghĩa điều kiện để yêu cầu đạt một access level.",
+    "Điều kiện credential strength kiểm tra phương thức xác thực của phiên trên các dịch vụ có hỗ trợ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Context-Aware Access và IAP reauthentication",
+      "differenceVi": "Context-Aware Access xét ngữ cảnh yêu cầu. IAP reauthentication có thể yêu cầu xác thực lại sau một khoảng thời gian đối với ứng dụng được bảo vệ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi một tài khoản có hai trải nghiệm đăng nhập, hãy tìm thuộc tính thay đổi giữa hai lần truy cập.",
+    "eliminationKeywords": [
+      "unmanaged personal devices → loại D vì miền tài khoản không đổi.",
+      "skip the additional MFA challenge → loại A vì thiếu ngoại lệ theo thiết bị."
+    ],
+    "traps": [
+      "Không đạt access level có thể dẫn đến từ chối truy cập thay vì xuất hiện lời nhắc MFA."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Điều kiện truy cập sau SSO",
+    "nodes": [
+      {
+        "kind": "actor",
+        "label": "Người dùng đã đăng nhập SSO",
+        "id": "n1"
+      },
+      {
+        "kind": "service",
+        "label": "Endpoint Verification",
+        "id": "n2"
+      },
+      {
+        "kind": "decision",
+        "label": "Máy công ty đạt chuẩn?",
+        "id": "n3"
+      },
+      {
+        "kind": "result",
+        "label": "Bỏ qua MFA bổ sung",
+        "id": "n4"
+      },
+      {
+        "kind": "control",
+        "label": "Yêu cầu MFA qua luồng hỗ trợ",
+        "id": "n5"
+      },
+      {
+        "kind": "result",
+        "label": "Cho phép sau khi xác thực",
+        "id": "n6"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "MFA thành công"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Create device-based access levels",
+      "url": "https://docs.cloud.google.com/endpoint-verification/docs/creating-device-access-level"
+    },
+    {
+      "title": "Configuring a credential strength policy",
+      "url": "https://docs.cloud.google.com/access-context-manager/docs/create-credential-strength-policy"
+    },
+    {
+      "title": "IAP reauthentication",
+      "url": "https://docs.cloud.google.com/iap/docs/configuring-reauth"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất về kiểm tra thiết bị. Tài liệu không bảo đảm rằng hai access level sẽ tự kích hoạt MFA mới sau SSO trên mọi dịch vụ GCP. Cần xác minh riêng cơ chế xác thực bổ sung của dịch vụ đích."
+  }
+}

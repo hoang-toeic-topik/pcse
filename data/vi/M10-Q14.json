@@ -1,0 +1,140 @@
+{
+  "id": "M10-Q14",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội bảo mật của một công ty nhận được cảnh báo “Lúc 2 giờ 47 sáng, người dùng attacker@external.com đã tạo một khóa cho service account data-pipeline-sa@project.iam.gserviceaccount.com.” Tổ chức đang thực thi Org Policy iam.disableServiceAccountKeyCreation ở cấp tổ chức. Vì sao vẫn có thể tạo khóa dù có Org Policy này và cuộc điều tra nên tập trung vào đâu?",
+  "questionAnalysisVi": {
+    "problem": "Xác minh chính sách có hiệu lực và quyền của bên tạo khóa tại thời điểm cảnh báo.",
+    "constraints": [
+      "Ràng buộc được bật ở cấp tổ chức.",
+      "Sự kiện liên quan đến tài khoản bên ngoài lúc 2 giờ 47 sáng."
+    ],
+    "testedKnowledge": "Kết hợp kế thừa Org Policy với Cloud Audit Logs và IAM."
+  },
+  "keywords": [
+    {
+      "term": "key was created",
+      "noteVi": "Tìm sự kiện CreateServiceAccountKey thành công."
+    },
+    {
+      "term": "at the org level",
+      "noteVi": "Kiểm tra chính sách ở cả cấp con."
+    },
+    {
+      "term": "2:47 AM",
+      "noteVi": "Đối chiếu thời gian thay đổi chính sách."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tạm tắt ràng buộc trên toàn tổ chức cũng có thể cho phép tạo khóa. Tuy nhiên A bỏ qua ngoại lệ cục bộ và chưa giải thích người dùng lấy quyền tạo khóa từ đâu.",
+      "whenToUse": "Ưu tiên giả thuyết A nếu nhiều dự án độc lập cùng ghi nhận khóa mới trong một khoảng ngắn. Kiểm tra nhật ký thay đổi và khôi phục chính sách tại tổ chức."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B nêu giả thuyết hợp lý vì dự án có thể ghi đè ràng buộc boolean kế thừa bằng enforce: false. Hãy đối chiếu CreatePolicy hoặc UpdatePolicy của Org Policy v2 với CreateServiceAccountKey và xác minh iam.serviceAccountKeys.create. Riêng roles/iam.serviceAccountAdmin không cấp quyền tạo khóa như B gợi ý.",
+      "whenToUse": "So sánh chính sách cục bộ với kết quả gcloud org-policies describe iam.disableServiceAccountKeyCreation --project=PROJECT --effective. Dùng nhật ký để dựng lại trạng thái lúc xảy ra sự kiện và so sánh principal thay đổi chính sách với principal tạo khóa."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Miền email bên ngoài không miễn trừ người dùng khỏi ràng buộc trên dự án chứa SA. Ngay cả người có quyền tạo khóa cũng bị chặn khi ràng buộc thực sự có hiệu lực.",
+      "whenToUse": "Điều tra miền khi cần xác định vì sao người ngoài được đưa vào IAM policy. Kiểm tra giới hạn chia sẻ theo miền và lịch sử cấp quyền cho nhóm có thành viên bên ngoài."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Trạng thái hiện tại ở cấp tổ chức chưa chứng minh chính sách có hiệu lực trên dự án lúc 2 giờ 47. Bỏ qua cảnh báo có thể để sót khóa còn hoạt động.",
+      "whenToUse": "Xem xét cảnh báo giả nếu nhật ký gốc cho thấy yêu cầu bị từ chối và không có lần tạo thành công tương ứng. Kiểm tra xem quy tắc cảnh báo có bỏ qua mã trạng thái hay không."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Chính sách boolean tại cấp con có thể thay thế giá trị kế thừa.",
+    "roles/iam.serviceAccountKeyAdmin chứa iam.serviceAccountKeys.create.",
+    "Chính sách hiện tại không thể hiện đầy đủ lịch sử thay đổi.",
+    "Bật lại ràng buộc không vô hiệu hóa khóa đã tạo."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy và IAM",
+      "differenceVi": "IAM cấp quyền tạo khóa. Org Policy có thể chặn thao tác dù người gọi có quyền."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi sự kiện trái với chính sách cấp trên, kiểm tra phạm vi và thời điểm thực thi.",
+    "eliminationKeywords": [
+      "external → loại C vì miền không tạo ngoại lệ",
+      "org level → loại D vì chưa xét dự án"
+    ],
+    "traps": [
+      "Không kết luận người tạo khóa cũng là người sửa chính sách khi chưa đối chiếu nhật ký."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Giả thuyết cần kiểm chứng từ nhật ký",
+    "nodes": [
+      {
+        "id": "n0",
+        "kind": "control",
+        "label": "Tổ chức cấm tạo khóa"
+      },
+      {
+        "id": "n1",
+        "kind": "resource",
+        "label": "Dự án ghi đè ràng buộc"
+      },
+      {
+        "id": "n2",
+        "kind": "actor",
+        "label": "Principal có quyền tạo khóa"
+      },
+      {
+        "id": "n3",
+        "kind": "threat",
+        "label": "Khóa SA được tạo"
+      },
+      {
+        "id": "n4",
+        "kind": "result",
+        "label": "Đối chiếu hai sự kiện"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Hierarchy evaluation",
+      "url": "https://docs.cloud.google.com/organization-policy/hierarchy-evaluation"
+    },
+    {
+      "title": "Organization Policy audit logging",
+      "url": "https://docs.cloud.google.com/organization-policy/audit-logging"
+    },
+    {
+      "title": "Create and delete service account keys",
+      "url": "https://docs.cloud.google.com/iam/docs/keys-create-delete"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B có hướng điều tra đầy đủ nhất nhưng A cũng có thể xảy ra. Cần kiểm tra CreatePolicy và UpdatePolicy với API v2, đồng thời xác minh quyền tạo khóa thực tế vì roles/iam.serviceAccountAdmin không tự cấp quyền này."
+  }
+}

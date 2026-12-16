@@ -1,0 +1,126 @@
+{
+  "id": "M10-Q08",
+  "subdomain": "1.4",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Các hàm Cloud Functions (thế hệ 2) của một công ty được triển khai với cấu hình mặc định. Theo kết quả rà soát bảo mật, service account của Cloud Functions ngầm có cả roles/cloudfunctions.invoker và roles/run.invoker vì Cloud Functions thế hệ 2 chạy trên Cloud Run. Nhóm muốn biết liệu bên gọi chưa xác thực có thể gọi một Cloud Function thế hệ 2 hay không và cơ chế nào kiểm soát việc này.",
+  "questionAnalysisVi": {
+    "problem": "Xác định khi nào hàm HTTP thế hệ 2 chấp nhận yêu cầu không có thông tin xác thực.",
+    "constraints": [
+      "Hàm chạy trên Cloud Run.",
+      "Cần phân biệt quyền của bên gọi với quyền của danh tính chạy hàm."
+    ],
+    "testedKnowledge": "Kiểm tra Cloud Run Invoker IAM và quyền truy cập công khai."
+  },
+  "keywords": [
+    {
+      "term": "default settings",
+      "noteVi": "Hàm mới mặc định yêu cầu xác thực."
+    },
+    {
+      "term": "2nd gen",
+      "noteVi": "Xét quyền gọi Cloud Run."
+    },
+    {
+      "term": "unauthenticated callers",
+      "noteVi": "Kiểm tra cơ chế công khai dịch vụ."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Hàm mới mặc định yêu cầu xác thực nhưng quản trị viên có thể công khai hàm HTTP. Vì thế khẳng định mọi lời gọi đều cần danh tính Google là quá tuyệt đối.",
+      "whenToUse": "Với hàm xử lý nội bộ, hãy bật kiểm tra Invoker IAM và giới hạn quyền gọi cho SA của ứng dụng. Ứng dụng gửi ID token hợp lệ khi gọi hàm."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B mô tả đúng cách cấp roles/run.invoker cho allUsers trên dịch vụ Cloud Run. Tuy nhiên, hàm mới mặc định riêng tư và Cloud Run còn cho phép tắt kiểm tra Invoker IAM nếu chính sách cho phép. Không thể suy ra cả hai vai trò trong đề được tự động cấp cho SA chạy hàm.",
+      "whenToUse": "Dùng --allow-unauthenticated khi triển khai webhook công khai qua Cloud Functions v2 nếu tổ chức cho phép cấp quyền cho allUsers. Để yêu cầu xác thực trở lại, kiểm tra cả trạng thái Invoker IAM và các binding công khai."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC firewall không xác minh ID token của người gọi hàm HTTP. Chặn lưu lượng ngoài mạng cũng không xác định principal nào được phép gọi hàm.",
+      "whenToUse": "Dùng VPC firewall để giới hạn kết nối đến cổng của VM backend. Với hàm, dùng ingress để giới hạn nguồn lưu lượng và IAM để kiểm tra quyền gọi."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "IAP cần được cấu hình riêng cho ứng dụng được bảo vệ. Hàm thế hệ 2 có thể kiểm tra quyền gọi qua Cloud Run mà không cần IAP.",
+      "whenToUse": "Dùng IAP khi nhân viên truy cập ứng dụng web nội bộ qua trình duyệt. Cấu hình IAP để xác thực người dùng và giới hạn truy cập theo nhóm."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Functions v2 dùng quyền run.routes.invoke.",
+    "SA chạy hàm quyết định quyền của mã khi thực thi.",
+    "Giới hạn miền có thể chặn binding allUsers nhưng không tự buộc bật kiểm tra Invoker IAM."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Functions Invoker và Cloud Run Invoker",
+      "differenceVi": "Vai trò thứ nhất dùng cho hàm thế hệ 1. Hàm thế hệ 2 dùng roles/run.invoker."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định thế hệ hàm trước khi chọn vai trò gọi.",
+    "eliminationKeywords": [
+      "unauthenticated → loại A vì có thể công khai",
+      "2nd gen → loại D vì IAP không tự bật"
+    ],
+    "traps": [
+      "Gỡ allUsers chưa đủ nếu kiểm tra Invoker IAM đang tắt."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Công khai hàm khi bật Invoker IAM",
+    "nodes": [
+      {
+        "id": "n0",
+        "kind": "actor",
+        "label": "Bên gọi không có ID token"
+      },
+      {
+        "id": "n1",
+        "kind": "service",
+        "label": "Hàm HTTP thế hệ 2"
+      },
+      {
+        "id": "n2",
+        "kind": "control",
+        "label": "allUsers có roles/run.invoker"
+      },
+      {
+        "id": "n3",
+        "kind": "result",
+        "label": "IAM cho phép gọi hàm"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Authenticate for invocation",
+      "url": "https://docs.cloud.google.com/functions/docs/securing/authenticating"
+    },
+    {
+      "title": "Allowing public access",
+      "url": "https://docs.cloud.google.com/run/docs/authenticating/public"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần đúng nhất về allUsers. Hàm mới mặc định yêu cầu xác thực ngay cả khi không giới hạn miền và Cloud Run còn hỗ trợ tắt kiểm tra Invoker IAM. Giả định SA mặc nhiên có cả hai vai trò cũng thiếu cơ sở."
+  }
+}

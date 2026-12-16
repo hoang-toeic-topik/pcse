@@ -1,0 +1,151 @@
+{
+  "id": "M10-Q12",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty xử lý dữ liệu tài chính trên GCP. Kiểm toán viên bên ngoài yêu cầu áp dụng nguyên tắc bốn mắt (kiểm soát kép) cho mọi thay đổi chính sách IAM trên các dự án sản xuất. Mỗi thay đổi IAM phải được một người thứ hai có thẩm quyền xem xét và phê duyệt trước khi có hiệu lực. Có thể thực hiện điều này bằng các cơ chế kiểm soát tích hợp sẵn của GCP không và nếu có thì bằng cách nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần bảo đảm người đề xuất không thể tự áp dụng thay đổi IAM lên dự án sản xuất.",
+    "constraints": [
+      "Mọi thay đổi đều phải qua xét duyệt.",
+      "Người duyệt phải độc lập và có thẩm quyền.",
+      "Phải duyệt trước khi chính sách có hiệu lực."
+    ],
+    "testedKnowledge": "Phân biệt kiểm soát đường triển khai chính sách với phê duyệt quyền truy cập tạm thời."
+  },
+  "keywords": [
+    {
+      "term": "all IAM policy changes",
+      "noteVi": "Bao gồm cả sửa và xóa binding."
+    },
+    {
+      "term": "production projects",
+      "noteVi": "Giới hạn quyền ghi trên dự án sản xuất."
+    },
+    {
+      "term": "SECOND authorized person",
+      "noteVi": "Không cho phép tự duyệt."
+    },
+    {
+      "term": "before taking effect",
+      "noteVi": "Nhật ký hậu kiểm chưa đủ."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A nhận ra rằng lệnh setIamPolicy hợp lệ có thể có hiệu lực ngay. Tuy nhiên, có thể giới hạn quyền gọi lệnh cho pipeline chỉ chạy sau khi được duyệt, nên kết luận chỉ có thể dựa vào thủ tục là sai.",
+      "whenToUse": "Dùng nhận định về API khi đánh giá rủi ro của việc cấp quyền sửa IAM trực tiếp. Nếu nhân viên vẫn gọi được API, việc yêu cầu họ tự mở phiếu chỉ là biện pháp hành chính."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B buộc thay đổi Terraform đi qua nhánh được bảo vệ và chỉ cho service account của pipeline áp dụng bản đã duyệt. Lịch sử Git cho biết ai duyệt nội dung nào, còn Cloud Audit Logs ghi nhận danh tính thực thi. Đây là kiểm soát ở cấp quy trình và B còn dựa vào tính năng của kho Git.",
+      "whenToUse": "Dùng khi mọi thay đổi IAM sản xuất đều được quản lý dưới dạng mã. Phải ngăn tác giả tự duyệt, sửa pipeline tùy ý hoặc mạo danh service account triển khai. Nếu cần bước duyệt ngay trong GCP, có thể cấu hình Cloud Build chờ người có thẩm quyền phê duyệt."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud KMS kiểm soát thao tác mật mã bằng khóa. API cập nhật IAM không có cơ chế buộc hai người xuất trình hai khóa KMS trước khi thay đổi binding.",
+      "whenToUse": "Dùng Cloud KMS để ký bản phát hành khi hệ thống triển khai cần xác minh nguồn gốc. Nếu cần hai chữ ký, hệ thống kiểm tra phải xác minh cả hai trước khi triển khai."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "PAM hỗ trợ nhiều người duyệt và nhiều cấp phê duyệt cho yêu cầu cấp quyền tạm thời. Quy trình đó không tự kiểm tra từng thay đổi chính sách mà người được cấp quyền thực hiện.",
+      "whenToUse": "Dùng PAM khi kỹ sư cần quyền quản trị trong một giờ để xử lý sự cố. Có thể yêu cầu nhiều người phê duyệt trước khi quyền tạm thời có hiệu lực."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Chỉ danh tính triển khai được phép cập nhật IAM sản xuất qua đường đã kiểm soát.",
+    "Bản được áp dụng phải trùng với bản đã duyệt.",
+    "Đối chiếu mã commit, lần chạy pipeline và sự kiện setIamPolicy để phục vụ kiểm toán."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PAM và Cloud Build approval",
+      "differenceVi": "PAM duyệt yêu cầu nhận quyền có thời hạn. Cloud Build có thể giữ một lần chạy ở trạng thái chờ duyệt trước khi thực thi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định đối tượng phải được duyệt là từng bản thay đổi chính sách hay một khoảng thời gian có quyền quản trị.",
+    "eliminationKeywords": [
+      "all IAM policy changes → loại D vì PAM duyệt grant.",
+      "before taking effect → loại phương án chỉ ghi nhật ký sau thay đổi."
+    ],
+    "traps": [
+      "Nếu người đề xuất có thể chạy mã tùy ý dưới danh tính triển khai, họ có thể bỏ qua bước duyệt."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Duyệt thay đổi IAM trước khi áp dụng",
+    "nodes": [
+      {
+        "kind": "actor",
+        "label": "Tác giả đề xuất thay đổi Terraform",
+        "id": "n1"
+      },
+      {
+        "kind": "control",
+        "label": "Người độc lập xem xét bản sửa",
+        "id": "n2"
+      },
+      {
+        "kind": "decision",
+        "label": "Đủ phê duyệt bắt buộc?",
+        "id": "n3"
+      },
+      {
+        "kind": "service",
+        "label": "Pipeline chạy bản đã duyệt",
+        "id": "n4"
+      },
+      {
+        "kind": "result",
+        "label": "Cập nhật IAM sản xuất",
+        "id": "n5"
+      },
+      {
+        "kind": "result",
+        "label": "Giữ nguyên chính sách",
+        "id": "n6"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Gate builds on approval",
+      "url": "https://docs.cloud.google.com/build/docs/securing-builds/gate-builds-on-approval"
+    },
+    {
+      "title": "Approve or deny grants with Privileged Access Manager",
+      "url": "https://docs.cloud.google.com/iam/docs/pam-approve-deny-grants"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B là lựa chọn tốt nhất ở cấp quy trình nhưng quy tắc nhánh và CODEOWNERS phụ thuộc vào kho Git, nên chưa chứng minh giải pháp chỉ dùng tính năng gốc của GCP. Cloud Build có thể chặn thực thi để chờ duyệt nếu phân quyền người duyệt độc lập."
+  }
+}

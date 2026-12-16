@@ -1,0 +1,137 @@
+{
+  "id": "M10-Q06",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty quy định rằng mọi máy ảo GCE trong môi trường GCP đều phải được tạo bằng một trong các loại máy đã phê duyệt. Một kỹ sư vô tình tạo máy ảo có loại máy n2-standard-96 nằm ngoài danh sách đó. Nhóm muốn ngăn chặn hoàn toàn việc này. Ràng buộc nào của Organization Policy ngăn tạo máy ảo dùng loại máy chưa được phê duyệt?",
+  "questionAnalysisVi": {
+    "problem": "Cần từ chối yêu cầu tạo VM ngay khi loại máy nằm ngoài danh sách cho phép.",
+    "constraints": [
+      "Áp dụng cho mọi VM trong phạm vi quản lý.",
+      "Phải chặn n2-standard-96 trước khi VM được tạo."
+    ],
+    "testedKnowledge": "Chọn đúng trường của tài nguyên Compute Engine để kiểm tra bằng custom constraint."
+  },
+  "keywords": [
+    {
+      "term": "approved machine types",
+      "noteVi": "Cần danh sách cho phép."
+    },
+    {
+      "term": "n2-standard-96",
+      "noteVi": "Loại máy cụ thể phải bị chặn."
+    },
+    {
+      "term": "prevent this entirely",
+      "noteVi": "Kiểm tra trước khi tạo."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "compute.trustedImageProjects giới hạn dự án cung cấp image cho VM. Kỹ sư vẫn có thể chọn n2-standard-96 với một image hợp lệ.",
+      "whenToUse": "Dùng khi chỉ cho phép khởi động VM từ image do nhóm bảo mật phát hành. Đưa dự án lưu image đã kiểm định vào danh sách tin cậy."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "B đề cập đến Cloud SQL trong khi yêu cầu tạo máy đến từ Compute Engine. Tên ràng buộc nêu trong B cũng không phải cách kiểm tra trường machineType của VM.",
+      "whenToUse": "Nếu cần giới hạn cấu hình cơ sở dữ liệu, hãy áp dụng custom constraint cho Cloud SQL trên trường được hỗ trợ. Ví dụ, có thể kiểm soát cấu hình instance cơ sở dữ liệu độc lập với VM ứng dụng."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "C đúng theo đáp án nguồn về ý tưởng dùng danh sách cho phép. Danh mục hiện hành không liệt kê hai tên ràng buộc trong C. Cách được Google hướng dẫn là dùng custom constraint kiểm tra resource.machineType bằng CEL khi tạo Instance.",
+      "whenToUse": "Dùng cách tiếp cận của C khi nhiều dự án phải tuân theo cùng danh mục loại máy. Tạo custom constraint dạng ALLOW và so khớp chính xác phần tên loại máy trong đường dẫn để n2-standard-96 không lọt qua."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "compute.vmExternalIpAccess kiểm soát việc gán địa chỉ IP ngoài cho VM. Máy n2-standard-96 chỉ có IP nội bộ vẫn có thể được tạo.",
+      "whenToUse": "Dùng khi máy chủ nội bộ không được có IP ngoài. Có thể chỉ cho phép ngoại lệ đối với các VM được chỉ định."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Custom constraint cho compute.googleapis.com/Instance có thể xét resource.machineType.",
+    "Chọn phương thức CREATE để kiểm tra yêu cầu tạo mới.",
+    "Với ALLOW, yêu cầu không thỏa biểu thức CEL sẽ bị từ chối khi chính sách có hiệu lực."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Trusted image và machine type",
+      "differenceVi": "Image cung cấp nội dung đĩa khởi động. Machine type xác định cấu hình tài nguyên tính toán của VM."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định trường nào trong yêu cầu tạo VM khiến cấu hình vi phạm chính sách.",
+    "eliminationKeywords": [
+      "GCE VM instances → loại B vì sai dịch vụ.",
+      "machine types → loại A và D vì kiểm tra image hoặc IP."
+    ],
+    "traps": [
+      "Chỉ kiểm tra tiền tố n2- sẽ cho phép cả n2-standard-96."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra loại máy khi tạo VM",
+    "nodes": [
+      {
+        "kind": "actor",
+        "label": "Kỹ sư yêu cầu tạo VM",
+        "id": "n1"
+      },
+      {
+        "kind": "control",
+        "label": "Custom constraint trên Instance",
+        "id": "n2"
+      },
+      {
+        "kind": "decision",
+        "label": "Loại máy được duyệt?",
+        "id": "n3"
+      },
+      {
+        "kind": "result",
+        "label": "Cho phép tạo VM",
+        "id": "n4"
+      },
+      {
+        "kind": "threat",
+        "label": "Chặn n2-standard-96",
+        "id": "n5"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Custom constraints",
+      "url": "https://docs.cloud.google.com/compute/docs/access/custom-constraints"
+    },
+    {
+      "title": "Organization policies for Compute Engine",
+      "url": "https://docs.cloud.google.com/compute/docs/access/organization-policies"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "C gần nhất về mục tiêu nhưng không có phương án nào hoàn toàn chính xác. Google hướng dẫn dùng custom constraint với resource.machineType, không liệt kê compute.restrictMachineTypes hay compute.allowedMachineTypes như C mô tả."
+  }
+}

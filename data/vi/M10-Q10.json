@@ -1,0 +1,125 @@
+{
+  "id": "M10-Q10",
+  "subdomain": "1.3",
+  "topic": "SSO, SAML & Workforce Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Endpoints để cung cấp một API. Công ty muốn xác thực và giới hạn tốc độ ở cấp API. Mỗi dịch vụ gọi API phải gửi một JWT, JWT phải được xác minh dựa trên danh tính Google của dịch vụ gọi và mỗi dịch vụ không được vượt quá 100 yêu cầu mỗi phút. Cần cấu hình Cloud Endpoints như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "API phải xác thực danh tính và đếm yêu cầu riêng cho từng dịch vụ gọi.",
+    "constraints": [
+      "Bắt buộc xác minh JWT trên mọi đường dẫn.",
+      "Hai dịch vụ cùng dự án vẫn cần hai bộ đếm riêng."
+    ],
+    "testedKnowledge": "ESPv2 xác minh ID token theo cấu hình bảo mật OpenAPI áp dụng cho phương thức được gọi."
+  },
+  "keywords": [
+    {
+      "term": "each calling service",
+      "noteVi": "Xác định đơn vị tính hạn mức."
+    },
+    {
+      "term": "Google identity",
+      "noteVi": "Kiểm tra Google ID token."
+    },
+    {
+      "term": "100 requests per minute",
+      "noteVi": "Đếm yêu cầu API theo phút."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Endpoints có thể xác minh JWT và áp dụng hạn mức theo dự án tiêu thụ. Vì vậy, lý do A đưa ra để buộc chuyển sang Apigee là sai.",
+      "whenToUse": "Cân nhắc Apigee nếu cần chính sách Quota với khóa đếm tùy chỉnh. Chẳng hạn, có thể lấy khóa từ danh tính đã xác minh để tách các ứng dụng dùng chung dự án."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B đúng ở bước cấu hình ESPv2 xác minh chữ ký, bên phát hành, đối tượng nhận và thời hạn của Google ID token. Tuy nhiên, hạn mức gốc của Endpoints tính theo dự án tiêu thụ, nên `sub` hoặc `X-Goog-User-Project` không tự tạo bộ đếm cho từng service account.",
+      "whenToUse": "Dùng B khi mỗi dịch vụ có dự án tiêu thụ riêng và gửi API key tương ứng để tính hạn mức. Nếu nhiều dịch vụ chung dự án, cần bổ sung bộ đếm theo danh tính đã xác minh để thực thi giới hạn riêng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "ESP đã có thể xác minh Google ID token nên chuyển mọi yêu cầu sang hàm để xác minh lại làm tăng độ trễ. C cũng không mô tả cách dùng chung bộ đếm giữa các phiên bản hàm.",
+      "whenToUse": "Dùng một hàm làm backend khi cần áp dụng quy tắc riêng theo gói dịch vụ của khách hàng. Sau khi ESP xác thực, hàm có thể cập nhật bộ đếm dùng chung bằng thao tác nguyên tử."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tường lửa VPC không đọc danh tính trong JWT để tính hạn mức API. Một kết nối TCP có thể mang nhiều yêu cầu HTTP nên đếm kết nối sẽ sai đơn vị.",
+      "whenToUse": "Dùng quy tắc tường lửa VPC để giới hạn nguồn được kết nối tới cổng TCP của máy chủ API. Đặt giới hạn số yêu cầu ở lớp xử lý HTTP."
+    }
+  },
+  "coreKnowledgeVi": [
+    "ESPv2 xác minh ID token theo cấu hình bảo mật OpenAPI áp dụng cho phương thức được gọi.",
+    "API key xác định dự án tiêu thụ để Endpoints tính hạn mức.",
+    "Hai service account dùng API key của cùng dự án sẽ dùng chung hạn mức dự án."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Google ID token và API key",
+      "differenceVi": "ID token chứng minh danh tính người gọi. API key cho biết dự án nào chịu hạn mức."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đối chiếu đơn vị đếm trong đề với đơn vị mà dịch vụ hỗ trợ.",
+    "eliminationKeywords": [
+      "requests per minute → loại D vì đếm kết nối"
+    ],
+    "traps": [
+      "JWT hợp lệ không đồng nghĩa với việc có hạn mức riêng cho từng giá trị `sub`."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra danh tính và hạn mức riêng",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Dịch vụ gửi Google ID token",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "ESPv2 xác minh JWT",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Bộ đếm bổ sung theo danh tính",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cho qua hoặc trả HTTP 429",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Using Google ID tokens to authenticate users",
+      "url": "https://docs.cloud.google.com/endpoints/docs/openapi/authenticating-users-google-id"
+    },
+    {
+      "title": "About quotas",
+      "url": "https://docs.cloud.google.com/endpoints/docs/openapi/quotas-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất nhưng không có lựa chọn nào đáp ứng trọn vẹn. Endpoints tính quota theo dự án tiêu thụ qua API key, không tự tách theo JWT `sub`. Muốn giới hạn chặt từng dịch vụ chung dự án cần thêm cơ chế đếm riêng."
+  }
+}

@@ -1,0 +1,129 @@
+{
+  "id": "M10-Q04",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Nhóm kiểm toán của một công ty muốn rà soát toàn diện xem ai có thể làm gì trong tổ chức Google Cloud của mình. Cụ thể, họ cần liệt kê (1) tất cả chủ thể có thể sửa chính sách IAM ở bất kỳ cấp nào và (2) tất cả chủ thể có thể tạo hoặc xóa dự án Google Cloud. HAI công cụ nào của Google Cloud giúp phân tích hiệu quả các quyền này trên toàn tổ chức?",
+  "questionAnalysisVi": {
+    "problem": "Kiểm toán viên cần tìm chủ thể theo quyền, kể cả khi họ chưa từng dùng quyền đó.",
+    "constraints": [
+      "Bao quát cả tổ chức, thư mục và dự án.",
+      "Tìm riêng quyền tạo và quyền xóa dự án."
+    ],
+    "testedKnowledge": "Policy Analyzer suy ra quyền từ allow policy và các vai trò kế thừa."
+  },
+  "keywords": [
+    {
+      "term": "who can do what",
+      "noteVi": "Tìm khả năng truy cập hiện tại."
+    },
+    {
+      "term": "at any level",
+      "noteVi": "Tính cả quyền ở cấp thư mục."
+    },
+    {
+      "term": "create or delete",
+      "noteVi": "Chỉ cần có một trong hai quyền."
+    },
+    {
+      "term": "organization-wide",
+      "noteVi": "Đặt phạm vi truy vấn ở cấp tổ chức."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "A cho phép truy vấn trực tiếp theo quyền và lần theo các liên kết IAM kế thừa. Tuy nhiên, danh sách trong A còn thiếu `resourcemanager.folders.setIamPolicy` và phải bật tùy chọn mở rộng nhóm để xem thành viên.",
+      "whenToUse": "Dùng `analyzeIamPolicy` khi chưa biết vai trò nào cấp quyền cần kiểm toán. Bật `expandGroups` nếu có quyền đọc thành viên nhóm và kiểm tra cả các chính sách từ chối."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B tìm được các liên kết giữa vai trò và chủ thể trên toàn tổ chức. Đối chiếu quyền trong từng vai trò giúp phát hiện cả những vai trò tùy chỉnh có thể cấp quyền xóa dự án.",
+      "whenToUse": "Dùng `search-all-iam-policies` khi cần xuất bằng chứng về nơi cấp quyền. Nếu có `iam.roles.get`, hãy lọc theo `policy.role.permissions` để tránh bỏ sót vai trò có tên khó đoán."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Rà từng dự án dễ bỏ sót quyền tạo dự án được cấp trên thư mục cha. Việc lặp lại thao tác ở 150 dự án cũng không đáp ứng yêu cầu hiệu quả.",
+      "whenToUse": "Dùng trang IAM để kiểm tra một dự án đã được báo cáo có quyền bất thường. Xem nguồn kế thừa trước khi sửa liên kết."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chỉ số từ nhật ký phản ánh những lần gọi `SetIamPolicy` đã ghi nhận. Chủ thể có quyền nhưng chưa gọi API sẽ không xuất hiện trong thống kê.",
+      "whenToUse": "Dùng Cloud Monitoring để cảnh báo khi số lần sửa IAM tăng đột biến. Tra lại Cloud Audit Logs để xác định người gọi và tài nguyên bị sửa."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Policy Analyzer suy ra quyền từ allow policy và các vai trò kế thừa.",
+    "Quyền tạo dự án được kiểm tra trên tài nguyên cha, còn quyền xóa được kiểm tra trên dự án.",
+    "Deny policy có thể chặn quyền mà Policy Analyzer báo là đã cấp."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Policy Analyzer và Cloud Audit Logs",
+      "differenceVi": "Policy Analyzer phân tích quyền được cấp, còn nhật ký ghi nhận hoạt động đã diễn ra."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi đề bắt đầu từ một permission, hãy tìm truy vấn trả về principal.",
+    "eliminationKeywords": [
+      "organization-wide → loại C vì rà từng dự án"
+    ],
+    "traps": [
+      "Nhóm xuất hiện trong kết quả chưa có nghĩa là đã liệt kê từng thành viên."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Rà soát quyền trên toàn tổ chức",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhóm kiểm toán",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Truy vấn quyền bằng Policy Analyzer",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Đối chiếu liên kết IAM toàn tổ chức",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Danh sách chủ thể và nơi cấp quyền",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Policy Analyzer for allow policies",
+      "url": "https://docs.cloud.google.com/policy-intelligence/docs/policy-analyzer-overview"
+    },
+    {
+      "title": "Search for IAM allow policies on resources",
+      "url": "https://docs.cloud.google.com/asset-inventory/docs/search-allow-policies"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "A và B vẫn là cặp công cụ phù hợp nhất. A thiếu quyền sửa IAM trên thư mục, không tự mở rộng nhóm theo mặc định và không tính deny policy nên chưa thể khẳng định đã tìm đủ mọi chủ thể có quyền thực tế."
+  }
+}

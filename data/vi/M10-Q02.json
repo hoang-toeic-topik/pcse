@@ -1,0 +1,122 @@
+{
+  "id": "M10-Q02",
+  "subdomain": "1.4",
+  "topic": "IAM Conditions & Deny policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Tổ chức Google Cloud của một công ty dùng Tags (không dùng labels) để kiểm soát quyền truy cập tài nguyên. Công ty muốn áp dụng chính sách sao cho chỉ thành viên Google Group prod-ops@company.com mới có thể khởi động hoặc dừng VM mang Tag environment: production, còn các kỹ sư khác có thể khởi động hoặc dừng VM phát triển. Tags và IAM Conditions phối hợp như thế nào để thực thi chính sách này?",
+  "questionAnalysisVi": {
+    "problem": "Phân quyền bật và tắt VM theo môi trường của từng máy.",
+    "constraints": [
+      "Chỉ nhóm prod-ops được thao tác trên production.",
+      "Kỹ sư khác vẫn cần quyền trên development."
+    ],
+    "testedKnowledge": "Đánh giá điều kiện CEL trong IAM allow policy."
+  },
+  "keywords": [
+    {
+      "term": "Tags (not labels)",
+      "noteVi": "Dùng Tag của Resource Manager."
+    },
+    {
+      "term": "ONLY",
+      "noteVi": "Rà soát mọi nguồn cấp quyền khác."
+    },
+    {
+      "term": "dev VMs",
+      "noteVi": "Tạo điều kiện riêng cho development."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tag chỉ mô tả môi trường của VM. Nếu chưa có chính sách tham chiếu Tag, việc gắn Tag không thay đổi quyền bật máy.",
+      "whenToUse": "Có thể chỉ gắn Tag khi chuẩn bị phân loại VM trước đợt triển khai chính sách. Sau đó kiểm kê các máy chưa có giá trị môi trường."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B dùng resource.matchTag để kiểm tra Tag có hiệu lực trên VM đích khi xét từng binding. Chỉ binding của nhóm phù hợp mới cấp quyền theo điều kiện đó. Cần loại bỏ các quyền rộng cấp qua đường khác vì điều kiện sai không tạo lệnh cấm.",
+      "whenToUse": "Dùng hai binding khi VM của hai môi trường nằm chung dự án. Nếu chỉ cần bật và tắt máy, hãy thu hẹp vai trò trong B thành custom role chứa compute.instances.start và compute.instances.stop."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "IAM Conditions không cung cấp thuộc tính resource.labels.environment cho VM. Biểu thức trong C vì thế không thể giới hạn quyền theo môi trường.",
+      "whenToUse": "Dùng labels để lọc danh sách VM theo môi trường trong công cụ kiểm kê. Nhóm tài chính cũng có thể dùng labels để phân bổ chi phí."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tách dự án có thể phân chia phạm vi IAM nhưng đề không bắt buộc cách này. D sai khi phủ nhận khả năng kiểm tra Tag trên từng VM.",
+      "whenToUse": "Tách dự án khi production cần hạn ngạch và chính sách tổ chức riêng. Khi đó có thể cấp vai trò vận hành tại từng dự án."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Tag có thể gắn trực tiếp hoặc được kế thừa.",
+    "resource.matchTag nhận tên khóa có không gian tên và tên ngắn của giá trị.",
+    "Kiểm soát cả quyền thay đổi Tag để tránh đổi môi trường trái phép."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Tags và labels",
+      "differenceVi": "IAM Conditions đọc Tag của Resource Manager. Labels phù hợp để lọc và thống kê tài nguyên."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi quyền phụ thuộc vào môi trường của VM đích, tìm điều kiện kiểm tra tài nguyên.",
+    "eliminationKeywords": [
+      "not labels → loại C",
+      "ONLY → loại A vì thiếu IAM"
+    ],
+    "traps": [
+      "Vai trò quản trị VM trong B rộng hơn hai thao tác cần thiết."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xét quyền bật VM production",
+    "nodes": [
+      {
+        "id": "n0",
+        "kind": "actor",
+        "label": "Thành viên prod-ops"
+      },
+      {
+        "id": "n1",
+        "kind": "resource",
+        "label": "VM được yêu cầu"
+      },
+      {
+        "id": "n2",
+        "kind": "control",
+        "label": "Kiểm tra Tag production"
+      },
+      {
+        "id": "n3",
+        "kind": "result",
+        "label": "Binding cho phép bật máy"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Attribute reference for IAM Conditions",
+      "url": "https://docs.cloud.google.com/iam/docs/conditions-attribute-reference"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}
