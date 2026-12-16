@@ -91,22 +91,45 @@ document.addEventListener('click',e=>{
 });
 function pick(sel,k,n){const i=sel.indexOf(k);if(i>=0)sel.splice(i,1);else if(n===1){sel.length=0;sel.push(k)}else if(sel.length<n)sel.push(k);else toast(`Chỉ chọn ${n} đáp án`)}
 /* ---------- routing ---------- */
-const NAV=[['dashboard','📊','Dashboard'],['rubric','🧭','Rubric câu hỏi'],['exams','📝','Mock Exams'],['practice','🎯','Practice by Domain'],['wrong','❌','Câu đã làm sai'],['bookmarks','★','Bookmarks'],['history','🕘','Exam History'],['settings','⚙️','Settings']];
+const NAV=[['focus','⚡','Ôn nhanh'],['dashboard','📊','Dashboard'],['rubric','🧭','Rubric câu hỏi'],['exams','📝','Mock Exams'],['practice','🎯','Practice by Domain'],['wrong','❌','Câu đã làm sai'],['bookmarks','★','Bookmarks'],['history','🕘','Exam History'],['settings','⚙️','Settings']];
 function nav(){const r=location.hash.slice(2).split('/')[0]||'dashboard';const wc=Object.values(S.st).filter(s=>s.bad&&!s.mastered).length;
   $('#nav').innerHTML=NAV.map(([k,i,t])=>`<a href="#/${k}" class="${r===k?'on':''}"><span class="ic">${i}</span>${t}${k==='wrong'&&wc?`<span class="cnt">${wc}</span>`:''}${k==='bookmarks'&&Object.keys(S.bm).length?`<span class="cnt">${Object.keys(S.bm).length}</span>`:''}</a>`).join('')}
 let timerI;
 function route(){clearInterval(timerI);document.querySelector('.side').classList.remove('open');nav();const[r,a]=location.hash.slice(2).split('/');window.scrollTo(0,0);
-  ({dashboard,rubric,exams,practice,wrong,bookmarks,history,settings,exam:()=>examView(a),result:()=>resultView(a),q:()=>qView(a),ps:()=>psView(a)}[r||'dashboard']||dashboard)()}
+  ({focus:focusPage,dashboard,rubric,exams,practice,wrong,bookmarks,history,settings,exam:()=>examView(a),result:()=>resultView(a),q:()=>qView(a),ps:()=>psView(a)}[r||'dashboard']||dashboard)()}
 addEventListener('hashchange',route);
 const M=h=>$('#main').innerHTML=h;
 /* ---------- rubric ---------- */
 let RB={src:'all',sd:null,df:null,page:0,status:'all'};
+function focusLink(){
+  return '<div class="row" style="margin-bottom:18px"><a class="btn pri" href="#/focus">Ôn nhanh · Đề 50 câu và 14 mục</a></div>'
+}
+function focusPage(){
+  const active=Object.values(S.sess).filter(s=>s.status==='active');
+  const exam=active.find(s=>s.ex==='focus50');
+  const button=(sd,title)=>{
+    const session=active.find(s=>s.kind==='practice'&&s.t===title);
+    return session? `<a class="btn pri" href="#/ps/${session.id}">Tiếp tục · câu ${session.cur+1}</a>`:
+      `<button class="btn pri" onclick="startPractice(${sd?`D.focus.drills['${sd}']`:'D.focus.test'},'${title}')">${sd?'Luyện ngay':'Luyện 50 câu'}</button>`
+  };
+  M(`<h1>Ôn nhanh trước giờ thi</h1>
+  <div class="card"><h2>Đề tổng hợp · 50 câu</h2>
+  <p>Truy cập 13 · Mạng 11 · Dữ liệu 11 · Vận hành 9 · Tuân thủ 6</p>
+  <p class="muted">Các tình huống đã kiểm tra đáp án, phân bổ gần với <a href="https://services.google.com/fh/files/misc/professional_cloud_security_engineer_exam_guide_english.pdf" target="_blank" rel="noopener">đề cương Google</a>. Khi luyện, bạn tự kiểm tra từng câu. Khi bấm giờ, đồng hồ chạy liên tục và bài tự nộp sau 120 phút.</p>
+  <div class="row">${button('', 'Ôn nhanh · 50 câu')}
+  ${exam?`<a class="btn" href="#/exam/${exam.id}">Tiếp tục thi</a>`:`<button class="btn" onclick="startExam('focus50',D.focus.test,'Đề tổng hợp · 50 câu',120)">Thi thử · 120 phút</button>`}</div></div>
+  <h2>Luyện theo từng mục</h2><p class="sub">Mỗi bộ bắt đầu bằng các câu trong đề tổng hợp. Các câu sau ưu tiên tình huống sát đề cương và đa dạng chủ đề. Đây là gợi ý ôn tập, không phải dự đoán đề thi.</p>
+  <div class="grid g3 examlist">${Object.entries(D.focus.drills).map(([sd,ids])=>{
+    const title=sd+' · '+SUB[sd], flagged=ids.filter(id=>Q[id].vi.answerCheck.verificationStatus!=='verified').length;
+    return `<div class="card"><b>${title}</b><p class="small muted">${ids.length} câu · ${ids.filter(id=>S.st[id]?.seen).length} đã học${flagged?' · '+flagged+' có lưu ý':''}</p>${button(sd,title)}</div>`
+  }).join('')}</div>`)
+}
 function rubric(){
   const srcs=[['all','Tất cả'],['mock','10 Mock gốc'],['guide','Đề Exam Guide'],['extra','Bổ sung'],['vi','Có lời giải VI']];
   const inSrc=q=>RB.src==='all'?!q.dup:RB.src==='vi'?(q.vi&&!q.dup):RB.src==='mock'?q.o==='mock10':RB.src==='guide'?D.exams.some(e=>e.g==='guide'&&e.qs.includes(q.id)):(!q.dup&&q.o!=='mock10'&&!D.exams.some(e=>e.g==='guide'&&e.qs.includes(q.id)));
   const base=QS.filter(inSrc),cnt={};base.forEach(q=>{const k=q.sd+'|'+q.df;cnt[k]=(cnt[k]||0)+1});
   const done=id=>S.st[id]?.seen;
-  let h=`<h1>🧭 Rubric câu hỏi</h1><p class="sub">Click một ô (domain × độ khó) để liệt kê câu hỏi và làm ngay. Bấm "Kiểm tra / Xem đáp án" để xem lời giải tiếng Việt + sơ đồ luồng.</p>
+  let h=`<h1>🧭 Rubric câu hỏi</h1>${focusLink()}<p class="sub">Click một ô (domain × độ khó) để liệt kê câu hỏi và làm ngay. Bấm "Kiểm tra / Xem đáp án" để xem lời giải tiếng Việt + sơ đồ luồng.</p>
   <div class="tabs">${srcs.map(([k,t])=>`<span class="tab ${RB.src===k?'on':''}" onclick="RB.src='${k}';RB.page=0;rubric()">${t}</span>`).join('')}</div>
   <div class="card tbl-wrap"><table class="rubric"><tr><th>Domain (Exam Guide)</th>${DIFFS.map(d=>`<th><span class="rcell ${RB.sd==='*'&&RB.df===d?'on':''}" onclick="rbSel('*','${d}')">${DIFFVI[d]}</span></th>`).join('')}<th>Tổng</th></tr>
   ${Object.keys(SUB).map(sd=>{const tot=DIFFS.reduce((a,d)=>a+(cnt[sd+'|'+d]||0),0);return `<tr><td><b>${sd}</b> ${SUB[sd]}</td>${DIFFS.map(d=>{const n=cnt[sd+'|'+d]||0,dn=base.filter(q=>q.sd===sd&&q.df===d&&done(q.id)).length;
@@ -125,7 +148,7 @@ function rbSel(sd,df){RB.sd=sd;RB.df=df;RB.page=0;rubric();document.getElementBy
 /* ---------- exams ---------- */
 function exams(){
   const G=[['mock','10 đề Mock gốc (giữ nguyên)'],['guide','Đề theo tỷ trọng Exam Guide (25/22/23/19/11%)'],];
-  M(`<h1>📝 Mock Exams</h1><p class="sub">50 câu · 120 phút · không pause · tự nộp khi hết giờ. Mục tiêu cá nhân: 80%.</p>`+G.map(([g,t])=>`<h2>${t}</h2><div class="grid g3 examlist">${D.exams.filter(e=>e.g===g).map(e=>{
+  M(`<h1>📝 Mock Exams</h1>${focusLink()}<p class="sub">50 câu · 120 phút · không pause · tự nộp khi hết giờ. Mục tiêu cá nhân: 80%.</p>`+G.map(([g,t])=>`<h2>${t}</h2><div class="grid g3 examlist">${D.exams.filter(e=>e.g===g).map(e=>{
     const act=Object.values(S.sess).find(s=>s.kind==='exam'&&s.ex===e.id&&s.status==='active'),best=Math.max(-1,...Object.values(S.sess).filter(s=>s.ex===e.id&&s.res).map(s=>s.res.pct));
     return `<div class="card"><div class="row"><b>${e.t}</b><span class="sp"></span>${e.ready===e.qs.length?'<span class="pill ok">Lời giải VI đủ</span>':`<span class="pill warn">VI ${e.ready}/${e.qs.length}</span>`}</div>
     <div class="muted small">${e.qs.length} câu · ${e.min} phút${best>=0?` · Cao nhất: <b>${best}%</b>`:''}</div>
@@ -182,7 +205,7 @@ function resultView(id){
 /* ---------- practice session (one per screen) ---------- */
 function startPractice(qids,title){if(!qids.length)return toast('Không có câu nào');const id='p'+now();S.sess[id]={id,kind:'practice',t:title,qs:qids,cur:0,ans:{},chk:{},start:now(),status:'active'};saveNow();location.hash='#/ps/'+id}
 function psView(id){const s=S.sess[id];if(!s)return practice();const x=s.qs[s.cur],q=Q[x],sel=s.ans[x]||[],done=s.chk[x];
-  M(`<div class="exambar"><b>${esc(s.t)}</b><span class="sp"></span><span class="muted">Câu ${s.cur+1}/${s.qs.length} · đúng ${s.qs.filter(y=>s.chk[y]&&same(s.ans[y]||[],Q[y].a)).length}</span><a class="btn sm" href="#/practice">Thoát</a></div>
+  M(`<div class="exambar"><b>${esc(s.t)}</b><span class="sp"></span><span class="muted">Câu ${s.cur+1}/${s.qs.length} · đúng ${s.qs.filter(y=>s.chk[y]&&same(s.ans[y]||[],Q[y].a)).length}</span><a class="btn sm" href="${s.t.startsWith('Ôn nhanh')||/^\d\.\d · /.test(s.t)?'#/focus':'#/practice'}">Thoát</a></div>
   <div class="card q">${qhead(q,s.cur+1)}<p class="qtext">${done?hl(q):esc(q.q)}${q.n>1?` <span class="choose">(Choose ${q.n})</span>`:''}</p>
   <div class="opts">${q.op.map((o,i)=>{const k=L(i);let c=sel.includes(k)?'sel':'';if(done)c=q.a.includes(k)?'right':sel.includes(k)?'wrong':'';return `<button class="opt ${q.n>1?'multi':''} ${c}" onclick="psPick('${id}','${k}')"><span class="k">${k}</span><span class="t">${esc(o)}</span></button>`}).join('')}</div>
   ${done?`<div class="verdict ${same(sel,q.a)?'ok':'bad'}">${same(sel,q.a)?'✅ Chính xác!':'❌ Chưa đúng.'} Đáp án: ${q.a.join(', ')}</div>`:''}
@@ -234,7 +257,7 @@ function dashboard(){
   const days=Object.keys(S.daily).sort().slice(-30),act=Object.values(S.sess).filter(s=>s.status==='active');
   const exs=S.hist.map(i=>S.sess[i]).filter(Boolean).slice(0,12).reverse();
   const W=600,H=180,pts=days.map((d,i)=>[30+i*(W-50)/Math.max(1,days.length-1),H-20-(S.daily[d].ok/Math.max(1,S.daily[d].n))*(H-40)]);
-  M(`<h1>📊 Dashboard</h1><p class="sub">Ngân hàng: ${uniq.length} câu duy nhất · ${QS.filter(q=>q.vi).length} câu đã có lời giải tiếng Việt · build ${D.built}</p>
+  M(`<h1>📊 Dashboard</h1>${focusLink()}<p class="sub">Ngân hàng: ${uniq.length} câu duy nhất · ${QS.filter(q=>q.vi).length} câu đã có lời giải tiếng Việt · build ${D.built}</p>
   <div class="grid g4">${[[uniq.length,'Tổng số câu'],[seen,'Đã học'],[uniq.length-seen,'Chưa học'],[acc+'%','Accuracy'],[ok,'Lượt đúng'],[bad,'Lượt sai'],[fmt(S.time),'Thời gian luyện tập'],[Object.values(S.st).filter(s=>s.bad&&!s.mastered).length,'Câu sai cần ôn']].map(([v,l])=>`<div class="card stat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('')}</div>
   <div class="grid g2" style="margin-top:14px"><div class="card"><b>Tiến bộ theo ngày (accuracy %)</b>${days.length?`<svg class="chart" viewBox="0 0 ${W} ${H}"><line x1="30" x2="${W-20}" y1="${H-20}" y2="${H-20}" stroke="var(--line)"/><line x1="30" x2="${W-20}" y1="${H-20-.8*(H-40)}" y2="${H-20-.8*(H-40)}" stroke="var(--ok)" stroke-dasharray="4 4"/><text x="${W-20}" y="${H-24-.8*(H-40)}" text-anchor="end" font-size="11" fill="var(--muted)">mục tiêu 80%</text>
   <polyline fill="none" stroke="var(--pri)" stroke-width="2" points="${pts.map(p=>p.join(',')).join(' ')}"/>${pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--pri)" stroke="var(--panel)" stroke-width="2"><title>${days[i]}: ${S.daily[days[i]].ok}/${S.daily[days[i]].n}</title></circle>`).join('')}</svg>`:'<div class="empty">Chưa có dữ liệu</div>'}</div>

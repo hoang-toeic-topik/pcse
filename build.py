@@ -38,7 +38,8 @@ while all(len(pool[d])>=quota[d] for d in quota):
     for d in quota: ids+=[pool[d].pop() for _ in range(quota[d])]
     exams.append(dict(id=f'G{k:02d}',g='guide',t=f'Đề Exam Guide {k:02d} (trộn theo tỷ trọng)',qs=ids,min=120))
 for e in exams: e['ready']=sum(1 for x in e['qs'] if 'vi' in byid[x])
-data=dict(built=datetime.datetime.now().isoformat(timespec='minutes'),questions=Q,exams=exams,
+from pipeline.focus import focus
+data=dict(built=datetime.datetime.now().isoformat(timespec='minutes'),questions=Q,exams=exams,focus=focus(Q),
           topics=json.load(open(f'{R}/pipeline/topics.json')))
 js=json.dumps(data,ensure_ascii=False,separators=(',',':')).replace('</','<\\/')
 html=open(f'{R}/src/index.template.html').read()
