@@ -1,0 +1,59 @@
+{
+  "id": "M06-Q40",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội bảo mật của một công ty muốn phát hiện và cảnh báo khi một bucket Cloud Storage bị chuyển sang truy cập công khai (allUsers hoặc allAuthenticatedUsers được thêm vào IAM policy) trong vòng 2 phút kể từ khi thay đổi. Cách phát hiện nào đáp ứng yêu cầu 2 phút một cách trực tiếp nhất?",
+  "questionAnalysisVi": {
+    "problem": "Phát hiện gần thời gian thực việc bucket bị public qua thay đổi IAM.",
+    "constraints": ["Trong vòng 2 phút", "Phát hiện allUsers/allAuthenticatedUsers", "Cách trực tiếp nhất"],
+    "testedKnowledge": "Admin Activity audit log và log-based alert so với SHA, Cloud Asset Inventory feed và polling."
+  },
+  "keywords": [
+    {"term": "publicly accessible", "noteVi": "→ thay đổi IAM policy của bucket"},
+    {"term": "within 2 minutes", "noteVi": "→ loại quét định kỳ vài giờ"},
+    {"term": "most directly", "noteVi": "→ ít thành phần tự xây nhất"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Như đáp án tự nêu, Security Health Analytics quét theo lịch (batch) nên không đảm bảo 2 phút.", "whenToUse": "Dùng SHA để rà soát posture định kỳ toàn tổ chức, phát hiện bucket public tồn tại lâu."},
+    "B": {"isCorrect": false, "explanation": "Real-time feed của Cloud Asset Inventory cũng nhanh, nhưng cần thêm Pub/Sub, Cloud Function và code tự viết để phân tích IAM policy, nên kém trực tiếp hơn log-based alert có sẵn.", "whenToUse": "Khi muốn tự động khắc phục (ví dụ gỡ binding allUsers) hoặc theo dõi thay đổi nhiều loại tài nguyên bằng code."},
+    "C": {"isCorrect": true, "explanation": "Admin Activity audit log luôn bật và ghi storage.setIamPermissions/setIamPolicy gần như ngay lập tức. Log-based alert lọc methodName và member allUsers/allAuthenticatedUsers cảnh báo trong 1-2 phút, không cần code.", "whenToUse": "Phát hiện thay đổi cấu hình nhạy cảm gần thời gian thực bằng tính năng gốc của Cloud Logging."},
+    "D": {"isCorrect": false, "explanation": "Polling mỗi 2 phút có thể trễ hơn 2 phút, tốn chi phí API, khó mở rộng khi có nhiều bucket và phức tạp hơn nhiều.", "whenToUse": "Chỉ khi không có nguồn sự kiện nào khác, ví dụ hệ thống bên ngoài không phát sự kiện thay đổi."}
+  },
+  "coreKnowledgeVi": [
+    "**Admin Activity audit log** luôn bật, miễn phí, ghi thay đổi IAM của bucket.",
+    "**Log-based alert** gửi thông báo khi có log khớp bộ lọc.",
+    "Org Policy `storage.publicAccessPrevention` có thể NGĂN bucket bị public ngay từ đầu.",
+    "**Cloud Asset Inventory feed** phù hợp cho tự động hoá dựa trên thay đổi tài nguyên."
+  ],
+  "confusingServicesVi": [
+    {"services": "Log-based alert vs Cloud Asset Inventory feed", "differenceVi": "Log-based alert là cảnh báo không cần code; CAI feed cần code xử lý nhưng linh hoạt cho tự động khắc phục."},
+    {"services": "Phát hiện vs Ngăn chặn", "differenceVi": "Log alert phát hiện; Public Access Prevention ngăn chặn."}
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu phát hiện thay đổi cấu hình trong vài phút.",
+    "eliminationKeywords": ["every few hours → quá chậm", "Cloud Scheduler polling → phức tạp, trễ"],
+    "traps": ["Chọn giải pháp cần nhiều code tự viết khi đề hỏi 'most directly'."]
+  },
+  "flowDiagram": {
+    "title": "Cảnh báo bucket bị public",
+    "nodes": [
+      {"id": "n1", "label": "Người dùng thêm allUsers", "kind": "actor"},
+      {"id": "n2", "label": "Admin Activity audit log", "kind": "service"},
+      {"id": "n3", "label": "Log-based alert (bộ lọc)", "kind": "control"},
+      {"id": "n4", "label": "Có allUsers trong binding?", "kind": "decision"},
+      {"id": "n5", "label": "Thông báo đội bảo mật", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "setIamPolicy"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Có"}
+    ]
+  },
+  "references": [
+    {"title": "Cloud Storage audit logging", "url": "https://cloud.google.com/storage/docs/audit-logging"},
+    {"title": "Configure log-based alerts", "url": "https://cloud.google.com/logging/docs/alerting/log-based-alerts"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

@@ -1,0 +1,57 @@
+{
+  "id": "M05-Q18",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Load Balancing với Regional External Application Load Balancer để phục vụ traffic cho nhiều domain (app1.company.com và app2.company.com) tới các backend service khác nhau. Họ muốn triển khai HTTPS với chứng chỉ SSL riêng cho từng domain. Tính năng nào của load balancer xử lý việc kết thúc SSL cho nhiều domain?",
+  "questionAnalysisVi": {
+    "problem": "Phục vụ nhiều domain với chứng chỉ riêng trên cùng một load balancer HTTPS.",
+    "constraints": ["Chứng chỉ SSL riêng cho từng domain", "Cùng một Regional External Application Load Balancer"],
+    "testedKnowledge": "Gắn nhiều chứng chỉ vào target HTTPS proxy và chọn chứng chỉ theo SNI."
+  },
+  "keywords": [
+    {"term": "separate SSL certificates for each domain", "noteVi": "→ loại wildcard"},
+    {"term": "multiple domains", "noteVi": "→ SNI"},
+    {"term": "Regional External Application Load Balancer", "noteVi": "→ chứng chỉ regional / Certificate Manager"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Tạo load balancer riêng cho mỗi domain làm được nhưng tốn chi phí, thêm IP và cấu hình không cần thiết, trong khi một load balancer đã hỗ trợ nhiều chứng chỉ qua SNI.", "whenToUse": "Khi các domain cần chính sách hoàn toàn tách biệt (khác project, khác đội vận hành, khác SSL policy) hoặc vượt giới hạn số chứng chỉ mỗi proxy."},
+    "B": {"isCorrect": true, "explanation": "Target HTTPS proxy có thể gắn nhiều chứng chỉ; trong TLS handshake client gửi SNI là hostname, load balancer chọn chứng chỉ khớp app1 hoặc app2, còn URL map định tuyến theo host tới backend tương ứng. Lưu ý: với load balancer regional, chứng chỉ Google-managed được cấp qua Certificate Manager.", "whenToUse": "Mặc định khi một load balancer phục vụ nhiều domain cần chứng chỉ riêng."},
+    "C": {"isCorrect": false, "explanation": "Wildcard *.company.com dùng một chứng chỉ chung, vi phạm yêu cầu chứng chỉ riêng cho từng domain, và lộ khoá sẽ ảnh hưởng mọi subdomain.", "whenToUse": "Phù hợp khi có rất nhiều subdomain cùng cấp và chấp nhận dùng chung một chứng chỉ."},
+    "D": {"isCorrect": false, "explanation": "Application Load Balancer là proxy L7 kết thúc TLS; không hỗ trợ SSL passthrough. Passthrough cũng khiến load balancer không đọc được host/path để định tuyến và không dùng được Cloud Armor L7.", "whenToUse": "Khi backend phải tự kết thúc TLS (ví dụ yêu cầu mTLS end-to-end tại ứng dụng), dùng Network Load Balancer passthrough."}
+  },
+  "coreKnowledgeVi": [
+    "Target HTTPS proxy hỗ trợ **nhiều chứng chỉ SSL**, chọn theo **SNI**.",
+    "URL map định tuyến theo host/path tới backend service khác nhau.",
+    "Load balancer regional dùng chứng chỉ regional; Google-managed cho regional cấp qua **Certificate Manager**.",
+    "SSL policy kiểm soát phiên bản TLS và cipher suite tối thiểu."
+  ],
+  "confusingServicesVi": [
+    {"services": "Application LB (proxy) vs Network LB (passthrough)", "differenceVi": "Application LB kết thúc TLS và định tuyến L7; passthrough Network LB chuyển nguyên gói tới backend để backend tự xử lý TLS."}
+  ],
+  "examTipVi": {
+    "recognize": "Nhiều domain, chứng chỉ riêng, một load balancer → nhiều chứng chỉ + SNI.",
+    "eliminationKeywords": ["wildcard → vi phạm 'separate certificates'", "SSL passthrough → không có ở ALB"],
+    "traps": ["Chọn tạo nhiều load balancer vì nghĩ mỗi LB chỉ một chứng chỉ"]
+  },
+  "flowDiagram": {
+    "title": "Chọn chứng chỉ theo SNI",
+    "nodes": [
+      {"id": "n1", "label": "Client HTTPS", "kind": "actor"},
+      {"id": "n2", "label": "Target HTTPS proxy (nhiều cert)", "kind": "control"},
+      {"id": "n3", "label": "SNI là app1 hay app2?", "kind": "decision"},
+      {"id": "n4", "label": "Backend app1", "kind": "result"},
+      {"id": "n5", "label": "Backend app2", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "TLS + SNI"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "app1"},
+      {"from": "n3", "to": "n5", "label": "app2"}
+    ]
+  },
+  "references": [
+    {"title": "SSL certificates overview", "url": "https://cloud.google.com/load-balancing/docs/ssl-certificates"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": "Đáp án đúng; lưu ý với Regional External Application Load Balancer, chứng chỉ Google-managed phải được cấp qua Certificate Manager (chứng chỉ Google-managed kiểu classic chỉ dành cho load balancer global)."}
+}

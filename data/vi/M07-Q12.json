@@ -1,0 +1,63 @@
+{
+  "id": "M07-Q12",
+  "subdomain": "1.3",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Chính sách bảo mật của một công ty yêu cầu mọi service account dùng cho workload production phải tắt key (không có file JSON key), nhưng một số ứng dụng cũ chạy trên máy chủ on-premises vẫn dùng SA JSON key để gọi API GCP. Nhóm muốn chuyển các ứng dụng này sang xác thực không key mà không phải viết lại code ứng dụng. Cách nào cho phép ứng dụng on-premises dùng API GCP mà không cần SA key và không đổi code?",
+  "questionAnalysisVi": {
+    "problem": "Chuyển ứng dụng on-premises từ SA key sang xác thực không key mà không sửa code.",
+    "constraints": ["Không dùng SA key", "Ứng dụng chạy on-premises", "Không thay đổi code ứng dụng"],
+    "testedKnowledge": "Workload Identity Federation với file credential configuration và Application Default Credentials."
+  },
+  "keywords": [
+    {"term": "on-premises servers", "noteVi": "→ workload ngoài GCP → Workload Identity Federation"},
+    {"term": "keyless authentication", "noteVi": "→ loại mọi đáp án vẫn dùng JSON key"},
+    {"term": "without rewriting the application code", "noteVi": "→ ADC đọc file cấu hình WIF thay cho key"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "WIF tin cậy IdP on-premises (OIDC/SAML); file credential configuration được trỏ bởi GOOGLE_APPLICATION_CREDENTIALS. ADC trong thư viện Google tự đổi token ngoài lấy access token GCP, nên không cần key và không đổi code.", "whenToUse": "Dùng cho workload on-premises hoặc cloud khác có IdP phát hành token OIDC/SAML hoặc credential AWS/Azure."},
+    "B": {"isCorrect": false, "explanation": "`gcloud auth activate-service-account` cần file JSON key, nên vẫn là xác thực bằng key.", "whenToUse": "Chỉ dùng khi buộc phải dùng key trên máy không hỗ trợ WIF (không khuyến nghị)."},
+    "C": {"isCorrect": false, "explanation": "Lưu key trong Vault giảm lộ key nhưng vẫn là SA key dài hạn, vi phạm chính sách 'không có key'.", "whenToUse": "Biện pháp tạm thời trong giai đoạn chuyển đổi khi chưa thể dùng WIF."},
+    "D": {"isCorrect": false, "explanation": "Không có phiên bản SDK nào tự thay SA key bằng mTLS; mTLS không thay thế danh tính IAM.", "whenToUse": "Không có tình huống đúng; mTLS (ví dụ Certificate-Based Access) là kiểm soát bổ sung, không thay credential."}
+  },
+  "coreKnowledgeVi": [
+    "**Workload Identity Federation**: workload pool, provider (OIDC/SAML/AWS/Azure/X.509), attribute mapping/condition.",
+    "Tạo file cấu hình bằng `gcloud iam workload-identity-pools create-cred-config`.",
+    "ADC đọc biến `GOOGLE_APPLICATION_CREDENTIALS` trỏ tới file cấu hình, không cần sửa code.",
+    "Có thể truy cập trực tiếp bằng principal federated hoặc impersonate SA."
+  ],
+  "confusingServicesVi": [
+    {"services": "Workload Identity Federation vs Workload Identity (GKE)", "differenceVi": "WIF cho workload ngoài GCP; Workload Identity Federation for GKE cho pod trong GKE."},
+    {"services": "WIF vs Workforce Identity Federation", "differenceVi": "WIF dành cho workload/máy; Workforce Identity Federation dành cho người dùng."}
+  ],
+  "examTipVi": {
+    "recognize": "Workload ngoài GCP + không key + không đổi code → WIF + credential config + ADC.",
+    "eliminationKeywords": ["activate-service-account → vẫn key", "Vault store the key → vẫn key", "automatically uses mTLS → không tồn tại"],
+    "traps": ["Nghĩ lưu key an toàn là 'keyless'"]
+  },
+  "flowDiagram": {
+    "title": "WIF cho ứng dụng on-premises",
+    "nodes": [
+      {"id": "n1", "label": "Ứng dụng on-prem (ADC)", "kind": "actor"},
+      {"id": "n2", "label": "AD FS phát OIDC token", "kind": "service"},
+      {"id": "n3", "label": "Security Token Service (WIF)", "kind": "control"},
+      {"id": "n4", "label": "Access token ngắn hạn", "kind": "result"},
+      {"id": "n5", "label": "Google Cloud API", "kind": "resource"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "token exchange"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Workload Identity Federation", "url": "https://cloud.google.com/iam/docs/workload-identity-federation"},
+    {"title": "How Application Default Credentials works", "url": "https://cloud.google.com/docs/authentication/application-default-credentials"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

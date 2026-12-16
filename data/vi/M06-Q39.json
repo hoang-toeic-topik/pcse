@@ -1,0 +1,60 @@
+{
+  "id": "M06-Q39",
+  "subdomain": "4.2",
+  "topic": "Compute metadata & VM security (Shielded VM, OS Login)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn tạo cảnh báo Cloud Logging kích hoạt khi có hơn 5 lần đăng nhập SSH thất bại trên bất kỳ VM GCE nào trong cửa sổ 5 phút. Nguồn log và cấu hình metric nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Đếm số lần đăng nhập SSH thất bại theo từng VM và cảnh báo khi vượt ngưỡng.",
+    "constraints": ["Hơn 5 lần thất bại", "Trên từng VM riêng", "Cửa sổ 5 phút"],
+    "testedKnowledge": "Thu log xác thực của OS bằng Ops Agent, log-based metric có label và alerting policy."
+  },
+  "keywords": [
+    {"term": "failed SSH login attempts", "noteVi": "→ thông tin chỉ có trong auth log của OS"},
+    {"term": "any single GCE VM", "noteVi": "→ metric cần nhóm theo instance_id"},
+    {"term": "5-minute window", "noteVi": "→ alignment period của alerting policy"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "VPC Flow Logs chỉ thấy kết nối TCP tới cổng 22, không biết xác thực thành công hay thất bại; đăng nhập sai mật khẩu vẫn là kết nối được firewall cho phép.", "whenToUse": "Dùng Flow Logs/Firewall Rules Logging để phát hiện quét cổng hoặc kết nối từ IP lạ."},
+    "B": {"isCorrect": true, "explanation": "Ops Agent thu /var/log/auth.log hoặc /var/log/secure lên Cloud Logging. Log-based metric lọc thông điệp sshd 'Failed password'/'Invalid user' với label instance_id, rồi alerting policy ngưỡng 5 trong cửa sổ 5 phút cảnh báo đúng cho từng VM.", "whenToUse": "Phát hiện brute force SSH ở cấp hệ điều hành trên VM."},
+    "C": {"isCorrect": false, "explanation": "Cloud IDS phát hiện chữ ký tấn công trên lưu lượng mạng nhưng không biết chính xác số lần đăng nhập thất bại (SSH được mã hoá); và đắt, thừa cho nhu cầu này.", "whenToUse": "Dùng Cloud IDS khi cần phát hiện xâm nhập mạng diện rộng theo chữ ký (exploit, malware)."},
+    "D": {"isCorrect": false, "explanation": "OS Config (VM Manager) quản lý patch, inventory và policy cấu hình, không quét hay đếm lần đăng nhập thất bại.", "whenToUse": "Dùng VM Manager để vá lỗi OS và thu thập inventory phần mềm."}
+  },
+  "coreKnowledgeVi": [
+    "**Ops Agent** thu log hệ thống (syslog, auth) và metric từ VM.",
+    "**Log-based metric** dạng counter có thể thêm **label** (ví dụ instance_id) để nhóm.",
+    "**Alerting policy** dùng ngưỡng và alignment period để đánh giá theo cửa sổ thời gian.",
+    "Kết hợp **OS Login** và IAP TCP forwarding để giảm bề mặt tấn công SSH."
+  ],
+  "confusingServicesVi": [
+    {"services": "VPC Flow Logs vs OS auth log", "differenceVi": "Flow Logs thấy kết nối mạng; auth log thấy kết quả xác thực."}
+  ],
+  "examTipVi": {
+    "recognize": "Cảnh báo dựa trên sự kiện trong hệ điều hành của VM.",
+    "eliminationKeywords": ["VPC Flow Logs → không thấy kết quả đăng nhập", "OS Config → không phải giám sát"],
+    "traps": ["Nghĩ rằng Cloud Logging tự có auth log của OS mà không cần agent."]
+  },
+  "flowDiagram": {
+    "title": "Cảnh báo brute force SSH",
+    "nodes": [
+      {"id": "n1", "label": "Kẻ tấn công thử SSH", "kind": "threat"},
+      {"id": "n2", "label": "VM ghi auth.log", "kind": "resource"},
+      {"id": "n3", "label": "Ops Agent → Cloud Logging", "kind": "service"},
+      {"id": "n4", "label": "Log-based metric theo VM", "kind": "control"},
+      {"id": "n5", "label": "Hơn 5 lần trong 5 phút?", "kind": "decision"},
+      {"id": "n6", "label": "Gửi cảnh báo", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"},
+      {"from": "n5", "to": "n6", "label": "Có"}
+    ]
+  },
+  "references": [
+    {"title": "Log-based metrics overview", "url": "https://cloud.google.com/logging/docs/logs-based-metrics"},
+    {"title": "Ops Agent overview", "url": "https://cloud.google.com/stackdriver/docs/solutions/agents/ops-agent"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

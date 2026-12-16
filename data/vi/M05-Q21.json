@@ -1,0 +1,58 @@
+{
+  "id": "M05-Q21",
+  "subdomain": "2.2",
+  "topic": "VPC Service Controls",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty đã triển khai ứng dụng đa vùng với Cloud Spanner (cơ sở dữ liệu toàn cầu) và các cluster GKE ở us-central1, europe-west1 và asia-southeast1. Họ muốn giới hạn truy cập Spanner sao cho CHỈ các cluster GKE của họ có thể gọi Spanner API, và không có truy cập nào từ bên ngoài VPC của họ. Cấu hình nào giới hạn truy cập Spanner API chỉ từ các VPC của công ty?",
+  "questionAnalysisVi": {
+    "problem": "Giới hạn việc gọi Spanner API (Google API) chỉ từ VPC của công ty.",
+    "constraints": ["Chỉ GKE cluster trong VPC được gọi", "Chặn mọi truy cập từ ngoài VPC", "Spanner là Google API, không có IP riêng của khách hàng"],
+    "testedKnowledge": "VPC Service Controls perimeter và access level dựa trên mạng VPC."
+  },
+  "keywords": [
+    {"term": "ONLY their GKE clusters can call Spanner APIs", "noteVi": "→ kiểm soát truy cập Google API"},
+    {"term": "no access can come from outside their VPCs", "noteVi": "→ VPC Service Controls perimeter"},
+    {"term": "Spanner APIs", "noteVi": "→ API dạng *.googleapis.com, firewall không đủ"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Firewall egress chỉ kiểm soát traffic đi ra từ VPC của bạn; nó không ngăn ai đó ở ngoài VPC (ví dụ laptop có credential bị đánh cắp) gọi Spanner API qua internet. Spanner cũng không có dải IP riêng ổn định để lọc.", "whenToUse": "Firewall egress phù hợp để hạn chế VM chỉ được ra một số đích, ví dụ chỉ tới dải private.googleapis.com/restricted.googleapis.com."},
+    "B": {"isCorrect": true, "explanation": "Đặt project Spanner và các project GKE vào cùng perimeter VPC Service Controls, giới hạn dịch vụ spanner.googleapis.com: request từ VPC trong perimeter được phép, mọi request từ ngoài (internet, project khác) bị chặn kể cả khi có IAM hợp lệ. Access level có thể dùng nguồn mạng VPC nếu cần cho phép thêm.", "whenToUse": "Khi cần chống rò rỉ dữ liệu và giới hạn Google API được gọi chỉ từ mạng/ngữ cảnh tin cậy."},
+    "C": {"isCorrect": false, "explanation": "Private Google Access chỉ cho VM không có external IP truy cập Google API; nó không chặn truy cập từ nơi khác. Spanner vẫn gọi được từ internet với credential hợp lệ.", "whenToUse": "Bật khi VM private cần gọi Google API mà không cần IP công khai; thường kết hợp với VPC-SC và restricted.googleapis.com."},
+    "D": {"isCorrect": false, "explanation": "Spanner là dịch vụ Google API managed, không có 'mạng managed' để dựng VPN tới. Đáp án không khả thi.", "whenToUse": "VPN dùng cho kết nối giữa on-prem/cloud khác và VPC của bạn, không phải tới Google API."}
+  },
+  "coreKnowledgeVi": [
+    "**VPC Service Controls** tạo perimeter quanh project để giới hạn Google API, chống data exfiltration.",
+    "Request từ ngoài perimeter bị chặn ngay cả khi IAM cho phép.",
+    "**Access level** (Access Context Manager) có thể dựa trên IP, danh tính, thiết bị hoặc nguồn mạng VPC.",
+    "Kết hợp với Private Google Access và `restricted.googleapis.com`."
+  ],
+  "confusingServicesVi": [
+    {"services": "VPC Service Controls vs Private Google Access", "differenceVi": "VPC-SC CHẶN truy cập API từ ngoài perimeter; Private Google Access chỉ CHO PHÉP VM private gọi API."},
+    {"services": "VPC Service Controls vs VPC firewall", "differenceVi": "Firewall lọc traffic của VM trong VPC; VPC-SC kiểm soát ai/từ đâu được gọi Google API."}
+  ],
+  "examTipVi": {
+    "recognize": "Giới hạn Google API (Spanner, BigQuery, GCS) chỉ từ VPC/project tin cậy → VPC Service Controls.",
+    "eliminationKeywords": ["firewall → không bảo vệ API từ ngoài", "Private Google Access → không chặn", "VPN tới dịch vụ managed → không khả thi"],
+    "traps": ["Nghĩ Private Google Access là kiểm soát truy cập"]
+  },
+  "flowDiagram": {
+    "title": "Perimeter quanh Spanner",
+    "nodes": [
+      {"id": "n1", "label": "GKE pod hoặc client ngoài", "kind": "actor"},
+      {"id": "n2", "label": "VPC Service Controls", "kind": "control"},
+      {"id": "n3", "label": "Trong perimeter?", "kind": "decision"},
+      {"id": "n4", "label": "Gọi Spanner API thành công", "kind": "result"},
+      {"id": "n5", "label": "Bị chặn", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "spanner.googleapis.com"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "VPC Service Controls overview", "url": "https://cloud.google.com/vpc-service-controls/docs/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

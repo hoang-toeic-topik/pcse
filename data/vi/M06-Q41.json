@@ -1,0 +1,60 @@
+{
+  "id": "M06-Q41",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy ứng dụng SaaS đa khách hàng (multi-tenant) trên GKE. Workload của mỗi khách hàng chạy trong một Kubernetes namespace riêng. Đội bảo mật muốn hiểu: nếu namespace của một khách hàng bị xâm nhập, điều gì ngăn chặn việc di chuyển ngang (lateral movement) tới secret của namespace khác hoặc secret trong Secret Manager của cluster? Và cần bổ sung những kiểm soát nào?",
+  "questionAnalysisVi": {
+    "problem": "Đánh giá mức cô lập thực sự của namespace và các kiểm soát cần bổ sung cho multi-tenancy.",
+    "constraints": ["Multi-tenant trên một cluster", "Mỗi tenant một namespace", "Ngăn lateral movement tới secret"],
+    "testedKnowledge": "Namespace là ranh giới logic; NetworkPolicy, RBAC, mã hoá secret ở tầng ứng dụng với KMS và Workload Identity."
+  },
+  "keywords": [
+    {"term": "multi-tenant", "noteVi": "→ cần cô lập giữa các tenant"},
+    {"term": "separate Kubernetes namespace", "noteVi": "→ chỉ là cô lập logic"},
+    {"term": "lateral movement", "noteVi": "→ cần NetworkPolicy và RBAC chặt"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Namespace không cung cấp cô lập mật mã nào; pod giữa các namespace mặc định giao tiếp được và RBAC lỏng có thể cấp quyền toàn cluster.", "whenToUse": "Không có tình huống namespace tự nó đủ cho cô lập tenant không tin cậy."},
+    "B": {"isCorrect": true, "explanation": "Namespace chỉ cô lập logic. Cần default-deny NetworkPolicy, RBAC giới hạn theo namespace, mã hoá Kubernetes Secret ở tầng ứng dụng bằng Cloud KMS và Workload Identity Federation for GKE thay vì lưu credential GCP trong Secret.", "whenToUse": "Thiết kế multi-tenancy mềm trên một cluster GKE với các tenant cần cô lập vừa phải."},
+    "C": {"isCorrect": false, "explanation": "Mọi namespace trong cluster dùng chung một API server và một etcd; chúng không tương đương các cluster riêng biệt.", "whenToUse": "Nếu cần cô lập mạnh như vậy thì phải dùng cluster riêng cho mỗi tenant."},
+    "D": {"isCorrect": false, "explanation": "Pod Security Admission mức restricted ngăn pod đặc quyền nhưng không kiểm soát lưu lượng mạng hay quyền RBAC giữa namespace, nên một mình không đủ cô lập tenant.", "whenToUse": "PSA restricted là một lớp hardening cần có trong multi-tenancy, kết hợp với NetworkPolicy và RBAC."}
+  },
+  "coreKnowledgeVi": [
+    "Namespace = ranh giới **logic**, không phải ranh giới bảo mật mạnh.",
+    "**Default-deny NetworkPolicy** chặn lưu lượng giữa namespace.",
+    "**RBAC** theo namespace (Role/RoleBinding) thay vì ClusterRole rộng.",
+    "**Application-layer secrets encryption** với Cloud KMS bảo vệ Secret trong etcd.",
+    "**Workload Identity Federation for GKE** tránh lưu key service account trong Secret; cân nhắc **GKE Sandbox** cho tenant không tin cậy."
+  ],
+  "confusingServicesVi": [
+    {"services": "Pod Security Admission vs NetworkPolicy", "differenceVi": "PSA hạn chế pod được phép chạy gì; NetworkPolicy hạn chế pod được nói chuyện với ai."}
+  ],
+  "examTipVi": {
+    "recognize": "Multi-tenant trên một cluster với namespace riêng.",
+    "eliminationKeywords": ["cryptographic isolation → sai", "equivalent to separate clusters → sai"],
+    "traps": ["Chọn một kiểm soát đơn lẻ (PSA) thay vì nhiều lớp."]
+  },
+  "flowDiagram": {
+    "title": "Chặn lateral movement giữa tenant",
+    "nodes": [
+      {"id": "n1", "label": "Pod tenant A bị xâm nhập", "kind": "threat"},
+      {"id": "n2", "label": "Default-deny NetworkPolicy", "kind": "control"},
+      {"id": "n3", "label": "RBAC theo namespace", "kind": "control"},
+      {"id": "n4", "label": "Secret mã hoá KMS + WIF", "kind": "control"},
+      {"id": "n5", "label": "Tenant B được bảo vệ", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "Mạng"},
+      {"from": "n1", "to": "n3", "label": "API"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n2", "to": "n5"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "GKE enterprise multi-tenancy best practices", "url": "https://cloud.google.com/kubernetes-engine/docs/best-practices/enterprise-multitenancy"},
+    {"title": "Encrypt secrets at the application layer", "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/encrypting-secrets"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

@@ -1,0 +1,62 @@
+{
+  "id": "M07-Q11",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty tạo custom IAM role với các permission sau: 'bigquery.tables.get', 'bigquery.tables.list', 'bigquery.jobs.create', 'bigquery.datasets.get'. Một người dùng được gán role này báo rằng họ không thể chạy câu truy vấn SELECT trên một bảng BigQuery. Permission CÒN THIẾU nào gây ra lỗi này, và vì sao?",
+  "questionAnalysisVi": {
+    "problem": "Xác định permission thiếu khiến không đọc được dữ liệu bảng khi chạy SELECT.",
+    "constraints": ["Custom role đã có tables.get, tables.list, jobs.create, datasets.get", "Lỗi khi chạy SELECT", "Cần đúng một permission"],
+    "testedKnowledge": "Mô hình quyền BigQuery: tách metadata (tables.get) và dữ liệu (tables.getData)."
+  },
+  "keywords": [
+    {"term": "custom IAM role", "noteVi": "→ phải tự liệt kê đủ permission"},
+    {"term": "cannot run a SELECT query", "noteVi": "→ thiếu quyền đọc dữ liệu"},
+    {"term": "bigquery.tables.get", "noteVi": "→ chỉ đọc metadata, không đọc dữ liệu"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "bigquery.tables.get chỉ cho xem metadata (schema, số dòng). Để SELECT đọc dữ liệu cần bigquery.tables.getData; jobs.create chỉ cho phép gửi job, job sẽ lỗi khi đọc bảng.", "whenToUse": "Đúng mỗi khi người dùng xem được schema nhưng truy vấn báo Access Denied trên bảng."},
+    "B": {"isCorrect": false, "explanation": "Kết quả truy vấn được ghi vào bảng tạm ẩn danh do BigQuery quản lý; chạy SELECT không cần quyền tạo dataset.", "whenToUse": "Cần datasets.create khi người dùng muốn tạo dataset mới, ví dụ để lưu kết quả cố định."},
+    "C": {"isCorrect": false, "explanation": "bigquery.jobs.get giúp xem trạng thái job, nhưng thiếu nó không khiến truy vấn bị từ chối đọc dữ liệu; người tạo job vẫn nhận kết quả.", "whenToUse": "Cần khi người dùng/công cụ phải theo dõi job của người khác hoặc qua API riêng."},
+    "D": {"isCorrect": false, "explanation": "SELECT không cập nhật bảng nguồn; tables.update dùng để sửa metadata/schema.", "whenToUse": "Cần khi người dùng phải đổi schema, mô tả, thời hạn của bảng."}
+  },
+  "coreKnowledgeVi": [
+    "`bigquery.tables.get` = metadata; `bigquery.tables.getData` = dữ liệu dòng.",
+    "Chạy truy vấn cần `bigquery.jobs.create` ở project chạy job và quyền đọc dữ liệu trên bảng.",
+    "roles/bigquery.dataViewer có tables.getData; roles/bigquery.jobUser có jobs.create.",
+    "Custom role phải liệt kê đầy đủ permission; không có quyền ngầm định."
+  ],
+  "confusingServicesVi": [
+    {"services": "roles/bigquery.dataViewer vs roles/bigquery.metadataViewer", "differenceVi": "dataViewer đọc được dữ liệu và metadata; metadataViewer chỉ xem metadata."},
+    {"services": "roles/bigquery.jobUser vs roles/bigquery.user", "differenceVi": "jobUser chỉ chạy job; user còn tạo dataset và liệt kê tài nguyên."}
+  ],
+  "examTipVi": {
+    "recognize": "Xem được bảng nhưng không SELECT được → thiếu tables.getData.",
+    "eliminationKeywords": ["datasets.create → không cần cho SELECT", "tables.update → SELECT không ghi"],
+    "traps": ["Nghĩ tables.get bao gồm cả đọc dữ liệu"]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra quyền khi chạy SELECT",
+    "nodes": [
+      {"id": "n1", "label": "User chạy SELECT", "kind": "actor"},
+      {"id": "n2", "label": "bigquery.jobs.create", "kind": "control"},
+      {"id": "n3", "label": "Có tables.getData?", "kind": "decision"},
+      {"id": "n4", "label": "Trả kết quả", "kind": "result"},
+      {"id": "n5", "label": "Access Denied", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "job được tạo"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "BigQuery IAM roles and permissions", "url": "https://cloud.google.com/bigquery/docs/access-control"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

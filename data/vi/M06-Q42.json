@@ -1,0 +1,59 @@
+{
+  "id": "M06-Q42",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty nhận thấy metric 'compute.googleapis.com/instance/network/received_bytes_count' của một VM GCE tăng vọt lên 500 GB nhận vào trong một giờ — cao hơn nhiều so với baseline. Kỹ sư nghi ngờ bị xâm nhập và muốn điều tra mà không làm gián đoạn môi trường production. Hành động ĐẦU TIÊN là gì?",
+  "questionAnalysisVi": {
+    "problem": "Chọn bước đầu tiên khi nghi VM bị xâm nhập mà vẫn giữ production hoạt động.",
+    "constraints": ["Không gián đoạn production", "Cần điều tra (giữ bằng chứng)", "Hành động ĐẦU TIÊN"],
+    "testedKnowledge": "Nguyên tắc ứng phó sự cố: bảo toàn bằng chứng trước; snapshot, Packet Mirroring, VPC Flow Logs."
+  },
+  "keywords": [
+    {"term": "suspects a compromise", "noteVi": "→ quy trình incident response"},
+    {"term": "without disrupting the production environment", "noteVi": "→ loại terminate hoặc chặn traffic"},
+    {"term": "FIRST action", "noteVi": "→ bảo toàn bằng chứng trước"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Xoá VM làm mất bộ nhớ, đĩa và bằng chứng, đồng thời gián đoạn production — vi phạm cả hai ràng buộc.", "whenToUse": "Khi đã thu bằng chứng và VM đang gây thiệt hại nghiêm trọng không thể chấp nhận (ví dụ đang tấn công bên ngoài)."},
+    "B": {"isCorrect": true, "explanation": "Snapshot đĩa giữ trạng thái hệ thống tệp, Packet Mirroring sao chép lưu lượng sống tới collector mà không ảnh hưởng VM, VPC Flow Logs cho biết nguồn/đích kết nối. Tất cả không gián đoạn production và bảo toàn bằng chứng trước khi khắc phục.", "whenToUse": "Bước đầu của điều tra pháp chứng khi nghi ngờ xâm nhập trên workload đang phục vụ."},
+    "C": {"isCorrect": false, "explanation": "SSH vào VM nghi bị xâm nhập làm thay đổi trạng thái hệ thống (ghi đè log, bộ nhớ), có thể báo động kẻ tấn công và lộ credential.", "whenToUse": "Phân tích trực tiếp chỉ sau khi đã snapshot và khi có công cụ forensics phù hợp."},
+    "D": {"isCorrect": false, "explanation": "Chặn toàn bộ inbound làm gián đoạn production và mất khả năng quan sát lưu lượng tấn công; SSH vào sau đó vẫn làm thay đổi bằng chứng.", "whenToUse": "Cô lập mạng (containment) là bước sau khi đã bảo toàn bằng chứng và xác nhận xâm nhập."}
+  },
+  "coreKnowledgeVi": [
+    "Thứ tự IR: phát hiện → **bảo toàn bằng chứng** → cô lập → loại bỏ → khôi phục.",
+    "**Disk snapshot** dùng cho phân tích pháp chứng offline.",
+    "**Packet Mirroring** sao chép lưu lượng tới collector qua internal load balancer, không ảnh hưởng VM.",
+    "**VPC Flow Logs** ghi metadata kết nối (IP, cổng, byte) theo mẫu."
+  ],
+  "confusingServicesVi": [
+    {"services": "Packet Mirroring vs VPC Flow Logs", "differenceVi": "Packet Mirroring bắt toàn bộ gói tin (payload); Flow Logs chỉ ghi metadata kết nối."}
+  ],
+  "examTipVi": {
+    "recognize": "Nghi xâm nhập + 'FIRST' + 'without disrupting'.",
+    "eliminationKeywords": ["terminate → mất bằng chứng", "ssh into → thay đổi bằng chứng"],
+    "traps": ["Hành động khắc phục ngay thay vì bảo toàn bằng chứng."]
+  },
+  "flowDiagram": {
+    "title": "Bảo toàn bằng chứng khi nghi xâm nhập",
+    "nodes": [
+      {"id": "n1", "label": "Cảnh báo lưu lượng tăng vọt", "kind": "threat"},
+      {"id": "n2", "label": "Snapshot đĩa", "kind": "control"},
+      {"id": "n3", "label": "Packet Mirroring", "kind": "control"},
+      {"id": "n4", "label": "VPC Flow Logs", "kind": "control"},
+      {"id": "n5", "label": "Phân tích IP đáng ngờ", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n1", "to": "n3"},
+      {"from": "n1", "to": "n4"},
+      {"from": "n3", "to": "n5"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Packet Mirroring overview", "url": "https://cloud.google.com/vpc/docs/packet-mirroring"},
+    {"title": "VPC Flow Logs", "url": "https://cloud.google.com/vpc/docs/flow-logs"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

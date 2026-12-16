@@ -1,0 +1,59 @@
+{
+  "id": "M05-Q19",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Cluster GKE của một công ty dùng Dataplane V2 (dựa trên eBPF). Đội bảo mật muốn hiểu Dataplane V2 thay đổi mô hình bảo mật mạng như thế nào so với cách tiếp cận cũ dựa trên iptables. Phát biểu nào mô tả đúng một lợi ích bảo mật của Dataplane V2?",
+  "questionAnalysisVi": {
+    "problem": "Nhận diện lợi ích bảo mật thực sự của GKE Dataplane V2.",
+    "constraints": ["So sánh với iptables/kube-proxy truyền thống", "Chỉ một phát biểu đúng"],
+    "testedKnowledge": "Dataplane V2 (Cilium/eBPF): thực thi NetworkPolicy, network policy logging, FQDN network policy."
+  },
+  "keywords": [
+    {"term": "Dataplane V2", "noteVi": "→ eBPF/Cilium, thực thi NetworkPolicy tích hợp"},
+    {"term": "iptables-based", "noteVi": "→ so sánh hiệu năng và khả năng quan sát"},
+    {"term": "security benefit", "noteVi": "→ loại các phát biểu phóng đại"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Dataplane V2 thực thi Kubernetes NetworkPolicy bên trong cluster nhưng không thay thế VPC firewall rule; firewall vẫn kiểm soát traffic tới node và giữa VPC với bên ngoài.", "whenToUse": "Đúng mô hình là kết hợp: VPC firewall/Cloud NGFW cho lớp node và VPC, NetworkPolicy cho lớp pod."},
+    "B": {"isCorrect": true, "explanation": "Dataplane V2 dùng chương trình eBPF để thực thi NetworkPolicy hiệu quả hơn chuỗi iptables, tích hợp sẵn thực thi policy, hỗ trợ network policy logging ghi kết nối được cho phép/từ chối vào Cloud Logging, và hỗ trợ FQDN network policy để kiểm soát egress theo tên miền.", "whenToUse": "Khi cần NetworkPolicy ở quy mô lớn, cần log để kiểm toán kết nối pod, hoặc cần giới hạn egress theo FQDN."},
+    "C": {"isCorrect": false, "explanation": "Dataplane V2 không mặc định mã hoá traffic pod-to-pod. Mã hoá trong cluster cần bật riêng (ví dụ transparent encryption kiểu WireGuard nếu hỗ trợ) hoặc dùng service mesh mTLS.", "whenToUse": "Khi cần mã hoá pod-to-pod, dùng Cloud Service Mesh với mTLS hoặc tính năng mã hoá inter-node được hỗ trợ."},
+    "D": {"isCorrect": false, "explanation": "Dataplane V2 là lớp mạng, không thay thế Workload Identity — cơ chế cho pod lấy danh tính IAM để gọi Google API. Không có 'eBPF identity token'.", "whenToUse": "Workload Identity Federation for GKE vẫn là cách pod xác thực tới Google Cloud API."}
+  },
+  "coreKnowledgeVi": [
+    "**GKE Dataplane V2** dựa trên eBPF/Cilium, thay kube-proxy và iptables.",
+    "NetworkPolicy được thực thi sẵn, không cần bật Calico riêng.",
+    "**Network policy logging** ghi kết nối allow/deny vào Cloud Logging.",
+    "Hỗ trợ **FQDN network policy** cho egress theo tên miền.",
+    "Không thay thế VPC firewall, mã hoá hay Workload Identity."
+  ],
+  "confusingServicesVi": [
+    {"services": "Kubernetes NetworkPolicy vs VPC firewall", "differenceVi": "NetworkPolicy kiểm soát traffic giữa pod theo label/namespace; VPC firewall kiểm soát traffic tới VM/node theo IP, tag, service account."},
+    {"services": "Dataplane V2 vs Service mesh mTLS", "differenceVi": "Dataplane V2 lọc kết nối L3/L4; service mesh cung cấp danh tính dịch vụ và mã hoá mTLS L7."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về lợi ích của Dataplane V2 → hiệu năng NetworkPolicy, logging, FQDN policy.",
+    "eliminationKeywords": ["eliminates VPC firewall → phóng đại", "encrypts by default → sai", "replaces Workload Identity → sai"],
+    "traps": ["Các đáp án phóng đại tính năng của eBPF"]
+  },
+  "flowDiagram": {
+    "title": "Thực thi NetworkPolicy với Dataplane V2",
+    "nodes": [
+      {"id": "n1", "label": "Pod A gửi traffic", "kind": "actor"},
+      {"id": "n2", "label": "eBPF NetworkPolicy", "kind": "control"},
+      {"id": "n3", "label": "Policy cho phép?", "kind": "decision"},
+      {"id": "n4", "label": "Tới Pod B + log allow", "kind": "result"},
+      {"id": "n5", "label": "Bị chặn + log deny", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "GKE Dataplane V2", "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/dataplane-v2"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

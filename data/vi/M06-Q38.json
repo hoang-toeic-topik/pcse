@@ -1,0 +1,59 @@
+{
+  "id": "M06-Q38",
+  "subdomain": "4.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng GKE và muốn giám sát tuân thủ liên tục, phát hiện các pod chạy với quyền root và pod có hostNetwork: true, với kết quả (findings) xuất hiện trong Security Command Center. HAI cách tiếp cận nào cung cấp findings về tuân thủ workload GKE trong SCC?",
+  "questionAnalysisVi": {
+    "problem": "Chọn hai cơ chế phát hiện cấu hình workload GKE không an toàn và đưa kết quả vào SCC.",
+    "constraints": ["Giám sát liên tục", "Phát hiện pod root và hostNetwork", "Findings phải có trong SCC", "Chọn HAI"],
+    "testedKnowledge": "GKE Security Posture (workload configuration scanning) và Policy Controller audit mode tích hợp SCC."
+  },
+  "keywords": [
+    {"term": "continuous compliance monitoring", "noteVi": "→ quét liên tục workload đang chạy"},
+    {"term": "pods running as root", "noteVi": "→ cấu hình workload, không phải lưu lượng mạng"},
+    {"term": "Security Command Center", "noteVi": "→ cần nguồn findings tích hợp SCC"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "GKE Security Posture với workload configuration scanning kiểm tra pod chạy root, hostNetwork, hostPID, privileged và hiển thị trên dashboard, đồng thời đưa findings vào Security Command Center.", "whenToUse": "Khi muốn giám sát cấu hình workload GKE gần như không cần cấu hình thêm."},
+    "B": {"isCorrect": true, "explanation": "Policy Controller ở chế độ audit đánh giá cả workload đang tồn tại theo Constraint (cấm root, cấm hostNetwork) và báo cáo vi phạm; theo đáp án nguồn, kết quả được đưa vào SCC qua tích hợp Policy Controller.", "whenToUse": "Khi cần chính sách tuỳ chỉnh bằng policy-as-code và vừa audit vừa có thể chuyển sang enforce."},
+    "C": {"isCorrect": false, "explanation": "Cloud IDS phân tích lưu lượng mạng qua packet mirroring để phát hiện tấn công, không nhìn thấy tiến trình chạy với quyền root hay cấu hình pod.", "whenToUse": "Dùng Cloud IDS để phát hiện malware, exploit và C2 trong lưu lượng mạng."},
+    "D": {"isCorrect": false, "explanation": "Security Health Analytics kiểm tra cấu hình cluster ở mức API Google Cloud (ví dụ legacy ABAC, private cluster), không quét file cấu hình node hay pod spec theo CIS Kubernetes Benchmark.", "whenToUse": "Dùng SHA để phát hiện cấu hình sai ở mức cluster/tài nguyên GCP."}
+  },
+  "coreKnowledgeVi": [
+    "**GKE Security Posture**: workload configuration scanning và vulnerability scanning cho workload.",
+    "**Policy Controller audit** đánh giá tài nguyên đã tồn tại; có bundle chính sách như Pod Security Standards, CIS.",
+    "**Security Health Analytics** dựa trên metadata API, không vào trong pod.",
+    "**Cloud IDS** là phát hiện xâm nhập mạng, không phải tuân thủ cấu hình."
+  ],
+  "confusingServicesVi": [
+    {"services": "GKE Security Posture vs Security Health Analytics", "differenceVi": "Security Posture nhìn pod spec bên trong cluster; SHA nhìn cấu hình tài nguyên Google Cloud."}
+  ],
+  "examTipVi": {
+    "recognize": "Phát hiện cấu hình pod không an toàn và đưa vào SCC.",
+    "eliminationKeywords": ["Cloud IDS → mạng", "node configuration files → SHA không làm việc này"],
+    "traps": ["Nghĩ SHA quét được pod spec."]
+  },
+  "flowDiagram": {
+    "title": "Findings workload GKE vào SCC",
+    "nodes": [
+      {"id": "n1", "label": "Pod root / hostNetwork", "kind": "threat"},
+      {"id": "n2", "label": "GKE Security Posture", "kind": "control"},
+      {"id": "n3", "label": "Policy Controller audit", "kind": "control"},
+      {"id": "n4", "label": "Security Command Center", "kind": "service"},
+      {"id": "n5", "label": "Findings để khắc phục", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "Quét"},
+      {"from": "n1", "to": "n3", "label": "Audit"},
+      {"from": "n2", "to": "n4"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "About the security posture dashboard", "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/about-security-posture-dashboard"},
+    {"title": "Policy Controller overview", "url": "https://cloud.google.com/kubernetes-engine/enterprise/policy-controller/docs/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "needs-review", "noteVi": "Chi tiết về tích hợp Policy Controller với SCC chưa chắc chắn (Policy Controller có dashboard riêng và có thể xuất vi phạm), và GKE Security Posture đang được hợp nhất vào Security Command Center. A, B vẫn là cặp hợp lý nhất."}
+}

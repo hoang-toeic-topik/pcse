@@ -1,0 +1,65 @@
+{
+  "id": "M07-Q13",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn kiểm toán toàn bộ GCP organization để trả lời câu hỏi: 'Những principal nào (user, SA, group) có khả năng xoá Cloud SQL instance?' Điều này đòi hỏi tìm mọi binding chứa permission 'cloudsql.instances.delete' — kể cả qua các role được kế thừa ở cấp org, folder và project. HAI cách nào cung cấp cái nhìn toàn diện này?",
+  "questionAnalysisVi": {
+    "problem": "Tìm mọi principal có permission cloudsql.instances.delete trên toàn organization, kể cả kế thừa.",
+    "constraints": ["Phạm vi toàn organization", "Tính cả binding kế thừa", "Chọn HAI đáp án"],
+    "testedKnowledge": "Cloud Asset Inventory search-all-iam-policies và IAM Policy Analyzer."
+  },
+  "keywords": [
+    {"term": "entire GCP organization", "noteVi": "→ công cụ có scope organization"},
+    {"term": "cloudsql.instances.delete", "noteVi": "→ phân tích theo permission, không chỉ theo role"},
+    {"term": "inherited roles", "noteVi": "→ cần duyệt cả hierarchy"},
+    {"term": "Which TWO", "noteVi": "→ Asset Inventory search + Policy Analyzer"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "`gcloud asset search-all-iam-policies` với scope organization tìm mọi binding của các role chứa cloudsql.instances.delete ở mọi cấp; kết hợp tìm custom role chứa permission này để có danh sách đầy đủ.", "whenToUse": "Dùng khi cần tìm nhanh binding theo role/principal trên toàn tổ chức."},
+    "B": {"isCorrect": true, "explanation": "IAM Policy Analyzer nhận câu hỏi theo permission, duyệt hierarchy, ánh xạ role → permission (kể cả custom role), mở rộng group và trả về mọi principal có quyền xoá Cloud SQL.", "whenToUse": "Dùng cho câu hỏi 'ai có quyền X trên tài nguyên Y' cần kết quả đã tính kế thừa và group."},
+    "C": {"isCorrect": false, "explanation": "INFORMATION_SCHEMA của BigQuery chỉ chứa metadata của BigQuery, không có IAM của Cloud SQL.", "whenToUse": "Dùng để truy vấn metadata bảng, job, quyền object trong BigQuery."},
+    "D": {"isCorrect": false, "explanation": "Duyệt từng project thủ công bỏ sót binding ở folder/org, custom role và không mở rộng group; không mở rộng được.", "whenToUse": "Chấp nhận cho kiểm tra nhanh một project đơn lẻ."}
+  },
+  "coreKnowledgeVi": [
+    "**Cloud Asset Inventory**: `search-all-iam-policies`, `search-all-resources` trên scope org/folder/project.",
+    "**Policy Analyzer** trả lời 'ai có quyền gì trên tài nguyên nào', có mở rộng group và role.",
+    "Có thể xuất phân tích ra BigQuery để báo cáo định kỳ.",
+    "Đừng quên custom role khi kiểm toán theo permission."
+  ],
+  "confusingServicesVi": [
+    {"services": "Policy Analyzer vs Policy Troubleshooter", "differenceVi": "Analyzer: liệt kê ai có quyền; Troubleshooter: giải thích vì sao một principal cụ thể có/không có quyền."},
+    {"services": "Asset Inventory search vs Policy Analyzer", "differenceVi": "Search tìm binding theo truy vấn; Analyzer tính toán quyền hiệu lực."}
+  ],
+  "examTipVi": {
+    "recognize": "'Ai có quyền X trên toàn org' → Policy Analyzer và Cloud Asset Inventory.",
+    "eliminationKeywords": ["INFORMATION_SCHEMA → chỉ BigQuery", "each project → thủ công"],
+    "traps": ["Chọn D vì Console trông quen thuộc"]
+  },
+  "flowDiagram": {
+    "title": "Kiểm toán quyền xoá Cloud SQL",
+    "nodes": [
+      {"id": "n1", "label": "Security auditor", "kind": "actor"},
+      {"id": "n2", "label": "Cloud Asset Inventory search", "kind": "service"},
+      {"id": "n3", "label": "IAM Policy Analyzer", "kind": "service"},
+      {"id": "n4", "label": "Org/folder/project bindings", "kind": "resource"},
+      {"id": "n5", "label": "Danh sách principal", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n1", "to": "n3"},
+      {"from": "n2", "to": "n4"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Policy Analyzer for allow policies", "url": "https://cloud.google.com/policy-intelligence/docs/policy-analyzer-overview"},
+    {"title": "Searching IAM policies", "url": "https://cloud.google.com/asset-inventory/docs/searching-iam-policies"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

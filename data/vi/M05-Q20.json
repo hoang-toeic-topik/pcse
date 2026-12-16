@@ -1,0 +1,58 @@
+{
+  "id": "M05-Q20",
+  "subdomain": "2.2",
+  "topic": "Cloud NGFW / VPC firewall rules & policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai Network Function Virtualization (NFV) trên GCP. Họ cần một firewall stateful kiểm tra TẤT CẢ traffic vào và ra khỏi VPC (không chỉ traffic tới/từ internet), bao gồm traffic east-west giữa các subnet. Họ muốn một dịch vụ managed gốc của GCP. Dịch vụ GCP nào cung cấp kiểm tra firewall stateful managed cho traffic VPC, bao gồm east-west?",
+  "questionAnalysisVi": {
+    "problem": "Chọn firewall stateful managed của GCP kiểm tra cả traffic north-south lẫn east-west.",
+    "constraints": ["Stateful", "Bao gồm east-west giữa subnet", "Dịch vụ managed gốc GCP"],
+    "testedKnowledge": "Cloud NGFW các tier Essentials/Standard/Enterprise và firewall policy."
+  },
+  "keywords": [
+    {"term": "stateful firewall", "noteVi": "→ Cloud NGFW"},
+    {"term": "east-west traffic", "noteVi": "→ loại Cloud Armor (chỉ ở load balancer)"},
+    {"term": "GCP-native managed service", "noteVi": "→ loại appliance tự quản"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "VPC firewall rule thực ra cũng stateful và là một phần của Cloud NGFW Essentials, nhưng chỉ L3/L4 cơ bản; đáp án B đầy đủ hơn vì nêu firewall policy và khả năng kiểm tra L7, TLS của tier Enterprise, đáp ứng yêu cầu kiểu NFV.", "whenToUse": "Đủ dùng khi chỉ cần lọc theo IP, port, protocol, tag hoặc service account cho một VPC."},
+    "B": {"isCorrect": true, "explanation": "Cloud NGFW là firewall managed, phân tán, stateful áp lên mọi VM trong VPC nên kiểm soát được cả east-west. Firewall policy (hierarchical, global/regional network) quản lý tập trung; tier Standard thêm FQDN, geo, threat intelligence; Enterprise thêm IPS L7 và TLS inspection.", "whenToUse": "Khi cần firewall thế hệ mới gốc GCP cho cả traffic nội bộ và ra vào internet, thay vì triển khai appliance bên thứ ba."},
+    "C": {"isCorrect": false, "explanation": "Cloud Armor chỉ gắn với load balancer và bảo vệ traffic đi qua load balancer (chủ yếu từ internet); không kiểm tra traffic trực tiếp VM-to-VM giữa các subnet.", "whenToUse": "Dùng để chống DDoS, WAF và lọc IP/geo cho ứng dụng sau external hoặc một số internal Application Load Balancer."},
+    "D": {"isCorrect": false, "explanation": "Cloud IDS chỉ PHÁT HIỆN mối đe doạ trên traffic được mirror; nó không chặn và không phải firewall stateful nội tuyến.", "whenToUse": "Khi cần phát hiện xâm nhập và cảnh báo mà không ảnh hưởng đường đi của traffic; muốn chặn nội tuyến thì dùng Cloud NGFW Enterprise."}
+  },
+  "coreKnowledgeVi": [
+    "**Cloud NGFW** tier: Essentials (L3/L4, firewall policy, tags), Standard (FQDN, geo, threat intel), Enterprise (IPS, TLS inspection).",
+    "Firewall được thực thi phân tán tại mỗi VM nên áp dụng cho cả east-west.",
+    "Firewall policy: hierarchical (org/folder), global và regional network policy.",
+    "Cloud IDS chỉ phát hiện; Cloud NGFW Enterprise có thể chặn."
+  ],
+  "confusingServicesVi": [
+    {"services": "Cloud NGFW Enterprise vs Cloud IDS", "differenceVi": "NGFW Enterprise kiểm tra và chặn nội tuyến; Cloud IDS phân tích bản sao traffic và chỉ cảnh báo."},
+    {"services": "Cloud NGFW vs Cloud Armor", "differenceVi": "NGFW bảo vệ mọi VM trong VPC; Cloud Armor bảo vệ traffic đi qua load balancer."}
+  ],
+  "examTipVi": {
+    "recognize": "Firewall stateful managed + east-west + L7/TLS → Cloud NGFW (Enterprise).",
+    "eliminationKeywords": ["Cloud Armor → chỉ load balancer", "Cloud IDS + Packet Mirroring → chỉ phát hiện"],
+    "traps": ["Chọn Cloud IDS vì nghe 'inspection'"]
+  },
+  "flowDiagram": {
+    "title": "Cloud NGFW cho traffic east-west",
+    "nodes": [
+      {"id": "n1", "label": "VM subnet A", "kind": "actor"},
+      {"id": "n2", "label": "Cloud NGFW firewall policy", "kind": "control"},
+      {"id": "n3", "label": "Rule + IPS cho phép?", "kind": "decision"},
+      {"id": "n4", "label": "Tới VM subnet B", "kind": "result"},
+      {"id": "n5", "label": "Chặn và ghi log", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "L4/L7"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Cloud NGFW overview", "url": "https://cloud.google.com/firewall/docs/about-firewalls"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

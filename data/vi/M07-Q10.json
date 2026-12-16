@@ -1,0 +1,61 @@
+{
+  "id": "M07-Q10",
+  "subdomain": "4.1",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy các dịch vụ Cloud Run gọi lẫn nhau. Service A gọi Service B, và Service B gọi Service C. Mỗi dịch vụ có service account riêng. Nhóm bảo mật nhận ra rằng kẻ tấn công chiếm được Service B có thể sinh ID token cho URL của Service C (vì SA của Service B có roles/run.invoker trên Service C) và có thể gọi thẳng Service C mà không qua logic nghiệp vụ dự kiến của Service B. Biện pháp bổ sung nào hạn chế phạm vi ảnh hưởng nếu Service B bị chiếm?",
+  "questionAnalysisVi": {
+    "problem": "Giảm thiệt hại khi một dịch vụ trung gian bị chiếm và lạm dụng quyền invoker của nó.",
+    "constraints": ["Giữ luồng A → B → C hoạt động", "Mỗi dịch vụ có SA riêng", "Hạn chế blast radius khi B bị chiếm"],
+    "testedKnowledge": "Xác thực service-to-service trên Cloud Run và kiểm tra ngữ cảnh chuỗi gọi ở lớp ứng dụng."
+  },
+  "keywords": [
+    {"term": "limits the blast radius", "noteVi": "→ kiểm soát bổ sung, không phá luồng hợp lệ"},
+    {"term": "roles/run.invoker", "noteVi": "→ IAM chỉ xác thực caller trực tiếp"},
+    {"term": "intended business logic", "noteVi": "→ cần chứng minh request đi đúng đường"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Gỡ roles/run.invoker ngăn được tấn công nhưng làm hỏng luồng nghiệp vụ hợp lệ B → C, như chính đáp án thừa nhận.", "whenToUse": "Đúng khi B thực sự không cần gọi C — áp dụng least privilege bằng cách gỡ quyền thừa."},
+    "B": {"isCorrect": false, "explanation": "Cloud Armor lọc theo IP, địa lý, WAF; nó không xác minh danh tính SA trong ID token.", "whenToUse": "Dùng để chống tấn công web (OWASP, DDoS) cho dịch vụ công khai qua external load balancer."},
+    "C": {"isCorrect": true, "explanation": "Theo khoá đáp án, Service C kiểm tra thêm ngữ cảnh chuỗi gọi (claim hoặc header có chữ ký chứng minh request bắt nguồn từ A qua B), nên B bị chiếm khó tự tạo request hợp lệ. Lưu ý đây là thiết kế ở lớp ứng dụng, không phải tính năng dựng sẵn của Cloud Run.", "whenToUse": "Phù hợp với kiến trúc zero-trust nhiều tầng cần truyền ngữ cảnh người dùng/nguồn gốc (ví dụ token end-user được chuyển tiếp và xác minh ở từng dịch vụ)."},
+    "D": {"isCorrect": false, "explanation": "VPC-SC không lọc theo dải IP của VPC connector; và nếu B bị chiếm thì traffic vẫn tới từ đúng connector đó.", "whenToUse": "VPC-SC phù hợp để chặn truy cập API từ ngoài perimeter và chống rò rỉ dữ liệu."}
+  },
+  "coreKnowledgeVi": [
+    "Cloud Run IAM chỉ xác minh **caller trực tiếp** có roles/run.invoker.",
+    "Least privilege: mỗi dịch vụ có SA riêng, chỉ có invoker trên dịch vụ thực sự cần gọi.",
+    "Truyền và xác minh ngữ cảnh end-user (JWT có chữ ký) giúp giảm rủi ro confused deputy.",
+    "Ingress setting `internal` giới hạn nguồn mạng của dịch vụ Cloud Run."
+  ],
+  "confusingServicesVi": [
+    {"services": "IAM invoker vs xác minh chuỗi gọi ở ứng dụng", "differenceVi": "IAM trả lời 'ai đang gọi trực tiếp'; xác minh chuỗi gọi trả lời 'request có bắt nguồn hợp lệ không'."}
+  ],
+  "examTipVi": {
+    "recognize": "Dịch vụ trung gian bị chiếm và câu hỏi 'blast radius' mà vẫn giữ luồng → kiểm soát bổ sung ở lớp ứng dụng.",
+    "eliminationKeywords": ["breaks the intended flow → loại", "Cloud Armor validate SA → không làm được", "VPC connector IP range → sai cơ chế"],
+    "traps": ["Chọn A vì an toàn nhất nhưng phá yêu cầu nghiệp vụ"]
+  },
+  "flowDiagram": {
+    "title": "Xác minh chuỗi gọi A→B→C",
+    "nodes": [
+      {"id": "n1", "label": "Service A", "kind": "service"},
+      {"id": "n2", "label": "Service B", "kind": "service"},
+      {"id": "n3", "label": "Service C kiểm tra token + chain", "kind": "control"},
+      {"id": "n4", "label": "Xử lý request hợp lệ", "kind": "result"},
+      {"id": "n5", "label": "B bị chiếm gọi thẳng", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "ngữ cảnh có chữ ký"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "chain hợp lệ"},
+      {"from": "n5", "to": "n3", "label": "bị từ chối"}
+    ]
+  },
+  "references": [
+    {"title": "Authenticating service-to-service", "url": "https://cloud.google.com/run/docs/authenticating/service-to-service"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "C là thiết kế tuỳ biến ở lớp ứng dụng; claim 'azp' trong ID token của Google không chứng minh chuỗi gọi, và một B bị chiếm vẫn có thể chuyển tiếp header hợp lệ. Đáp án vẫn hợp lý nhất trong bốn lựa chọn, nhưng thực tế nên kết hợp least privilege, ingress internal và truyền token end-user có chữ ký."
+  }
+}
