@@ -1,0 +1,145 @@
+{
+  "id": "M04-Q35",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty vận hành cơ sở dữ liệu Cloud Spanner production. Họ cần triển khai giải pháp giám sát phát hiện việc xuất dữ liệu lớn bất thường — cụ thể, khi bất kỳ người dùng hoặc service account nào đọc hơn 1 triệu dòng từ Spanner trong khoảng 1 giờ. Cách giám sát nào đạt được việc phát hiện này?",
+  "questionAnalysisVi": {
+    "problem": "Phát hiện gần thời gian thực khi một principal đọc khối lượng dòng lớn bất thường từ Spanner.",
+    "constraints": [
+      "Theo từng user/SA",
+      "Ngưỡng 1 triệu dòng trong 1 giờ",
+      "Phát hiện kịp thời"
+    ],
+    "testedKnowledge": "Data Access audit logs, log-based metric và alerting."
+  },
+  "keywords": [
+    {
+      "term": "any user or SA",
+      "noteVi": "→ cần danh tính principal: audit log"
+    },
+    {
+      "term": "1 million rows",
+      "noteVi": "→ đo theo khối lượng, không theo số request"
+    },
+    {
+      "term": "1-hour window",
+      "noteVi": "→ alert gần thời gian thực, không phải phân tích hằng ngày"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Bật Data Access audit log (DATA_READ) cho Spanner để có danh tính principal cho mỗi lần đọc; tạo log-based metric trích xuất giá trị và nhóm theo principal, rồi alert trong cửa sổ 1 giờ. Đây là đáp án duy nhất gắn được principal và chạy gần thời gian thực. Lưu ý: số dòng trả về không phải lúc nào cũng có sẵn trong audit log, có thể cần bổ sung dữ liệu từ ứng dụng.",
+      "whenToUse": "Khi cần phát hiện hành vi đọc dữ liệu bất thường theo từng danh tính từ audit log."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "`api/request_count` chỉ đếm số request, không phản ánh số dòng trả về và không phân theo principal. Một query trả 1 triệu dòng chỉ tính là một request.",
+      "whenToUse": "Khi giám sát tải/lỗi API của Spanner ở mức tổng thể."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Query Insights phục vụ phân tích hiệu năng (latency, CPU) của query, không đo khối lượng dữ liệu theo principal để phát hiện exfiltration.",
+      "whenToUse": "Khi cần tối ưu query chậm hoặc tốn tài nguyên."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Phân tích hằng ngày tạo độ trễ tới 24 giờ, không phù hợp để phát hiện đánh cắp dữ liệu đang diễn ra trong cửa sổ 1 giờ.",
+      "whenToUse": "Khi làm báo cáo định kỳ hoặc threat hunting hồi cứu."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Data Access audit log mặc định TẮT (trừ BigQuery), phải bật DATA_READ.",
+    "Log-based metric (counter/distribution) có thể trích xuất giá trị bằng value extractor và label theo principal.",
+    "Metric hệ thống thường không có danh tính principal.",
+    "Cân nhắc chi phí ingest khi bật Data Access log cho dịch vụ có lưu lượng lớn."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Audit log vs Cloud Monitoring metric hệ thống",
+      "differenceVi": "Audit log có danh tính principal; metric hệ thống chỉ tổng hợp tài nguyên."
+    },
+    {
+      "services": "Query Insights vs Data Access logs",
+      "differenceVi": "Query Insights cho hiệu năng; Data Access logs cho kiểm toán truy cập."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu \"per user/SA\" và ngưỡng theo khung giờ.",
+    "eliminationKeywords": [
+      "request_count → không có số dòng",
+      "daily → quá chậm"
+    ],
+    "traps": [
+      "Quên rằng Data Access log phải được bật thủ công"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện đọc dữ liệu lớn từ Spanner",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "User / Service account",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Spanner",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Data Access audit log",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Log-based metric theo principal",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Alert > 1 triệu dòng/giờ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "read"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "DATA_READ"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "aggregate"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "threshold"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Spanner audit logging",
+      "url": "https://cloud.google.com/spanner/docs/audit-logging"
+    },
+    {
+      "title": "Log-based metrics overview",
+      "url": "https://cloud.google.com/logging/docs/logs-based-metrics"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "A là lựa chọn tốt nhất trong các phương án, nhưng Spanner Data Access audit log không đảm bảo ghi số dòng trả về cho mỗi lần đọc; thực tế có thể phải kết hợp log ứng dụng hoặc dùng số lượng/kích thước request làm proxy."
+  }
+}

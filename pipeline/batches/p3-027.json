@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S2-151",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: Perimeter for GKE' and what protection does it add?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC protection for GKE: a compromised pod might have permissions to read Cloud Storage or BigQuery via the node SA. Without VPC-SC: a compromised pod can call GCS API to exfiltrate data to any external bucket. With VPC-SC: the pod can only access GCS buckets inside the same perimeter.\n\nElimination: A: VPC-SC protects API access from the entire project, not just control plane. C: VPC-SC protects Google API access — not pod-to-pod. D: VPC-SC works with any GKE tier.",
+  "options": {
+   "A": "VPC-SC wraps the GKE control plane only",
+   "B": "Placing a GKE project inside a VPC-SC perimeter protects the GKE cluster's access to Google APIs (GCS for image storage, BigQuery, Pub/Sub) — a compromised pod cannot exfiltrate data to unauthorized external destinations via Google APIs",
+   "C": "VPC-SC automatically secures pod-to-pod communication",
+   "D": "VPC-SC for GKE requires Enterprise tier GKE"
+  }
+ },
+ {
+  "id": "S2-152",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "VPC-SC: What happens to a restricted API call from INSIDE to a resource OUTSIDE the perimeter in enforced mode?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC bidirectional control: this is often misunderstood. VPC-SC controls BOTH directions: INGRESS: blocks calls from outside perimeter to services inside. EGRESS: blocks calls from inside perimeter to services outside (prevents data exfiltration). Example: SA inside perimeter trying to copy BigQuery data to an external project bucket → BLOCKED.\n\nElimination: A: VPC-SC blocks both inside-to-outside AND outside-to-inside. C: No redirection — the call is blocked. D: In enforced mode, the call is blocked.",
+  "options": {
+   "A": "The call is allowed — VPC-SC only blocks outside-to-inside",
+   "B": "The call is BLOCKED — VPC-SC controls bidirectional access: outside-to-inside AND inside-to-outside (egress control prevents data exfiltration)",
+   "C": "The call is redirected to the internal equivalent",
+   "D": "The call is allowed but logged"
+  }
+ },
+ {
+  "id": "S2-153",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Shared VPC: GKE cluster deployment' networking requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Shared VPC prerequisites: (1) Grant roles/compute.networkUser to the GKE service account AND the Google APIs service account on the host project's subnet. (2) Grant networkUser on the secondary IP ranges (pod CIDR and service CIDR ranges) in the host project.\n\nElimination: A: Shared VPC replaces the default VPC. C: GKE fully supports Shared VPC. D: Shared VPC uses the existing host project.",
+  "options": {
+   "A": "GKE clusters in Shared VPC require the default VPC",
+   "B": "GKE in Shared VPC: service project team creates the GKE cluster using a subnet from the host project. Required: (1) networkUser role on the node subnet AND pod/service secondary ranges in host project. (2) The GKE SA must have networkUser on the host project subnet",
+   "C": "GKE clusters cannot use Shared VPC subnets",
+   "D": "GKE in Shared VPC requires dedicated host project"
+  }
+ },
+ {
+  "id": "S2-154",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC-SC: Enforced mode transition' best practices?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Safe VPC-SC enforcement transition: time in dry run: minimum 14 days to catch all recurring workflows (weekly reports, monthly billing cycles). Fix violations: add Ingress/Egress rules for all legitimate cross-perimeter flows. Rollback: if critical workflows break, switch perimeter back to DRY_RUN mode.\n\nElimination: A: Immediate enforcement risks breaking production workflows. C: All environments need dry run. D: Yes, you can switch back to DRY_RUN — keep this as the rollback plan.",
+  "options": {
+   "A": "Enable enforced mode immediately for better security",
+   "B": "Transition process: (1) Run dry run mode for 14+ days. (2) Analyze all violations. (3) Fix legitimate flows with Ingress/Egress rules. (4) Retest with dry run. (5) Enable enforced mode during off-peak hours. (6) Monitor for unexpected blocks immediately after enforcement",
+   "C": "Dry run mode is only needed for new projects",
+   "D": "Enforced mode can be rolled back by disabling the perimeter"
+  }
+ },
+ {
+  "id": "S2-155",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC Service Controls: service perimeter vs VPC network perimeter'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Two distinct perimeters: VPC (network) perimeter: firewall rules → IP/port/protocol → controls network packet flow. VPC Service Controls perimeter: API-level → identity/project/context → controls Google API calls. They're independent and complementary.\n\nElimination: A: Different layers with different mechanisms. C: VPC-SC controls data flow; VPC rules control network access. D: They operate independently.",
+  "options": {
+   "A": "They are the same security boundary",
+   "B": "VPC network perimeter: enforced by VPC Firewall Rules at L3/L4 — controls which IPs/ports can communicate. VPC Service Controls perimeter: enforced at the Google Cloud API layer — controls which identities can call which Google APIs from which locations",
+   "C": "VPC-SC replaces VPC Firewall Rules",
+   "D": "VPC Firewall Rules enforce VPC-SC policies"
+  }
+ },
+ {
+  "id": "S2-156",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What does 'VPC Service Controls violated request' produce in Cloud Logging?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC violation logging: every blocked (or dry-run would-be-blocked) API call generates a Cloud Audit Log entry. logName: cloudaudit.googleapis.com/policy. status.code: 7 (PERMISSION_DENIED). serviceData: details about which perimeter and policy was violated. principalEmail: who made the call.\n\nElimination: A: VPC-SC violations ARE logged — in Audit Logs. C: Flow Logs are network metadata. D: Cloud IDS findings are for network threat detection.",
+  "options": {
+   "A": "Nothing — VPC-SC violations are silent",
+   "B": "A Cloud Audit Log entry with error code 403 (PERMISSION_DENIED) and details about the blocked API call, including the principal, resource, and the violated VPC-SC policy name",
+   "C": "A VPC Flow Log entry",
+   "D": "A Cloud IDS finding"
+  }
+ },
+ {
+  "id": "S2-157",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Private Service Connect published service' and how does a producer configure it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PSC published service workflow: Producer side: (1) Deploy internal LB. (2) Create Service Attachment: pscSA → internal LB. (3) Share the Service Attachment URI with consumers. Consumer side: (1) Create forwarding rule (PSC Endpoint) with a private IP in their VPC pointing to the producer's Service Attachment. Key: no VPC peering, no CIDR overlap concern.\n\nElimination: A: PSC supports both Google-managed AND custom published services. C: Producer manages their own service; consumer manages their endpoint. D: Service Attachments use internal LB VIPs (private IPs).",
+  "options": {
+   "A": "PSC published services only work for Google managed services",
+   "B": "Producer: deploys backend service behind an Internal LB, creates a PSC Service Attachment referencing that LB. Consumer: creates a PSC endpoint (forwarding rule pointing to producer's Service Attachment). Traffic flows via Google backbone, no peering needed",
+   "C": "PSC published services require the producer to manage the consumer's VPC",
+   "D": "PSC Service Attachments must use public IP addresses"
+  }
+ },
+ {
+  "id": "S2-158",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'Shared VPC: Host Project deletion protection'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Host project protection: attempting to delete a host project with attached service projects returns an error. Process for legitimate deletion: (1) Detach all service projects. (2) Migrate VMs to other networks or delete them. (3) Now delete the host project.\n\nElimination: A: Service projects don't auto-migrate. C: No Google Support needed — just detach service projects first. D: VM state doesn't affect the Shared VPC detachment requirement.",
+  "options": {
+   "A": "Host projects can be deleted anytime — service projects automatically migrate",
+   "B": "A host project CANNOT be deleted while it has service projects attached. Service projects must be detached first. This prevents accidental deletion of the central network infrastructure",
+   "C": "Host project deletion requires Google Support",
+   "D": "Host project deletion is allowed if all VMs are stopped"
+  }
+ },
+ {
+  "id": "S2-159",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Cloud DNS: split-horizon DNS for VPC-SC'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DNS configuration for VPC-SC: critical for preventing exfiltration via consumer Google services: (1) Create Cloud DNS private zone for googleapis.com. (2) Add CNAME records: *.googleapis.com → restricted.googleapis.com. (3) Add A records for 199.36.153.4 through .7 as the restricted VIP.\n\nElimination: A: Split-horizon DNS is a key component of VPC-SC configuration. C: Useful for VPC-SC even without hybrid environments. D: DNS must be manually configured.",
+  "options": {
+   "A": "Split-horizon DNS is incompatible with VPC-SC",
+   "B": "Configure private DNS zones to resolve restricted.googleapis.com to 199.36.153.4/30. VMs in the VPC query *.googleapis.com → private zone returns restricted VIP → traffic goes to VPC-SC-compliant API endpoints only",
+   "C": "Split-horizon DNS is only for hybrid environments",
+   "D": "VPC-SC automatically configures split-horizon DNS"
+  }
+ },
+ {
+  "id": "S2-160",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'GCP VPC Route Priority' and how does it interact with firewall rules?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Route vs Firewall evaluation: they are separate, sequential evaluations: (1) Route lookup: determine the next hop. (2) Firewall evaluation: apply ingress/egress rules. Both must allow the packet to proceed. A route to the destination doesn't mean the firewall allows it.\n\nElimination: A: Different priority systems with different purposes. C: Firewall rules don't affect routing decisions. D: Route priority applies to all route types.",
+  "options": {
+   "A": "Route priority and firewall priority use the same numbering system",
+   "B": "Route priority (100-65535, lower=higher priority) determines which route is used to forward a packet. Firewall rules (0-65535) determine if the packet is allowed. They operate independently — a packet can be routed but still blocked by a firewall rule",
+   "C": "Firewall rules always override routes",
+   "D": "Route priority only applies to BGP routes"
+  }
+ },
+ {
+  "id": "S2-161",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'Cloud NAT Logging' and what security information does it provide?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud NAT Logging: each NAT translation event generates a log entry: (1) Original source: VM_IP:ephemeral_port. (2) NAT source: NAT_IP:NAT_port. (3) Destination: remote_IP:remote_port. (4) Timestamp. Security use: if a security incident involves traffic from NAT_IP:port, the NAT log traces it to specific_VM:port.\n\nElimination: A: Cloud NAT does support logging. C: Both successful translations and errors are logged. D: Cloud NAT logs are separate from VPC Flow Logs.",
+  "options": {
+   "A": "Cloud NAT doesn't support logging",
+   "B": "Logs every NAT translation event: original source IP:port → NAT IP:port — enables correlation between external connections and specific internal VMs, essential for forensic investigation",
+   "C": "Cloud NAT logs only errors and failures",
+   "D": "Cloud NAT logs are only in VPC Flow Logs"
+  }
+ },
+ {
+  "id": "S2-162",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'GCP subnet dual-stack (IPv4/IPv6)' security consideration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Dual-stack security: when enabling IPv6 on a subnet, VMs get both IPv4 and IPv6 addresses. Critical: VPC firewall rules must explicitly cover IPv6 address ranges. Any explicit ALLOW rules for ::/0 (all IPv6) are as dangerous as 0.0.0.0/0 for IPv4.\n\nElimination: A: Same firewall model applies. C: Cloud Armor supports IPv6 traffic inspection. D: IPv6 IS subject to firewall rules — but requires explicit configuration.",
+  "options": {
+   "A": "Dual-stack subnets have double the security controls",
+   "B": "Dual-stack subnets assign both IPv4 and IPv6 addresses to VMs. Security: ALL IPv6 firewall rules must be explicitly configured — a potential security gap if not properly configured",
+   "C": "IPv6 addresses bypass Cloud Armor",
+   "D": "IPv6 in GCP doesn't require firewall rules"
+  }
+ },
+ {
+  "id": "S2-163",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: Multi-tenant service patterns' and data isolation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-tenant VPC-SC design: within the perimeter: IAM policies control per-tenant data access. VPC-SC provides the outer boundary: no data can exit the perimeter to external projects. Defense-in-depth: two independent layers of isolation.\n\nElimination: A: Multi-tenant services commonly use VPC-SC. C: IAM provides tenant isolation within the perimeter. D: IAM controls access within the perimeter.",
+  "options": {
+   "A": "Multi-tenant services cannot use VPC-SC",
+   "B": "Multi-tenant SaaS with VPC-SC: each tenant's data in separate projects inside one perimeter. SA per tenant: tenant-A-sa only has BigQuery access to tenant-A-dataset. VPC-SC prevents tenant-A-sa from accessing tenant-B's data even within the same perimeter (IAM controls within perimeter)",
+   "C": "VPC-SC automatically provides tenant isolation",
+   "D": "All tenants in a VPC-SC perimeter have equal data access"
+  }
+ },
+ {
+  "id": "S2-164",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: dry run log analysis' using Log Analytics?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Dry run log analysis: Cloud Logging Log Analytics (integrated BigQuery): SQL-like queries on audit logs. Key query: SELECT protoPayload.authenticationInfo.principalEmail, protoPayload.methodName, COUNT(*) FROM cloudaudit.googleapis.com_policy GROUP BY 1,2 ORDER BY 3 DESC.\n\nElimination: A: Cloud Logging and Log Analytics are built-in. C: Logs retained per your Cloud Logging retention settings. D: Log Analytics works with all Cloud Logging log types.",
+  "options": {
+   "A": "VPC-SC dry run logs require a separate tool to analyze",
+   "B": "VPC-SC dry run violation logs in Cloud Logging can be analyzed using Log Analytics (BigQuery-backed): query for violating principals, resources, and methods. Identify patterns: which SA is violating most? Which API methods?",
+   "C": "Dry run logs are only visible for 24 hours",
+   "D": "Log Analytics is not compatible with VPC-SC logs"
+  }
+ },
+ {
+  "id": "S2-165",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC Firewall rule logging metadata annotation' and how does it aid forensics?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Firewall log metadata: when rule logging is enabled, logs include rich context beyond just IP/port: instance name and zone — enables instant VM identification without IP-to-name lookups. Network tags and SA — identifies the security group the VM belongs to. VPC name and subnet.\n\nElimination: A: Geographic location is not in firewall logs. C: Metadata is highly valuable for forensics. D: The insight value is significant for incident response.",
+  "options": {
+   "A": "Adds the VM's geographic location to every log entry",
+   "B": "Firewall rule logs include: VM metadata (instance name, zone, project, SA/tags), network metadata (VPC, subnet, direction), connection metadata (5-tuple, bytes, packets). Enables correlating a blocked connection with a specific VM instance name",
+   "C": "Annotations are optional and add no security value",
+   "D": "Metadata annotation increases log size but provides no additional insight"
+  }
+ },
+ {
+  "id": "S2-166",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC-SC: organization policy interaction'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Layered policy model: Org Policy (constraints): prevents creation of resources with certain configurations. VPC-SC (data perimeter): prevents data movement across project boundaries even for authorized users. They address different threat models: Org Policy = configuration control; VPC-SC = data exfiltration control.\n\nElimination: A: They complement each other. C: Each addresses a different security concern. D: No inherent precedence — they operate independently.",
+  "options": {
+   "A": "VPC-SC and Org Policy are completely separate with no interaction",
+   "B": "Org Policies and VPC-SC are complementary: Org Policy prevents certain resource configurations (e.g., no external IPs). VPC-SC controls data flow boundaries. Together: Org Policy defines what CAN EXIST; VPC-SC defines what data CAN FLOW",
+   "C": "VPC-SC replaces Org Policy constraints",
+   "D": "Org Policy always takes precedence over VPC-SC"
+  }
+ },
+ {
+  "id": "S2-167",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'VPC Peering: subnet CIDR overlap detection'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Peering CIDR validation: GCP validates CIDRs at peering creation time. If any subnet CIDR in VPC A overlaps with any subnet CIDR in VPC B: error returned, peering not established. This proactive check prevents routing ambiguity.\n\nElimination: A: GCP explicitly blocks peering with overlapping CIDRs. C: GCP catches the conflict at creation time. D: Region doesn't resolve CIDR overlap for peering.",
+  "options": {
+   "A": "GCP allows peering with overlapping CIDRs",
+   "B": "When you attempt to create a VPC Peering connection between two VPCs with overlapping CIDR ranges, GCP returns an error and prevents the peering from being established",
+   "C": "Overlapping CIDRs cause silent routing failures",
+   "D": "CIDR overlap is allowed if subnets are in different regions"
+  }
+ },
+ {
+  "id": "S2-168",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'GCP VPC subnet reserved IP addresses' and how many are reserved?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCP subnet reserved IPs: (1) x.x.x.0: network address. (2) x.x.x.1: subnet gateway. (3) Second to last: Google reserved. (4) x.x.x.255: broadcast. Implication: a /29 has 8 IPs, 4 reserved = only 4 usable for VMs.\n\nElimination: A: GCP does reserve IPs. C: GCP reserves 4 IPs per subnet. D: Only 4 are reserved.",
+  "options": {
+   "A": "No IPs are reserved in GCP subnets",
+   "B": "GCP reserves 4 IPs in every subnet: .0 (network address), .1 (default gateway), second-to-last (Google's future use), last (broadcast). A /29 subnet has 8 total IPs — 4 reserved = 4 usable",
+   "C": "Only .0 and last IP are reserved",
+   "D": "GCP reserves 10 IPs per subnet for system use"
+  }
+ },
+ {
+  "id": "S2-169",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "medium",
+  "question": "What is 'Cloud DNS: DKIM and SPF records' setup for email authentication?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Email authentication in Cloud DNS: Cloud DNS public zones support all standard DNS record types including TXT. SPF: TXT record at @: v=spf1 ip4:1.2.3.0/24 include:_spf.google.com -all. DKIM: TXT record at selector._domainkey.example.com with the DKIM public key.\n\nElimination: A: Cloud DNS supports TXT records for all standard purposes. C: Cloud DNS IS the DNS for your domain. D: Standard public managed zone handles all record types.",
+  "options": {
+   "A": "Cloud DNS cannot host email authentication records",
+   "B": "Cloud DNS public zones support TXT records for DKIM (DomainKeys Identified Mail) and SPF (Sender Policy Framework): add TXT record 'v=spf1 include:_spf.google.com ~all' for Google Workspace SPF",
+   "C": "Email authentication records require separate email DNS",
+   "D": "DKIM requires a special Cloud DNS zone type"
+  }
+ },
+ {
+  "id": "S2-170",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud NAT with Cloud Run' and how is it configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run + Cloud NAT: for Cloud Run services that need to reach external APIs with a known source IP: (1) Configure VPC Connector for Cloud Run. (2) Enable Cloud NAT on the connector's subnet. (3) Configure 'manual' IP allocation for predictable source IPs.\n\nElimination: A: Cloud Run can use Cloud NAT via VPC Connector. C: Cloud NAT must be explicitly enabled on the VPC Connector's subnet. D: Cloud NAT provides predictable IP pools.",
+  "options": {
+   "A": "Cloud Run cannot use Cloud NAT",
+   "B": "Cloud Run with a VPC Connector: traffic routed to external destinations via the VPC connector uses Cloud NAT if configured on that subnet. Cloud Run serverless functions can make outbound calls via Cloud NAT's public IP pool",
+   "C": "Cloud NAT automatically applies to all Cloud Run services",
+   "D": "Cloud Run requires a static IP — Cloud NAT doesn't help"
+  }
+ },
+ {
+  "id": "S2-171",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'alias IP ranges' on a GCP VM and how do they relate to subnets?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Alias IPs: a VM can have a primary IP (from subnet primary range) and one or more alias IP ranges (from primary or secondary ranges). Use cases: GKE pods — each pod gets its own IP from the node's alias range. Running multiple containers on a VM each needing its own IP. Alias IPs are subject to the same VPC firewall rules.\n\nElimination: A: Alias IPs assign additional IPs to the same VM NIC. C: Alias IPs are subject to firewall rules. D: Alias IPs work with IPv4 (and IPv6 in dual-stack).",
+  "options": {
+   "A": "Alias IPs create additional VMs on the same hardware",
+   "B": "Alias IP ranges allow assigning additional IP addresses from the same subnet (or secondary range) to a single VM NIC — used for GKE pods, hosting multiple services on one VM, or containerized apps with their own IPs",
+   "C": "Alias IPs bypass VPC firewall rules",
+   "D": "Alias IPs are only for IPv6"
+  }
+ },
+ {
+  "id": "S2-172",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'VPC Peering connected projects access' — can Project A access resources in Project C if both are peered to Project B?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Non-transitive peering: VPC A peers with VPC B (A ↔ B). VPC B peers with VPC C (B ↔ C). Result: A's VMs can reach B's resources. C's VMs can reach B's resources. A's VMs CANNOT reach C's resources (A ↮ C). For full mesh: need direct A-C peering, or use Network Connectivity Center.\n\nElimination: A: Non-transitive — this is a critical GCP networking limitation. C: Protocol doesn't affect transitivity. D: Project B enabling forwarding doesn't help with standard peering.",
+  "options": {
+   "A": "Yes — access is transitive via Project B",
+   "B": "No — VPC Peering is non-transitive. A and C can both reach B's resources, but A cannot reach C's resources unless A and C have a direct peering connection",
+   "C": "Yes — but only for specific protocols",
+   "D": "Only if Project B explicitly enables forwarding"
+  }
+ },
+ {
+  "id": "S2-173",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'GCP Organization Policy constraint/compute.restrictCloudInterconnectUsage'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Org Policy for Interconnect: the constraint restricts Interconnect usage to specific resource values (project, folder, organization). Applied at org level: only approved projects (e.g., the network host project) can create VLAN attachments and use Interconnect circuits.\n\nElimination: A: Doesn't prevent all usage — restricts to approved projects. C: Enables AND restricts based on configuration. D: Not a quota mechanism.",
+  "options": {
+   "A": "Prevents Interconnect from being used in any project",
+   "B": "Restricts which Cloud Interconnect types (Dedicated vs Partner) or which projects can use Interconnect — enforces that specific high-bandwidth/direct connectivity is only used in approved projects",
+   "C": "Enables Cloud Interconnect in specific folders",
+   "D": "A quota constraint for Interconnect circuits"
+  }
+ },
+ {
+  "id": "S2-174",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Private Google Access for Cloud Run' when using VPC Connector?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run + VPC Connector + PGA: when Cloud Run uses a VPC Connector, traffic goes through your VPC. For Cloud Run to reach Google APIs (Pub/Sub, Firestore, etc.) via private path: (1) Enable PGA on the VPC Connector's subnet. (2) Route all Google API traffic through the VPC.\n\nElimination: A: PGA isn't automatic — must be enabled on the connector subnet. C: VPC Connector brings Cloud Run into your VPC — PGA then applies normally. D: VPC Connector + PGA are complementary, not alternatives.",
+  "options": {
+   "A": "Cloud Run automatically has PGA enabled",
+   "B": "Cloud Run with VPC Connector routes egress traffic through the specified VPC. To access Google APIs without public internet from Cloud Run: enable PGA on the subnet used by the VPC Connector — Cloud Run's traffic to googleapis.com goes through Google's internal network",
+   "C": "Cloud Run doesn't need PGA because it runs in Google's network",
+   "D": "VPC Connector replaces the need for PGA"
+  }
+ },
+ {
+  "id": "S2-175",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'GCP VPC: Maximum Transmission Unit (MTU) default value'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCP VPC MTU: default: 1460 bytes. Maximum (jumbo frames): 8896 bytes. Per-subnet configuration. When connecting to on-premises via VPN: VPN overhead reduces effective MTU (typically subtract 60-100 bytes for IPsec headers).\n\nElimination: A: 1500 is standard Ethernet — GCP uses 1460 by default. C: 9000 bytes is standard jumbo frame size — GCP supports up to 8896. D: MTU IS configurable per subnet.",
+  "options": {
+   "A": "GCP VPC default MTU is 1500 bytes",
+   "B": "GCP VPC default MTU is 1460 bytes for IPv4. Configurable up to 8896 bytes per subnet for jumbo frames. Custom MTU must match all VMs in the subnet and any connected on-premises equipment",
+   "C": "GCP VPC MTU is fixed at 9000 bytes",
+   "D": "VPC MTU cannot be configured by customers"
+  }
+ }
+]

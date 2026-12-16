@@ -1,0 +1,141 @@
+{
+  "id": "M03-Q38",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "medium",
+  "questionTranslationVi": "Đội bảo mật của một công ty dùng Cloud Logging. Họ muốn được thông báo theo thời gian thực khi bất kỳ log sink nào trong organization bị XOÁ hoặc SỬA, vì điều này có thể là dấu hiệu cố tình can thiệp vào việc chuyển giao audit log. Cấu hình nào đạt được việc giám sát này?",
+  "questionAnalysisVi": {
+    "problem": "Cảnh báo thời gian thực khi log sink bị xoá hoặc sửa đổi.",
+    "constraints": [
+      "Giám sát xoá/sửa log sink",
+      "Thời gian thực",
+      "Phạm vi organization"
+    ],
+    "testedKnowledge": "Admin Activity Audit Logs cho Logging API, log-based metric và alert."
+  },
+  "keywords": [
+    {
+      "term": "log sink is DELETED or MODIFIED",
+      "noteVi": "→ DeleteSink / UpdateSink"
+    },
+    {
+      "term": "real-time",
+      "noteVi": "→ loại báo cáo hàng tuần"
+    },
+    {
+      "term": "tamper with audit log delivery",
+      "noteVi": "→ sự kiện cấu hình ghi trong Admin Activity"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai vì `log_entry_count` đếm số log entry, không phản ánh thao tác thay đổi cấu hình sink.",
+      "whenToUse": "Phù hợp khi muốn theo dõi khối lượng log hoặc phát hiện log đột ngột ngừng chảy."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: thao tác xoá/sửa sink được ghi vào Admin Activity Audit Logs (luôn bật) với methodName `google.logging.v2.ConfigServiceV2.DeleteSink`/`UpdateSink`. Log-based metric trên các entry này kèm alerting policy cho cảnh báo gần thời gian thực.",
+      "whenToUse": "Khi cần giám sát các thao tác cấu hình nhạy cảm như sửa sink, IAM, firewall."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì Cloud Logging không có tính năng 'Audit Log Protection' gửi cảnh báo khi sink thay đổi.",
+      "whenToUse": "Không có tình huống thực; để bảo vệ log nên dùng bucket lock trên log bucket và giới hạn quyền logging.configWriter."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì báo cáo hàng tuần không đáp ứng yêu cầu thời gian thực, và không có báo cáo như vậy được cung cấp sẵn.",
+      "whenToUse": "Báo cáo định kỳ chỉ phù hợp cho mục đích tổng hợp, kiểm toán."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Admin Activity Audit Logs luôn bật và không thể tắt.",
+    "Thay đổi sink có methodName dạng `ConfigServiceV2.*Sink`.",
+    "Log-based metric + alerting policy là mẫu cảnh báo chuẩn.",
+    "Nên dùng aggregated sink ở cấp organization và giới hạn ai có quyền sửa sink."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "log_entry_count vs log-based metric tuỳ chỉnh",
+      "differenceVi": "Metric hệ thống đếm khối lượng log; metric tuỳ chỉnh đếm entry theo bộ lọc bạn định nghĩa."
+    },
+    {
+      "services": "Admin Activity vs Data Access",
+      "differenceVi": "Sửa sink là thay đổi cấu hình → Admin Activity."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi cảnh báo khi có thao tác quản trị cụ thể.",
+    "eliminationKeywords": [
+      "weekly report → không real-time",
+      "tên tính năng lạ → thường không tồn tại"
+    ],
+    "traps": [
+      "Chọn metric hệ thống có tên nghe gần đúng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cảnh báo khi log sink bị sửa",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng/kẻ tấn công",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Logging API (DeleteSink)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Admin Activity Audit Log",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Log-based metric",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Cảnh báo đội bảo mật",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    },
+    {
+      "title": "Log-based metrics overview",
+      "url": "https://cloud.google.com/logging/docs/logs-based-metrics"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-477",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "VPC Flow Logs vs Packet Mirroring - PCSE Essential",
+  "difficulty": "easy",
+  "question": "What does the PCSE exam expect you to know about 'VPC Flow Logs vs Packet Mirroring'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCSE exam essential distinction: VPC Flow Logs keywords: 'network traffic analysis', 'who connected to what', 'bytes transferred', 'detect exfiltration by volume', 'blocked connections', 'network logging'. Packet Mirroring keywords: 'deep packet inspection', 'IDS', 'malware signatures', 'intrusion detection', 'payload analysis', 'full packet capture'. The distinction between metadata and payload is the most fundamental VPC network monitoring distinction in the PCSE exam. Never confuse them.\n\nElimination: A is wrong — they capture fundamentally different types of data at different layers. C is wrong — Packet Mirroring typically has higher total cost (IDS appliance + mirroring cost) vs. VPC Flow Logs. D is wrong — VPC Flow Logs capture METADATA at a configurable sampling rate; they never capture packet payloads.",
+  "options": {
+   "A": "They are the same service with different names",
+   "B": "VPC Flow Logs = METADATA only (who talked to whom, bytes, timing) — free tier, no IDS appliance needed, fast setup. Packet Mirroring = FULL PAYLOAD (the actual data) — requires IDS appliance (Cloud IDS or DIY), more expensive, enables DPI. Exam pattern: 'traffic analysis / anomaly detection' = Flow Logs; 'malware detection / IDS / DPI / payload inspection' = Packet Mirroring",
+   "C": "Packet Mirroring is cheaper than VPC Flow Logs",
+   "D": "VPC Flow Logs capture packet payloads at 10% sampling rate"
+  }
+ },
+ {
+  "id": "S4-478",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD Only Path - Implementation",
+  "difficulty": "hard",
+  "question": "What is the PCSE answer for 'ensure all infrastructure changes go through CI/CD, prevent direct console changes'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "'CI/CD as the only path to production' implementation: (1) Remove human write access: no roles/editor, no service-specific write roles for production resources from human users; (2) Cloud Build SA: only this SA has write permissions (minimum required for Terraform apply); (3) Read-only humans: developers have roles/viewer in production (can see logs/metrics, not change infrastructure); (4) Break-glass: PAM provides temporary elevated access with approval + time limit + audit trail for emergencies; (5) Org Policy: constraints blocking humans from direct changes at API level as an additional layer.\n\nElimination: A is wrong — documentation has no enforcement capability; a determined developer will bypass it. C is wrong — monitoring is detective; the question asks for preventive control. D is wrong — read-only access for humans addresses VIEWING but doesn't prevent someone with emergency access from making changes; you need the full approach including PAM for break-glass.",
+  "options": {
+   "A": "Create a policy document stating all changes must go through CI/CD",
+   "B": "Remove all human write/admin IAM roles from production projects; grant write access ONLY to the Cloud Build service account; use PAM (Privileged Access Manager) for emergency break-glass access with time-limiting and approval requirements",
+   "C": "Enable Cloud Monitoring alerts when Console is used",
+   "D": "Use read-only IAM roles for all humans in production"
+  }
+ },
+ {
+  "id": "S4-479",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Key Numbers for PCSE",
+  "difficulty": "easy",
+  "question": "What are the PCSE exam key numbers to memorize for Cloud Logging?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCSE exam number quick reference: 400 days: Admin Activity Log retention. 30 days: Data Access Log default retention. 7 days: Maximum Pub/Sub message retention. 0 days: Data Access Logs default (OFF). Free: Admin Activity Logs, System Event Logs, SHA, Web Security Scanner, Bucket Lock. Paid: Data Access Logs, VPC Flow Logs, ETD (Premium), Attack Path Simulation (Premium), Compliance Monitoring (Premium). These numbers appear directly in exam questions ('which log has 400-day retention?' = Admin Activity; 'what is the max Pub/Sub buffer?' = 7 days).\n\nElimination: A is wrong — different log types have very different retention periods. C is wrong — no GCP log type has 90-day default retention. D is wrong — Data Access Logs are explicitly OFF by default (except BigQuery) and PAID.",
+  "options": {
+   "A": "All log types have the same retention periods",
+   "B": "Admin Activity Logs: 400 days default retention, always ON, FREE. Data Access Logs: 30 days default, OFF by default, PAID. Pub/Sub max retention: 7 days. Aggregated Sink: organization-level. WORM storage: GCS + Bucket Lock. SCC Standard: free (SHA + Web Scanner). SCC Premium: paid (+ ETD + APS + Compliance). ETD data sources: VPC Flow, DNS, Audit, Firewall logs.",
+   "C": "All logs have 90-day retention by default",
+   "D": "Data Access Logs are always free and on by default"
+  }
+ },
+ {
+  "id": "S4-480",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "cloudbuild.yaml Security Best Practices",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Build - cloudbuild.yaml security' best practice?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "cloudbuild.yaml security hardening: (1) Version control: treat as code — PRs, code review, audit history; (2) No hardcoded secrets: use availableSecrets from Secret Manager; (3) Timeout per step: prevents runaway steps; (4) Pinned build image versions: 'gcr.io/cloud-builders/gcloud:latest' is unpredictable — use specific versions like 'gcloud:400.0.0' for reproducibility; (5) Explicit waitFor: dependency ordering prevents race conditions; (6) Principle of least privilege: use step-specific SAs where possible; (7) Never use: 'continue-on-error: true' for security steps.\n\nElimination: A is wrong — the cloudbuild.yaml is typically in the application repo for visibility and co-review with code changes. C is wrong — shorter, focused pipeline configurations are easier to audit and review. D is wrong — build steps should run as non-root unless specifically required.",
+  "options": {
+   "A": "Store the cloudbuild.yaml in a separate private repository",
+   "B": "cloudbuild.yaml should be version-controlled in the application repo, reviewed like code in PRs, not include hardcoded secrets (use Secret Manager), specify timeout values for each step, use pinned base image versions in steps, and define explicit wait conditions rather than relying on implicit ordering",
+   "C": "cloudbuild.yaml should be as long as possible for maximum security",
+   "D": "All build steps should run as the root user for reliability"
+  }
+ },
+ {
+  "id": "S4-481",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Public Bucket Detection - PCSE Scenario",
+  "difficulty": "medium",
+  "question": "What is the PCSE scenario answer for 'detect if any GCS bucket in the organization becomes public'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Public bucket detection pattern: SHA continuously monitors GCS bucket ACLs — when any bucket becomes public (allUsers or allAuthenticatedUsers in ACL), SHA creates a finding immediately. For REAL-TIME alerting: SCC Notification Config with filter: category='PUBLIC_BUCKET' + Pub/Sub topic + Cloud Function → Slack/PagerDuty notification in seconds. For PREVENTION: Organization Policy constraints/storage.publicAccessPrevention prevents buckets from becoming public in the first place (defense in depth: prevent + detect). The PCSE exam distinguishes: detection (SHA) vs. prevention (Org Policy) vs. response (Notification Config).\n\nElimination: A is wrong — VPC Flow Logs capture network traffic; they don't monitor GCS ACL configurations. C is wrong — uptime checks verify service availability; they don't monitor GCS access control settings. D is wrong — daily CAI queries are too slow for security-relevant misconfiguration detection; SHA provides near-real-time detection.",
+  "options": {
+   "A": "Enable VPC Flow Logs on all subnets",
+   "B": "SCC Security Health Analytics (SHA) automatically detects 'PUBLIC_BUCKET' misconfiguration and generates a finding; for REAL-TIME notification: configure SCC Notification Config to publish PUBLIC_BUCKET findings to Pub/Sub, triggering immediate team notification",
+   "C": "Enable Cloud Monitoring uptime checks on all buckets",
+   "D": "Query Cloud Asset Inventory daily for public buckets"
+  }
+ },
+ {
+  "id": "S4-482",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Supply Chain - Complete Pipeline",
+  "difficulty": "medium",
+  "question": "What is the 'Container Image Supply Chain' in GCP — complete pipeline from developer commit to running container?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete supply chain: Each step serves a purpose: (1) Signed commits: developer identity verification; (2) Branch protection: code review gate; (3) Cloud Build: automated security scanning; (4) Artifact Registry: controlled storage + scan trigger; (5) Container Analysis: vulnerability detection; (6) Attestation: cryptographic proof of scan passage; (7) Cloud Deploy: progressive delivery with approval gates; (8) Binary Authorization: cryptographic enforcement at admission; (9) Policy Controller: Kubernetes runtime security enforcement; (10) CTD: runtime threat detection. Remove any step and you have a gap in the supply chain.\n\nElimination: A is wrong — this is a minimal pipeline missing all security gates. C is wrong — direct developer docker push bypasses all security scanning and attestation. D is wrong — Cloud Build is important but many other services are required for a complete secure supply chain.",
+  "options": {
+   "A": "Developer → Cloud Build → GKE",
+   "B": "Developer commits (signed) → branch protection (PR review) → Cloud Build (secrets scan + SAST + docker build + push to Artifact Registry) → Container Analysis (vulnerability scan triggered by push) → Attestor script (verify scan clean → create KMS-signed attestation) → Cloud Deploy (staging approval) → GKE admission (Binary Authorization verifies attestation) → running pod → Policy Controller (runtime policies) + CTD (runtime monitoring)",
+   "C": "Developer → docker push → GKE",
+   "D": "Cloud Build is the only tool needed in the supply chain"
+  }
+ },
+ {
+  "id": "S4-483",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC as CSPM Platform",
+  "difficulty": "medium",
+  "question": "What is 'SCC - Security Posture Management (CSPM)' and what does GCP's CSPM capability include?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCP CSPM components: (1) Asset Discovery: automatic, continuous inventory of all GCP resources; (2) SHA: evaluates resources against Google/CIS best practices → misconfigurations = findings; (3) Compliance Monitoring (Premium): maps findings to PCI-DSS, HIPAA, ISO 27001 controls; (4) Attack Path Simulation (Premium): graph-based risk prioritization; (5) Sensitive Data Protection: identifies where PII/PHI/PCI data exists; (6) Risk Engine (Enterprise): financial risk quantification; (7) Multi-cloud (Enterprise): extends to AWS/Azure. Together these capabilities form a comprehensive cloud security posture management platform.\n\nElimination: A is wrong — CSPM covers all security posture aspects, not just networking. C is wrong — SCC is GCP's native CSPM solution; no third-party tool is required. D is wrong — SCC Enterprise extends CSPM to multi-cloud (AWS, Azure) environments.",
+  "options": {
+   "A": "CSPM is only for network security monitoring",
+   "B": "GCP's CSPM (via SCC) includes: Asset Discovery (continuous inventory), Security Health Analytics (misconfiguration detection), Compliance Monitoring (framework mapping), Attack Path Simulation (risk prioritization), and integration with Sensitive Data Protection — providing continuous assessment of your cloud security posture against best practices and compliance frameworks",
+   "C": "CSPM requires a third-party tool; GCP doesn't offer it natively",
+   "D": "CSPM only covers GCP resources, not multi-cloud"
+  }
+ },
+ {
+  "id": "S4-484",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GKE Node Patching",
+  "difficulty": "medium",
+  "question": "What is the PCSE answer when asked about 'patching kernel vulnerabilities on GKE cluster nodes'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE node patching: GKE nodes are Compute Engine VMs but managed by GKE. The correct patching mechanism is: (1) Release channel enrollment (Regular for production balance of security and stability); (2) Auto-upgrade enabled: GKE automatically upgrades nodes when new versions with security patches are available in the channel; (3) Maintenance windows: control WHEN upgrades happen; (4) Node auto-provisioning (Autopilot): Google fully manages patching. Why NOT VM Manager: GKE nodes have specific Kubernetes configuration; patching the OS directly can break GKE components; use GKE's managed upgrade path instead.\n\nElimination: A is wrong — directly patching GKE nodes bypasses GKE's node management and can break cluster functionality. C is wrong — while VM Manager works on GKE nodes (they're VMs), the recommended approach is GKE's own upgrade mechanism which handles both OS and Kubernetes component updates safely. D is wrong — deleting and recreating node pools is essentially what GKE Auto-Upgrade does, but automating it is the right approach.",
+  "options": {
+   "A": "SSH into each GKE node and run apt-get upgrade",
+   "B": "Enroll the GKE cluster in a release channel (Regular recommended) with auto-upgrade enabled — GKE automatically handles node OS patching and Kubernetes version upgrades including kernel security patches within the channel's release cadence",
+   "C": "Use VM Manager OS Patch Management on GKE nodes",
+   "D": "Rebuild GKE nodes manually by deleting and recreating the node pool"
+  }
+ },
+ {
+  "id": "S4-485",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "ETD UEBA - Geographic Anomaly Scenario",
+  "difficulty": "medium",
+  "question": "A PCSE exam scenario: 'A service account was used to access Cloud SQL from a VM in region us-east1, but the service account is normally only used in us-west1. What ETD finding does this trigger?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ETD UEBA (User and Entity Behavior Analytics): (1) ETD builds behavioral baseline: this SA normally makes Cloud SQL API calls from us-west1 IPs; (2) Anomaly: call originates from us-east1 IP; (3) ETD flags: 'Service Account used from unusual geography'; (4) Possible explanations: SA key stolen by threat actor in different location; VM compromise (attacker on compromised VM); legitimate new deployment (alert, then verify); (5) Response: check Admin Activity Logs for the SA around the event time; verify with VM owner if a new workload was deployed; if unexplained, rotate SA key immediately and investigate.\n\nElimination: A is wrong — SHA finds STATIC configuration issues (overprivileged role); ETD detects BEHAVIORAL anomalies at runtime. C is wrong — VPC Flow Logs show network metadata; they don't specifically flag behavioral anomalies in service account usage patterns. D is wrong — a single cross-region API call wouldn't trigger a Cloud Monitoring threshold alert; ETD uses behavioral baseline comparison.",
+  "options": {
+   "A": "SHA finding: Overprivileged Service Account",
+   "B": "ETD finding: 'Anomalous Service Account usage from unusual geography' or 'Initial Access: Suspicious API calls from unusual location' — ETD analyzes baseline usage patterns and flags this geographic anomaly as a potential credential theft or VM compromise indicator",
+   "C": "VPC Flow Logs alert for cross-region traffic",
+   "D": "Cloud Monitoring alert for increased API calls"
+  }
+ },
+ {
+  "id": "S4-486",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GKE Secure by Default",
+  "difficulty": "medium",
+  "question": "What is the 'Secure by Default' principle in GKE and what configurations implement it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Secure by Default configurations: GKE Autopilot defaults: Workload Identity enabled, Shielded Nodes enabled, no privileged containers allowed, resource limits required, non-root required. GKE Standard (requires explicit enabling): --workload-pool (Workload Identity), --shielded-nodes, --enable-private-nodes, --enable-network-policy, --enable-binauthz. Google's security recommendations: use Autopilot for better security defaults; for Standard, use GKE security hardening guide. SCC SHA monitors and flags GKE clusters not following these best practices.\n\nElimination: A is wrong — GKE has some defaults but many security features require explicit enablement. C is wrong — secure by default is about configuration, not image source (Binary Authorization handles image trust). D is wrong — SCC monitors security posture; enabling SCC doesn't configure GKE security features.",
+  "options": {
+   "A": "GKE is already secure without any configuration",
+   "B": "GKE Secure by Default means enabling: Workload Identity (default for Autopilot), Shielded Nodes, Private Cluster, VPC-native networking, Binary Authorization (customer must enable), Network Policy (must enable), and using latest GKE release channel — Autopilot enforces more defaults than Standard",
+   "C": "Secure by Default means only using Google-provided images",
+   "D": "Secure by Default is automatically applied when you enable SCC"
+  }
+ },
+ {
+  "id": "S4-487",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Sensitive Data in Logs - Security Handling",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Logging - Sensitive Data in Logs' and how should it be handled?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Sensitive data in logs handling: (1) Detection: Sensitive Data Protection can scan Cloud Logging log entries for PII (names, SSNs, credit cards); (2) Prevention: code review to avoid logging sensitive fields; structured logging with explicit field allowlist; (3) Redaction pipeline: Cloud Logging → Pub/Sub → Dataflow (DLP redaction step) → SIEM; (4) CMEK: if logs contain sensitive data, CMEK on Log Buckets ensures customer key control; (5) Access control: restrict who can read logs via Log Bucket view IAM; (6) Compliance: GDPR article 32 requires protecting personal data; logging PII in plaintext may violate it.\n\nElimination: A is wrong — Cloud Logging does NOT automatically redact sensitive data; explicit configuration is required. C is wrong — sensitive data in logs is a concern for GDPR, PCI-DSS, CCPA, and many other frameworks. D is wrong — deleting log buckets destroys all security evidence; targeted redaction is the appropriate approach.",
+  "options": {
+   "A": "Cloud Logging automatically redacts all sensitive data",
+   "B": "Applications may inadvertently log sensitive data (PII, credentials, health information); mitigate with: Sensitive Data Protection (DLP) scan logs for sensitive data, Log Analytics queries to identify patterns, Dataflow pipeline to redact before SIEM export, and developer training to avoid logging sensitive fields",
+   "C": "Sensitive data in logs is only a concern for HIPAA compliance",
+   "D": "Simply delete log buckets containing sensitive data"
+  }
+ },
+ {
+  "id": "S4-488",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Prevention vs Detection - Security Architecture Principle",
+  "difficulty": "medium",
+  "question": "What is the most important PCSE principle: 'Detection without Prevention' vs 'Prevention without Detection'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Defense in Depth principle: Prevention reduces the attack surface and blocks known attack vectors. Detection catches the attacks that slip past prevention. Reality: no prevention is 100% effective; adversaries find new attack vectors; insider threats bypass perimeter controls. Detection fills the gap: when an attacker finds a novel technique that bypasses Org Policy, ETD detects the behavioral anomaly. The PCSE exam tests this: 'prevent public buckets' = Org Policy + SHA. 'Detect public buckets' = SHA. 'Prevent AND detect' = Org Policy (prevent) + SHA (detect). Always think about both layers.\n\nElimination: A is wrong — prevention blocks known attacks; detection catches novel or bypass attacks; both are needed. C is wrong — prevention reduces the volume of incidents detection must handle; both are essential layers. D is wrong — they address different aspects: prevention = block; detection = catch what wasn't blocked.",
+  "options": {
+   "A": "Prevention alone is sufficient for enterprise security",
+   "B": "Neither alone is sufficient — Defense in Depth requires BOTH: Prevention (Org Policy, Binary Authorization, VPC-SC, Firewall Rules) blocks attacks BEFORE they succeed; Detection (SCC ETD, VPC Flow Logs, Log-Based Alerts) identifies attacks that BYPASS prevention. Without prevention: too many incidents for detection to handle. Without detection: successful bypasses go unnoticed.",
+   "C": "Detection is always more important than prevention",
+   "D": "Prevention and detection are redundant and only one is needed"
+  }
+ },
+ {
+  "id": "S4-489",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC Real-time Alerting - PCSE Pattern",
+  "difficulty": "easy",
+  "question": "What is the PCSE exam answer for 'real-time alerting when a new Critical SCC finding is generated'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC real-time alerting pattern (appears frequently in PCSE): SCC Notification Config: real-time finding streaming to Pub/Sub. Pub/Sub: durable message buffer. Cloud Function: serverless processing of findings, calls external API. Result: CRITICAL finding created in SCC → Notification Config publishes to Pub/Sub (seconds) → Cloud Function triggered → notification sent. Keywords triggering this pattern: 'immediate alert', 'real-time notification', 'security team notification', 'automate response to findings'. This is the standard GCP SOAR integration pattern.\n\nElimination: A is wrong — manual dashboard checks miss findings and cannot guarantee real-time response. C is wrong — hourly BigQuery queries introduce up to 1-hour delay; 'real-time' means near-instant notification. D is wrong — while Cloud Monitoring can alert on SCC-related metrics, for finding-specific real-time alerting with finding details, SCC Notification Config → Pub/Sub is the designed pattern.",
+  "options": {
+   "A": "Check the SCC dashboard every 15 minutes",
+   "B": "Configure SCC Notification Config with filter severity='CRITICAL' AND state='ACTIVE' → Pub/Sub topic → Cloud Function subscriber → sends Slack/PagerDuty/email notification within seconds of the finding being created",
+   "C": "Export SCC findings to BigQuery and run hourly queries",
+   "D": "Enable Cloud Monitoring alert on SCC metrics"
+  }
+ },
+ {
+  "id": "S4-490",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Section 4 Complete Architecture Summary",
+  "difficulty": "easy",
+  "question": "What is the PCSE exam conclusion: 'What makes a GCP security architecture COMPLETE for Section 4'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Section 4 complete architecture: (1) Supply Chain: Container Analysis (scan) + Binary Authorization (enforce) + Cloud Build Provenance (SLSA). (2) Infrastructure Automation: VM Manager (stateful patching) + Golden Image (stateless) + Terraform Validator (IaC Shift Left) + Org Policy (platform enforcement). (3) Network Monitoring: VPC Flow Logs (traffic metadata) + Packet Mirroring/Cloud IDS (payload/threats) + Firewall Logs (rule decisions). (4) Security Monitoring: SCC SHA (misconfigs) + ETD (behavioral threats) + Log-Based Alerts (custom events) + Aggregated Sink → BigQuery/GCS/Pub/Sub → SIEM. (5) Compliance: Bucket Lock (WORM) + CMEK (key sovereignty) + Data Access Logs (audit). Each category addresses a different threat vector.\n\nElimination: A is wrong — enabling one service per category may leave major gaps. C is wrong — Binary Authorization and SCC Premium are important but cover only supply chain and detection; infrastructure patching, logging, and compliance need additional services. D is wrong — automation and logging are both critical; Section 4 covers both.",
+  "options": {
+   "A": "Enable one service from each category and you're done",
+   "B": "Complete Section 4 security: Supply Chain (Container Analysis + Binary Authorization + Cloud Build Provenance) + Infrastructure (VM Manager/Golden Image + IaC Validator + Org Policy) + Network (VPC Flow Logs + Cloud IDS + Firewall Logs) + Monitoring (SCC SHA + ETD + Log-Based Alerts + Aggregated Sinks → SIEM) + Compliance (Bucket Lock + CMEK + Data Access Logs)",
+   "C": "Just enable Binary Authorization and SCC Premium",
+   "D": "Section 4 only requires logging; security automation is optional"
+  }
+ },
+ {
+  "id": "S4-491",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Shift Left - Container Security Timeline",
+  "difficulty": "easy",
+  "question": "What does the PCSE exam mean by 'shift left' for container security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shift Left for containers in PCSE context: Earlier = better: (1) Pre-commit: git-secrets, pre-commit hooks (developer workstation); (2) Pre-submit: SAST + SCA in CI/CD (PR pipeline); (3) Pre-push: Trivy/Grype scan before docker push; (4) Post-push: Container Analysis (automatic scan in registry); (5) Pre-deploy: Binary Authorization (admission time check); (6) Post-deploy: SCC CTD (runtime detection). Each leftward stage provides faster feedback and cheaper fixes. A vulnerability caught in step 1 costs minutes to fix; caught in step 5 (post-deploy in production) costs hours/days and creates exposure window.\n\nElimination: A is wrong — shift left is a timeline concept (earlier in development), not network topology. C is wrong — platform migration is about compute choice, not security timing. D is wrong — shift left is about TIMING of security checks, not responsibility assignment (though DevSecOps does involve shared responsibility).",
+  "options": {
+   "A": "Moving container workloads to the left side of the VPC",
+   "B": "Running security checks (vulnerability scanning, SAST, secrets scanning) EARLIER in the development lifecycle — in the CI/CD pipeline before images are pushed to registries and deployed, rather than detecting issues after deployment",
+   "C": "Shifting containers from GKE to Cloud Run",
+   "D": "Moving security team responsibilities to development teams"
+  }
+ },
+ {
+  "id": "S4-492",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Single Pane of Glass",
+  "difficulty": "easy",
+  "question": "What is the PCSE answer for 'the security team needs ONE PLACE to see all security findings across the entire organization'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC as single pane of glass: (1) Organization-level activation: SCC must be activated at the organization level to cover all projects; (2) Aggregates from multiple sources: Google's built-in detectors (SHA, ETD, CTD) + third-party (Palo Alto, CrowdStrike via Sources API); (3) Single dashboard: all findings with severity, category, resource, remediation guidance; (4) No context switching: no need to check 500 individual project consoles; (5) Compliance reports: framework-based posture reports; (6) Security posture score: trend over time. This is the 'single pane of glass' for GCP cloud security.\n\nElimination: A is wrong — Cloud Monitoring handles operational metrics; SCC handles security findings. C is wrong — BigQuery export enables analytics but requires manual query; SCC provides an interactive dashboard. D is wrong — while a SIEM (Chronicle) can receive SCC findings, the question asks for ONE PLACE to SEE findings — SCC is the designed answer.",
+  "options": {
+   "A": "Create a Cloud Monitoring dashboard",
+   "B": "Security Command Center (SCC) — configured at the Organization level, it provides a unified security dashboard showing findings from SHA, ETD, CTD, Web Security Scanner, and third-party integrations across ALL projects in the organization",
+   "C": "BigQuery with all SCC findings exported",
+   "D": "Use a separate SIEM for organization-wide visibility"
+  }
+ },
+ {
+  "id": "S4-493",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Complete VM Security Architecture",
+  "difficulty": "hard",
+  "question": "What is the 'complete VM security architecture' for Compute Engine in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VM security layers: OS hardening: CIS Benchmark hardened Golden Image + Shielded VM (secure boot + vTPM + integrity monitoring) + OS Login (IAM-based SSH, no key files). Patching: stateless VMs → Golden Image + MIG Rolling Update; stateful VMs → VM Manager. Network: private IP (no external IP) + VPC firewall rules (minimal ingress) + VPC Flow Logs (network visibility). Identity: Workload Identity (no SA key files) + IAM Recommender (minimal permissions). Monitoring: SCC SHA (misconfiguration detection) + Cloud Monitoring (operational anomalies) + Audit Logs. Encryption: CMEK boot/data disk + Confidential VM (in-use memory encryption for sensitive data).\n\nElimination: A is wrong — Shielded VM addresses only boot-level integrity; many other security layers are needed. C is wrong — many workloads (databases, legacy systems) require VMs; their security is important. D is wrong — VM security requires a comprehensive multi-layer approach.",
+  "options": {
+   "A": "Just enable Shielded VM",
+   "B": "Complete VM security: OS (CIS hardening + Shielded VM + OS Login) + Patching (Golden Image for stateless / VM Manager for stateful) + Network (Private IP + VPC Firewall Rules + VPC Flow Logs) + Identity (Workload Identity / minimal SA permissions) + Monitoring (SCC SHA + Cloud Monitoring + Cloud Logging) + Encryption (CMEK disk encryption + Confidential VM for sensitive workloads)",
+   "C": "VMs don't need security architecture — use containers instead",
+   "D": "Only encryption and patching matter for VM security"
+  }
+ },
+ {
+  "id": "S4-494",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Admin Activity vs Data Access - PCSE Fundamental",
+  "difficulty": "easy",
+  "question": "What is the PCSE exam fundamental: 'Admin Activity vs Data Access Logs' — when does each apply?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCSE exam log type selection: Admin Activity keywords: 'who created', 'who deleted', 'who modified', 'when was this changed', 'IAM change', 'configuration change'. Data Access keywords: 'who accessed', 'who read', 'who downloaded', 'who queried', 'data breach investigation', 'PII accessed'. Memory aid: Admin Activity = actions on the CONTROL PLANE (GCP API calls that change infrastructure). Data Access = actions on the DATA PLANE (operations on the data stored in GCP services). Both are Cloud Audit Logs but serve different investigation needs.\n\nElimination: A is wrong — they capture fundamentally different types of events (control plane vs. data plane). C is wrong — both capture API calls; the distinction is configuration changes (Admin) vs. data operations (Data Access). D is wrong — Admin Activity Logs capture both successful and failed operations.",
+  "options": {
+   "A": "They contain the same information",
+   "B": "Admin Activity: records WHO CHANGED what (create/delete/modify resource configurations, IAM changes) — applies when investigating 'who deleted the bucket', 'who changed the firewall rule', 'when was the IAM policy modified'. Data Access: records WHO READ OR WROTE data — applies when investigating 'who accessed this PII', 'who ran this BigQuery query', 'who downloaded this GCS object'",
+   "C": "Data Access Logs are for network events; Admin Activity is for API calls",
+   "D": "Admin Activity Logs only capture failed operations"
+  }
+ },
+ {
+  "id": "S4-495",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Section 4 Context and Purpose",
+  "difficulty": "easy",
+  "question": "What is the PCSE final concept: 'Why does GCP Security Section 4 exist as a separate exam section?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Section 4 raison d'être: Domain 4.1 (Infrastructure Automation Security): How do you BUILD secure infrastructure at scale? → CI/CD pipelines with security gates (Container Analysis, Binary Authorization), infrastructure as code (Terraform Validator, Org Policy), configuration management (VM Manager, Golden Images). Domain 4.2 (Logging/Monitoring/Detection): How do you KNOW when something goes wrong with all that infrastructure? → Cloud Logging (audit trails), SCC (threat detection + misconfiguration), VPC Flow Logs (network visibility), SIEM integration. The PCSE exam tests both: can you prevent insecure deployments AND detect attacks?\n\nElimination: A is wrong — billing security is covered in separate IAM/access control sections. C is wrong — compliance is addressed by logging and SCC features within Section 4 but is not its entire scope. D is wrong — physical security is Google's responsibility; Section 4 covers logical/software security automation.",
+  "options": {
+   "A": "Section 4 is about billing security",
+   "B": "Section 4 covers the intersection of DevSecOps and cloud operations: automating security INTO the software development lifecycle (supply chain security) AND detecting threats from all the resulting infrastructure (logging, monitoring, detection) — two sides of the same coin: build securely + detect threats",
+   "C": "Section 4 only covers compliance documentation",
+   "D": "Section 4 is about physical data center security"
+  }
+ },
+ {
+  "id": "S4-496",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC Tiers - PCSE Quick Reference",
+  "difficulty": "easy",
+  "question": "What is 'SCC Premium vs Standard' for the PCSE exam in a single summary?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCSE SCC tier quick reference: Standard: SHA (public buckets, open ports, MFA missing — all config states) + Web Security Scanner (basic web app scans). Premium: ETD (cryptomining in progress, impossible travel, brute force happening NOW — behavioral events) + APS (which misconfigs are most exploitable — risk) + Compliance (PCI-DSS pass/fail — regulatory) + CTD (container escape attempts — runtime) + VMTD (Enterprise). Free: SHA. Paid required for: anything behavioral/active/runtime. If the exam says 'real-time behavioral threat detection' it's always Premium ETD. If 'static misconfiguration' it's Standard SHA.\n\nElimination: A is wrong — they have fundamentally different capabilities. C is wrong — Premium adds new capability categories, not just performance improvements. D is wrong — Premium is a superset of Standard, adding behavioral threat detection capabilities.",
+  "options": {
+   "A": "They are identical except for price",
+   "B": "Standard (FREE): SHA (detect misconfigs) + Web Security Scanner. Premium (PAID): adds ETD (detect active threats) + Attack Path Simulation (prioritize by risk) + Compliance Monitoring (framework reports) + Container/VM Threat Detection (runtime threats). Exam rule: 'detect active/behavioral threats' = Premium ETD. 'Detect misconfigurations' = Standard SHA.",
+   "C": "Premium is Standard with better performance",
+   "D": "Standard has more features than Premium"
+  }
+ },
+ {
+  "id": "S4-497",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - 3 Core PCSE Concepts",
+  "difficulty": "easy",
+  "question": "What are the 3 most critical Binary Authorization concepts for the PCSE exam?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization PCSE essentials: (1) Attestation: a separate metadata object (not inside the image) — a cryptographic signature over the image DIGEST proving it met a security requirement; stored in Container Analysis as an Occurrence. (2) Attestor: the trusted authority (e.g., 'vulnerability-scan-bot') that creates attestations using its KMS-backed key; only this Attestor's signatures satisfy the policy requirement. (3) Dry Run vs Enforcement: the MOST common question — Dry Run for testing/measuring, Enforcement for actual blocking. These 3 concepts appear in 80% of Binary Authorization PCSE questions.\n\nElimination: A is wrong — image metadata doesn't control Binary Authorization policy. C is wrong — Docker tags are irrelevant to Binary Authorization (uses digests). D is wrong — these are configuration details, not the core conceptual differentiators.",
+  "options": {
+   "A": "Image name, registry, and push time",
+   "B": "(1) Attestation = signed proof an image met a requirement (NOT the image itself). (2) Attestor = the trusted entity that creates attestations (uses Cloud KMS key). (3) Policy modes: Dry Run = log only (test), Enforcement = block non-attested images (production). Binary Authorization ENFORCES; Container Analysis SCANS.",
+   "C": "Docker tag, scan time, and deployment region",
+   "D": "Cloud KMS key size, Pub/Sub topic name, and GKE version"
+  }
+ },
+ {
+  "id": "S4-498",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - 3 Core PCSE Concepts",
+  "difficulty": "easy",
+  "question": "What are the 3 most critical Cloud Logging concepts for the PCSE exam?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging PCSE essentials: (1) Admin Activity: the most tested log type — free/always-on/400d/configuration-changes. Nearly every security investigation question about 'who changed X?' = Admin Activity. (2) Data Access: the most commonly misconfigured — teams forget to enable it; if the exam scenario says 'data breach, who accessed PII?' and Data Access wasn't enabled → 'no data available.' (3) Aggregated Sink: whenever the exam mentions 'all projects', 'entire organization', 'centralized logging', 'efficient across 500 projects' → Aggregated Org-level Sink. These 3 concepts cover ~70% of Cloud Logging PCSE questions.\n\nElimination: A is wrong — format/rotation/tier are implementation details, not core exam concepts. C is wrong — these are configuration parameters, not the core conceptual knowledge tested. D is wrong — these are important but secondary to the three core concepts.",
+  "options": {
+   "A": "Log format, rotation period, and archival tier",
+   "B": "(1) Admin Activity Logs: ALWAYS ON, FREE, 400 days — records who changed configuration. (2) Data Access Logs: OFF by default, PAID, 30 days — records who read/wrote data; must be ENABLED for sensitive resources. (3) Aggregated Sink at Org level — ONE configuration captures ALL projects for centralized security logging.",
+   "C": "Log sampling rate, Pub/Sub topic, and GCS bucket class",
+   "D": "Retention lock, exclusion rate, and metric latency"
+  }
+ },
+ {
+  "id": "S4-499",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "PCSE Scenario - Complete Financial Services Architecture",
+  "difficulty": "hard",
+  "question": "What is the PCSE exam final scenario: 'Design a complete security architecture for a financial services company deploying a payment processing application on GKE in GCP'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Financial services payment app comprehensive architecture: Supply chain: Container Analysis + Binary Authorization (2 attestors for PCI 6.x) + Cloud Build Provenance. Network: Private GKE + VPC Service Controls (PCI cardholder data environment perimeter) + Cloud IDS (DPI for payment fraud detection). Runtime: ASM mTLS (service communication encryption) + Workload Identity + Secret Manager + Policy Controller Restricted + Shielded Nodes. Monitoring: VPC Flow Logs + SCC Premium ETD (cryptomining, unusual access patterns) + Aggregated Org-level Sink → GCS Archive 7yr locked (PCI 10.7). Compliance: CMEK all storage + Sensitive Data Protection PCI scan + SCC Compliance Monitoring PCI-DSS + Cloud Armor on ingress.\n\nElimination: A is wrong — Binary Authorization addresses supply chain; PCI-DSS requires network isolation, encryption, logging, and monitoring. C is wrong — code-level compliance is necessary but not sufficient; infrastructure security must be comprehensive. D is wrong — Cloud Armor is for HTTP WAF; PCI-DSS requires comprehensive infrastructure security.",
+  "options": {
+   "A": "Enable Binary Authorization and you're done",
+   "B": "Complete architecture: Private GKE cluster + Binary Authorization (2 attestors: scan + security approval) + VPC Service Controls (payment data perimeter) + mTLS via ASM + Workload Identity + Secret Manager + Container Analysis + Policy Controller (Restricted PSS) + GKE Shielded Nodes + VPC Flow Logs + Cloud IDS + SCC Premium ETD + Aggregated Org Sink (7yr locked GCS Archive) + CMEK for all data + Sensitive Data Protection for PCI data discovery + SCC Compliance Monitoring (PCI-DSS)",
+   "C": "Just ensure the application is PCI-compliant at the code level",
+   "D": "Use Cloud Armor and you're compliant with PCI-DSS"
+  }
+ },
+ {
+  "id": "S4-500",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Continuous Security - PCSE Final Principle",
+  "difficulty": "easy",
+  "question": "What is the FINAL PCSE Section 4 exam message: 'Security is a journey, not a destination — what does this mean in GCP context?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Section 4 continuous security model: (1) Container Analysis: doesn't stop scanning after initial push — new CVEs trigger new findings on old images → continuous vulnerability management; (2) ETD: processes every new log entry → continuously detects emerging threats; (3) SCC SHA: re-evaluates resources when they change → catches drift from secure to insecure state; (4) Binary Authorization: policy must evolve → new allowlist entries as new system components are added; Dry Run periods when policy changes; (5) Log-Based Alerts: update as new attack patterns emerge; (6) Security team: review findings, improve policies, run purple team exercises, update runbooks. Security is a PROGRAM, not a CONFIGURATION.\n\nElimination: A is wrong — security configurations become outdated as threats evolve; continuous improvement is required. C is wrong — post-deployment monitoring is critical; most attacks occur weeks/months after deployment. D is wrong — SCC configuration is just the beginning; acting on findings, updating policies, and continuous monitoring are equally important.",
+  "options": {
+   "A": "Security configuration is set once and never changes",
+   "B": "GCP security is continuous: Container Analysis continuously discovers new CVEs in old images; ETD continuously analyzes logs for new threats; SCC SHA continuously rescans as configurations change; Binary Authorization policy evolves with new requirements; attackers continuously find new techniques — security posture requires constant monitoring, updating, and improvement",
+   "C": "Security only matters during deployment",
+   "D": "Once SCC is configured, no further action is needed"
+  }
+ },
+ {
+  "id": "S5-001",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "easy",
+  "question": "Your organization uses Google Compute Engine (IaaS) to host a database server running Ubuntu 22.04. A critical zero-day vulnerability is discovered in the Linux kernel. Who is responsible for applying the patch?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "In the IaaS model (Compute Engine), Google manages the physical hardware and hypervisor, but the Guest Operating System—including its kernel—is entirely the customer's responsibility. You must apply OS patches, security updates, and manage the software stack above the hypervisor. The kernel running inside your VM is your responsibility.\n\nElimination: A is incorrect: Google manages the hardware and hypervisor but not the guest OS in IaaS. B is incorrect: Google Support does not log into customer VMs to apply patches—this would violate the shared responsibility boundary. D is incorrect: The Linux kernel inside the VM is NOT part of the hypervisor; the hypervisor is the software layer Google manages, while the kernel inside the VM instance is the guest OS.",
+  "options": {
+   "A": "Google, because they manage the underlying infrastructure.",
+   "B": "Google Support, upon your request.",
+   "C": "The customer (you), because guest OS management is your responsibility in IaaS.",
+   "D": "Google, because the kernel is part of the hypervisor stack."
+  }
+ }
+]

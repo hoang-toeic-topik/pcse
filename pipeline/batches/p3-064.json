@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-077",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC Premium - Compliance Monitoring",
+  "difficulty": "medium",
+  "question": "SCC Premium provides 'Compliance Monitoring.' What does this feature do?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC Premium's Compliance Monitoring feature maps SHA and ETD findings to specific controls in industry frameworks (PCI-DSS, HIPAA, CIS GCP Foundations Benchmark, ISO 27001, etc.). It provides a compliance dashboard showing your pass/fail status for each control and allows exporting compliance reports. This helps organizations demonstrate compliance posture to auditors and identify gaps.\n\nElimination: A is wrong — SCC detects and reports compliance issues; it does not automatically remediate them (automated remediation requires additional tooling like Cloud Functions). C is wrong — blocking compliant-violating resource creation requires Organization Policy constraints, not SCC Compliance Monitoring. D is wrong — SCC does not generate legally binding certifications; those come from third-party auditors.",
+  "options": {
+   "A": "Automatically remediates compliance violations",
+   "B": "Assesses your GCP environment against industry security benchmarks and compliance frameworks (e.g., PCI-DSS, CIS GCP Benchmarks, HIPAA controls) and reports compliance posture with findings",
+   "C": "Blocks resource creation that would violate compliance requirements",
+   "D": "Generates legally binding compliance certificates"
+  }
+ },
+ {
+  "id": "S4-078",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Log-Based Alerts - IAM Monitoring",
+  "difficulty": "hard",
+  "question": "A security engineer wants to detect if a user has added themselves to the 'roles/storage.admin' role in a Cloud Storage bucket's IAM policy. Which is the MOST TARGETED approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This requires real-time detection of a specific IAM change event, which is recorded in Admin Activity Logs as a 'SetIamPolicy' call. A Log-Based Alert in Cloud Logging with the appropriate filter will trigger a notification within seconds of the event occurring. This is more targeted and faster than relying on SCC SHA, which runs periodic scans and might have a delay. SCC SHA is also more focused on broad misconfigurations (e.g., 'bucket ACL allows public access'), not specific role grants.\n\nElimination: A is wrong — Data Access Logs record READS/WRITES of storage objects, not IAM policy changes. C is wrong — VPC Flow Logs capture network traffic metadata; they have no visibility into storage IAM API calls. D is wrong — SCC SHA is eventually consistent (scans run periodically); Log-Based Alerts provide near-real-time detection of specific events.",
+  "options": {
+   "A": "Enable Data Access Logs for Cloud Storage",
+   "B": "Create a Log-Based Alert with filter: `protoPayload.methodName = 'SetIamPolicy' AND protoPayload.resource.type = 'storage.googleapis.com/Bucket' AND protoPayload.serviceData.policyDelta.bindingDeltas.role = 'roles/storage.admin'`",
+   "C": "Enable VPC Flow Logs for the storage subnet",
+   "D": "Use SCC SHA to detect overly permissive IAM"
+  }
+ },
+ {
+  "id": "S4-079",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - System Event Logs",
+  "difficulty": "medium",
+  "question": "What does it mean when System Event Logs record a 'Live Migration' event for a Compute Engine VM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Live Migration is a GCP Compute Engine technology where a running VM is transparently moved from one physical server to another (within the same zone) without interrupting the running instance. System Event Logs (not Admin Activity Logs) record this Google-initiated automated action. The VM continues running throughout the migration with only a brief pause in CPU cycles.\n\nElimination: A is wrong — when a user moves a VM, it appears in Admin Activity Logs as a user-initiated API call. C is wrong — Live Migration preserves the exact running state of the VM; it is not a stop-and-restart. D is wrong — VM isolation by security policy would appear as a Security Command Center action or an admin action, not a System Event Log.",
+  "options": {
+   "A": "A user manually moved the VM to a different zone",
+   "B": "Google's infrastructure transparently moved the VM to a different physical host for maintenance, infrastructure upgrades, or host failure, with no VM downtime",
+   "C": "The VM was terminated and a new VM was created",
+   "D": "A security policy triggered the VM to be isolated"
+  }
+ },
+ {
+  "id": "S4-080",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Log Router",
+  "difficulty": "easy",
+  "question": "What is the 'Log Router' in Google Cloud Logging?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Log Router is the central dispatcher in Cloud Logging's architecture. ALL log entries from ALL sources flow through the Log Router first. The Log Router then evaluates each log entry against all configured Sinks (to determine where to copy it: BigQuery, GCS, Pub/Sub, Log Bucket) and against all configured Exclusions (to determine whether to drop it). Logs can be simultaneously routed to MULTIPLE sinks by matching multiple sink filters. The Log Router applies at the project, folder, and organization levels.\n\nElimination: A is wrong — Pub/Sub is a message queuing service that CAN BE a destination for a Log Router Sink, but it is not the Log Router itself. C is wrong — BigQuery is an analytics destination for log data; it is not the Log Router. D is wrong — the Log Router is a GCP-internal service; it does not use VPN tunnels.",
+  "options": {
+   "A": "A Pub/Sub topic that distributes logs to multiple consumers",
+   "B": "The infrastructure component in Cloud Logging that receives all incoming log entries and routes them to one or more destinations based on Sink configurations and Exclusion rules",
+   "C": "A BigQuery query engine for log analysis",
+   "D": "A VPN tunnel that connects on-premises log collectors to GCP"
+  }
+ },
+ {
+  "id": "S4-081",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Packet Mirroring - GKE Limitations",
+  "difficulty": "hard",
+  "question": "Which statement about Packet Mirroring and GKE is CORRECT?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Packet Mirroring mirrors traffic at the VM (node) network interface level. Inter-node traffic between GKE nodes passes through the VPC network and can be mirrored. However, intra-node traffic (between pods on the SAME node) flows through the local kernel networking (veth pairs, iptables) without traversing the physical network interface that Packet Mirroring hooks into. Therefore, intra-node pod-to-pod communication is not captured.\n\nElimination: A is wrong — as explained, intra-node pod-to-pod traffic is not mirrored. C is wrong — Packet Mirroring works with GKE nodes (they are Compute Engine VMs); it is just limited to inter-node traffic. D is wrong — Packet Mirroring and GKE Network Policy are separate systems; Packet Mirroring captures traffic passively and does not integrate with or enforce Network Policy.",
+  "options": {
+   "A": "Packet Mirroring can mirror traffic between Pods on the same GKE Node (intra-node)",
+   "B": "Packet Mirroring works for traffic between GKE Nodes (inter-node/node-to-node) but NOT for intra-node pod-to-pod traffic",
+   "C": "Packet Mirroring does not work with GKE clusters at all",
+   "D": "Packet Mirroring automatically integrates with GKE Network Policy"
+  }
+ },
+ {
+  "id": "S4-082",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Google Chronicle - Security Operations",
+  "difficulty": "hard",
+  "question": "Google Chronicle (Google Security Operations) is mentioned as a tool for complex threat detection. What differentiates it from standard Cloud Logging for security analysis?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging is excellent for log storage, routing, and simple log-based alerts (a single event triggers an alert). Chronicle (Google Security Operations) is a SIEM designed for complex security analysis: YARA-L rules can correlate events across different log sources, maintain state over time (e.g., 'user logged in from IP A and IP B within 1 minute from different countries = impossible travel detection'), and perform retroactive threat hunting. These complex, multi-event, stateful correlations are beyond Cloud Logging's capabilities.\n\nElimination: A is wrong — while Chronicle has large-scale ingestion capabilities, the key differentiator is the ANALYTIC CAPABILITY (YARA-L, correlation), not storage capacity. C is wrong — Chronicle is a detection and analysis platform; automated remediation requires separate SOAR tools. D is wrong — Chronicle is an enterprise product; pricing is not the key differentiator.",
+  "options": {
+   "A": "Chronicle can store more logs than Cloud Logging",
+   "B": "Chronicle provides a security-optimized SIEM with YARA-L rules for stateful, time-correlated threat detection across multiple log sources and users, which Cloud Logging's simple filtering cannot provide",
+   "C": "Chronicle automatically remediates threats found in logs",
+   "D": "Chronicle is cheaper than Cloud Logging"
+  }
+ },
+ {
+  "id": "S4-083",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Log-Based Metrics",
+  "difficulty": "medium",
+  "question": "What does 'Log-Based Metric' enable in Google Cloud?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Log-Based Metrics extract numeric values or counts from log entries and make them available as custom metrics in Cloud Monitoring. For example, you could create a Log-Based Metric that counts the number of times 'ERROR: authentication failed' appears in application logs per minute. This metric can then be used in a Cloud Monitoring alert policy (e.g., alert if the count exceeds 100/minute) or shown on a Dashboard. This bridges the gap between logs (qualitative) and metrics (quantitative).\n\nElimination: A is wrong — routing logs to BigQuery based on content is done by Log Sink filters, not Log-Based Metrics. C is wrong — log encryption is handled by the underlying storage; Log-Based Metrics are about transforming log data into metrics. D is wrong — log deletion is managed by retention policies, not Log-Based Metrics.",
+  "options": {
+   "A": "Routing logs to BigQuery based on content",
+   "B": "Converting log entry data into Cloud Monitoring time-series metrics that can be graphed, alerted on, and tracked over time",
+   "C": "Encrypting log entries before storage",
+   "D": "Automatically deleting log entries after they are processed"
+  }
+ },
+ {
+  "id": "S4-084",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Dataflow - Log Processing",
+  "difficulty": "hard",
+  "question": "What is the key security benefit of using Dataflow between Pub/Sub and a SIEM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "In the pattern Log Router → Pub/Sub → [Dataflow] → SIEM, Dataflow serves as a streaming data processing pipeline. It can: transform log formats (e.g., from GCP's protobuf format to the SIEM's expected JSON schema), enrich log entries with additional context (e.g., adding threat intelligence lookups), filter out low-value log entries to reduce SIEM ingestion costs, and handle very high-volume log streams that might overwhelm the SIEM if consumed directly from Pub/Sub.\n\nElimination: A is wrong — data in transit to Dataflow is already encrypted by GCP; Dataflow doesn't add additional encryption in this sense. C is wrong — access control to log data is managed by IAM; Dataflow's role is data processing. D is wrong — archiving to Cloud Storage is done by a Log Sink directly; Dataflow is for stream processing.",
+  "options": {
+   "A": "Dataflow provides additional encryption for logs in transit",
+   "B": "Dataflow enables transformation, enrichment, and filtering of log data streams before they reach the SIEM, handling scalable data processing",
+   "C": "Dataflow prevents log data from being read by unauthorized users",
+   "D": "Dataflow automatically archives logs to Cloud Storage"
+  }
+ },
+ {
+  "id": "S4-085",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Storage - Bucket Lock",
+  "difficulty": "medium",
+  "question": "A compliance requirement states: 'Cloud Audit Logs must be stored in a GCS bucket that is locked against deletion and modification for 10 years.' What specific GCS feature enables this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A Locked Retention Policy on a Cloud Storage bucket creates WORM (Write Once, Read Many) compliance. Once locked, the retention policy CANNOT be removed or reduced (only increased). Objects cannot be deleted or modified before the retention period expires. This applies even to project owners and storage administrators. Setting a 10-year retention policy and locking it ensures logs are immutable for the required period, satisfying compliance mandates like SOX, HIPAA, and financial regulations.\n\nElimination: A is wrong — Bucket Versioning retains previous versions of objects when they are overwritten or deleted, but it does not prevent deletion of the current version; it is NOT WORM compliant on its own. B is wrong — Object Holds are per-object holds that prevent modification/deletion of a specific object; a Retention Policy applies to ALL objects in the bucket based on their retention expiry. C is the specific bucket-level WORM mechanism. D is wrong — Default Object ACLs control access permissions; they don't prevent authorized users from deleting objects.",
+  "options": {
+   "A": "Bucket Versioning",
+   "B": "Object Hold",
+   "C": "Locked Retention Policy (Bucket Lock)",
+   "D": "Default Object ACL"
+  }
+ },
+ {
+  "id": "S4-086",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC Premium - ETD Data Sources",
+  "difficulty": "medium",
+  "question": "You receive an SCC finding: 'Cryptomining detected on instance web-server-01.' Which SCC module generated this finding, and which data source did it likely analyze?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cryptomining detection is a classic ETD (Event Threat Detection) use case. ETD analyzes log streams (primarily VPC Flow Logs for network connections and DNS logs for domain resolution) against threat intelligence databases of known cryptocurrency mining pool IP addresses and domain names. When a VM's traffic or DNS queries match these known bad endpoints, ETD generates a 'Cryptomining' finding.\n\nElimination: A is wrong — SHA detects static misconfigurations in resource CONFIGURATIONS, not behavioral threats like cryptomining. C is wrong — Web Security Scanner looks for web application vulnerabilities (XSS, CSRF), not network-level cryptomining traffic. D is wrong — Container Threat Detection analyzes container runtime behavior using eBPF; it is a separate SCC module and specifically applies to container workloads.",
+  "options": {
+   "A": "SHA; analyzed the VM's configuration files",
+   "B": "ETD; analyzed VPC Flow Logs or DNS Logs for connections to known cryptocurrency mining pool endpoints",
+   "C": "Web Security Scanner; analyzed the web application's HTTP traffic",
+   "D": "Container Threat Detection; analyzed container runtime syscalls"
+  }
+ },
+ {
+  "id": "S4-087",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Log Pipeline - Pub/Sub vs Dataflow",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'Dataflow' in the context of a log pipeline from Pub/Sub to a SIEM, compared to when you would use a direct Pub/Sub subscription?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Many modern SIEM connectors (Splunk Add-on for GCP, Datadog GCP integration) can directly consume Cloud Logging format from Pub/Sub subscriptions without transformation. Dataflow becomes necessary when: the SIEM requires a specific format that differs significantly from Cloud Logging's format; you need to enrich logs with additional data (e.g., joining with asset data); you need to handle extremely high throughput that requires parallel processing. Dataflow adds complexity and cost, so it should only be used when necessary.\n\nElimination: A is wrong — many SIEM deployments successfully use direct Pub/Sub subscriptions without Dataflow. C is wrong — Pub/Sub itself handles very high throughput; Dataflow is about transformation, not throughput. D is wrong — most SIEM products have connectors that can pull directly from Pub/Sub subscriptions.",
+  "options": {
+   "A": "Dataflow is always required when using Pub/Sub with a SIEM",
+   "B": "Dataflow is needed when you must TRANSFORM or ENRICH log data at scale before delivery; a direct Pub/Sub subscription is sufficient when the SIEM can consume GCP log format directly without transformation",
+   "C": "Dataflow provides higher throughput than direct Pub/Sub subscriptions",
+   "D": "Dataflow is the only way to connect Pub/Sub to SIEM products"
+  }
+ },
+ {
+  "id": "S4-088",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "VPC Flow Logs - Metadata Enrichment",
+  "difficulty": "hard",
+  "question": "What is the 'VPC Flow Logs metadata enrichment' feature and what additional information does it provide?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Flow Logs metadata enrichment adds additional context fields beyond the basic 5-tuple. These include: GCP resource metadata (source/destination VM name, project, zone, VPC network); geographic information for external IPs; and optional performance metadata like Round Trip Time (RTT) and TCP window size when enabled. This enriched data makes the logs significantly more useful for both network troubleshooting and security analysis without needing to join with other data sources.\n\nElimination: A is wrong — encryption is handled by the underlying infrastructure; metadata enrichment is about adding context fields. C is wrong — while you can export enriched flow logs to BigQuery, metadata enrichment is about enhancing the log fields themselves. D is wrong — VPC Flow Logs and Packet Mirroring are separate features with different data; enrichment doesn't convert between them.",
+  "options": {
+   "A": "Encrypts flow log data before storing it in Cloud Logging",
+   "B": "Adds optional fields to flow log records including RTT, TCP window size, GCP resource identifiers (VM name, zone), and geographic information for IP addresses",
+   "C": "Automatically joins flow logs with BigQuery tables",
+   "D": "Converts flow logs to Packet Mirroring format"
+  }
+ },
+ {
+  "id": "S4-089",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Insider Threat Detection - BigQuery",
+  "difficulty": "hard",
+  "question": "An organization is concerned about insider threats — specifically, employees intentionally exfiltrating data by downloading large datasets from BigQuery to their local machines. Which TWO controls address this threat?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For insider data exfiltration from BigQuery: (1) VPC Service Controls creates a perimeter around BigQuery that restricts data from leaving except through approved paths (e.g., not to an employee's personal Google account). (2) BigQuery Data Access Logs (DATA_READ and DATA_WRITE) record every job execution including bytes_billed and bytes_processed — large values indicate potential data dumps. Combined with a Log-Based Alert, this can trigger real-time notification of suspicious large queries.\n\nElimination: A is wrong — Cloud Armor is a WAF for HTTP applications; it doesn't protect BigQuery directly. VPC Flow Logs show network metadata but not BigQuery query details. C is wrong — Binary Authorization and Container Analysis are container security tools; they don't address BigQuery data exfiltration. D is wrong — Cloud NAT handles outbound internet connectivity for private VMs; it doesn't protect BigQuery from insider access.",
+  "options": {
+   "A": "Cloud Armor + VPC Flow Logs",
+   "B": "VPC Service Controls (to prevent external data access) + BigQuery Data Access Logs (to detect large query/export operations)",
+   "C": "Binary Authorization + Container Analysis",
+   "D": "Cloud NAT + Firewall Rules"
+  }
+ },
+ {
+  "id": "S4-090",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Default Sink",
+  "difficulty": "medium",
+  "question": "What is the 'default' log sink ('_Default') in Cloud Logging and what does it do?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Every GCP project has a pre-configured '_Default' Log Sink that routes logs to the project's default Cloud Logging Log Bucket ('_Default' bucket). This is what makes logs visible in the Cloud Logging console by default, without any additional configuration. You can MODIFY the _Default sink's filter (e.g., exclude Data Access logs to save costs) but you cannot delete it. You can also add additional custom sinks for routing to BigQuery, GCS, or Pub/Sub.\n\nElimination: A is wrong — the _Default sink routes to a Cloud Logging bucket, not Pub/Sub. C is wrong — the _Default sink routes to a Cloud Logging Log Bucket, not BigQuery. D is wrong — Google's internal security monitoring uses separate infrastructure.",
+  "options": {
+   "A": "The _Default sink is the primary Pub/Sub topic that all logs are sent to",
+   "B": "The _Default sink routes logs to the default Cloud Logging Log Bucket in the same project, making logs viewable in the Cloud Logging console; it is created automatically for every project",
+   "C": "The _Default sink is a BigQuery dataset that stores all logs for 90 days",
+   "D": "The _Default sink routes all logs to Google's security monitoring infrastructure"
+  }
+ },
+ {
+  "id": "S4-091",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Log Exclusions",
+  "difficulty": "easy",
+  "question": "What happens to log entries when they match a Log Exclusion filter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Log Exclusions operate at the Log Router level, before log entries are distributed to any sink. Entries matching an exclusion filter are PERMANENTLY DELETED — they never enter any log bucket, never go to any sink destination, and cannot be recovered. This is why exclusions are the primary cost optimization tool: dropped logs don't count against ingestion quotas and don't use storage. However, once dropped, the data is gone forever, so exclusions should be applied carefully.\n\nElimination: A is wrong — exclusions don't encrypt and store; they DELETE. C is wrong — Cloud Storage has tiering (Archive, Coldline, etc.), but Log Exclusions operate at the ingestion stage before any storage occurs. D is wrong — exclusions don't route logs for review; they eliminate them entirely.",
+  "options": {
+   "A": "They are encrypted and stored in a separate secure bucket",
+   "B": "They are dropped (discarded) before being ingested into any Log Bucket, reducing storage and ingestion costs",
+   "C": "They are moved to a cold storage tier",
+   "D": "They are flagged for security review"
+  }
+ },
+ {
+  "id": "S4-092",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Retention Periods",
+  "difficulty": "medium",
+  "question": "What is the retention period for Admin Activity Logs in the DEFAULT Cloud Logging setup (without custom retention)?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Admin Activity Logs have a default retention period of 400 days in Cloud Logging. Data Access Logs have a default retention of 30 days. The difference reflects the higher value of admin activity records (who changed configurations) for compliance and incident investigation purposes. Both can be extended by creating custom Log Buckets with longer retention periods or by sinking logs to Cloud Storage for indefinite archival.\n\nElimination: A is wrong — 30 days is the default retention for Data Access Logs, not Admin Activity Logs. B is wrong — 90 days is not the default Admin Activity retention. D is wrong — 7 years is a typical compliance-driven retention REQUIREMENT; the DEFAULT in Cloud Logging is 400 days.",
+  "options": {
+   "A": "30 days",
+   "B": "90 days",
+   "C": "400 days",
+   "D": "7 years"
+  }
+ },
+ {
+  "id": "S4-093",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - SHA vs ETD",
+  "difficulty": "easy",
+  "question": "How does SCC Security Health Analytics (SHA) differ from Event Threat Detection (ETD) in terms of what they detect?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The fundamental distinction: SHA asks 'Is your infrastructure configured securely?' — it scans resource configurations and flags violations of security best practices (public bucket, firewall allows all, SSH key in metadata). ETD asks 'Is anything malicious happening right now?' — it analyzes log streams for behavioral anomalies and attack patterns. Both are in SCC Premium; SHA is also in the free Standard tier.\n\nElimination: A is wrong — while SHA is in the free Standard tier and ETD is Premium-only, the KEY difference is what they detect (config vs. behavior), not cost. C is wrong — SHA analyzes resource configurations (via API calls to resource metadata); ETD analyzes log streams. D is wrong — both SHA and ETD are available across GCP regions.",
+  "options": {
+   "A": "SHA is free; ETD costs money",
+   "B": "SHA detects static security MISCONFIGURATIONS (the state of resources now); ETD detects dynamic security THREATS (malicious behaviors happening over time)",
+   "C": "SHA analyzes logs; ETD analyzes resource configurations",
+   "D": "SHA works in all regions; ETD only works in certain regions"
+  }
+ },
+ {
+  "id": "S4-094",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Aggregated Sinks",
+  "difficulty": "medium",
+  "question": "An Aggregated Sink is created at the ORGANIZATION level. Which logs does it capture?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Aggregated Sinks (when configured at the Organization level) aggregate logs from ALL resources in the entire organization hierarchy: all projects, all folders, and all resources within them. When a new project is created within the organization, its logs are automatically captured by the aggregated sink (no additional configuration needed). The sink's filter determines WHICH logs are captured (e.g., all audit logs, or specific services).\n\nElimination: A is wrong — the organization resource itself generates few logs; the value of an aggregated sink is capturing logs from all CHILD resources. C is wrong — aggregated sinks at the org level DO capture projects within folders; it's the entire hierarchy. D is wrong — while you can CONFIGURE the filter to only capture admin logs, the aggregated sink itself is not limited to any specific log type unless you add a filter.",
+  "options": {
+   "A": "Only logs from the organization resource itself",
+   "B": "Logs from ALL projects, folders, and resources within the organization that match the sink's filter",
+   "C": "Only logs from projects directly under the organization (not projects within folders)",
+   "D": "Only Admin Activity logs from all projects"
+  }
+ },
+ {
+  "id": "S4-095",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Security Investigation",
+  "difficulty": "medium",
+  "question": "You are performing a security investigation and need to determine the EXACT sequence of actions taken by a compromised service account over the past 48 hours. Which log type provides this information?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Admin Activity Logs record every API call that modified GCP resources, including the principal (service account) that made the call, the method name, the resource affected, and the timestamp. This provides a complete audit trail of configuration changes. If Data Access Logs are enabled, you also get a record of data reads/writes by the service account. Together, these logs let you reconstruct the complete timeline of the compromised account's actions.\n\nElimination: A is wrong — VPC Flow Logs show network connections from the VM running the service account, but they don't show which GCP API calls the service account made. C is wrong — System Event Logs show Google-automated actions (like Live Migration), not service account API calls. D is wrong — Cloud Trace records distributed tracing of application requests for latency analysis; it doesn't capture GCP API audit trails.",
+  "options": {
+   "A": "VPC Flow Logs",
+   "B": "Admin Activity Logs (and Data Access Logs if enabled)",
+   "C": "System Event Logs",
+   "D": "Cloud Trace"
+  }
+ },
+ {
+  "id": "S4-096",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud IDS",
+  "difficulty": "medium",
+  "question": "What is the purpose of the 'Cloud IDS' (Intrusion Detection System) service in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud IDS is Google's managed Intrusion Detection System service. It is built on top of Packet Mirroring technology and uses Palo Alto Networks' threat detection engine. You configure Cloud IDS endpoints in your VPC, and traffic is mirrored to these endpoints for analysis. Cloud IDS generates threats and alerts when it detects malicious activity (malware signatures, C2 communication, vulnerability exploitation attempts) without requiring you to deploy and manage your own IDS appliances.\n\nElimination: A is wrong — Cloud IDS is DETECTION only (IDS), not prevention (IPS). It generates alerts but does not block traffic. C is wrong — Cloud IDS supplements VPC Flow Logs; it doesn't replace them. They serve different purposes. D is wrong — DNS filtering is a separate capability; Cloud IDS does full payload inspection.",
+  "options": {
+   "A": "Cloud IDS is a software-defined firewall for blocking malicious traffic",
+   "B": "Cloud IDS is a managed, cloud-native IDS service powered by Palo Alto Networks threat intelligence that analyzes mirrored network traffic for threats, malware, and protocol anomalies",
+   "C": "Cloud IDS replaces VPC Flow Logs for network monitoring",
+   "D": "Cloud IDS is a DNS filtering service that blocks malicious domains"
+  }
+ },
+ {
+  "id": "S4-097",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "VPC Flow Logs - Sampling Rate",
+  "difficulty": "easy",
+  "question": "In VPC Flow Logs, what does a sampling rate of '1.0' mean?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Flow Logs sampling rate is configured as a decimal between 0.0 and 1.0, where 1.0 represents 100% (all flows logged). A sampling rate of 1.0 ensures complete visibility — every network connection is recorded. This is appropriate for highly sensitive subnets where you need complete audit coverage. It comes with the highest logging cost. A sampling rate of 0.5 logs approximately 50% of flows; 0.1 logs approximately 10%.\n\nElimination: A is wrong — 1% would be approximately 0.01 in the sampling rate parameter. B is wrong — 10% would be approximately 0.1 in the sampling rate parameter. D is wrong — sampling rate is not based on flow SIZE; it's a probabilistic rate that applies equally to all flows.",
+  "options": {
+   "A": "1% of traffic is logged",
+   "B": "10% of traffic is logged",
+   "C": "100% of traffic is logged (no sampling — every network flow is recorded)",
+   "D": "Only flows larger than 1.0 GB are logged"
+  }
+ },
+ {
+  "id": "S4-098",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Centralized Security Logging",
+  "difficulty": "hard",
+  "question": "A security policy requires: 'All audit logs must be sent to a centralized Security Project for review, and logs must be available for analysis even when individual project teams lose access to their own projects.' Which feature achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "An Organization-level Aggregated Sink captures logs from ALL projects and routes them to a centralized destination in the Security Project. Crucially, this centralization means logs are retained in the Security Project INDEPENDENTLY of the source projects — even if a source project is deleted, the logs in the Security Project remain. The Security team has access to all logs through the Security Project, regardless of whether they have access to the individual source projects.\n\nElimination: A is wrong — project-level sinks require individual configuration per project and don't provide the same lifecycle independence (if the source project is deleted, the sink goes with it). C is wrong — VPC Service Controls restrict network-level API access; they don't route logs to a central project. D is wrong — Cross-project access to Cloud Storage buckets could store logs but doesn't provide the same lifecycle guarantee or the centralized routing benefit of an Aggregated Sink.",
+  "options": {
+   "A": "Project-level Log Sinks with a shared BigQuery dataset",
+   "B": "Organization-level Aggregated Sink routing to a BigQuery dataset in the dedicated Security Project",
+   "C": "VPC Service Controls around the Security Project",
+   "D": "Cloud Storage buckets with cross-project access"
+  }
+ },
+ {
+  "id": "S4-099",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Security Ecosystem Integration",
+  "difficulty": "hard",
+  "question": "Which statement best describes the relationship between SCC, Cloud Logging, and IAM when investigating a security incident?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "During incident investigation, these three systems work together: Cloud Logging stores the raw audit events (the ground truth of what happened). SCC Premium's ETD analyzes those log streams to generate higher-level behavioral threat findings (e.g., 'Cryptomining detected'). IAM Policy Analyzer (and SCC's integration with it) helps understand what permissions were granted that allowed the attacker to act. The investigator uses all three: SCC for the initial alert, Cloud Logging for the detailed timeline, and IAM for understanding what the compromised account could access.\n\nElimination: A is wrong — these systems have strong integrations and are designed to work together. C is wrong — SCC Premium's ETD specifically DOES analyze Cloud Logging data as its primary input. D is wrong — Cloud Logging stores raw events; it is ETD (within SCC) that processes them and generates findings.",
+  "options": {
+   "A": "They are completely independent systems with no interaction",
+   "B": "SCC aggregates and correlates findings from Cloud Logging (log analysis via ETD), IAM (policy analyzer), and other sources to provide a holistic security view, while Cloud Logging stores the raw audit trails",
+   "C": "IAM manages access to Cloud Logging; SCC cannot access Cloud Logging",
+   "D": "Cloud Logging generates SCC findings directly"
+  }
+ },
+ {
+  "id": "S4-100",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "VPC Flow Logs - Threat Analysis",
+  "difficulty": "medium",
+  "question": "A VPC Flow Log entry shows: src_ip=10.128.0.5, dst_ip=203.0.113.99, dst_port=4444, protocol=TCP, bytes=50000000 (50 MB). What is the MOST LIKELY security concern?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multiple red flags: (1) Port 4444 is a non-standard port commonly used by Metasploit reverse shells and malware C2 (command-and-control) traffic. (2) 50 MB is a significant data transfer. (3) The destination 203.0.113.99 is a public IP (the 203.0.113.x range is TEST-NET documentation, but in a real scenario this would be an external IP). (4) The combination of a private internal IP sending large amounts of data to an external IP on a suspicious port warrants immediate investigation. This pattern matches data exfiltration or an active compromise.\n\nElimination: A is wrong — while developers do use port 4444 for development, the 50 MB of outbound data to an external IP is highly unusual and warrants investigation, not dismissal. C is wrong — Load Balancers use standard ports (80, 443, etc.) and appear in Flow Logs differently. D is wrong — backup traffic typically goes to known, cloud-provider storage destinations (GCS endpoints) on standard HTTPS ports, not to random external IPs on port 4444.",
+  "options": {
+   "A": "A developer is running a development server on port 4444",
+   "B": "A VM (10.128.0.5) is potentially exfiltrating 50 MB of data to an external IP on a non-standard port (4444), which is commonly associated with malware command-and-control",
+   "C": "A Cloud Load Balancer is forwarding traffic",
+   "D": "This is normal backup traffic"
+  }
+ },
+ {
+  "id": "S4-101",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD Security - Secrets Scanning",
+  "difficulty": "medium",
+  "question": "A developer accidentally commits an AWS access key to the source code repository. Which CI/CD security control would CATCH this before the code is deployed?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secrets scanning tools (truffleHog, gitleaks, Detect Secrets, git-secrets) use pattern matching and entropy analysis to find hardcoded credentials, API keys, tokens, and other secrets in source code. When integrated as a step in the Cloud Build pipeline, the build fails if any secrets are detected, preventing the code from being built or deployed.\n\nElimination: A is wrong — Binary Authorization checks container image attestations at DEPLOYMENT time; it doesn't scan source code for secrets. B is wrong — Container Analysis scans built container IMAGES for vulnerabilities; it doesn't analyze source code. D is wrong — VPC Service Controls restrict API access based on network perimeter; they don't analyze source code content.",
+  "options": {
+   "A": "Binary Authorization",
+   "B": "Container Analysis",
+   "C": "A secrets scanning step in Cloud Build (using tools like truffleHog, gitleaks, or git-secrets)",
+   "D": "VPC Service Controls"
+  }
+ }
+]

@@ -1,0 +1,144 @@
+{
+  "id": "M03-Q15",
+  "subdomain": "2.3",
+  "topic": "Cloud NAT",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty có ứng dụng web 3 tầng chạy trên GCP. Các VM tầng web cần tải gói phần mềm từ internet trong lúc khởi động, nhưng KHÔNG được để internet truy cập vào chúng. Các VM không có địa chỉ IP ngoài. Cấu hình nào cho phép truy cập internet một chiều ra ngoài?",
+  "questionAnalysisVi": {
+    "problem": "VM không có IP ngoài cần đi ra internet nhưng không cho internet chủ động kết nối vào.",
+    "constraints": [
+      "VM không có external IP",
+      "Chỉ outbound, không inbound từ internet",
+      "Đích là internet chung (kho gói), không chỉ Google API"
+    ],
+    "testedKnowledge": "Cloud NAT và khác biệt với Private Google Access."
+  },
+  "keywords": [
+    {
+      "term": "download software packages from the internet",
+      "noteVi": "→ đích là internet chung, loại Private Google Access"
+    },
+    {
+      "term": "should NOT be accessible from the internet",
+      "noteVi": "→ không gán external IP"
+    },
+    {
+      "term": "do not have external IP addresses",
+      "noteVi": "→ cần NAT"
+    },
+    {
+      "term": "one-way outbound internet access",
+      "noteVi": "→ Cloud NAT"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Gán external IP làm VM có thể được định tuyến từ internet; bảo vệ chỉ còn dựa vào firewall, trái với yêu cầu không có IP ngoài và tăng bề mặt tấn công.",
+      "whenToUse": "Khi VM thực sự cần nhận kết nối trực tiếp từ internet (ví dụ bastion có kiểm soát), kèm firewall chặt."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud NAT cho VM chỉ có IP nội bộ khởi tạo kết nối ra internet; NAT không cho phép kết nối khởi tạo từ ngoài vào, nên đạt đúng 'một chiều'. Cloud NAT là dịch vụ phân tán, không cần VM proxy.",
+      "whenToUse": "Khi workload private cần cập nhật OS, tải gói, gọi API bên thứ ba mà vẫn không lộ ra internet."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Không có external IP và không có NAT thì VM không có đường ra internet, dù firewall egress cho phép tất cả.",
+      "whenToUse": "Khi VM chỉ giao tiếp nội bộ trong VPC hoặc với on-prem qua VPN/Interconnect."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Private Google Access chỉ cho VM không IP ngoài truy cập Google API/dịch vụ Google, không phải internet chung như kho apt.",
+      "whenToUse": "Khi VM private chỉ cần gọi Cloud Storage, BigQuery... mà không ra internet."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud NAT: outbound-only cho VM không IP ngoài, được cấu hình trên Cloud Router theo region.",
+    "Private Google Access: chỉ Google API, bật ở mức subnet.",
+    "Firewall không tạo được đường đi; route và NAT/IP ngoài mới quyết định khả năng ra internet.",
+    "Có thể kết hợp Secure Web Proxy để lọc đích egress."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud NAT vs Private Google Access",
+      "differenceVi": "NAT ra internet chung; PGA chỉ tới Google API."
+    },
+    {
+      "services": "Firewall vs routing",
+      "differenceVi": "Firewall cho phép/chặn; NAT/route cung cấp đường đi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "VM không IP ngoài + cần internet ra ngoài một chiều → Cloud NAT.",
+    "eliminationKeywords": [
+      "Private Google Access + apt repositories → loại",
+      "external IP → loại",
+      "không NAT → không ra được internet"
+    ],
+    "traps": [
+      "Nhầm Private Google Access cho phép ra internet"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Egress một chiều với Cloud NAT",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM web (IP nội bộ)",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Router + Cloud NAT",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Kho gói trên internet",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Kết nối từ internet vào",
+        "kind": "threat"
+      },
+      {
+        "id": "n5",
+        "label": "Bị chặn (không có IP ngoài)",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "outbound"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "SNAT"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud NAT overview",
+      "url": "https://cloud.google.com/nat/docs/overview"
+    },
+    {
+      "title": "Private Google Access",
+      "url": "https://cloud.google.com/vpc/docs/private-google-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

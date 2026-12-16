@@ -1,0 +1,137 @@
+{
+  "id": "M03-Q29",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty lưu log ứng dụng trong Cloud Logging và muốn xuất chúng sang kho lưu trữ dài hạn. Log có một số trường chứa PII (email người dùng, địa chỉ IP). Trước khi xuất, các trường PII phải được che (redact). Công ty muốn việc này diễn ra tự động cho mọi log trong tương lai mà không phải viết code riêng cho từng loại log. Cách nào đạt được việc che PII tự động, có khả năng mở rộng, trước khi xuất lưu trữ dài hạn?",
+  "questionAnalysisVi": {
+    "problem": "Xây dựng pipeline tự động che PII trong log trước khi lưu trữ dài hạn, áp dụng chung cho mọi loại log.",
+    "constraints": [
+      "Phải che PII TRƯỚC khi xuất lưu trữ",
+      "Tự động cho mọi log tương lai",
+      "Không viết code riêng cho từng loại log",
+      "Không được làm mất log"
+    ],
+    "testedKnowledge": "Mẫu kiến trúc log sink → Pub/Sub → hàm xử lý gọi Sensitive Data Protection deidentifyContent → Cloud Storage."
+  },
+  "keywords": [
+    {
+      "term": "PII fields must be redacted",
+      "noteVi": "→ cần de-identification bằng Sensitive Data Protection"
+    },
+    {
+      "term": "Before export",
+      "noteVi": "→ loại đáp án ghi dữ liệu thô vào đích rồi mới xử lý"
+    },
+    {
+      "term": "without custom code per log type",
+      "noteVi": "→ dùng infoTypes chung (EMAIL_ADDRESS, IP_ADDRESS)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: sink đẩy log vào Pub/Sub theo thời gian thực, một Cloud Run function (trước đây là Cloud Functions) gọi `deidentifyContent` với infoTypes chung để che email/IP rồi mới ghi vào Cloud Storage. PII không bao giờ chạm tới kho lưu trữ, và một hàm dùng được cho mọi loại log.",
+      "whenToUse": "Khi cần biến đổi/che dữ liệu nhạy cảm trong luồng streaming trước khi ghi vào đích lưu trữ."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai vì exclusion filter LOẠI BỎ toàn bộ log entry chứ không che trường PII, khiến mất log cần cho điều tra và kiểm toán.",
+      "whenToUse": "Phù hợp khi muốn giảm chi phí bằng cách bỏ hẳn các log không có giá trị (vd: health check, debug)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì Cloud Logging không có tính năng 'Logentries Scan' tự động che PII trước khi tới sink; đây là tính năng bịa đặt.",
+      "whenToUse": "Không có tình huống thực; nếu cần quét dữ liệu đã lưu, dùng discovery/inspection job của Sensitive Data Protection trên BigQuery hoặc Cloud Storage."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì dữ liệu PII thô được ghi vào BigQuery trước, tạo ra khoảng thời gian dữ liệu nhạy cảm chưa che nằm ở đích, vi phạm yêu cầu 'che trước khi xuất'.",
+      "whenToUse": "Phù hợp khi dữ liệu đã nằm sẵn trong BigQuery và cần một job de-identification định kỳ cho dữ liệu lịch sử."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Log sink có thể route tới Cloud Storage, BigQuery, Pub/Sub hoặc log bucket khác.",
+    "Sensitive Data Protection (trước đây là Cloud DLP) có `deidentifyContent` để che/mask/tokenize theo infoTypes.",
+    "Exclusion filter xoá toàn bộ entry, không che từng trường.",
+    "Pub/Sub + hàm serverless là mẫu chuẩn để xử lý streaming trước khi lưu."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Exclusion filter vs De-identification",
+      "differenceVi": "Exclusion bỏ cả log entry; de-identification giữ entry nhưng che giá trị nhạy cảm."
+    },
+    {
+      "services": "Inspection vs De-identification",
+      "differenceVi": "Inspection chỉ phát hiện và báo cáo PII; de-identification biến đổi dữ liệu để che PII."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Có cụm 'redact PII before export/storage' kèm yêu cầu tự động hoá.",
+    "eliminationKeywords": [
+      "exclusion filter → làm mất log",
+      "export to BigQuery first → PII thô đã nằm ở đích"
+    ],
+    "traps": [
+      "Tin vào tính năng có tên nghe hợp lý nhưng không tồn tại",
+      "Chọn exclusion vì nghĩ 'loại PII' là đủ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Che PII trong log trước khi lưu trữ",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Logging",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Log sink → Pub/Sub",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Hàm gọi deidentifyContent",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Storage (log đã che)",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "route"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "push"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "ghi"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "De-identification of sensitive data",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data"
+    },
+    {
+      "title": "Route log entries (sinks)",
+      "url": "https://cloud.google.com/logging/docs/export/configure_export_v2"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

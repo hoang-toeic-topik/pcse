@@ -1,0 +1,133 @@
+{
+  "id": "M03-Q07",
+  "subdomain": "1.5",
+  "topic": "Cloud Storage security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn ngăn mọi developer vô tình làm cho bucket Cloud Storage bị truy cập công khai (allUsers hoặc allAuthenticatedUsers). Điều này phải được thực thi như một kiểm soát phòng ngừa (preventive) trên tất cả project hiện tại và tương lai trong organization. Cách tiếp cận nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn chặn từ trước việc public bucket trên toàn bộ organization, kể cả project tạo sau này.",
+    "constraints": [
+      "Phải là kiểm soát phòng ngừa, không phải phát hiện rồi sửa",
+      "Áp dụng cho project hiện tại và tương lai"
+    ],
+    "testedKnowledge": "Organization Policy constraint `storage.publicAccessPrevention`."
+  },
+  "keywords": [
+    {
+      "term": "publicly accessible",
+      "noteVi": "→ public access prevention"
+    },
+    {
+      "term": "preventive control",
+      "noteVi": "→ loại các giải pháp phản ứng sau sự cố"
+    },
+    {
+      "term": "all current and future projects",
+      "noteVi": "→ đặt Org Policy ở cấp organization để kế thừa"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Org Policy `storage.publicAccessPrevention` đặt ở cấp organization được kế thừa xuống mọi project hiện tại và tương lai; mọi cố gắng cấp quyền cho allUsers/allAuthenticatedUsers đều bị chặn ngay từ đầu, đúng nghĩa preventive.",
+      "whenToUse": "Khi cần đảm bảo không có dữ liệu Cloud Storage nào bị public trong toàn tổ chức."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Cloud Function sửa lại sau khi có thay đổi là kiểm soát phát hiện + phản ứng; trong khoảng thời gian trước khi bị gỡ, bucket vẫn public, nên không phải preventive.",
+      "whenToUse": "Khi cần tự động khắc phục (auto-remediation) cho các vi phạm mà không có Org Policy tương ứng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Hạn chế roles/storage.admin không đủ: người có quyền `storage.buckets.setIamPolicy` qua role khác hoặc ở mức bucket vẫn có thể thêm allUsers; còn làm cản trở công việc bình thường.",
+      "whenToUse": "Khi muốn tập trung quyền quản trị bucket vào một đội, như một phần của mô hình phân tách nhiệm vụ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Uniform bucket-level access chỉ tắt ACL cũ, buộc dùng IAM; nhưng vẫn cho phép cấp IAM role cho allUsers, nên không ngăn public.",
+      "whenToUse": "Khi muốn đơn giản hoá quản lý quyền bằng cách chỉ dùng IAM (org policy `storage.uniformBucketLevelAccess`)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`storage.publicAccessPrevention` chặn public qua cả IAM và ACL.",
+    "Org Policy đặt ở organization được kế thừa xuống folder/project, kể cả project mới.",
+    "Uniform bucket-level access khác với public access prevention.",
+    "Có thể kết hợp `iam.allowedPolicyMemberDomains` (domain restricted sharing) để chặn allUsers cho mọi dịch vụ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Public access prevention vs Uniform bucket-level access",
+      "differenceVi": "PAP chặn truy cập công khai; UBLA chỉ tắt ACL, buộc dùng IAM."
+    },
+    {
+      "services": "Preventive vs detective control",
+      "differenceVi": "Preventive chặn trước khi xảy ra (Org Policy); detective phát hiện sau (SCC, Cloud Function)."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'preventive' + 'all current and future projects' → Organization Policy ở cấp organization.",
+    "eliminationKeywords": [
+      "within 5 minutes → reactive, loại",
+      "uniform bucket-level access → không chặn allUsers"
+    ],
+    "traps": [
+      "Nhầm UBLA với public access prevention",
+      "Chọn auto-remediation vì thấy 'tự động'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn public bucket bằng Org Policy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Gán allUsers cho bucket",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Org Policy publicAccessPrevention",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Yêu cầu bị chặn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "enforced"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Public access prevention",
+      "url": "https://cloud.google.com/storage/docs/public-access-prevention"
+    },
+    {
+      "title": "Organization Policy Service overview",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

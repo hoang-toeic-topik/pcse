@@ -1,0 +1,145 @@
+{
+  "id": "M02-Q31",
+  "subdomain": "4.2",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Security Command Center Premium. Đội bảo mật muốn tự động tạo ticket Jira mỗi khi có finding SCC mới mức HIGH hoặc CRITICAL, kèm chi tiết finding. Jira truy cập được qua HTTPS trên internet. Nên dùng kiến trúc tích hợp nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần tự động, gần thời gian thực tạo ticket Jira từ finding SCC mức cao.",
+    "constraints": [
+      "Chỉ finding HIGH/CRITICAL",
+      "Kèm chi tiết finding",
+      "Jira qua HTTPS internet"
+    ],
+    "testedKnowledge": "SCC notification configs qua Pub/Sub và xử lý sự kiện bằng Cloud Functions/Cloud Run functions."
+  },
+  "keywords": [
+    {
+      "term": "automatically create a Jira ticket",
+      "noteVi": "→ cần tự động hoá hướng sự kiện"
+    },
+    {
+      "term": "HIGH or CRITICAL",
+      "noteVi": "→ filter trong notification config"
+    },
+    {
+      "term": "finding details included",
+      "noteVi": "→ Pub/Sub message chứa JSON finding"
+    },
+    {
+      "term": "whenever a new",
+      "noteVi": "→ real-time, không polling"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai. Export BigQuery + truy vấn hàng giờ là polling, trễ và phức tạp hơn so với thông báo Pub/Sub thời gian thực.",
+      "whenToUse": "Phù hợp cho phân tích, báo cáo xu hướng finding dài hạn."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng. Notification config với filter severity gửi finding mới vào Pub/Sub trong vài giây; Cloud Function nhận JSON và gọi Jira REST API tạo ticket.",
+      "whenToUse": "Mẫu chuẩn để tích hợp SCC với hệ thống ticket/SOAR bên ngoài."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Đáp án giả định một Jira integration gốc trong bảng cài đặt SCC Premium; cách tích hợp chuẩn được tài liệu hoá là Pub/Sub + code tự viết.",
+      "whenToUse": "Chỉ chọn nếu sản phẩm thực sự có connector gốc (ví dụ tích hợp SOAR của Google SecOps) và đề nhắc tới."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Email kém tin cậy, không có cấu trúc, khó lọc và không phải kiến trúc tích hợp bền vững.",
+      "whenToUse": "Chỉ hợp lý cho thông báo cho con người ở quy mô nhỏ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "SCC hỗ trợ continuous export sang Pub/Sub qua NotificationConfig với filter.",
+    "Filter có thể theo severity, category, state.",
+    "Pub/Sub + Cloud Functions/Cloud Run là mẫu tự động hoá hướng sự kiện.",
+    "Export BigQuery phù hợp cho phân tích lịch sử."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Pub/Sub export vs BigQuery export",
+      "differenceVi": "Pub/Sub: thời gian thực, kích hoạt hành động; BigQuery: phân tích, báo cáo."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'whenever new finding' + hệ thống bên ngoài → Pub/Sub notification.",
+    "eliminationKeywords": [
+      "every hour → loại A",
+      "email → loại D",
+      "built-in Jira → nghi ngờ C"
+    ],
+    "traps": [
+      "Bị hấp dẫn bởi 'tích hợp gốc' không tồn tại"
+    ]
+  },
+  "flowDiagram": {
+    "title": "SCC finding → Jira ticket",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SCC finding HIGH/CRITICAL",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Notification config (filter)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Pub/Sub topic",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Function",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Ticket Jira",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "publish"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "trigger"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "REST API"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Enabling real-time finding notifications",
+      "url": "https://cloud.google.com/security-command-center/docs/how-to-notifications"
+    },
+    {
+      "title": "Security Command Center overview",
+      "url": "https://cloud.google.com/security-command-center/docs/security-command-center-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,147 @@
+{
+ "id": "M04-Q20",
+ "subdomain": "2.1",
+ "topic": "Cloud Armor & load balancer security",
+ "difficulty": "hard",
+ "questionTranslationVi": "Ứng dụng đa region của một công ty có cluster GKE ở us-central1 và europe-west1. Một Global HTTPS Load Balancer định tuyến người dùng tới cluster khoẻ mạnh gần nhất. Nhóm bảo mật muốn đảm bảo rằng nếu một region hoàn toàn không khả dụng, lưu lượng tự động failover sang region còn lại trong vòng 30 giây. Cấu hình load balancer nào đạt được điều này?",
+ "questionAnalysisVi": {
+  "problem": "Cần failover tự động giữa hai region trong vòng 30 giây.",
+  "constraints": [
+   "Failover tự động",
+   "Trong 30 giây",
+   "Đã có Global HTTPS LB"
+  ],
+  "testedKnowledge": "Global LB với anycast IP, backend đa region và health check."
+ },
+ "keywords": [
+  {
+   "term": "within 30 seconds",
+   "noteVi": "→ loại failover dựa DNS/TTL"
+  },
+  {
+   "term": "fully unavailable",
+   "noteVi": "→ cần health check phát hiện"
+  },
+  {
+   "term": "Global HTTPS Load Balancer",
+   "noteVi": "→ một anycast IP cho mọi region"
+  },
+  {
+   "term": "automatically failovers",
+   "noteVi": "→ không thao tác thủ công"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Failover dựa DNS phụ thuộc TTL và cache của resolver client, thường mất vài phút nên không đảm bảo 30 giây.",
+   "whenToUse": "DNS routing policy với health check phù hợp khi dùng LB regional hoặc hạ tầng ngoài Google và chấp nhận thời gian chuyển đổi dài hơn."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Một Global LB với backend ở cả hai region và health check: khi backend một region thất bại, GFE tự chuyển lưu lượng sang region khoẻ, client vẫn dùng cùng anycast IP nên không chờ DNS.",
+   "whenToUse": "Cách chuẩn cho HA đa region trên Google Cloud với external Application LB, có thể kết hợp Multi Cluster Ingress/Gateway cho GKE."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Thêm cluster thứ ba không phải cơ chế failover; ứng dụng stateless không cần 'quorum', và LB vẫn là yếu tố quyết định tốc độ chuyển.",
+   "whenToUse": "Ba region có ý nghĩa khi cần tăng dung lượng, độ trễ thấp hơn cho người dùng khu vực khác hoặc hệ thống phân tán cần quorum."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Cloud Spanner là cơ sở dữ liệu, không điều khiển định tuyến lưu lượng hay failover cluster GKE.",
+   "whenToUse": "Spanner multi-region đúng khi cần dữ liệu nhất quán mạnh, sẵn sàng cao giữa các region cho tầng database."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Global external Application LB dùng một anycast IP, định tuyến tới backend gần nhất còn khoẻ.",
+  "Health check quyết định backend nào nhận lưu lượng.",
+  "DNS failover chậm do TTL và cache.",
+  "Multi Cluster Gateway/Ingress giúp phơi bày nhiều cluster GKE sau một Global LB."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Global LB failover vs DNS failover",
+   "differenceVi": "Global LB chuyển ngay ở tầng proxy, IP không đổi; DNS failover phụ thuộc TTL."
+  },
+  {
+   "services": "HA tầng ứng dụng vs HA tầng dữ liệu",
+   "differenceVi": "LB lo định tuyến; Spanner lo nhân bản dữ liệu."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Yêu cầu thời gian failover ngắn → anycast Global LB + health check.",
+  "eliminationKeywords": [
+   "DNS failover → loại A",
+   "Spanner → loại D"
+  ],
+  "traps": [
+   "Nghĩ thêm region là tăng tốc failover"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Failover đa region",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Người dùng",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Global HTTPS LB (anycast)",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Health check us-central1 OK?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "Cluster us-central1",
+    "kind": "resource"
+   },
+   {
+    "id": "n5",
+    "label": "Cluster europe-west1",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Có"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "Không"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Health checks overview",
+   "url": "https://cloud.google.com/load-balancing/docs/health-check-concepts"
+  },
+  {
+   "title": "Cloud Load Balancing overview",
+   "url": "https://cloud.google.com/load-balancing/docs/load-balancing-overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

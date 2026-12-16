@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S2-201",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud NAT maximum port allocation per NAT IP' calculation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NAT port math: total TCP/UDP ports: 65536. Reserved/excluded (well-known): 0-1023 = 1024 ports. Available: 64,512 ports per NAT IP. With min_ports_per_vm=64 (default): 64,512/64 = 1008 VMs maximum per NAT IP. For 5000 VMs with 128 ports each: need 5000×128/64,512 ≈ 10 NAT IPs minimum.\n\nElimination: A: Well-known ports (0-1023) are excluded from NAT allocation. C: Limited to 64,512 per IP. D: 32,768 is not the correct value.",
+  "options": {
+   "A": "Each NAT IP provides 65,535 total ports",
+   "B": "Each NAT IP provides 64,512 usable ports (1024-65535). Ports 0-1023 (well-known) are typically excluded. With min_ports_per_vm=64: 64,512/64 = 1008 VMs per NAT IP maximum",
+   "C": "NAT IPs provide unlimited port allocation",
+   "D": "NAT IP provides exactly 32,768 ports"
+  }
+ },
+ {
+  "id": "S2-202",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC-SC: API enablement and VPC-SC compatibility'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC service compatibility: VPC-SC protection requires the service to implement the VPC-SC API check in their authorization layer. Services in the restricted services list (BigQuery, Cloud Storage, Pub/Sub, Compute, Container Registry, Artifact Registry, etc.) support VPC-SC.\n\nElimination: A: Only listed services support VPC-SC protection. C: Only compatible services enforce VPC-SC. D: Many non-storage services support VPC-SC.",
+  "options": {
+   "A": "All Google APIs work identically with VPC-SC",
+   "B": "Not all Google APIs support VPC-SC restrictions — only APIs in the 'restricted services' supported list can be protected. Check the VPC-SC supported services list before designing perimeters that depend on specific APIs being protected",
+   "C": "VPC-SC works with all APIs automatically",
+   "D": "Only storage APIs support VPC-SC"
+  }
+ },
+ {
+  "id": "S2-203",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'Subnet-level IAM for different application teams' in Shared VPC?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Subnet-level isolation: each team can only use the subnets allocated to them. Implementation: in host project IAM: grant compute.networkUser on subnet-a to team-a-sa. Grant compute.networkUser on subnet-b to team-b-sa. Team A cannot create resources in subnet-b and vice versa.\n\nElimination: A: Default gives no access — must explicitly grant. C: VPC-SC is data perimeter — not subnet access control. D: Service project membership doesn't grant subnet access.",
+  "options": {
+   "A": "All service project teams get access to all subnets",
+   "B": "Grant roles/compute.networkUser to each team's service account on ONLY THEIR designated subnet(s) in the host project — Team A's SA has networkUser on subnet-a; Team B's SA has networkUser on subnet-b. Complete subnet-level isolation of network access",
+   "C": "Subnet-level IAM requires VPC-SC",
+   "D": "Service projects have access to subnets based on project membership only"
+  }
+ },
+ {
+  "id": "S2-204",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'Cloud Armor vs VPC Firewall rules' correct use case?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Different enforcement points: Cloud Armor: operates at Google's edge, attached to HTTP(S) LBs, inspects L7 HTTP attributes, handles WAF/DDoS. VPC Firewalls: operate inside the VPC at the VM level, control L3/L4 (IP/port/protocol) traffic.\n\nElimination: A: Reversed. C: Different layers and enforcement points. D: Both support IPv4 and IPv6.",
+  "options": {
+   "A": "Cloud Armor: internal VPC traffic; VPC Firewall: web app protection",
+   "B": "Cloud Armor: Layer 7 WAF for internet traffic hitting HTTP(S) LBs. VPC Firewall: L3/L4 control of traffic between VMs/subnets within the VPC",
+   "C": "They are interchangeable",
+   "D": "Cloud Armor is for IPv6; VPC Firewall is for IPv4"
+  }
+ },
+ {
+  "id": "S2-205",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "expert",
+  "question": "What is 'VPC-SC: long-running operations and streaming' consideration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC and long-running operations: the perimeter check occurs at the API call initiation. For BigQuery streaming inserts, Dataflow jobs, Pub/Sub streaming: the initial CreateJob/Subscribe call is VPC-SC evaluated. The ongoing stream isn't re-evaluated per event.\n\nElimination: A: VPC-SC doesn't blanket-block streaming. C: Streaming APIs ARE subject to VPC-SC at initiation. D: Standard VPC-SC configuration applies.",
+  "options": {
+   "A": "VPC-SC blocks all streaming APIs",
+   "B": "VPC-SC enforcement for long-running operations: the initial API call is evaluated at request time. If the SA is inside the perimeter when the operation starts, it proceeds. Streaming APIs maintain the session beyond the initial auth check — VPC-SC doesn't re-evaluate mid-stream",
+   "C": "Streaming APIs bypass VPC-SC automatically",
+   "D": "Long-running operations require special VPC-SC configuration"
+  }
+ },
+ {
+  "id": "S2-206",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'roles/compute.networkAdmin vs roles/compute.networkUser in Shared VPC'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Role distinction in Shared VPC: networkAdmin (roles/compute.networkAdmin): full control over all network resources — create, modify, delete subnets, routes, firewall rules, VPNs. Appropriate for the centralized network team. networkUser (roles/compute.networkUser): can use (attach VMs to) subnets but cannot modify them.\n\nElimination: A: Distinct permission sets. C: Reversed. D: Reversed.",
+  "options": {
+   "A": "They are the same role",
+   "B": "networkAdmin: can create, modify, delete VPC resources (firewalls, routes, subnets, LBs) — granted to network team in host project. networkUser: can use existing subnets to create VMs and LBs — granted to app teams in host project for their subnet",
+   "C": "networkAdmin is for service projects; networkUser is for host projects",
+   "D": "networkUser can modify firewall rules; networkAdmin can only view them"
+  }
+ },
+ {
+  "id": "S2-207",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC Flow Logs aggregation interval' and what is the security tradeoff?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Aggregation interval tradeoff: 5 seconds: captures very short connections (e.g., a 10-second port scan). Higher volume and cost. Best for forensic detail. 15 minutes: aggregates all connections in the window — misses brief short-lived connections. Lower cost.\n\nElimination: A: Aggregation interval is about data collection frequency. C: Retention is separately configured. D: Not a scanning interval.",
+  "options": {
+   "A": "How often Cloud Logging exports flow data",
+   "B": "The time window over which flows are aggregated before logging — shorter (5 seconds) captures short-lived connections but higher volume/cost. Longer (15 minutes) lowers cost but misses brief connections",
+   "C": "How long flow logs are retained",
+   "D": "The interval between security scans of flow data"
+  }
+ },
+ {
+  "id": "S2-208",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'subnetting for security zones' in GCP VPC design?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security zone subnetting: while GCP VPC firewalls are primarily VM-level, organizing by subnet still provides structure for: (1) Applying subnet-wide firewall rules. (2) Enabling PGA per-subnet (granular API access). (3) Enabling Flow Logs per-subnet. (4) Applying Secure Web Proxy per-region.\n\nElimination: A: /32 per VM is impractical. C: Subnet boundaries alone don't block traffic — firewall rules are still needed. D: Cross-subnet traffic requires explicit firewall rules to block.",
+  "options": {
+   "A": "Using /32 subnets for each VM for maximum isolation",
+   "B": "Organizing VMs into subnets by security zone (DMZ, App, DB) and applying different firewall rules per subnet — enables network-layer isolation between security tiers even within a single VPC",
+   "C": "Subnets provide complete isolation — no firewall rules needed between them",
+   "D": "Subnets in GCP automatically block all cross-subnet traffic"
+  }
+ },
+ {
+  "id": "S2-209",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "A security team discovers a VM was assigned network tag 'allow-db' without an approved change request. How to investigate and remediate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Tag modification incident response: (1) Cloud Audit Logs: Admin Activity logs capture all setTags API calls with: who called it, when, which VM, what tags were set. (2) Investigation: correlate with change management records. (3) Remediation: remove the tag immediately. (4) Prevention: IAM Deny Policy.\n\nElimination: A: Tag modifications are security incidents — require investigation. C: Recreating the VM doesn't address the root cause. D: Standard IAM policies don't prevent developers from adding tags.",
+  "options": {
+   "A": "Remove the tag and ignore the incident",
+   "B": "Check Cloud Audit Logs for compute.instances.setTags events showing who added the tag and when. Remove the tag. Escalate as a potential security incident. Implement IAM Deny Policy restricting setTags to authorized admins",
+   "C": "Recreate the VM with correct tags",
+   "D": "VMs cannot have unauthorized tags — the system prevents this"
+  }
+ },
+ {
+  "id": "S2-210",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Google Cloud's approach to network encryption for internal traffic' between GCP data centers?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCP infrastructure encryption: Application Layer Transport Security (ALTS): Google's internal authentication and transport encryption framework used between all Google services and infrastructure components. Traffic between GCP VMs traveling through Google's internal network is encrypted at the infrastructure level.\n\nElimination: A: Google does encrypt internal traffic. C: All inter-DC traffic is encrypted. D: Infrastructure-level encryption is Google-managed — customer encryption is additional.",
+  "options": {
+   "A": "Internal GCP traffic is never encrypted",
+   "B": "Google encrypts all traffic in transit between data centers as part of Application Layer Transport Security (ALTS) — a mutual authentication and encryption framework for Google's internal infrastructure",
+   "C": "Only traffic crossing ocean cables is encrypted",
+   "D": "VPC-level encryption must be customer-configured"
+  }
+ },
+ {
+  "id": "S2-211",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "expert",
+  "question": "What is 'VPC Peering: max prefix length' and why does it matter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Peering route export: standard subnets (/8 to /29) have their routes exported via peering automatically. Very specific subnets (/30, /31, /32) are not exported through peering. This is relevant when using very small subnets for point-to-point links or specific service IPs.\n\nElimination: A: /24 is one valid size — peering works from /8 to /29. C: Prefix limits apply to peered routes. D: There is a prefix length restriction.",
+  "options": {
+   "A": "Peering only works with /24 or larger subnets",
+   "B": "VPC Peering imports routes for subnets with prefix lengths /8 to /29. Routes for subnets longer than /29 are not exported via peering. Relevant for very small subnets used for specific services",
+   "C": "Prefix length limits only apply to BGP advertisements",
+   "D": "There is no prefix length restriction in VPC Peering"
+  }
+ },
+ {
+  "id": "S2-212",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: Google Maps/Earth API' and perimeter considerations?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC service compatibility: the VPC-SC restricted services list includes enterprise GCP services. Consumer Google APIs (Maps, Earth, Translate, YouTube) are NOT in the restricted services list — they cannot be protected by VPC-SC and calls to them from inside the perimeter may work BUT aren't subject to perimeter enforcement.\n\nElimination: A: Not all Google APIs are VPC-SC compatible. C: Maps API is not perimeter-compatible. D: Consumer APIs work outside VPC-SC scope but aren't 'bypassing'.",
+  "options": {
+   "A": "All Google APIs are VPC-SC compatible",
+   "B": "Consumer-facing Google APIs like Maps, Earth, and Translate are NOT VPC-SC-compatible — they're public consumer services. If your GCP project (inside VPC-SC perimeter) makes calls to Maps API, those calls may be blocked because Maps API is not in the VPC-SC supported services list",
+   "C": "Maps API is always inside VPC-SC perimeters",
+   "D": "Google consumer APIs bypass VPC-SC automatically"
+  }
+ },
+ {
+  "id": "S2-213",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud NAT and Private Service Connect' interaction?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PSC and Cloud NAT independence: PSC endpoint = private IP in your VPC (e.g., 10.0.0.5). Traffic from a VM to 10.0.0.5 (PSC endpoint): stays within Google's private network. This is entirely internal traffic — Cloud NAT (internet-bound) is irrelevant. They're independent systems.\n\nElimination: A: Cloud NAT is not needed for PSC. C: PSC traffic uses internal routing. D: Cloud NAT and PSC can coexist.",
+  "options": {
+   "A": "Cloud NAT is required for PSC endpoint access",
+   "B": "PSC endpoint access is via internal private IPs in your VPC — these are private connections, NOT internet-bound. Cloud NAT is for internet-bound traffic only. Traffic to PSC endpoints does NOT go through Cloud NAT",
+   "C": "PSC endpoints are routed through Cloud NAT",
+   "D": "Cloud NAT must be disabled when using PSC"
+  }
+ },
+ {
+  "id": "S2-214",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'GCP VPC: implied routes' and what security risk do they create?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Implied route security: the default route to the internet gateway is automatically created in every VPC. Security implications: VMs with public IPs can reach the internet by default. Mitigation: (1) Org Policy: disable public IPs. (2) VPC Firewall: deny all ingress from 0.0.0.0/0. (3) Custom routes pointing to a security appliance.\n\nElimination: A: Implied routes are automatically created by GCP. C: Applies to both IPv4 and IPv6. D: Default routes to internet gateway cannot be deleted but can be overridden with custom routes.",
+  "options": {
+   "A": "Implied routes are manually configured",
+   "B": "GCP automatically creates implied routes: (1) 0.0.0.0/0 → default-internet-gateway (allows internet access for VMs with public IPs). (2) Local subnet routes. Security risk: the default internet gateway route allows any VM with a public IP to send/receive internet traffic",
+   "C": "Implied routes only apply to IPv6 traffic",
+   "D": "Implied routes can be deleted in the Cloud Console"
+  }
+ },
+ {
+  "id": "S2-215",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'GCP VPC: null route' for security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Null route for isolation: for maximally isolated subnets (e.g., database subnets): delete the default route, add a null route (0.0.0.0/0 → drop). Effect: any traffic not explicitly routed is dropped instead of going to the internet. This prevents accidental internet egress from sensitive subnets.\n\nElimination: A: Null routes ARE supported in GCP. C: Default route points to internet gateway by default. D: Null route only applies to specific subnets.",
+  "options": {
+   "A": "Null routes are not supported in GCP",
+   "B": "Default route (0.0.0.0/0 → internet-gateway): sends unmatched traffic to the internet. Null route (0.0.0.0/0 → drop): sends all unmatched traffic to a black hole — nothing leaves the network by default. Use null routes on highly sensitive subnets to ensure no traffic accidentally exits to the internet",
+   "C": "Default route always points to a NAT gateway",
+   "D": "Null routes cause all traffic in the VPC to be dropped"
+  }
+ },
+ {
+  "id": "S2-216",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Private Service Connect: SLA and availability for Google APIs'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PSC endpoint availability: the PSC endpoint (forwarding rule in your VPC) is a GCP resource backed by Google's infrastructure — inherently highly available. The availability SLA for the service accessed via PSC matches the underlying service's SLA.\n\nElimination: A: PSC doesn't reduce availability. C: HA is built into the Google infrastructure. D: PSC inherits the backend service's SLA.",
+  "options": {
+   "A": "PSC endpoints have lower availability than standard Google API access",
+   "B": "PSC endpoints for Google APIs use Google's managed infrastructure with the same availability guarantees as the underlying Google API. The PSC endpoint itself is a GCP resource with standard availability; the backend Google API SLA applies",
+   "C": "PSC requires additional customer configuration for HA",
+   "D": "PSC endpoints do not have any availability SLA"
+  }
+ },
+ {
+  "id": "S2-217",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "expert",
+  "question": "What is 'VPC-SC: consumer pay projects' and resource billing across perimeter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC and requester-pays: requester-pays buckets: the requesting project is billed for egress. When a project inside a perimeter accesses a requester-pays bucket outside the perimeter: data crosses the perimeter (VPC-SC enforces this). Billing event crosses project boundaries. VPC-SC Egress Rule needed.\n\nElimination: A: VPC-SC controls data flow, not billing categories. C: VPC-SC can allow cross-boundary billing flows with appropriate rules. D: Requester-pays is a billing attribute — still subject to VPC-SC.",
+  "options": {
+   "A": "VPC-SC prevents all billing across project boundaries",
+   "B": "Consumer Pay (requester pays): Cloud Storage allows bucket owner to configure requester-pays, where callers are billed for egress. With VPC-SC: requester-pays requests crossing the perimeter require explicit Egress Rules — both the data access AND the billing implication cross perimeter boundaries",
+   "C": "Billing always stays within the same perimeter",
+   "D": "Requester-pays bypasses VPC-SC"
+  }
+ },
+ {
+  "id": "S2-218",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Private Google Access: googleapis.com vs cloudfunctions.net access scope'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PGA scope clarification: standard PGA routes traffic to: 199.36.153.8/30 (private) or 199.36.153.4/30 (restricted) — the shared Google API VIP. Separate domains: Cloud Run (run.app) and Cloud Functions (cloudfunctions.net) require VPC Connector or PSC endpoints for private connectivity.\n\nElimination: A: PGA is specifically for googleapis.com VIPs. C: PGA doesn't route *.google.com traffic. D: Standard PGA covers all googleapis.com endpoints with one subnet setting.",
+  "options": {
+   "A": "PGA enables access to all Google-owned domains",
+   "B": "PGA enables access to googleapis.com endpoints — Cloud Storage, BigQuery, Pub/Sub, etc. Services with separate domains like cloudfunctions.net, run.app (Cloud Run) have separate private connectivity requirements (VPC Connector or PSC)",
+   "C": "PGA enables access to all google.com domains",
+   "D": "PGA requires separate configuration for each Google service"
+  }
+ },
+ {
+  "id": "S2-219",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: API call validation vs API key validation'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC vs API key distinction: VPC-SC perimeter check: evaluated for every API call to protected services. Checks: (1) Is the calling identity inside the perimeter or covered by an ingress rule? API keys: a separate authentication mechanism for public APIs. Important: API key-authenticated requests to VPC-SC protected services ARE subject to VPC-SC evaluation.\n\nElimination: A: VPC-SC doesn't validate API key content. C: VPC-SC is perimeter authorization; API keys are authentication. D: API key calls are evaluated by VPC-SC — not automatically blocked.",
+  "options": {
+   "A": "VPC-SC validates API keys",
+   "B": "VPC-SC validates the context of an API call (identity of the caller, their project membership, access level conditions) — NOT the content of the API call itself. It's a perimeter authorization check, not API key validation",
+   "C": "VPC-SC and API keys are the same mechanism",
+   "D": "VPC-SC blocks all API key-authenticated calls"
+  }
+ },
+ {
+  "id": "S2-220",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Private Google Access and its interaction with Organization Policy: constraints/compute.vmExternalIpAccess'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complementary policies: constraints/compute.vmExternalIpAccess: enforces no public IPs on VMs. Consequence: VMs cannot directly reach any internet resource. Private Google Access: enables VMs (with private IPs only) to reach Google APIs via internal routing. Important: PGA must be manually enabled per subnet.\n\nElimination: A: PGA is specifically designed for this scenario. C: PGA is most important WHEN the Org Policy is enforced. D: Org Policy doesn't configure PGA automatically.",
+  "options": {
+   "A": "The Org Policy prevents PGA from working",
+   "B": "The Org Policy restricts VMs from having external IPs. VMs without external IPs NEED PGA to reach Google APIs. The two work together: Org Policy ensures no public IPs, PGA ensures those private-IP VMs can still access needed Google APIs",
+   "C": "PGA is only needed when the Org Policy is disabled",
+   "D": "The Org Policy automatically enables PGA on all subnets"
+  }
+ },
+ {
+  "id": "S2-221",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC Perimeter with GKE' combined with GKE Workload Identity?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC + GKE layered security: VPC-SC perimeter: prevents node SA/pod SA from exfiltrating data to external projects. GKE Network Policy: L4 pod-level traffic controls. Workload Identity: per-pod identity for minimal-privilege GCP API access. Combined: a compromised pod can only access APIs within the perimeter using its assigned SA's permissions.\n\nElimination: A: GKE is fully compatible with VPC-SC. C: VPC-SC applies at the project/API level. D: VPC-SC protects all API access from the project.",
+  "options": {
+   "A": "GKE is incompatible with VPC-SC",
+   "B": "GKE projects inside a VPC-SC perimeter: GKE nodes' API calls to protected services (GCS, BigQuery) are subject to perimeter enforcement. Combined with GKE Workload Identity: per-pod identity for minimal-privilege GCP API access provides defense-in-depth",
+   "C": "VPC-SC automatically applies to all GKE pods",
+   "D": "VPC-SC only protects GKE control plane"
+  }
+ },
+ {
+  "id": "S2-222",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "easy",
+  "question": "What is 'Cloud NAT: static NAT IP for egress allowlisting by partners'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Static NAT for partner integration: partner API requires traffic from known IPs: (1) Reserve static external IPs in GCP. (2) Configure Cloud NAT with MANUAL mode using these reserved IPs. (3) Provide the static IPs to the partner for allowlisting. (4) All private VMs egress via these static IPs.\n\nElimination: A: MANUAL mode provides static IPs for consistent allowlisting. C: Static Cloud NAT IPs avoid per-VM public IPs. D: Static reserved IPs are permanent until released.",
+  "options": {
+   "A": "Cloud NAT IPs are always dynamic and cannot be used for allowlisting",
+   "B": "Configure Cloud NAT with MANUAL IP allocation mode specifying static external IPs. Provide these IPs to partners for their allowlists. All egress from your private VMs appears from these known IPs",
+   "C": "Partner allowlisting requires public IPs on each VM",
+   "D": "Static Cloud NAT IPs change monthly"
+  }
+ },
+ {
+  "id": "S2-223",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "expert",
+  "question": "What is 'Cloud NAT: hairpin routing' scenario and why does it fail?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud NAT hairpin limitation: Cloud NAT is outbound-only. Hairpin scenario: VM (10.0.0.2) connects to its own NAT IP (35.x.x.x). Cloud NAT drops inbound packets from external IPs to NAT GW (no established NAT entry for inbound). Workaround: use the internal IP for intra-VPC communication.\n\nElimination: A: Cloud NAT explicitly doesn't support inbound connections. C: Protocol doesn't affect hairpin routing failure. D: Load balancers don't help with NAT hairpin.",
+  "options": {
+   "A": "Cloud NAT supports hairpin routing natively",
+   "B": "Hairpin routing: a VM with NAT tries to access itself or another VM via the NAT's external IP. Cloud NAT drops these packets — traffic from VMs goes to the internet via NAT, but inbound traffic from NAT IP doesn't route back to originating VM",
+   "C": "Hairpin routing works only with TCP",
+   "D": "Hairpin routing requires a load balancer"
+  }
+ },
+ {
+  "id": "S2-224",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud NAT hairpin limitation workaround using internal DNS'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Internal DNS hairpin workaround: problem: api.example.com resolves to 34.x.x.x (external LB). VM inside VPC calls api.example.com → goes to 34.x.x.x via Cloud NAT → Cloud NAT can't route back to internal service. Solution: create Cloud DNS private zone, add A record: api.example.com → 10.0.0.10 (internal LB VIP).\n\nElimination: A: Hairpin IS a real limitation requiring a workaround. C: Internal DNS is the correct workaround. D: Cloud NAT doesn't have a hairpin enable setting.",
+  "options": {
+   "A": "Hairpin doesn't need a workaround",
+   "B": "Split DNS: configure internal Cloud DNS private zone to resolve the service's public domain to its INTERNAL IP (internal LB or VM IP). VMs inside VPC get the internal IP from DNS → no hairpin needed. External clients get the public IP from public DNS → uses external LB normally",
+   "C": "Internal DNS workaround doesn't work with Cloud NAT",
+   "D": "Hairpin can be enabled for specific services in Cloud NAT"
+  }
+ },
+ {
+  "id": "S2-225",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC Firewall Rules: deny rule with logging' best practice?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Explicit deny rules with logging: GCP's implicit deny (priority 65534) has no logging. If you want to log denied connections for security investigation: create explicit DENY rules with logging enabled at a higher priority. Example: explicit DENY all ingress from 0.0.0.0/0 with logging → now you can query Cloud Logging for all blocked inbound connection attempts.\n\nElimination: A: Explicit deny rules add logging capability that the implicit deny lacks. B: Partially correct. C: Explicit rules with proper priorities don't slow the firewall.",
+  "options": {
+   "A": "Explicit deny rules are never needed with GCP's default deny",
+   "B": "While GCP's implicit deny handles unmatched traffic, explicit DENY rules with logging enabled are best practice for security monitoring: they create an audit trail of blocked connection attempts detectable via Cloud Logging",
+   "C": "Explicit deny rules slow down the firewall",
+   "D": "Logging on deny rules is only for compliance requirements"
+  }
+ }
+]

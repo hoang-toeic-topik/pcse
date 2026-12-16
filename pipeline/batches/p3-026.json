@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S2-126",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "VPC-SC Dry Run Mode — why is it mandatory before enforcement?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Dry run is MANDATORY for VPC-SC: when a perimeter is enforced, ALL API calls crossing the boundary are blocked — including ones you didn't know existed. Dry run period (7-14 days minimum): observe all violation logs → identify which legitimate flows cross the perimeter → add ingress/egress rules → then enforce.\n\nElimination: A: Google strongly recommends dry run. C: Dry run is for VPC-SC policy testing specifically. D: Dry run is specifically for VPC-SC perimeter configuration.",
+  "options": {
+   "A": "It's optional — experienced teams skip it",
+   "B": "VPC-SC enforcement can break legitimate production workflows. Dry run logs what WOULD be blocked without actually blocking — identifies applications/services needing ingress/egress rules before enforcement prevents outages",
+   "C": "Dry run is for performance testing only",
+   "D": "Dry run applies to VPC network routes, not VPC-SC perimeters"
+  }
+ },
+ {
+  "id": "S2-127",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is a VPC-SC Service Perimeter and what does it contain?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC Service Perimeter: logical boundary containing: (1) Restricted PROJECTS: projects whose APIs are protected. (2) Restricted SERVICES: specific Google APIs. (3) Access Levels: conditions under which cross-perimeter access is allowed.\n\nElimination: A: Logical boundary, not physical. C: VPC-SC operates at API/data layer. D: IAM groups are different from VPC-SC perimeters.",
+  "options": {
+   "A": "A physical network boundary around a GCP data center",
+   "B": "A logical security boundary wrapping one or more GCP projects and services — API calls to those services from outside the perimeter are blocked unless explicitly allowed",
+   "C": "A VPN tunnel between GCP projects",
+   "D": "An IAM group of users authorized to access projects"
+  }
+ },
+ {
+  "id": "S2-128",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What are VPC-SC Ingress and Egress Rules?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC access control rules: Ingress Rules: 'Allow identity X from project Y to call BigQuery API in perimeter'. Egress Rules: 'Allow identity A in the perimeter to call Cloud Storage API in project B (outside perimeter)'.\n\nElimination: A: Network routing rules are a separate concept. C: These are API-layer controls. D: DNS is a separate service.",
+  "options": {
+   "A": "Network routing rules for VPC traffic",
+   "B": "Ingress Rules: define which external identities/projects CAN access services inside the perimeter. Egress Rules: define which identities/projects INSIDE the perimeter can access services OUTSIDE the perimeter",
+   "C": "Firewall rules for incoming/outgoing VPC packets",
+   "D": "DNS rules for internal/external zone resolution"
+  }
+ },
+ {
+  "id": "S2-129",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "A developer has BigQuery Data Viewer role in a project inside VPC-SC. They attempt to export data to Cloud Storage in a DIFFERENT project (outside perimeter). What happens?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC enforcement: IAM says 'Alice CAN read BigQuery'. VPC-SC says 'Alice's BigQuery reads can only go to destinations INSIDE the perimeter'. The BigQuery export API call to an external bucket is blocked at the perimeter layer — regardless of Alice's IAM permissions.\n\nElimination: A: VPC-SC operates INDEPENDENTLY of IAM — both must be satisfied. C: VPC-SC doesn't redirect — it blocks. D: No 2SV approval mechanism.",
+  "options": {
+   "A": "Export succeeds — IAM controls it, not VPC-SC",
+   "B": "Export is BLOCKED by VPC-SC — even though the developer has IAM permission, the perimeter prevents data from flowing to destinations outside it",
+   "C": "Export is redirected to a bucket inside the perimeter",
+   "D": "Export requires 2SV approval"
+  }
+ },
+ {
+  "id": "S2-130",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is VPC Service Controls 'Context-Aware Access' integration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC + Context-Aware Access: standard VPC-SC perimeter blocks all cross-perimeter access unless explicitly allowed. With Access Level integration: add an Access Level (e.g., 'corporate-network') to the perimeter's Ingress Policy.\n\nElimination: A: Not automatic — requires explicit configuration. C: Context-Aware Access adds conditions to VPC-SC rules. D: They ARE compatible and designed to work together.",
+  "options": {
+   "A": "VPC-SC automatically integrates with IAP",
+   "B": "Access Levels from Access Context Manager can be attached to VPC-SC perimeter ingress policies — allowing cross-perimeter access ONLY from requests that satisfy contextual conditions (corporate IP, managed device, etc.)",
+   "C": "Context-Aware Access replaces VPC-SC for API protection",
+   "D": "VPC-SC and Context-Aware Access are incompatible"
+  }
+ },
+ {
+  "id": "S2-131",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "VPC-SC dry run log shows violation: identity='bigquery-sa@project.iam.gserviceaccount.com', resource='projects/data-project/datasets/sensitive-data'. What does this tell you?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Interpreting VPC-SC violation logs: this violation indicates: an SA inside the perimeter attempted to access a BigQuery dataset in a project OUTSIDE the perimeter. The access was what WOULD BE blocked. Resolution: (1) Add 'data-project' to the perimeter. (2) Create an Egress Rule.\n\nElimination: A: The violation doesn't indicate malicious intent. C: Deleting data is a drastic reaction. D: In dry run, the access is LOGGED but NOT blocked.",
+  "options": {
+   "A": "The service account is malicious",
+   "B": "The BigQuery service account (in the perimeter) needs an EGRESS rule allowing it to access the sensitive-data dataset in 'data-project' (outside the perimeter) — or 'data-project' needs to be added to the perimeter",
+   "C": "The dataset should be deleted",
+   "D": "The dry run log shows this was already blocked"
+  }
+ },
+ {
+  "id": "S2-132",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is VPC-SC 'identity type' categories for IAM principals?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC identity types in policies: Ingress/Egress rules specify sources/destinations using: serviceAccount, user, group, principalSet. Key consideration: avoid using broad identities (ALL_USERS) in Ingress rules — maintain least privilege.\n\nElimination: A: All principal types are evaluated. C: Different identity types have different security implications. D: Groups CAN be used in VPC-SC policies.",
+  "options": {
+   "A": "VPC-SC only recognizes user principals",
+   "B": "VPC-SC recognizes: USER (Google Account), SERVICEACCOUNT (service account), GROUP (Google Group), ALL_USERS (public), ALL_SERVICE_ACCOUNTS (all SAs). Ingress/Egress rules specify which identity types are allowed to cross the perimeter",
+   "C": "VPC-SC treats all identity types identically",
+   "D": "Groups cannot be used in VPC-SC policies"
+  }
+ },
+ {
+  "id": "S2-133",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is the CIDR overlap problem with VPC Peering and how is PSC different?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CIDR conflict in peering: VPC Peering requires unique, non-overlapping IP ranges. PSC solution: the producer service is exposed via a Service Attachment. The consumer creates an Endpoint (a single IP in their VPC). Only that one IP matters — no routing table expansion, no CIDR conflict.\n\nElimination: A: CIDR overlap prevents VPC Peering. C: PSC is specifically designed to work with CIDR overlaps. D: IPv6 doesn't solve the CIDR overlap problem.",
+  "options": {
+   "A": "VPC Peering works fine with CIDR overlaps",
+   "B": "VPC Peering requires non-overlapping CIDR ranges — if both VPCs use 10.0.0.0/8, peering fails. PSC creates a single endpoint IP in the consumer VPC — no CIDR overlap concern",
+   "C": "Private Service Connect also fails with CIDR overlaps",
+   "D": "You can fix CIDR overlaps by using IPv6"
+  }
+ },
+ {
+  "id": "S2-134",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is the MOST SECURE approach for a 3-tier application (Web, App, DB) using GCP firewall rules?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SA-based micro-segmentation: (1) Each tier has its own dedicated SA. (2) Firewall rules use SA targeting (not tags, not subnets). (3) Web tier CAN reach App tier on exactly port 8080. (4) App tier CAN reach DB tier on exactly port 5432. SA assignment requires IAM — can't be changed without explicit IAM permission.\n\nElimination: A: 'Trust internal network' violates zero-trust principles. C: Subnet rules require IP management. D: VPC-SC is for API access control.",
+  "options": {
+   "A": "Allow all traffic between all tiers (trust the internal network)",
+   "B": "One SA per tier (web-sa, app-sa, db-sa). Firewall rules: ONLY allow Web-SA→App-SA on TCP 8080; ONLY allow App-SA→DB-SA on TCP 5432. Deny all other cross-tier traffic",
+   "C": "Use subnet isolation — each tier in a separate subnet with subnet-based firewall rules",
+   "D": "Use VPC Service Controls to isolate each tier"
+  }
+ },
+ {
+  "id": "S2-135",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "In Shared VPC, where are firewall rules defined and why?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shared VPC network governance: all network-level resources — subnets, routes, firewall rules, VPN tunnels, LBs — are defined in the HOST project. Service project teams can create VMs and application resources but CANNOT create or modify firewall rules.\n\nElimination: A: Service project admins cannot create firewall rules in the host project. C: Firewall rules are ONLY in the host project. D: Org-level hierarchical policies are an additional control.",
+  "options": {
+   "A": "In service projects — each team defines their own rules",
+   "B": "In the HOST project — all firewall rules are defined in the host project's VPC. Service project admins cannot create firewall rules; only network admins can",
+   "C": "In both host and service projects",
+   "D": "In the organization-level hierarchical policy"
+  }
+ },
+ {
+  "id": "S2-136",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'Custom Mode VPC' vs 'Auto Mode VPC' and which is recommended for production?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Auto Mode vs Custom Mode: Auto Mode problems: (1) Subnets in all regions. (2) Fixed 10.128.0.0/9 range — causes peering conflicts. (3) No control over IP addressing. Custom Mode: choose exact CIDR ranges, create subnets only where needed. Auto Mode VPCs cannot be used with Shared VPC.\n\nElimination: A: Auto Mode is convenient but not recommended for production. C: Significant architectural differences. D: Auto Mode VPCs cannot be used with Shared VPC — not Custom Mode.",
+  "options": {
+   "A": "Auto Mode is more secure and recommended for production",
+   "B": "Auto Mode: GCP automatically creates subnets in all regions (10.128.0.0/9 range) — convenient but no CIDR control, subnet sprawl, and peering problems. Custom Mode: admin controls subnet creation and CIDRs — recommended for production",
+   "C": "No functional difference — only performance differs",
+   "D": "Custom Mode VPCs cannot be used with Shared VPC"
+  }
+ },
+ {
+  "id": "S2-137",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Hierarchical Firewall Policy evaluation' when both org-level and VPC-level policies exist?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Hierarchical evaluation order: (1) Org-level hierarchical policy rules. (2) Folder-level hierarchical policy rules. (3) VPC network-level Firewall Policy rules. (4) Classic VPC firewall rules. DENY = final. ALLOW = final at that level. GOTO_NEXT = continue to next level.\n\nElimination: A: Org-level policies are evaluated BEFORE VPC-level. C: Sequential, not simultaneous. D: Priority numbers apply within a policy level.",
+  "options": {
+   "A": "VPC-level policies take precedence over org-level",
+   "B": "Org-level hierarchical policies are evaluated FIRST → Folder-level → VPC network firewall policy → Classic VPC rules. A DENY at org level is final; GOTO_NEXT at org level continues to folder/VPC evaluation",
+   "C": "Both levels are evaluated simultaneously",
+   "D": "Whichever has lower priority number wins across all levels"
+  }
+ },
+ {
+  "id": "S2-138",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Asset Inventory' use case for network security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Asset Inventory for network security: (1) Export all compute.firewalls resources across org → find overly permissive rules. (2) Export all compute.networks → find auto-mode VPCs. (3) Export all compute.instances → find VMs with public IPs. (4) Track changes over time.\n\nElimination: A: Not a financial depreciation tool. C: Tracks ALL GCP resource types. D: Cloud Asset Inventory is a security and resource management feature.",
+  "options": {
+   "A": "Tracks asset depreciation for billing",
+   "B": "Provides organization-wide inventory of all GCP resources (VPC networks, subnets, firewall rules, VMs, SAs) enabling security audits — 'list all VPCs with firewall rules allowing SSH from 0.0.0.0/0 across all projects'",
+   "C": "Only tracks storage assets",
+   "D": "Cloud Asset Inventory is a billing feature only"
+  }
+ },
+ {
+  "id": "S2-139",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'GCP Network Tags maximum security concern' in large organizations?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Network tag governance risk: large organizations with many developers: anyone with compute.instances.setTags (a relatively common permission) can add network tags to VMs. If there are firewall rules targeting those tags: adding an unauthorized tag bypasses security controls.\n\nElimination: A: Tag count doesn't affect firewall performance. C: 64 tags per VM is generally sufficient. D: Tags work the same way in both VPC modes.",
+  "options": {
+   "A": "Too many tags slow down the firewall",
+   "B": "In large projects with many developers, tags can be added/modified by anyone with compute.instances.setTags — without strong governance, tags become an attack vector to gain unauthorized firewall access",
+   "C": "Tags are limited to 64 — not enough for large organizations",
+   "D": "Tags work differently in auto-mode vs custom-mode VPCs"
+  }
+ },
+ {
+  "id": "S2-140",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: Google-owned service accounts' and perimeter considerations?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google service agents + VPC-SC: when you enable services like Pub/Sub, Dataflow, or Cloud Build, Google creates service agents. These SAs may make API calls that cross perimeter boundaries. Dry run violations often show Google service agents as violating principals.\n\nElimination: A: Google-owned SAs are not automatically inside perimeters. C: Google-owned SAs DO need perimeter authorization. D: VPC-SC evaluates ALL API calls including from Google service agents.",
+  "options": {
+   "A": "Google-owned service accounts are always inside all perimeters",
+   "B": "Google-owned service accounts (e.g., service-PROJECT@gcp-sa-pubsub.iam.gserviceaccount.com) used by Google services for service-to-service calls may need to cross perimeter boundaries. Configure VPC-SC Ingress/Egress rules for these Google-managed SAs",
+   "C": "Google-owned SAs automatically bypass all VPC-SC perimeters",
+   "D": "VPC-SC doesn't apply to Google-owned service agents"
+  }
+ },
+ {
+  "id": "S2-141",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "A company has three VPCs: HUB (connected to on-premises via VPN), APP-A, APP-B. APP-A and APP-B are peered to HUB. APP-A VMs need to reach on-premises. What must be configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Route export/import for hybrid connectivity via peering: By default, peering only exchanges subnet routes — not custom/VPN routes. To allow APP-A to reach on-premises via HUB's VPN: (1) In HUB VPC peering toward APP-A: enable 'Export custom routes'. (2) In APP-A peering toward HUB: enable 'Import custom routes'.\n\nElimination: A: Cannot peer directly to a VPN gateway. C: Additional VPN is unnecessary overhead. D: Interconnect is a separate connectivity solution.",
+  "options": {
+   "A": "Peer APP-A directly to the VPN gateway",
+   "B": "In HUB VPC: export custom routes from the VPN tunnel. In APP-A peering config: import custom routes from HUB. This propagates the on-premises route from HUB's VPN to APP-A via peering",
+   "C": "Create another VPN from APP-A directly to on-premises",
+   "D": "Use Cloud Interconnect for APP-A"
+  }
+ },
+ {
+  "id": "S2-142",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'Private Services Access' in GCP for Cloud SQL private IP?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Private Services Access: enables GCP managed services (Cloud SQL, Memorystore, Filestore) to use private IPs in your VPC via VPC Peering. The managed service is deployed in a Google-owned VPC that peers with your VPC. Your VMs connect to the managed service's private IP directly.\n\nElimination: B: Private Services Access is a framework used by multiple services. C: No VPN involved. D: IAP is for application/SSH access.",
+  "options": {
+   "A": "Enables private IP for Cloud SQL via VPC Peering between your VPC and Google's services VPC",
+   "B": "A standalone private networking feature specific to Cloud SQL",
+   "C": "A VPN tunnel to Cloud SQL",
+   "D": "An IAP proxy for Cloud SQL connections"
+  }
+ },
+ {
+  "id": "S2-143",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "VPC Flow Logs capture what information?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Flow Logs capture metadata (5-tuple + extended): source IP, destination IP, source port, destination port, protocol, bytes transferred, packets, start/end time, VM details. Critical: does NOT include packet payloads. Use Cloud IDS or Packet Mirroring for payload analysis.\n\nElimination: A: Flow Logs are metadata only — no payloads. C: DNS queries are captured by Cloud DNS Logging. D: TLS certificate details are not in Flow Logs.",
+  "options": {
+   "A": "Full packet payloads including HTTP request bodies",
+   "B": "Connection metadata: source/destination IPs and ports, protocol, bytes/packets transferred, timestamps — NOT packet payloads",
+   "C": "DNS query names and responses",
+   "D": "HTTPS certificate details"
+  }
+ },
+ {
+  "id": "S2-144",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC Flow Logs sampling rate' and why does it matter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Flow Logs sampling: by default, Flow Logs don't capture EVERY packet/connection — sampling applies. Configurations: (1) Aggregation interval. (2) Filter: include/exclude specific metadata fields. (3) Secondary sampling rate: 0.5 = 50% of flows captured. For security forensics: increase sampling rate.\n\nElimination: A: 100% sampling requires explicit configuration. C: Sampling rate IS configurable. D: Both ingress and egress are sampled.",
+  "options": {
+   "A": "Flow Logs capture 100% of all connections by default",
+   "B": "Flow Logs capture a SAMPLE of flows (default: 50% for some configurations) — some connections may not appear in logs. For forensic completeness, increase sampling or accept the gap",
+   "C": "Sampling rate is not configurable",
+   "D": "Flow Logs only sample egress traffic"
+  }
+ },
+ {
+  "id": "S2-145",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is GCP Network Intelligence Center Firewall Insights?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Firewall Insights identifies firewall rule hygiene issues: (1) Shadowed rules: a rule that can never be reached because a higher-priority rule covers the same traffic. (2) Unused rules: rules that haven't matched any traffic in 30+ days. (3) Overly permissive: rules allowing broad IP ranges.\n\nElimination: A: Firewall rules are not auto-generated by Insights. C: Not a packet capture feature. D: Rule change events are in Cloud Audit Logs.",
+  "options": {
+   "A": "A feature that generates firewall rules based on traffic patterns",
+   "B": "Analyzes existing firewall rules to identify: shadowed rules (rules that never match), unused rules (rules with zero traffic), and overly permissive rules — recommends cleanup",
+   "C": "A real-time packet capture feature",
+   "D": "Monitors firewall rule change events"
+  }
+ },
+ {
+  "id": "S2-146",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC-SC restricted services list' and how does it work?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC restricted services: not all Google APIs support VPC-SC. The restricted services list specifies which APIs are inside the perimeter: BigQuery, Cloud Storage, Compute Engine API, Pub/Sub, etc. Services not in the list are accessible normally.\n\nElimination: A: Restricted services are perimeter-protected, not internet-blocked. C: Not a compliance restriction. D: Cost is unrelated.",
+  "options": {
+   "A": "Services that are blocked from the internet by default",
+   "B": "The specific Google Cloud APIs that are PROTECTED by the VPC-SC perimeter — only API calls to services IN the restricted list are subject to perimeter enforcement",
+   "C": "Services that cannot be used in regulated environments",
+   "D": "Services that require premium pricing"
+  }
+ },
+ {
+  "id": "S2-147",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Cloud NAT port exhaustion' and when does it occur?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud NAT port exhaustion: each NAT IP provides 65535 ports. Cloud NAT assigns a fixed number of ports per VM (default: 64 minimum). If VMs make very many outbound connections simultaneously, they can exhaust their allocated NAT ports. Remediation: (1) Add more NAT IP addresses. (2) Configure dynamic port allocation. (3) Increase min_ports_per_vm.\n\nElimination: B: Cloud NAT is a GCP-managed service. C: Port exhaustion occurs at the TCP/UDP transport layer for all protocol types. D: Dynamic port allocation helps but doesn't guarantee prevention.",
+  "options": {
+   "A": "Cloud NAT fails when all 65535 ports on a single IP are in use — high-volume connection scenarios exhaust available NAT ports",
+   "B": "Cloud NAT stops working when the internet is unavailable",
+   "C": "Port exhaustion only occurs on Layer 7 connections",
+   "D": "Cloud NAT automatically prevents port exhaustion"
+  }
+ },
+ {
+  "id": "S2-148",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC and Cloud Build' common configuration challenge?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build + VPC-SC: Cloud Build uses a service agent (cloudbuild.gserviceaccount.com). When building images that pull base images from Artifact Registry (inside perimeter), push built images to Container Registry (inside perimeter) — all cross-perimeter if Cloud Build project is outside perimeter.\n\nElimination: A: Cloud Build SAs are subject to VPC-SC. C: Cloud Build works with proper VPC-SC configuration. D: Cloud Build SAs are evaluated by VPC-SC.",
+  "options": {
+   "A": "Cloud Build always works inside VPC-SC perimeters without configuration",
+   "B": "Cloud Build workers make API calls to Cloud Storage, Container Registry, Artifact Registry. If these services are inside a VPC-SC perimeter, Cloud Build's service agent needs: (1) Project inside perimeter OR (2) Ingress Rule for Cloud Build SA",
+   "C": "Cloud Build cannot be used with VPC-SC",
+   "D": "Cloud Build bypasses VPC-SC automatically"
+  }
+ },
+ {
+  "id": "S2-149",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'auto-mode VPC peering restriction' and why does it matter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Auto-mode VPC limitations: (1) Shared VPC incompatibility: auto-mode VPCs cannot be host projects in Shared VPC. (2) Peering CIDR conflicts: all auto-mode VPCs use subnets from 10.128.0.0/9 — two auto-mode VPCs will have overlapping CIDRs, preventing peering.\n\nElimination: A: Auto-mode VPCs have MORE restrictions than custom. C: Auto-mode subnets ARE auto-created. D: The restrictions are real and documented.",
+  "options": {
+   "A": "Auto-mode VPCs can peer with more networks than custom VPCs",
+   "B": "Auto-mode VPCs CANNOT be used with Shared VPC and have CIDR conflicts in peering due to their fixed 10.128.0.0/9 range — two auto-mode VPCs will always have CIDR conflicts when peering",
+   "C": "Auto-mode VPCs require manual subnet creation",
+   "D": "Auto-mode VPCs have no restriction on peering"
+  }
+ },
+ {
+  "id": "S2-150",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'GCP Connectivity Tests' and what security gap does it fill?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Connectivity Tests (Network Intelligence Center): static analysis tool — no actual packets sent. Given: src_ip, dst_ip, protocol, port. Analyzes: (1) Routes: is there a path? (2) Firewall rules: which rules apply? (3) Result: REACHABLE or UNREACHABLE with explanation.\n\nElimination: A: Tests full network path — not just DNS. C: Static analysis — no real packets. D: Works for VM-to-VM, VM-to-internet, VM-to-Google APIs, and more.",
+  "options": {
+   "A": "Only tests DNS resolution",
+   "B": "Simulates packet flow from source to destination by analyzing routes and firewall rules — identifies which EXACT rule blocks traffic or confirms reachability. Fills the gap between 'is my firewall correct?' and having to test with real traffic",
+   "C": "Runs actual packets through the network to test",
+   "D": "Only works for VM-to-VM connectivity within a VPC"
+  }
+ }
+]

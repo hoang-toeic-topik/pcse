@@ -1,0 +1,480 @@
+[
+ {
+  "id": "M02-Q26",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A healthcare company is building a medical image analysis pipeline using Vertex AI. The training data consists of DICOM images stored in Cloud Storage. The model training must comply with HIPAA — patient data must not be accessible to Google engineers during training operations, and all data access must be logged. Which Vertex AI configuration elements are required? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Running Vertex AI training with a VPC-peered network and disabled internet access ensures training jobs run within the customer's VPC boundary, preventing data exfiltration. Using a dedicated SA with least-privilege access to the DICOM bucket implements proper access control. B is correct: HIPAA requires detailed audit logs of all access to Protected Health Information (PHI). Enabling Data Access Audit Logs for both Vertex AI and Cloud Storage provides the comprehensive audit trail required. C is wrong: The question specifies 'not accessible to Google engineers' — this specifically requires CMEK or EKM for the GCS bucket. Google-managed default encryption means Google manages the keys and could technically access the data. D is wrong: Disabling all Vertex AI logging would eliminate the audit trail, violating HIPAA's audit control requirement.",
+  "options": {
+   "A": "Configure the Vertex AI training job with a VPC-peered network (disabling internet access) so training runs within the company's VPC boundary, and use a customer-managed Service Account for the training job with only the necessary permissions on the DICOM GCS bucket.",
+   "B": "Enable Data Access Audit Logging for Vertex AI and Cloud Storage in the GCP project so all data access operations are logged in Cloud Audit Logs.",
+   "C": "Use Google-managed default encryption for the DICOM images since Google's HIPAA BAA covers data encryption.",
+   "D": "Disable all Vertex AI logging to prevent Google from seeing PHI in training logs."
+  }
+ },
+ {
+  "id": "M02-Q27",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs Cloud SQL for MySQL with private IP only. They use Cloud SQL's built-in user/password authentication. A security audit reveals that a former employee's database user account still exists and has SELECT privileges on all production tables. Correcting this requires connecting to the database. What is the MOST secure and operationally correct way to make the change?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Cloud SQL provides REST API operations for managing database users, including the 'sql.users.delete' method. This allows deleting a MySQL user account via the Cloud SQL Admin API without requiring a direct database connection — the change is made through the Cloud SQL control plane. This is the most secure approach because it doesn't require exposing the database to additional connection paths. A is wrong: Temporarily enabling a public IP is a significant security risk — even briefly. This is never recommended for production databases when better alternatives exist. D is wrong: Resetting the admin password protects against the specific ex-employee's credentials, but doesn't remove their database user account — they still exist in the DB. The correct action is to delete the specific user.",
+  "options": {
+   "A": "Temporarily enable Cloud SQL's public IP, connect from a developer laptop with the admin password, run DROP USER, then disable public IP again.",
+   "B": "Connect to Cloud SQL using the Cloud SQL Auth Proxy running on a VM inside the VPC (or using Cloud Shell, which can access private Cloud SQL via Auth Proxy). Authenticate using IAM database authentication with a service account that has Cloud SQL Admin role. Run DROP USER or REVOKE for the ex-employee's account.",
+   "C": "Use the Cloud SQL Admin API to call the 'deleteUser' method for the database user, which works without requiring a direct database connection.",
+   "D": "Reset the admin password for the entire MySQL database so the former employee cannot authenticate, then recreate all other users."
+  }
+ },
+ {
+  "id": "M02-Q28",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has a Cloud Storage bucket containing archives of historical business documents. They want to configure lifecycle management to: (1) move objects to Nearline storage after 30 days, (2) move to Coldline storage after 90 days, (3) delete objects after 7 years. Additionally, the security team requires that objects cannot be deleted before 7 years by anyone, including storage administrators. Which configuration achieves BOTH requirements?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: GCS Lifecycle rules manage the automated transitions between storage classes and final deletion. The Retention Policy with a 7-year (2555 days) minimum retention ensures objects CANNOT be deleted before 7 years — when the policy is LOCKED, not even storage admins or bucket owners can delete objects before the retention period expires or shorten the retention policy. This achieves WORM (Write Once Read Many) behavior. B is wrong: Restricting roles/storage.admin can be bypassed by org admins who can grant themselves admin rights. A locked retention policy cannot be overridden by ANY IAM permission. C is wrong: Object versioning retains deleted objects as non-current versions, but non-current versions CAN be permanently deleted. Versioning doesn't prevent premature deletion — a locked retention policy does. D is wrong: CSEK key revocation makes data cryptographically inaccessible but doesn't enforce 7-year retention — objects could still be deleted before 7 years.",
+  "options": {
+   "A": "Configure a lifecycle rule with three conditions: age 30→Nearline, age 90→Coldline, age 2555→Delete. Apply a Retention Policy with a 7-year minimum retention period and LOCK the retention policy.",
+   "B": "Configure lifecycle rules as described. Grant only the security team roles/storage.admin to prevent others from deleting objects early.",
+   "C": "Configure lifecycle rules as described. Enable Object Versioning on the bucket to ensure deleted objects are retained as non-current versions.",
+   "D": "Configure lifecycle rules as described. Store objects with CSEK (Customer-Supplied Encryption Keys) and revoke the key after 7 years to make old data inaccessible without using a retention policy."
+  }
+ },
+ {
+  "id": "M02-Q29",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company needs to assess the sensitive data exposure risk in their entire GCP organization — specifically identifying which GCS buckets and BigQuery tables contain PII such as names, email addresses, or government IDs. They want a continuous discovery process, not just a one-time scan. Which DLP configuration achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud DLP Data Profiles (formerly called Data Discovery) is designed exactly for this use case. Configured at the organization level, it automatically discovers and profiles GCS buckets and BigQuery tables across ALL projects in the organization — including newly created ones — without manual enumeration. It generates Data Profiles that show sensitivity level and PII categories. It's a continuous monitoring feature, not a one-time scan. A is wrong: A manually defined list with quarterly jobs is static and doesn't adapt to new resources. B's Data Profiles feature handles new resource discovery automatically. C is wrong: SCC Security Health Analytics doesn't perform content-based PII scanning — it checks for security misconfigurations but doesn't inspect file/table contents for sensitive data. D is wrong: Writing custom Cloud Functions is reinventing what DLP Data Profiles already do natively.",
+  "options": {
+   "A": "Use Cloud DLP Inspection Jobs with a manually defined list of specific GCS bucket paths to scan, running each job once per quarter.",
+   "B": "Configure Cloud DLP Data Profiles (Discovery) at the organization level, specifying data profile scans for GCS and BigQuery. DLP continuously monitors for new storage resources and profiles them automatically, maintaining a current inventory of sensitive data locations.",
+   "C": "Use SCC Security Health Analytics to scan GCS buckets and BigQuery tables for PII weekly.",
+   "D": "Write a Cloud Function triggered by Cloud Scheduler (daily) that lists all GCS buckets, submits DLP inspection jobs for each, and writes findings to BigQuery."
+  }
+ },
+ {
+  "id": "M02-Q30",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to use Confidential Computing for a workload that processes highly sensitive genomic research data. The requirement is that data must be encrypted not just at rest and in transit, but ALSO while being processed (in use) in memory. Which GCP product meets this requirement and what is the underlying technology?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Confidential VMs on GCP use AMD SEV (Secure Encrypted Virtualization) or Intel TDX (Trust Domain Extensions) to encrypt the VM's RAM/memory with a key generated by the processor that neither the hypervisor nor Google's infrastructure can access. This provides encryption 'in use' — protecting data being actively processed in memory. A is wrong: Shielded VMs protect against boot-level tampering (Secure Boot, vTPM, integrity monitoring) — they verify OS integrity but do NOT encrypt VM memory contents while running. C is wrong: GKE Sandbox (gVisor) runs containers in a sandboxed user-space kernel to limit syscall exposure — it's a container isolation mechanism, not a memory encryption technology. D is wrong: Cloud HSM stores and uses cryptographic keys in tamper-resistant hardware — it protects key material, not general VM memory.",
+  "options": {
+   "A": "Shielded VMs — protect against boot-level firmware attacks and ensure OS integrity, encrypting memory during processing.",
+   "B": "Confidential VMs — use AMD SEV (Secure Encrypted Virtualization) or Intel TDX technology to encrypt VM memory contents while the VM is running, ensuring the hypervisor and Google cannot read the in-use data.",
+   "C": "GKE Sandbox (gVisor) — runs containers in a sandboxed environment that encrypts container memory from the host OS.",
+   "D": "Cloud HSM — stores cryptographic keys in hardware security modules, ensuring key material is never exposed to software during cryptographic operations."
+  }
+ },
+ {
+  "id": "M02-Q31",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Security Command Center Premium. The security team wants to automatically create a Jira ticket whenever a new HIGH or CRITICAL SCC finding is generated, with the finding details included. The Jira instance is accessible via HTTPS on the internet. Which integration architecture should be used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: SCC supports real-time finding notifications via Pub/Sub. By configuring a notification with a filter for severity=HIGH or severity=CRITICAL, new findings are published to a Pub/Sub topic within seconds of creation. A Cloud Function subscribed to the topic receives the finding as a JSON payload and uses the Jira REST API to create a ticket with the finding details. This is event-driven (real-time) and is the canonical GCP-native integration architecture. A is wrong: Querying BigQuery every hour introduces up to 1-hour latency. Real security findings should trigger near-real-time ticket creation. C is wrong: SCC Premium does not have a built-in, native Jira integration in a settings panel — this requires the Pub/Sub + Cloud Function approach. D is wrong: Email-based integration is fragile (email can be filtered as spam, delayed, or lost) and introduces latency.",
+  "options": {
+   "A": "Configure SCC to export findings to a BigQuery table. Write a Cloud Function that queries the table every hour and creates Jira tickets for new findings.",
+   "B": "Configure a SCC Finding Notification (Pub/Sub notification) that publishes HIGH/CRITICAL findings to a Pub/Sub topic in real time. Subscribe a Cloud Function to the Pub/Sub topic that parses the finding and calls the Jira REST API to create a ticket.",
+   "C": "Use SCC's built-in Jira integration in the SCC Premium settings panel, which natively connects to Jira Cloud.",
+   "D": "Configure SCC to send findings via email to a group inbox, then use Jira's email handler to convert emails to tickets."
+  }
+ },
+ {
+  "id": "M02-Q32",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's compliance team wants to generate a report showing every API call made to their GCP resources over the past 90 days, including both successful and failed calls, by users AND service accounts. This will be used to detect unauthorized API usage patterns. Which Cloud Logging configuration provides this data most comprehensively?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud Audit Logs in GCP have two default-enabled types (Admin Activity, System Events) and two that must be explicitly enabled (Data Access: DATA_READ, DATA_WRITE, ADMIN_READ). Enabling Data Access Audit Logs for all services captures virtually all API interactions — including reads and writes by both users and service accounts. Admin Activity logs are already enabled by default and capture resource creation/modification/deletion. B is wrong: VPC Flow Logs capture TCP/UDP NETWORK connection metadata between VMs — they do NOT capture GCP API calls, nor do they capture application-layer API call details. C is wrong: Event Threat Detection in SCC generates security FINDINGS from log data — it doesn't store or provide access to raw API call logs. D is wrong: Cloud Monitoring metrics give aggregate counts and rates — they don't record individual API call details.",
+  "options": {
+   "A": "Enable Data Access Audit Logs (DATA_READ, DATA_WRITE, ADMIN_READ) for all services in addition to the default Admin Activity logs. Query Cloud Logging with a 90-day date range.",
+   "B": "Enable VPC Flow Logs on all subnets — these capture all network calls including GCP API calls.",
+   "C": "Use Security Command Center's Event Threat Detection logs, which capture all API calls by users and service accounts.",
+   "D": "Enable Cloud Monitoring metrics for all GCP APIs, which record call counts but not individual call details."
+  }
+ },
+ {
+  "id": "M02-Q33",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A security engineer notices that a Compute Engine VM's SSH access logs show login attempts from an unusual IP address that successfully authenticated. Further investigation reveals the VM's OS login was disabled and the VM used project-level SSH keys. What is the MOST likely attack vector and the correct remediation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Project-level SSH keys are stored in GCP project metadata and are applied to ALL VMs in the project that don't have OS Login or instance-level key blocking. If a project-level SSH key was exfiltrated (e.g., the private key was on a compromised developer workstation), an attacker could authenticate as that user to any VM in the project. The remediation is: (1) Remove project-level SSH keys from metadata, (2) Enable OS Login (which uses GCP IAM identities for SSH auth), (3) Use IAP TCP tunneling so SSH doesn't need to be publicly exposed, (4) Restrict SSH firewall rules to only allow IAP's IP range. A is wrong: The scenario doesn't indicate password authentication — with project-level SSH keys, authentication is key-based, not password-based. C is wrong: A misconfigured firewall is likely a contributing factor, but simply restricting the source IP doesn't address the core vulnerability (project-level SSH keys still exist). D is wrong: Service account keys don't provide SSH access to VMs.",
+  "options": {
+   "A": "The attack vector is a brute-forced SSH password. Remediation: Enable OS Login (which disables project-level SSH keys), use IAP for TCP tunneling for SSH access, and restrict SSH ingress firewall rules to the IAP IP range only.",
+   "B": "The attack vector is a compromised project-level SSH key (metadata-stored public key). Remediation: Remove all project-level SSH keys from project metadata, enable OS Login, use IAP TCP tunneling, and restrict SSH firewall rules to the IAP IP range.",
+   "C": "The attack vector is a misconfigured firewall rule allowing SSH from 0.0.0.0/0. Remediation: Update the firewall rule to restrict SSH source IPs to the corporate IP range.",
+   "D": "The attack vector is a compromised service account key used to impersonate the VM's service account for SSH. Remediation: Rotate the service account keys and enable audit logging for SA key usage."
+  }
+ },
+ {
+  "id": "M02-Q34",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Terraform for all infrastructure provisioning. The security team wants to validate that every Terraform plan is checked for security policy violations (like public GCS buckets or missing encryption) BEFORE any apply is executed in the CI/CD pipeline. Which GCP-native approach achieves this in the CI/CD pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Terraform Validator (available as 'gcloud terraform vet') is GCP's native tool for validating Terraform plans against security and compliance policies defined in the Policy Library (using OPA/Rego or CAI-based constraints). It runs on the Terraform plan JSON output BEFORE apply, blocking non-compliant changes in the CI/CD pipeline. This implements 'shift-left' security. A is wrong: A custom Python script is a valid approach in principle but requires ongoing maintenance. Terraform Validator with the managed Policy Library (B) is the maintained, GCP-native solution. C is wrong: Running SCC Health Analytics AFTER 'terraform apply' is a detective approach — the non-compliant resource is already deployed. D is wrong: There is no 'preview mode' for Terraform in the Cloud Console.",
+  "options": {
+   "A": "Run 'terraform plan' and parse the plan output with a custom Python script that checks for known anti-patterns.",
+   "B": "Use Terraform Validator (gcloud terraform vet) with GCP Policy Library constraints in the CI/CD pipeline. The validator analyzes the Terraform plan output (JSON) against policy-as-code constraints and fails the pipeline on violations.",
+   "C": "After 'terraform apply', run Security Command Center Security Health Analytics to detect new violations and roll back if any are found.",
+   "D": "Require all Terraform changes to go through the Google Cloud Console's preview mode before being applied by Terraform."
+  }
+ },
+ {
+  "id": "M02-Q35",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's GKE cluster runs workloads that are exposed to the internet via an Ingress resource. The security team wants to detect active network intrusion attempts (port scans, protocol anomalies, known malware signatures) targeting these workloads at the network layer. They need a GCP-native managed service. Which service provides this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud IDS is GCP's managed network intrusion detection service powered by Palo Alto Networks threat intelligence. It uses Packet Mirroring to inspect actual network traffic and applies threat signatures to detect port scans, protocol anomalies, known malware signatures, and command-and-control communication. It's fully managed and integrates with Cloud Logging and SCC for findings. A is wrong: Cloud Armor is a WAF/DDoS protection service for HTTP/S load balancers. It provides L7 protection but doesn't perform network-layer intrusion detection. C is wrong: VPC Flow Logs record connection metadata but no payload — detecting port scans via flow log analysis requires significant custom work and isn't real-time. D is wrong: GKE Dataplane V2 Network Policies enforce traffic control (allow/deny) based on pod labels — they're a preventive control (firewall), not an intrusion detection system.",
+  "options": {
+   "A": "Cloud Armor — configured with OWASP CRS rules to detect injection attacks and XSS.",
+   "B": "Cloud IDS (Intrusion Detection System) — a managed service that uses Palo Alto Networks threat signatures to detect network threats including port scans, protocol anomalies, and known malware C2 communication targeting the GKE workloads.",
+   "C": "VPC Flow Logs — analyze flow logs with BigQuery to detect unusual traffic patterns indicative of port scanning.",
+   "D": "GKE Dataplane V2 Network Policy — enforces pod-level firewall rules to block anomalous traffic."
+  }
+ },
+ {
+  "id": "M02-Q36",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's SRE team discovers that multiple Cloud Composer DAG runs have been failing silently — tasks finish with success status but write corrupted data to BigQuery. The security team suspects unauthorized code modification to the DAG files, which are stored in a Cloud Storage bucket. How should the security team investigate and prevent future occurrences?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: The immediate forensic investigation requires understanding who modified the DAG files. Cloud Storage Data Access Audit Logs (specifically ADMIN_WRITE and DATA_WRITE events) record every object write operation with the principal's identity, timestamp, and object name. Reviewing these logs identifies unauthorized writers. Restricting the bucket IAM to only the CI/CD SA prevents future unauthorized writes. This addresses both investigation (forensics via audit logs) and prevention (IAM restriction). B is wrong: Object versioning is useful for recovery (restoring previous DAG versions) but doesn't on its own help identify who made unauthorized changes — that requires audit logs. D is wrong: Moving to Git improves the development workflow and adds code review, but it doesn't directly investigate the current incident. A directly answers both. C is wrong: Cloud Composer does not have a built-in 'DAG integrity verification' setting — this is not a GCP feature.",
+  "options": {
+   "A": "Enable Cloud Storage Data Access Audit Logs on the Composer DAG bucket to see a history of who read and modified DAG files. Review the audit logs for unauthorized writes. Restrict the DAG bucket IAM to only allow the CI/CD service account to write DAGs.",
+   "B": "Enable Object Versioning on the Composer DAG bucket, compare current DAG files to previous versions to identify unauthorized changes, and use a Cloud Function triggered by GCS object finalization events to validate DAG files against a hash stored in Secret Manager.",
+   "C": "Enable Cloud Composer's built-in DAG integrity verification in the Composer environment settings.",
+   "D": "Move DAG files from Cloud Storage to a Git repository and deploy them using Terraform, ensuring all changes go through code review."
+  }
+ },
+ {
+  "id": "M02-Q37",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company deploys a new Cloud Run service. After deployment, the Cloud Run service is accessible to anyone on the internet without authentication. The security team wants to require that only authenticated users (with valid Google accounts in the company's Cloud Identity domain) can invoke the service. What is the MINIMUM change required?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: By default, Cloud Run services can be made publicly accessible by adding the 'allUsers' IAM binding with roles/run.invoker. Removing this binding enforces authentication — all requests must include a valid Bearer token. Adding roles/run.invoker to 'domain:company.com' allows all Cloud Identity users in the company domain to authenticate and invoke the service. This is the minimum IAM change needed. A is wrong: Setting ingress to 'Internal' makes the service inaccessible from the internet entirely — this would break access for legitimate external users and is more restrictive than required. C is wrong: Cloud Armor doesn't validate Google identity headers — it can't verify Google identity tokens. D is wrong: IAP for Cloud Run is valid but requires additional infrastructure. The question asks for the MINIMUM change — removing 'allUsers' and adding 'domain:company.com' (B) is simpler.",
+  "options": {
+   "A": "Set the Cloud Run service ingress to 'Internal' so it's no longer accessible from the internet.",
+   "B": "Remove the 'allUsers' IAM binding with roles/run.invoker from the Cloud Run service. Add an IAM binding granting roles/run.invoker to the company's Cloud Identity domain ('domain:company.com' member type) so only users in that domain can invoke it.",
+   "C": "Enable Cloud Armor on the Cloud Run service with a rule that requires a valid Google identity header.",
+   "D": "Deploy the Cloud Run service behind Identity-Aware Proxy (IAP), which validates user identity and allows only authorized users to access the service."
+  }
+ },
+ {
+  "id": "M02-Q38",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has a CSIRT (Computer Security Incident Response Team) that needs to investigate a suspected lateral movement incident in their GCP environment. An attacker may have used a compromised service account to create new IAM bindings, spin up VMs in new regions, and access Cloud Storage buckets. Which TWO log sources are MOST valuable for reconstructing the attacker's actions? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "C"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Admin Activity Audit Logs are enabled by default and capture every administrative action: IAM policy changes (SetIamPolicy — shows new bindings created by the attacker), resource creation (insert VM — shows VMs created in new regions), and other control plane changes. This reconstructs what the attacker DID in terms of account takeover and resource creation. C is correct: Data Access Audit Logs for Cloud Storage (DATA_READ and DATA_LIST events) show every GCS object access — GetObject and ListObjects calls by the compromised SA reveal exactly which buckets and objects were accessed, giving the CSIRT evidence of data exfiltration. These must be pre-enabled. B is wrong: VPC Flow Logs capture VM-to-VM and VM-to-external network connections. They show NETWORK traffic but not the GCP API calls (IAM changes, bucket access) that represent the attacker's control plane actions. D is wrong: Cloud Monitoring metrics show aggregate utilization trends — they don't record individual API call actions.",
+  "options": {
+   "A": "Admin Activity Audit Logs — record all IAM policy changes (SetIamPolicy), resource creation (VM creation in new regions), and administrative operations performed by the compromised SA.",
+   "B": "VPC Flow Logs — capture all network connections from the compromised SA's VMs, showing lateral movement between VMs.",
+   "C": "Data Access Audit Logs for Cloud Storage — record every GetObject and ListObjects API call to GCS buckets made by the compromised SA, showing what data was accessed.",
+   "D": "Cloud Monitoring metrics — show resource utilization spikes indicative of cryptomining or data exfiltration."
+  }
+ },
+ {
+  "id": "M02-Q39",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Build for a production CI/CD pipeline. A security audit finds that the Cloud Build service account has been granted roles/editor at the project level because 'it needed to deploy to multiple GCP services.' The security team wants to replace this with least-privilege permissions. The pipeline needs to: deploy Cloud Run services, push images to Artifact Registry, and update Cloud SQL users. Which approach implements least-privilege correctly?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D is correct: Using predefined roles that closely match the required permissions is the recommended least-privilege approach when predefined roles exist. roles/run.admin covers Cloud Run deployment, roles/artifactregistry.writer covers image pushing, roles/cloudsql.admin covers Cloud SQL user management. These are purpose-built roles with well-defined, documented permissions — preferable to custom roles which require ongoing maintenance when GCP adds new permissions. A is wrong: roles/editor is a primitive role with massive blast radius. Using Deny Policies to restrict it is complex, error-prone, and doesn't truly implement least-privilege. B is wrong: While creating a custom role with individual permissions is technically correct, it requires identifying every specific permission for each action — missing permissions would break the pipeline. Predefined roles (D) bundle related permissions correctly. C is wrong: Isolating Cloud Build in a separate project doesn't reduce the blast radius if the SA still has roles/editor in the production project.",
+  "options": {
+   "A": "Keep roles/editor on the Cloud Build SA but add an IAM Deny Policy to block the most dangerous permissions like billing and IAM changes.",
+   "B": "Create a custom role containing exactly the required permissions: run.services.create, run.services.update, artifactregistry.repositories.uploadArtifacts, cloudsql.users.create, cloudsql.users.update. Grant this custom role to the Cloud Build SA at the project level.",
+   "C": "Keep roles/editor on the Cloud Build SA but put Cloud Build in a separate, isolated project to minimize blast radius.",
+   "D": "Grant the Cloud Build SA three pre-defined roles: roles/run.admin, roles/artifactregistry.writer, roles/cloudsql.admin at the project level."
+  }
+ },
+ {
+  "id": "M02-Q40",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company needs to meet the requirement that all Cloud Storage objects containing financial reports must be retained for exactly 5 years and then automatically deleted. Additionally, auditors must be able to verify that no objects have been prematurely deleted. Which GCS configuration demonstrates provable compliance to auditors?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: A LOCKED GCS Retention Policy is the WORM (Write Once Read Many) mechanism that guarantees objects cannot be deleted before the retention period expires — this is the auditor-verifiable proof of compliance. Once locked, the policy is immutable (cannot be shortened or removed), providing a provable, tamper-proof retention control. The lifecycle rule with age > 1825 days ensures automatic deletion at exactly 5 years. Auditors can inspect the bucket's retention policy and its locked state as direct evidence. A is wrong: Lifecycle rules alone can be modified or deleted by storage admins — there's no immutability. An auditor cannot trust that the rule won't be changed. C is wrong: A custom Cloud Function + BigQuery manifest doesn't provide auditor-verifiable immutability. D is wrong: Archive storage class has early deletion penalties (billing), not a legal hold or retention protection. Objects in Archive can still be deleted.",
+  "options": {
+   "A": "Configure a GCS lifecycle rule to delete objects with age > 1825 days (5 years). Inform auditors that lifecycle rules enforce this automatically.",
+   "B": "Lock a GCS Retention Policy of 1825 days (5 years) on the bucket. Combined with a lifecycle rule that deletes objects at age > 1825 days, objects are protected until 5 years (cannot be deleted by anyone). Auditors can inspect the locked retention policy as proof. After 5 years, the lifecycle rule deletes them automatically.",
+   "C": "Use BigQuery to maintain a manifest of all objects with creation timestamps. Write a Cloud Function that deletes objects older than 5 years daily and logs each deletion to a compliance table.",
+   "D": "Store objects in Archive storage class — objects in Archive storage cannot be deleted for 365 days and provide a tamper-proof record."
+  }
+ },
+ {
+  "id": "M02-Q41",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company is deploying a workload on GCP that processes Controlled Unclassified Information (CUI) for a US Department of Defense contract. The environment must meet CMMC Level 2 requirements. Which GCP product creates a compliant deployment boundary that applies CMMC-relevant controls automatically?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Assured Workloads includes CMMC Level 2 as a compliance regime. Creating an Assured Workloads folder with the CMMC Level 2 control package automatically applies: data location restrictions to approved US regions, restricts support access to US-Person staff, enforces organization policies aligned with CMMC requirements, and limits which GCP services can be used. A is wrong: Manual org policies + VPC-SC can achieve some technical controls, but don't cover the full CMMC requirement set. Assured Workloads is the purpose-built product. C is wrong: FIPS-compliant GKE nodes + Shielded GKE is an important technical control but doesn't constitute a CMMC compliance boundary. D is wrong: Managed Microsoft AD is an Active Directory service for managing user credentials — it doesn't implement CMMC compliance controls for the GCP environment.",
+  "options": {
+   "A": "Apply an Organization Policy restricting resources to US regions and use VPC Service Controls to protect sensitive data services.",
+   "B": "Use Assured Workloads with the CMMC Level 2 compliance regime, which applies the required org policies, restricts data location to US regions, limits access to US-Person support staff, and disables non-compliant services.",
+   "C": "Deploy using Google Kubernetes Engine with FIPS-compliant nodes and enable Shielded GKE nodes for CMMC compliance.",
+   "D": "Use Managed Microsoft AD to enforce CMMC password and access policies across the GCP environment."
+  }
+ },
+ {
+  "id": "M02-Q42",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A large enterprise has GCP projects across multiple BUs. The compliance team wants to verify that the principle of least privilege is being followed for ALL IAM bindings across the organization — specifically, they want to flag any service account that has more than one primitive role (Owner, Editor, Viewer) assigned at any resource level. Which tool provides this analysis most effectively?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Asset Inventory's AnalyzeIamPolicy and the IAM Recommender are specifically designed for this analysis. AnalyzeIamPolicy can query across the organization for specific principals (service accounts) and roles (filtering for roles/owner, roles/editor, roles/viewer). IAM Recommender specifically identifies over-provisioned principals (those with permissions they don't use) and suggests role downgrades — it surfaces SAs with excessive primitive roles. A is wrong: 'gcloud asset search-all-iam-policies' searches for policies CONTAINING specific roles as text, but doesn't perform inheritance analysis or identify SAs with MULTIPLE primitive roles across different resource levels. C is wrong: Exporting to BigQuery and writing custom SQL works but requires significant setup and doesn't leverage GCP's built-in IAM analysis tools. D is wrong: SCC Compliance Dashboard shows compliance framework control status, not a general 'service accounts with primitive roles' analysis.",
+  "options": {
+   "A": "Run 'gcloud asset search-all-iam-policies --scope=organizations/[ORG_ID] --query=role:roles/owner OR role:roles/editor' to find all bindings with primitive roles.",
+   "B": "Use Cloud Asset Inventory's AnalyzeIamPolicy API with a policy selector that filters for primitive roles across the organization, or use IAM Recommender to identify over-provisioned service accounts.",
+   "C": "Export all project-level IAM policies to BigQuery via Cloud Asset Inventory export and write a SQL query joining on service account members to find those with multiple primitive roles.",
+   "D": "Use SCC Compliance Dashboard filtered by 'Service Account Excessive Permissions' findings."
+  }
+ },
+ {
+  "id": "M02-Q43",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A financial services company is required by their regulator to maintain a complete audit trail of all changes to their GCP resource configurations for 3 years. The audit trail must be tamper-proof. The company also wants to minimize cost. Which approach satisfies the compliance requirement at lowest cost?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Exporting Admin Activity audit logs to Cloud Storage achieves all three requirements: (1) 3-year retention via the Retention Policy, (2) Tamper-proof via Bucket Lock (locked Retention Policy — even admins cannot delete before 3 years), (3) Lowest cost via Archive storage class (the cheapest GCS storage tier, appropriate for long-term audit logs that are rarely accessed). An aggregated org-level log sink ensures all projects are covered automatically. A is wrong: Cloud Logging charges for log storage beyond the free retention periods. Keeping logs in Cloud Logging for 3 years is significantly more expensive than Cloud Storage Archive class. Also, Cloud Logging's _Default bucket retention doesn't provide Bucket Lock immutability. C is wrong: BigQuery is more expensive than Cloud Storage Archive for long-term log retention. BigQuery's table expiration prevents early deletion but doesn't prevent row-level deletion or table content modification by admins. D is wrong: An on-premises SIEM introduces dependency on on-premises infrastructure and the audit trail is no longer in GCP's tamper-proof environment.",
+  "options": {
+   "A": "Keep all logs in Cloud Logging's _Default log bucket for 3 years by configuring a 3-year retention period in Cloud Logging (upgrade from default 30 days for non-audit logs, 400 days for audit logs).",
+   "B": "Create an aggregated log sink at the organization level routing Admin Activity audit logs to a Cloud Storage bucket with a locked 3-year Retention Policy, using Coldline or Archive storage class to minimize cost.",
+   "C": "Export logs to BigQuery with a 3-year table expiration policy and enable BigQuery authorized views so auditors can query the logs.",
+   "D": "Export logs to a Pub/Sub topic and have an on-premises SIEM ingest and store them for 3 years."
+  }
+ },
+ {
+  "id": "M02-Q44",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to demonstrate to an auditor that their GCP environment does not allow any resource to be created outside the EU. The auditor specifically asks: 'How do you prevent a project owner from bypassing this control?' What is the correct technical answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct and provides the exact technical explanation an auditor needs: Organization Policies are evaluated by the GCP Resource Manager BEFORE IAM authorization during resource creation requests. When a resource creation request is made, the policy engine checks Org Policy constraints first — if the requested location violates the 'gcp.resourceLocations' constraint, the request is rejected regardless of the requester's IAM permissions. Even a project owner cannot override an Org Policy set at a parent level without having org-level policy admin permissions. A is wrong: Restricting individual permissions per resource type is unscalable and can be bypassed by any user who can grant themselves the permission. C is wrong: Monitoring-based compliance is detective, not preventive. D is wrong: Firewall rules control network traffic — they have no bearing on which GCP regions resources are created in.",
+  "options": {
+   "A": "We restrict IAM so that no one has the 'compute.instances.create' or 'storage.buckets.create' permission outside the EU region.",
+   "B": "We have applied the 'gcp.resourceLocations' Organization Policy at the organization level. Organization Policies are enforced by the GCP resource manager at the policy evaluation layer, which runs BEFORE IAM checks on resource creation. Even project owners cannot create resources in non-EU locations — they would need orgpolicy.policies.create permission at the org level to modify the policy itself.",
+   "C": "We rely on project owners' understanding of our data residency policy and monitor compliance via SCC monthly reports.",
+   "D": "We have VPC firewall rules that block all network traffic from non-EU IP addresses, preventing non-EU resource creation."
+  }
+ },
+ {
+  "id": "M02-Q45",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "Under GCP's shared responsibility model, a customer is deploying a workload on Cloud SQL (fully managed database PaaS). Which of the following is the customer's responsibility? (Select the answer that is NOT Google's responsibility.)",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct (NOT Google's responsibility — it IS the customer's): Database-level permissions (SQL GRANT statements, user privileges within the database itself) are entirely within the customer's control. Google manages the infrastructure, but what permissions a SQL user has within the database schema is configured by the customer's DBA. A is wrong (Google's responsibility): Cloud SQL is a fully managed service — Google applies OS patches, database engine upgrades, and handles all underlying VM management. C is wrong (Google's responsibility): Physical data center security is always Google's responsibility for all GCP services. D is wrong (Google's responsibility): Cloud SQL High Availability (HA) failover to a standby replica is a managed feature — Google's infrastructure handles detection of failures and automatic failover.",
+  "options": {
+   "A": "Applying OS security patches to the underlying database server VM managed by Google.",
+   "B": "Configuring database-level user permissions and ensuring that application users have only the necessary SQL privileges (e.g., SELECT-only for reporting users, not GRANT or DROP).",
+   "C": "Managing physical security of the hardware hosting Cloud SQL instances.",
+   "D": "Ensuring Cloud SQL failover to a standby replica works correctly in case of a regional outage (Google manages HA failover)."
+  }
+ },
+ {
+  "id": "M02-Q47",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses multiple GCP projects across different teams. Each team's project uses the same Cloud KMS keyring name 'prod-keyring' but in different projects. The company wants to centralize key management into a single 'kms-project' so all teams share keys managed by the security team. VMs in team projects need to use CMEK for their Persistent Disks. What is required for a VM in 'team-a-project' to use a CMEK key from 'kms-project'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cross-project CMEK usage is fully supported in GCP. The critical requirement is that the GOOGLE-MANAGED SERVICE AGENT for the consuming service in the consuming project (for Compute Engine, this is the Compute Engine Service Agent: service-[PROJECT_NUMBER]@compute-system.iam.gserviceaccount.com) must have roles/cloudkms.cryptoKeyEncrypterDecrypter on the key in the central kms-project. This allows Compute Engine (on behalf of the team's project) to call Cloud KMS to encrypt/decrypt disk data using the centralized key. A is wrong: Cross-project key usage is explicitly supported by GCP — there is no requirement for the key to be in the same project. C is wrong: roles/cloudkms.admin grants key management capabilities (create, delete, rotate keys), which is far more than what's needed. The VM only needs crypto operations. D is wrong: Cloud KMS is a Google API endpoint accessed over HTTPS — it doesn't use VPC networking or require VPC Peering.",
+  "options": {
+   "A": "The Cloud KMS key must be moved to 'team-a-project' — cross-project key usage is not supported for Compute Engine persistent disks.",
+   "B": "Grant the Compute Engine Service Agent of 'team-a-project' (service-[PROJECT_NUMBER]@compute-system.iam.gserviceaccount.com) the roles/cloudkms.cryptoKeyEncrypterDecrypter role on the specific key (or keyring) in 'kms-project'. VMs in team-a-project can then use the cross-project key for CMEK.",
+   "C": "Grant the team-a-project's project service account roles/cloudkms.admin in kms-project so VMs can manage and use the keys.",
+   "D": "Enable VPC Peering between team-a-project and kms-project so the Cloud KMS API is accessible across projects."
+  }
+ },
+ {
+  "id": "M02-Q48",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to use Cloud Logging to detect when any user in the organization runs 'gsutil rm -r gs://production-bucket' (deleting all objects in the production GCS bucket). They want an alert within 2 minutes. Which combination achieves this? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Log-based metrics in Cloud Logging allow you to create custom metrics from log entries. A metric counting 'storage.objects.delete' events in Data Access audit logs (which must be enabled for DATA_WRITE) filtered to 'production-bucket' creates a real-time counter of object deletions. This is the data source for the alerting policy. B is correct: A Cloud Monitoring Alerting Policy on the log-based metric from A triggers when the deletion count exceeds a threshold, and sends notifications via the configured notification channel. The 2-minute alerting timeline is achievable with Cloud Monitoring alert evaluation windows as short as 1 minute. Together, A creates the metric and B creates the alert. C is wrong: VPC Flow Logs capture TCP/UDP network connections — they don't capture GCP API call payloads or individual object deletion events. D is wrong: SCC Event Threat Detection does have some data destruction detectors, but 'gsutil rm -r' by a legitimate user running a mistaken command isn't necessarily detected as a threat. The log-based metric approach (A+B) is more precise and configurable.",
+  "options": {
+   "A": "Create a log-based metric in Cloud Logging that counts log entries where the method is 'storage.objects.delete' (Data Access audit log) and the resource.name contains 'production-bucket'.",
+   "B": "Create a Cloud Monitoring Alerting Policy on the log-based metric that triggers when the count exceeds a threshold (e.g., > 10 deletions per minute) and sends a notification to the security team via email or PagerDuty.",
+   "C": "Enable VPC Flow Logs on all subnets to detect the network traffic pattern of mass deletion operations.",
+   "D": "Use SCC Event Threat Detection's 'Data Destruction' finding, which automatically detects mass object deletions."
+  }
+ },
+ {
+  "id": "M02-Q49",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team is comparing two approaches for protecting their GKE workloads from running containers as root: (1) Using Kubernetes PodSecurity Standards (PSS) with the 'restricted' profile, and (2) Using GKE Autopilot. Which statement CORRECTLY describes a key difference between these approaches?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Kubernetes Pod Security Standards can be applied at the NAMESPACE level with different profiles per namespace (privileged, baseline, restricted). This allows, for example, a 'restricted' profile for production namespaces and 'baseline' for dev namespaces. GKE Autopilot enforces its security policies UNIFORMLY across the entire cluster without namespace-level exceptions — all workloads must comply with Autopilot's security restrictions. This is the key architectural difference: PSS is namespace-scoped and configurable; Autopilot is cluster-wide and non-negotiable. B is wrong: GKE Autopilot does NOT allow root containers when explicitly requested — Autopilot's pod security admission rejects pods with runAsRoot: true for user workloads. C is wrong: Kubernetes PSS is available in both GKE Standard and GKE Autopilot. D is wrong: The underlying mechanisms and scope differ — PSS uses Kubernetes admission webhooks at the namespace level; Autopilot uses Google-managed admission controllers at the cluster level.",
+  "options": {
+   "A": "Kubernetes PSS 'restricted' profile can be configured per namespace, allowing different security levels in different namespaces. GKE Autopilot applies the same security restrictions uniformly to ALL workloads across ALL namespaces with no exceptions.",
+   "B": "GKE Autopilot allows root containers if the deployment requests it explicitly; PSS 'restricted' does not allow root containers under any circumstances.",
+   "C": "Kubernetes PSS is only available in GKE Standard, not GKE Enterprise. GKE Autopilot uses a proprietary security framework instead of PSS.",
+   "D": "Both approaches prevent root containers identically — PSS 'restricted' and GKE Autopilot use the same underlying enforcement mechanism."
+  }
+ },
+ {
+  "id": "M02-Q50",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is conducting a security review of their GCP organization. The reviewer finds that the organization has 47 projects with no Resource Hierarchy (no folders) — all projects are directly under the Organization node. The CISO asks what is the PRIMARY security risk of this flat hierarchy and what the recommended remediation is.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Without folders, all differentiated security controls must be applied at either the org level (applies to ALL projects) or individually at each project level (tedious, error-prone, doesn't scale). The loss is the ability to apply 'environment-specific' or 'BU-specific' policies at an intermediate level. For example: you can't apply a strict 'no external IP' org policy to prod projects while exempting dev projects — without folders, it's either all-projects or per-project manual configuration. Remediation is exactly as described: create a logical folder hierarchy, move projects, and apply policies at folder level. A is wrong: IAM policies CAN be applied at the project level without folders. The absence of folders doesn't make resources public. C is wrong: Cloud Billing labels and billing accounts can track spend by BU without folders. D is wrong: VPC Peering does NOT happen automatically between projects — it requires explicit configuration.",
+  "options": {
+   "A": "The primary risk is that IAM policies cannot be applied when there are no folders, making all resources publicly accessible. Remediation: Create folders and move projects.",
+   "B": "The primary risk is that without folders, it is impossible to apply different Organization Policy constraints to different groups of projects — all projects must share the same org-level policies. Remediation: Create a folder structure aligned to business units or environments (prod, dev, staging), move projects to appropriate folders, and apply differentiated Org Policies and IAM policies at the folder level.",
+   "C": "The primary risk is that without folders, Cloud Billing cannot track spend per business unit. Remediation: Create billing accounts per business unit.",
+   "D": "The primary risk is that all 47 projects can communicate with each other via VPC Peering by default. Remediation: Create folders to segment network access."
+  }
+ },
+ {
+  "id": "M03-Q01",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's security team wants to ensure that when a GCP service account is deleted, any IAM bindings referencing that service account across all projects in the organization are automatically identified. After deletion, orphaned bindings remain in IAM policies but reference a non-existent principal. Which tool identifies these orphaned bindings organization-wide?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: When a service account is deleted in GCP, any IAM policy bindings referencing it are updated to show the deleted principal format ('deleted:serviceAccount:...'). Cloud Asset Inventory can export all IAM policies across the organization and you can query for these 'deleted:' prefixes to find all orphaned bindings. A is wrong: 'gcloud iam service-accounts list' only shows currently existing SAs. C is wrong: SCC Security Health Analytics doesn't specifically generate findings for orphaned IAM bindings with deleted principals. D is wrong: Cloud Identity manages human user identities, not GCP service accounts.",
+  "options": {
+   "A": "Run 'gcloud iam service-accounts list' across every project to find deleted accounts, then cross-reference IAM policies manually.",
+   "B": "Use Cloud Asset Inventory to export all IAM policy assets across the organization and query for bindings containing 'deleted:serviceAccount:' prefixes, which appear when the referenced SA has been deleted.",
+   "C": "Enable SCC Security Health Analytics, which generates a finding for each orphaned IAM binding across the organization.",
+   "D": "Use Cloud Identity to list all service accounts and compare with IAM policy exports from each project."
+  }
+ }
+]

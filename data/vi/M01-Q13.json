@@ -1,0 +1,160 @@
+{
+ "id": "M01-Q13",
+ "subdomain": "1.4",
+ "topic": "Access Context Manager & Context-Aware Access",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty đang đánh giá cách sử dụng Access Context Manager. Cần một access level mới chỉ cho phép truy cập Google Cloud Console từ: (1) thiết bị do công ty quản lý với hệ điều hành ≥ Windows 11, VÀ (2) từ địa chỉ IP thuộc dải IP công ty 10.0.0.0/8. Người dùng trên thiết bị cá nhân hoặc ở ngoài mạng công ty phải bị chặn. Loại điều kiện access level nào đáp ứng ĐỒNG THỜI cả hai yêu cầu?",
+ "questionAnalysisVi": {
+  "problem": "Thiết kế access level yêu cầu đồng thời thiết bị hợp lệ và IP công ty.",
+  "constraints": [
+   "Thiết bị công ty quản lý, OS ≥ Windows 11",
+   "IP trong 10.0.0.0/8",
+   "Phải thoả CẢ HAI (AND), không phải một trong hai"
+  ],
+  "testedKnowledge": "Cấu trúc basic access level: thuộc tính trong một condition được AND, combining function giữa các condition, device policy và IP subnetwork."
+ },
+ "keywords": [
+  {
+   "term": "BOTH requirements simultaneously",
+   "noteVi": "→ logic AND, loại cách kết hợp OR"
+  },
+  {
+   "term": "company-managed devices",
+   "noteVi": "→ device policy (Endpoint Verification)"
+  },
+  {
+   "term": "10.0.0.0/8",
+   "noteVi": "→ ipSubnetworks"
+  },
+  {
+   "term": "Access Context Manager",
+   "noteVi": "→ access level, không phải IAM Conditions thuần"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Kết hợp hai access level bằng OR (ANY) nghĩa là chỉ cần thoả một điều kiện; thiết bị cá nhân trong mạng công ty vẫn vào được, vi phạm yêu cầu cả hai.",
+   "whenToUse": "Phù hợp khi muốn cho phép truy cập nếu thoả MỘT trong các điều kiện, ví dụ IP văn phòng HOẶC thiết bị công ty khi làm từ xa."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Trong basic access level, mọi thuộc tính trong cùng một condition (device policy + ipSubnetworks) được AND với nhau, nên người dùng phải thoả đồng thời cả OS ≥ Windows 11 trên thiết bị công ty và IP 10.0.0.0/8.",
+   "whenToUse": "Cách đơn giản, rõ ràng nhất để yêu cầu nhiều thuộc tính cùng lúc trong một access level. Lưu ý: C cũng cho kết quả tương đương (xem answerCheck)."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Theo đáp án nguồn, cách đúng là gộp trong một condition. Tuy nhiên thực tế basic access level hỗ trợ combining function AND giữa nhiều condition, nên C cũng thoả yêu cầu; đây là điểm gây tranh cãi của câu hỏi.",
+   "whenToUse": "Phù hợp khi muốn tách các điều kiện để dễ đọc/tái sử dụng và dùng combiningFunction AND; hoặc khi một condition cần tham chiếu access level khác."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "IAM Conditions không tự kiểm tra OS thiết bị; điều kiện về thiết bị/IP cho Console phải dựa trên access level của Access Context Manager (Context-Aware Access).",
+   "whenToUse": "Phù hợp khi điều kiện là thuộc tính tài nguyên hoặc thời gian (ví dụ `request.time`, tên resource), hoặc tham chiếu access level đã có qua `request.auth.access_levels`."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Basic access level gồm một hoặc nhiều **condition**; các thuộc tính trong cùng một condition được **AND**.",
+  "Giữa các condition dùng **combiningFunction**: AND (mặc định) hoặc OR.",
+  "**Device policy** yêu cầu Endpoint Verification để lấy thông tin OS, thiết bị do công ty quản lý.",
+  "Custom access level dùng **CEL** cho logic phức tạp hơn.",
+  "Access level được dùng bởi Context-Aware Access, IAP và VPC Service Controls."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Access Context Manager vs IAM Conditions",
+   "differenceVi": "ACM định nghĩa ngữ cảnh truy cập (IP, thiết bị, vùng địa lý); IAM Conditions gắn điều kiện vào role binding và có thể tham chiếu access level."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Yêu cầu nhiều thuộc tính 'AND' cho access level → gộp trong một condition (hoặc combining AND).",
+  "eliminationKeywords": [
+   "OR / ANY → loại khi đề yêu cầu cả hai",
+   "IAM Conditions without Access Context Manager → loại khi cần thông tin thiết bị"
+  ],
+  "traps": [
+   "Nhầm OR thành AND khi kết hợp access level.",
+   "Nghĩ IAM Conditions đọc được trạng thái thiết bị."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Access level AND cho Cloud Console",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Người dùng mở Cloud Console",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Access level (basic condition)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Thiết bị công ty, OS ≥ Win 11?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "IP trong 10.0.0.0/8?",
+    "kind": "decision"
+   },
+   {
+    "id": "n5",
+    "label": "Cho phép truy cập",
+    "kind": "result"
+   },
+   {
+    "id": "n6",
+    "label": "Bị chặn",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Có"
+   },
+   {
+    "from": "n3",
+    "to": "n6",
+    "label": "Không"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "Có"
+   },
+   {
+    "from": "n4",
+    "to": "n6",
+    "label": "Không"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Access Context Manager overview",
+   "url": "https://cloud.google.com/access-context-manager/docs/overview"
+  },
+  {
+   "title": "Creating a basic access level",
+   "url": "https://cloud.google.com/access-context-manager/docs/create-basic-access-level"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "needs-review",
+  "noteVi": "Đáp án B đúng. Tuy nhiên C cũng đúng về kỹ thuật: basic access level có combiningFunction AND (mặc định) giữa nhiều condition, nên hai condition riêng (IP và device) ở chế độ AND cũng yêu cầu thoả cả hai. Câu hỏi có hai đáp án khả thi; B được chọn vì đơn giản hơn."
+ }
+}

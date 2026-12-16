@@ -1,0 +1,156 @@
+{
+  "id": "M03-Q44",
+  "subdomain": "5.1",
+  "topic": "Assured Workloads & data residency",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đa quốc gia lưu trữ dữ liệu khách hàng trên GCP. Cơ quan quản lý tại Đức (GDPR) yêu cầu dữ liệu khách hàng Đức chỉ được truy cập từ bên trong EU và chỉ bởi nhân sự được ủy quyền. Tổ hợp control GCP nào cung cấp bằng chứng kỹ thuật mạnh nhất về việc thực thi yêu cầu này?",
+  "questionAnalysisVi": {
+    "problem": "Cần chứng minh bằng control kỹ thuật rằng dữ liệu nằm ở EU, chỉ truy cập được từ EU và chỉ bởi người được ủy quyền.",
+    "constraints": [
+      "Chỉ truy cập từ trong EU",
+      "Chỉ nhân sự được ủy quyền",
+      "Cần **bằng chứng kỹ thuật**, không phải control hành chính"
+    ],
+    "testedKnowledge": "Kết hợp Organization Policy resource locations, VPC Service Controls + Access Context Manager và IAM để thực thi data residency/access."
+  },
+  "keywords": [
+    {
+      "term": "only be accessed from within the EU",
+      "noteVi": "→ cần kiểm soát nguồn truy cập API (VPC-SC + access level)"
+    },
+    {
+      "term": "only by authorized personnel",
+      "noteVi": "→ IAM"
+    },
+    {
+      "term": "strongest technical evidence",
+      "noteVi": "→ loại control hành chính (training, policy)"
+    },
+    {
+      "term": "combination",
+      "noteVi": "→ đáp án nhiều lớp"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Firewall rule VPC chỉ kiểm soát lưu lượng tới VM trong VPC, không kiểm soát truy cập qua Google API (Cloud Storage, BigQuery...). Ngoài ra nó không xử lý yêu cầu 'nhân sự được ủy quyền' hay vị trí lưu trữ.",
+      "whenToUse": "Phù hợp khi dữ liệu nằm trên VM tự quản (vd: database chạy trên Compute Engine) và chỉ cần giới hạn IP nguồn ở tầng mạng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Ba lớp bổ trợ nhau: `gcp.resourceLocations` đảm bảo dữ liệu lưu ở region EU; VPC Service Controls với access level của Access Context Manager (điều kiện vùng địa lý/mạng nguồn) chặn truy cập API từ ngoài EU; IAM chỉ cấp quyền cho nhân sự được ủy quyền. Tất cả đều là control kỹ thuật có thể audit.",
+      "whenToUse": "Tốt nhất khi cần chứng minh data residency và kiểm soát truy cập theo vị trí lẫn danh tính cho dịch vụ managed của Google Cloud."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Đào tạo và tài liệu chính sách là control hành chính, không ngăn chặn kỹ thuật được việc truy cập sai, nên không phải 'bằng chứng kỹ thuật mạnh nhất'.",
+      "whenToUse": "Luôn cần như một phần của chương trình tuân thủ GDPR, bổ sung cho các control kỹ thuật, và khi auditor hỏi về quy trình/nhận thức của nhân viên."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "DLP quét **nội dung** để tìm dữ liệu nhạy cảm; nó không thực thi việc dữ liệu được truy cập từ đâu, và quét hàng tuần chỉ là phát hiện, không phải ngăn chặn.",
+      "whenToUse": "Phù hợp khi cần phát hiện/phân loại PII (vd: dữ liệu khách hàng Đức bị sao chép vào bucket không được phép) để khắc phục."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Org Policy `gcp.resourceLocations` giới hạn nơi tạo tài nguyên (data residency).",
+    "VPC Service Controls bảo vệ truy cập Google API; access level của Access Context Manager có thể dựa trên IP, vùng địa lý (regions), thiết bị, danh tính.",
+    "IAM xác định AI được truy cập; nên cấp quyền theo least privilege.",
+    "Defense in depth: kết hợp vị trí lưu trữ + nguồn truy cập + danh tính mạnh hơn bất kỳ control đơn lẻ nào.",
+    "Assured Workloads có thể đóng gói nhiều control này cho chế độ EU/sovereignty."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VPC firewall vs VPC Service Controls",
+      "differenceVi": "Firewall lọc lưu lượng mạng tới VM; VPC-SC kiểm soát truy cập tới Google API và chống rò rỉ dữ liệu từ dịch vụ managed."
+    },
+    {
+      "services": "DLP vs VPC-SC",
+      "differenceVi": "DLP phân loại/che dữ liệu theo nội dung; VPC-SC kiểm soát ai/từ đâu được gọi API tới dữ liệu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu data residency + truy cập theo địa lý + 'technical evidence' → Org Policy location + VPC-SC/ACM + IAM.",
+    "eliminationKeywords": [
+      "training/policy document → control hành chính, loại",
+      "firewall → không áp dụng cho Google API",
+      "DLP scanning → phát hiện, không thực thi"
+    ],
+    "traps": [
+      "Chọn firewall vì nghĩ IP nguồn là đủ",
+      "Nhầm DLP là công cụ thực thi vị trí dữ liệu"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Thực thi truy cập dữ liệu Đức chỉ từ EU",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng gọi API",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "VPC-SC + access level EU",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "IAM: người được ủy quyền?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Dữ liệu ở region EU",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Bị chặn",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n5",
+        "label": "ngoài EU"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "trong EU"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "VPC Service Controls overview",
+      "url": "https://cloud.google.com/vpc-service-controls/docs/overview"
+    },
+    {
+      "title": "Restricting resource locations",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/defining-locations"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án đúng. Lưu ý nhỏ: access level của Access Context Manager dựa trên vùng địa lý/IP của yêu cầu chứ không phải 'VPC ở EU' theo nghĩa đen; ngày nay Assured Workloads (EU Data Boundary) cũng là lựa chọn bổ sung."
+  }
+}

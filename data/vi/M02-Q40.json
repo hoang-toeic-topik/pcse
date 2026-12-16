@@ -1,0 +1,142 @@
+{
+  "id": "M02-Q40",
+  "subdomain": "5.1",
+  "topic": "Cloud Storage security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty cần đáp ứng yêu cầu mọi object Cloud Storage chứa báo cáo tài chính phải được lưu giữ đúng 5 năm rồi tự động xoá. Ngoài ra, kiểm toán viên phải xác minh được rằng không object nào bị xoá sớm. Cấu hình GCS nào chứng minh được sự tuân thủ với kiểm toán viên?",
+  "questionAnalysisVi": {
+    "problem": "Cần lưu giữ 5 năm có thể chứng minh, rồi tự động xoá.",
+    "constraints": [
+      "Lưu đúng 5 năm rồi tự xoá",
+      "Kiểm toán viên xác minh được không xoá sớm"
+    ],
+    "testedKnowledge": "Bucket Lock (locked retention policy) + lifecycle Delete."
+  },
+  "keywords": [
+    {
+      "term": "retained for exactly 5 years",
+      "noteVi": "→ retention policy 1825 ngày"
+    },
+    {
+      "term": "automatically deleted",
+      "noteVi": "→ lifecycle rule Delete"
+    },
+    {
+      "term": "verify that no objects have been prematurely deleted",
+      "noteVi": "→ locked policy là bằng chứng kỹ thuật"
+    },
+    {
+      "term": "provable compliance",
+      "noteVi": "→ cơ chế bất biến, không chỉ quy trình"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai. Lifecycle chỉ tự động xoá sau 5 năm nhưng không ngăn ai xoá sớm; không có bằng chứng cho kiểm toán viên.",
+      "whenToUse": "Phù hợp khi chỉ cần dọn dữ liệu cũ, không có yêu cầu lưu giữ bắt buộc."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng. Retention policy 1825 ngày đã khoá ngăn mọi người xoá trước hạn và không thể gỡ/rút ngắn — kiểm toán viên kiểm tra được trạng thái locked. Lifecycle Delete xoá khi đủ tuổi.",
+      "whenToUse": "Mẫu chuẩn cho yêu cầu WORM có thể chứng minh kèm xoá tự động."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Giải pháp tự xây, manifest và log có thể bị chỉnh sửa, không ngăn được xoá sớm.",
+      "whenToUse": "Phù hợp cho báo cáo bổ sung, không thay thế được kiểm soát kỹ thuật."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Archive class chỉ có minimum storage duration 365 ngày (tính phí khi xoá sớm), không cấm xoá.",
+      "whenToUse": "Phù hợp để tối ưu chi phí lưu trữ dữ liệu hiếm truy cập."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Locked retention policy: không thể gỡ, không thể rút ngắn (chỉ kéo dài).",
+    "Minimum storage duration của Nearline/Coldline/Archive là quy tắc tính phí, không phải bảo vệ.",
+    "Lifecycle Delete tôn trọng retention policy.",
+    "Bucket Lock đáp ứng các yêu cầu WORM như SEC 17a-4(f)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Retention policy vs storage class minimum duration",
+      "differenceVi": "Retention chặn xoá; minimum duration chỉ tính phí xoá sớm."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Provable', 'auditors', 'cannot be deleted prematurely' → locked retention policy.",
+    "eliminationKeywords": [
+      "Inform auditors ... lifecycle → loại A",
+      "Archive ... cannot be deleted → loại D"
+    ],
+    "traps": [
+      "Nhầm minimum storage duration là WORM"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Lưu giữ 5 năm có thể chứng minh",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Báo cáo tài chính",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Locked retention 1825 ngày",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Kiểm toán viên kiểm tra policy",
+        "kind": "actor"
+      },
+      {
+        "id": "n4",
+        "label": "Lifecycle Delete >1825 ngày",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Tuân thủ được chứng minh",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "bằng chứng"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "hết hạn"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Retention policies and Bucket Lock",
+      "url": "https://cloud.google.com/storage/docs/bucket-lock"
+    },
+    {
+      "title": "Object Lifecycle Management",
+      "url": "https://cloud.google.com/storage/docs/lifecycle"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

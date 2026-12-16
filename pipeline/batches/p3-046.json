@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-127",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "How do you enable Data Access Audit Logs for a BigQuery dataset?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Audit Logs types: (1) Admin Activity—always on; logs IAM changes, resource creation/deletion. (2) Data Access—must be EXPLICITLY ENABLED; logs data reads and writes. For BigQuery, enabling DATA_ACCESS audit logs in the project (or org) captures: SELECT queries (DATA_READ), INSERT/UPDATE/DELETE operations (DATA_WRITE), job executions. Configuration: IAM & Admin → Audit Logs → bigquery.googleapis.com → check DATA_READ and DATA_WRITE. Data Access logs have volume and cost implications for large BigQuery workloads.\n\nElimination: A (Always enabled): Data Access logs are NOT enabled by default—only Admin Activity is always on. C (Cloud Monitoring): Monitoring captures metrics; Audit Logs capture data access events. D (Agent on Compute): BigQuery is a managed service—no agent required.",
+  "options": {
+   "A": "They are always enabled",
+   "B": "Enable data_access audit logs for bigquery.googleapis.com in the Cloud Audit Logs configuration — enables logging of BigQuery data read (DATA_READ) and write (DATA_WRITE) operations",
+   "C": "Enable Cloud Monitoring for BigQuery",
+   "D": "Install the BigQuery agent on Compute Engine instances"
+  }
+ },
+ {
+  "id": "S3-128",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A Cloud Run service processes confidential client data. The CTO wants to verify that even if Google's infrastructure is compromised, client data remains protected. Is Cloud Run CMEK sufficient for this guarantee?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Data security layers: (1) AT REST—CMEK encrypts Cloud Run container images and deployment artifacts stored in GCS/Artifact Registry. Accessing these files outside of Cloud Run (e.g., direct GCS access) requires the CMEK key. (2) IN TRANSIT—TLS protects data between client and Cloud Run. (3) IN USE (processing)—when Cloud Run is ACTIVELY executing a request, the data is in PLAINTEXT in Cloud Run's process memory within Google's infrastructure. CMEK cannot protect this. For in-use protection: Confidential Cloud Run (AMD SEV or Intel TDX based) encrypts the memory during execution. This is the fundamental limitation of CMEK.\n\nElimination: A (CMEK fully protects): CMEK doesn't protect in-use memory. C (CMEK encrypts in-use): No—in-use protection requires Confidential Computing. D (Can't use CMEK): Cloud Run does support CMEK.",
+  "options": {
+   "A": "Yes, CMEK fully protects against Google infrastructure compromise",
+   "B": "No — CMEK protects data AT REST when not being processed. During active request processing, data is decrypted in memory within Google's infrastructure. For true in-use protection, Confidential Computing (Confidential Cloud Run or Confidential VMs) is needed.",
+   "C": "Yes, CMEK encrypts in-use data",
+   "D": "CMEK cannot be used with Cloud Run"
+  }
+ },
+ {
+  "id": "S3-129",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is the DLP best practice for scanning a BigQuery table containing 500 columns, only 20 of which might contain PII?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cost and performance optimization: includedFields in the DLP storage inspection configuration limits scanning to specified column names. If your data model is known and only 20 of 500 columns could contain PII (based on column semantics like 'customer_name', 'email', 'account_number'), configuring includedFields to those 20 columns: (1) Reduces data volume scanned (proportional cost reduction), (2) Reduces scan duration, (3) Reduces false positive risk from high-entropy technical columns (hashes, IDs). This is especially valuable for wide analytics tables with many numeric/technical columns.\n\nElimination: A (Scan all 500): Higher cost, longer duration, more false positives. C (Reduce table first): Extra ETL overhead when includedFields solves the problem directly. D (Views from DLP): DLP can reference specific columns via includedFields—no need for BigQuery views.",
+  "options": {
+   "A": "Scan all 500 columns for completeness",
+   "B": "Use includedFields to specify only the 20 candidate columns, reducing scan cost by scanning only those columns most likely to contain PII",
+   "C": "Reduce the table to 20 columns in a new table before scanning",
+   "D": "Use BigQuery views to hide non-PII columns from DLP"
+  }
+ },
+ {
+  "id": "S3-130",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "A Vertex AI Workbench notebook needs to access a Cloud SQL database for model feature retrieval. The notebook is in us-central1 with no public IP. Cloud SQL is in the same region. What is the RECOMMENDED connectivity approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Private connectivity for Vertex AI notebook to Cloud SQL: (1) CLOUD SQL AUTH PROXY—run the proxy as a sidecar/process on the notebook VM. The proxy establishes an encrypted connection to Cloud SQL using IAM credentials. (2) PRIVATE CONNECTIVITY—configure Cloud SQL to use Private Service Connect (PSC) or VPC Peering (Private Service Access). This gives Cloud SQL a private IP in your VPC range. (3) NOTEBOOK-TO-PROXY—the notebook connects to 127.0.0.1:5432 (local proxy listener). All traffic stays within Google's private network. No public IP required for either the notebook OR Cloud SQL.\n\nElimination: A (Cloud SQL public IP): Requires public exposure and SSL certificate management. C (Download to GCS): Bulk data movement for feature retrieval is impractical and creates data copies. D (External IP + SSL): Still requires public IP exposure.",
+  "options": {
+   "A": "Enable Cloud SQL public IP and connect from notebook",
+   "B": "Use the Cloud SQL Auth Proxy running on the notebook VM, connecting to Cloud SQL via Private Service Connect or VPC Peering — no public IP needed",
+   "C": "Download the database to GCS and access from notebook",
+   "D": "Use Cloud SQL's external IP with SSL"
+  }
+ },
+ {
+  "id": "S3-131",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A European company uses Cloud DLP to inspect BigQuery data. The DLP jobs must not send data outside the EU. How do you configure this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP regional processing: DLP jobs can be configured to run in specific regions, ensuring that data is processed within geographic boundaries. For EU data residency: (1) When creating a DLP job, specify a location (e.g., 'eu' multi-region or 'europe-west1'). (2) DLP processing occurs in that region's infrastructure. (3) Data does not leave the specified region for DLP processing. This is configured in the InspectJobConfig.inspectConfig location, or via the API endpoint (dlp.googleapis.com/v2/projects/{project}/locations/{location}/dlpJobs). The 'eu' location keeps processing within EU.\n\nElimination: A (Automatic): DLP uses the default endpoint which may not be EU. Explicit region configuration is required. C (VPC-SC contains traffic): VPC-SC controls data access but doesn't configure DLP processing location. D (No region config): DLP has explicit regional processing support.",
+  "options": {
+   "A": "Cloud DLP automatically keeps data in the BigQuery region",
+   "B": "Create a DLP InspectJobConfig specifying an EU region (eu or europe-west1) — DLP jobs process data in the specified region, keeping data within EU",
+   "C": "Use VPC-SC to contain DLP traffic",
+   "D": "Cloud DLP has no region configuration"
+  }
+ },
+ {
+  "id": "S3-132",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "How does GCS Object Lifecycle Management interact with data security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCS Object Lifecycle Management + security: (1) DATA MINIMIZATION (GDPR Article 5(1)(e))—delete objects after they are no longer needed. A lifecycle rule deleting objects older than 90 days automatically enforces data minimization for transient data. (2) REDUCING ATTACK SURFACE—fewer objects containing PII = smaller breach surface. (3) INTEGRATION WITH RETENTION—lifecycle policies CANNOT delete objects before their Retention Policy expiry. The retention policy takes precedence. (4) AUDIT EVIDENCE—lifecycle deletion appears in Cloud Audit Logs confirming data was deleted per policy.\n\nElimination: A (No security implications): Automated deletion is a security and compliance control. C (Only ARCHIVE): Lifecycle management applies to all storage classes. D (Bypasses Retention): Lifecycle management CANNOT override retention policies—retention takes precedence.",
+  "options": {
+   "A": "Lifecycle management has no security implications",
+   "B": "Lifecycle policies can automatically delete objects after a specified age — this supports data minimization (GDPR principle) and reduces PII exposure over time",
+   "C": "Lifecycle management only applies to ARCHIVE storage class",
+   "D": "Lifecycle policies bypass Retention Policies"
+  }
+ },
+ {
+  "id": "S3-133",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Cloud DLP findings include a 'likelihood' score. What are the five Cloud DLP likelihood levels in order from least to most confident?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP likelihood scale (from RFC): VERY_UNLIKELY < UNLIKELY < POSSIBLE < LIKELY < VERY_LIKELY. These represent DLP's confidence that a finding is a true positive. The scale combines: (1) Pattern match quality (does the format match perfectly?), (2) Context analysis (are there surrounding words suggesting this is PII?), (3) Validation (does a credit card number pass the Luhn check?). Most organizations set minLikelihood to LIKELY or POSSIBLE depending on their false positive tolerance. VERY_UNLIKELY findings have very low confidence and are typically not reported.\n\nElimination: A (LOW/MEDIUM/HIGH): Severity levels in other systems—DLP uses these specific terms. C (Numbers): DLP uses named constants, not numeric scores. D (False positive/Confirmed): Custom terms, not DLP terminology.",
+  "options": {
+   "A": "LOW, MEDIUM, HIGH, CRITICAL, EXTREME",
+   "B": "VERY_UNLIKELY, UNLIKELY, POSSIBLE, LIKELY, VERY_LIKELY",
+   "C": "1, 2, 3, 4, 5",
+   "D": "FALSE_POSITIVE, UNCERTAIN, PROBABLE, CONFIRMED, DEFINITE"
+  }
+ },
+ {
+  "id": "S3-134",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "For which GCP use case is CSEK (Customer-Supplied Encryption Key) most appropriate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CSEK unique characteristics: (1) KEY NOT STORED—you provide the AES-256 key bytes in EVERY API request. Google uses the key for the operation and immediately discards it. (2) PROOF OF SOVEREIGNTY—no audit log proves Google stored your key (they literally didn't). (3) CRITICAL RISK—if you lose the key, all data encrypted with it is PERMANENTLY UNRECOVERABLE. Google cannot help recover it. Suitable for: national intelligence agencies needing guaranteed no-access, extreme IP protection scenarios. NOT suitable for: most enterprise use cases (CMEK is sufficient and much safer), any case where the data recovery value exceeds the key storage risk.\n\nElimination: A (All services / default): CSEK requires explicit per-request key provision—it's not a default. D (Not appropriate): CSEK has valid but narrow use cases as described.",
+  "options": {
+   "A": "All GCP services — CSEK is the default encryption",
+   "B": "When you need absolute proof that only YOU have ever held the key — the key is never stored by Google, making CSEK suitable for extreme key sovereignty requirements but with the risk that key loss means permanent data loss",
+   "C": "For large datasets requiring high performance encryption",
+   "D": "CSEK is not appropriate for any use case"
+  }
+ },
+ {
+  "id": "S3-135",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "What is 'Key Access Justifications' in the context of EKM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key Access Justifications (KAJ) with EKM: (1) When Google's services need to use your externally-hosted key (in EKM), Google sends the justification code to your external key management system. (2) Justification codes include: 'CUSTOMER_INITIATED_SUPPORT' (you opened a support ticket), 'GOOGLE_INITIATED_SERVICE' (routine service operation), 'THIRD_PARTY_DATA_REQUEST' (a third party has requested the data). (3) Your external HSM can: APPROVE the request (normal operations), DENY the request (e.g., deny all 'THIRD_PARTY_DATA_REQUEST' operations—blocking law enforcement access without your knowledge). (4) Only available with EKM — not CMEK. This is the highest level of access control over your data.\n\nElimination: A (Invoice): Not billing related. C (Audit log): KAJ enables approval/denial of key use, not just logging. D (CMEK approval workflow): KAJ is specifically an EKM feature, not CMEK.",
+  "options": {
+   "A": "An invoice explaining why Cloud KMS charges occurred",
+   "B": "A feature of External Key Manager integration where Google provides a justification code for EVERY request to use a key — the external HSM can APPROVE or DENY the request based on the justification",
+   "C": "An audit log of key access reasons",
+   "D": "A mandatory approval workflow for CMEK keys"
+  }
+ },
+ {
+  "id": "S3-136",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Cloud DLP's Discovery (Data Profiles) is configured at the Organization level. Does it automatically scan ALL storage services in ALL projects?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Data Profiles at organization level: (1) AUTOMATIC—BigQuery tables (all tables in all projects) and GCS buckets/objects (all buckets in all projects). (2) REQUIRES EXTRA STEPS—Cloud SQL: must export to BigQuery or GCS first, then DLP can scan the exported data. Bigtable: no direct support—export needed. Firestore/Datastore: directly supported by DLP. (3) SCOPE CONTROL—you can include/exclude specific projects, folders, or datasets. New projects added to the org are automatically included after configuration propagation.\n\nElimination: A (All services including Cloud SQL): Cloud SQL is not directly supported for DLP Discovery. C (Only DLP project): Org-level means all projects under the org. D (Only BigQuery): GCS is also included in org-level Discovery.",
+  "options": {
+   "A": "Yes, it scans all GCP services including Cloud SQL and Bigtable",
+   "B": "No — Data Profiles automatically scans BigQuery tables and GCS buckets across all projects in the organization. Cloud SQL and Bigtable require additional configuration or export-and-scan patterns",
+   "C": "Only the project where DLP is enabled",
+   "D": "Only BigQuery, not GCS"
+  }
+ },
+ {
+  "id": "S3-137",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Which Cloud DLP InfoType category is most relevant for detecting financial account credentials (not just card numbers)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP organizes built-in InfoTypes into categories: FINANCIAL—covers monetary and banking identifiers: CREDIT_CARD_NUMBER, CREDIT_CARD_TRACK_NUMBER, IBAN_CODE (International Bank Account Number), SWIFT_CODE, US_BANK_ROUTING_MICR, US_FINANCIAL_ACCOUNT, and others. The CREDENTIALS category covers authentication secrets: AUTH_TOKEN, GCP_CREDENTIALS, AWS_CREDENTIALS, AZURE_SAS, STRIPE_API_KEY, etc. For a bank scanning for customer financial account data, the FINANCIAL InfoType category is most relevant.\n\nElimination: A (PERSON_NAME): Identity InfoType — not financial account data. C (CREDENTIALS): Technical API/auth tokens — not customer banking data. D (HEALTH): Medical identifiers — not financial.",
+  "options": {
+   "A": "PERSON_NAME",
+   "B": "The FINANCIAL category — includes IBAN_CODE, SWIFT_CODE, US_BANK_ROUTING_MICR, CREDIT_CARD_NUMBER, CREDIT_CARD_TRACK_NUMBER",
+   "C": "The CREDENTIALS category — includes AUTH_TOKEN, GCP_CREDENTIALS, AWS_CREDENTIALS",
+   "D": "The HEALTH category"
+  }
+ },
+ {
+  "id": "S3-138",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "Why might a Vertex AI TRAINING job require different (more permissive) security controls than an INFERENCE endpoint?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security principle of workload-specific controls: (1) TRAINING JOB—needs read access to possibly large training datasets (GCS/BigQuery), write access to model artifact storage, potential access to distributed training infrastructure, sometimes internet for packages. Broad but controlled access is legitimate for training. (2) INFERENCE ENDPOINT—needs ONLY the model artifact (read access to the model in GCS) and request/response I/O. Should NOT have access to training data, other models, or the broader project. Principle: train with the minimum access needed for training; serve with the minimum access needed for inference.\n\nElimination: A (Training needs fewer): Training requires MORE access for dataset reading and artifact writing. C (Inference less secure): Inference should be MORE tightly scoped; training is more permissive for legitimate reasons. D (No difference): Different workload purposes require different permission scopes.",
+  "options": {
+   "A": "Training jobs need fewer permissions",
+   "B": "Training jobs legitimately need: read access to large training datasets, write access to store model artifacts, access to distributed training frameworks, potentially internet access for package downloads — more access than a single-purpose inference endpoint",
+   "C": "Inference endpoints are always less secure",
+   "D": "There is no difference in security requirements"
+  }
+ },
+ {
+  "id": "S3-139",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "After running a DLP scan, you find many false positives: product SKUs matching the PHONE_NUMBER InfoType format. What are TWO ways to reduce these specific false positives?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Reducing specific false positives: (1) EXCLUSION RULE—configure the PHONE_NUMBER InfoType with an ExclusionRule matching the SKU format regex (e.g., '[A-Z]{3}-\\d{3}-\\d{4}'). Matches of this pattern are excluded from PHONE_NUMBER findings. (2) HOTWORD RULE (negative hotword)—configure a rule that DECREASES likelihood when the context contains words like 'SKU', 'PRODUCT CODE', 'ITEM NUMBER'. A PHONE_NUMBER finding near these words is downgraded (e.g., from POSSIBLE to VERY_UNLIKELY). These techniques preserve phone number detection for actual phone numbers while reducing false positives from similar-formatted identifiers.\n\nElimination: A (Disable PHONE_NUMBER entirely): Too broad—eliminates all phone number detection, not just SKU false positives. C (Lower minLikelihood): Lowering the threshold INCREASES matches (shows lower-confidence findings)—opposite of reducing false positives. D (Different API version): API version change doesn't address InfoType configuration.",
+  "options": {
+   "A": "Disable the PHONE_NUMBER InfoType entirely",
+   "B": "(1) Add an ExclusionRule using a regex pattern for the SKU format to exclude matches from PHONE_NUMBER findings; (2) Add a HotWordRule to DECREASE likelihood when the surrounding context contains 'SKU' or 'PRODUCT CODE'",
+   "C": "Lower the minLikelihood threshold",
+   "D": "Switch to a different DLP API version"
+  }
+ },
+ {
+  "id": "S3-140",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "When you create a Cloud VPN tunnel between on-premises and GCP, what encryption protocol does it use?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud VPN uses IKEv2 (Internet Key Exchange v2) for key negotiation and IPsec (Internet Protocol Security) for encrypting all traffic in the tunnel. IPsec provides confidentiality (AES-256-GCM), integrity (HMAC), and peer authentication. All traffic in the tunnel is encrypted regardless of the application protocol. This is the standard for site-to-site VPN encryption.\n\nElimination: A (TLS 1.3): Application-layer protocol for HTTPS. VPN uses network-layer IPsec. C (MACsec): Layer 2, used for Interconnect. D (ALTS): Google's internal protocol, not for customer VPN connections.",
+  "options": {
+   "A": "TLS 1.3",
+   "B": "IKEv2/IPsec",
+   "C": "MACsec",
+   "D": "ALTS"
+  }
+ },
+ {
+  "id": "S3-141",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "You configure a DLP scan to only report findings with likelihood >= LIKELY. A string '555-12-3456' is detected as a US_SOCIAL_SECURITY_NUMBER with POSSIBLE likelihood. Is it reported?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP likelihood thresholds work as minimum filters. Setting minLikelihood to LIKELY means only findings with LIKELY or VERY_LIKELY are included in results. A POSSIBLE finding falls below this threshold and is excluded. This reduces false positives at the cost of potentially missing some real occurrences. The order is: VERY_UNLIKELY < UNLIKELY < POSSIBLE < LIKELY < VERY_LIKELY.\n\nElimination: A (All SSN reported): The threshold explicitly filters out lower-confidence findings. C (Warning flag): DLP doesn't append warning flags—it either includes or excludes based on threshold. D (Scan fails): Thresholds are valid configuration parameters; the scan proceeds normally.",
+  "options": {
+   "A": "Yes, any SSN detection is reported",
+   "B": "No, POSSIBLE is below the LIKELY threshold and is excluded",
+   "C": "Yes, but with a warning flag",
+   "D": "The scan fails because of the conflict"
+  }
+ },
+ {
+  "id": "S3-142",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A Policy Tag taxonomy is created in a different project from the BigQuery dataset it should protect. Is this a valid configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery Column-Level Security using Policy Tags supports cross-project taxonomies within the same Google Cloud organization. A central 'data-governance' project can host a taxonomy and policy tags that are applied to BigQuery columns across multiple team projects. This is the recommended enterprise governance pattern—centralized taxonomy management with decentralized BigQuery dataset ownership. The Fine-Grained Reader role is granted on the Policy Tag resource, which is in the governance project.\n\nElimination: A (Same project required): Cross-project Policy Tags are supported. B is correct. C (Same region): Policy Tags are not location-constrained within an organization. D (Created within BigQuery): Taxonomy and Policy Tags are Data Catalog resources, not BigQuery resources—they're created in Data Catalog, not within BigQuery.",
+  "options": {
+   "A": "No, Policy Tags must be in the same project as the BigQuery dataset",
+   "B": "Yes, Policy Tags from any project within the same organization can be applied to BigQuery columns",
+   "C": "Yes, but only within the same region",
+   "D": "No, Policy Tags must be created within BigQuery"
+  }
+ },
+ {
+  "id": "S3-143",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "How does CMEK support the Separation of Duties principle between data administrators and key administrators?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK enables Separation of Duties: (1) Data Admin (e.g., Storage Admin on GCS)—can manage buckets and objects but CANNOT manage the KMS key (no KMS Admin role). (2) Key Admin (KMS Admin on the key ring)—can rotate, disable, or destroy keys, BUT CANNOT read the encrypted data (no Storage Viewer role). This separation means: data admins can organize and query data but cannot permanently revoke access by destroying the key. Key admins can control data access (by disabling keys) but cannot directly read sensitive data. Neither team can act unilaterally without the other for complete data governance.\n\nElimination: A (Anyone with IAM): The separation is specifically about having distinct roles. Having Storage Admin doesn't grant KMS Admin. C (Separate projects): Projects can help but isn't the mechanism—the role separation is the key mechanism. D (Two-person authorization): This is a separate concept (dual control) not inherent in CMEK.",
+  "options": {
+   "A": "It doesn't—whoever has IAM can access both data and keys",
+   "B": "The key admin role (KMS Admin) and data access role (Storage Viewer) are separate. A data admin can read encrypted data but cannot manage keys. A key admin can destroy data access but cannot read the data itself.",
+   "C": "Separation is achieved by using different GCP projects for each team",
+   "D": "CMEK requires two-person authorization for all operations"
+  }
+ },
+ {
+  "id": "S3-144",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "Can Secret Manager itself be encrypted with a Customer-Managed Encryption Key (CMEK)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager supports CMEK—you can configure a Cloud KMS key to encrypt the secret values stored in Secret Manager. When CMEK is enabled, Secret Manager uses your KMS key to encrypt secret payloads before storing them. This means: if you disable the KMS key, the secret values become inaccessible (crypto-shredding applies to secrets too). This is the highest level of key control for secrets. It's particularly useful for regulated industries where key custody for secrets data is a compliance requirement.\n\nElimination: A (Always Google-managed): Not true—CMEK is available for Secret Manager. C (Only >1KB): No size restriction on CMEK configuration. D (Only with version policies): CMEK configuration is independent of version management policies.",
+  "options": {
+   "A": "No, Secret Manager always uses Google-managed encryption",
+   "B": "Yes, you can configure CMEK for Secret Manager to encrypt secret values with a Cloud KMS key you control",
+   "C": "Yes, but only for secrets larger than 1KB",
+   "D": "Yes, but only for secrets with version policies"
+  }
+ },
+ {
+  "id": "S3-145",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Which storage services does Cloud DLP Discovery natively support for automated scanning?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Discovery natively supports three storage service types: (1) Cloud Storage (GCS)—scans files in GCS buckets (text files, CSV, JSON, images with OCR), (2) BigQuery—scans table data by inspecting rows, (3) Cloud Datastore/Firestore—scans Datastore entities and Firestore documents. Cloud SQL requires exporting to BigQuery or GCS first and then scanning. Bigtable and Persistent Disks are not directly supported for DLP Discovery.\n\nElimination: A (Only GCS): DLP also supports BigQuery and Datastore. C (Cloud SQL and Bigtable): Cloud SQL is not directly supported for DLP storage scans (requires export to BigQuery). D (All including Persistent Disks): Persistent Disks contain raw filesystem blocks—DLP doesn't scan file systems at the disk level.",
+  "options": {
+   "A": "Only Cloud Storage (GCS)",
+   "B": "GCS, BigQuery, and Cloud Datastore/Firestore",
+   "C": "GCS, BigQuery, Cloud SQL, and Bigtable",
+   "D": "All GCP storage services including Persistent Disks"
+  }
+ },
+ {
+  "id": "S3-146",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Does Cloud Run support CMEK for encrypting container storage and data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run supports CMEK via Cloud KMS. When configured, Cloud Run uses your KMS key to encrypt: the container images (stored in Artifact Registry), audit logs, and other service data. CMEK for Cloud Run is configured at the service creation level, specifying the KMS key. This satisfies compliance requirements for serverless workloads where key control is mandatory.\n\nElimination: A (Only default): Incorrect—Cloud Run added CMEK support. C (Only jobs): Both Cloud Run services and Cloud Run jobs support CMEK. D (Only in VPC): CMEK configuration is independent of VPC connectivity.",
+  "options": {
+   "A": "No, Cloud Run only supports default encryption",
+   "B": "Yes, Cloud Run supports CMEK for the container image storage and request/response logs",
+   "C": "Only for Cloud Run jobs, not services",
+   "D": "Only when deployed in a VPC"
+  }
+ },
+ {
+  "id": "S3-147",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "An organization uses BigQuery to analyze medical records. The compliance team needs to know which BigQuery tables across all 50+ projects contain PHI (Protected Health Information). What is the most efficient approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Data Profiles at the organization level automatically scan all BigQuery tables across all projects in the organization. By selecting HIPAA-relevant InfoTypes (US_HEALTHCARE_NPI, MEDICAL_RECORD_NUMBER, PATIENT, ICD_CODE, etc.), the scan produces a risk report showing which tables contain PHI, their sensitivity levels, and data risk levels. Findings are surfaced in Security Command Center for centralized visibility. This scales to 50+ projects automatically without per-project configuration.\n\nElimination: A (Manual review): Manual review at 50+ project scale is infeasible and error-prone. C (Per-project jobs): Requires N configurations for N projects—not scalable and has no central view. D (Information Schema column names): Schema metadata doesn't reveal if a column actually contains PHI—a column named 'notes' could contain SSNs.",
+  "options": {
+   "A": "Manually review all BigQuery schemas",
+   "B": "Enable Cloud DLP Data Profiles at the organization level with HIPAA InfoTypes selected, review SCC findings",
+   "C": "Run individual DLP jobs per project",
+   "D": "Use BigQuery Information Schema to find columns named 'patient' or 'medical'"
+  }
+ },
+ {
+  "id": "S3-148",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "Before destroying a Cloud KMS key version, what critical check should be performed?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Destroying a key version is permanent and irreversible. If any resource is still encrypted with that key version, it becomes permanently unreadable after destruction. Before destroying: (1) Use Cloud KMS Crypto Key Version metadata to see when it was last used, (2) Check CMEK configurations across all services to ensure this version is no longer the active encryption key for any resource, (3) Re-encrypt any resources still using this version to a new key version. Only after confirming no resources depend on it should you schedule destruction.\n\nElimination: A (Never used): A key might have been used historically—past use means existing data may still be encrypted with it. C (Export to backup): Cloud KMS key material cannot be exported from HSM keys (by design). Even for software keys, the point is to destroy—not back up. D (Rotation schedule): Rotation schedule is a forward-looking concern, not a pre-destruction check.",
+  "options": {
+   "A": "Verify the key was never used",
+   "B": "Verify no GCP resources (GCS objects, BigQuery tables, Persistent Disks) are still encrypted with that key version",
+   "C": "Verify the key has been exported to a secure backup",
+   "D": "Verify the key rotation schedule is up to date"
+  }
+ },
+ {
+  "id": "S3-149",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "A Vertex AI training job fails with a 'VPC Service Controls violation' error when accessing a BigQuery training dataset. The job has appropriate IAM permissions. What field in Cloud Audit Logs helps identify the SPECIFIC reason for the violation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC violations appear in Cloud Audit Logs with detailed violation information in the protoPayload field. The key fields for troubleshooting: (1) violationReason—explains WHY access was blocked (e.g., 'NO_MATCHING_ACCESS_LEVEL', 'SERVICE_NOT_ALLOWED', 'RESOURCE_NOT_IN_SAME_SERVICE_PERIMETER'), (2) violationId—unique identifier for the specific violation, usable in the VPC-SC troubleshooter tool to get remediation suggestions. The violationReason directly points to which configuration change is needed.\n\nElimination: A (resource.type): Identifies the GCP resource type, not the violation cause. C (httpRequest.status): HTTP status codes (403, etc.)—these show the error but not why VPC-SC blocked it. D (severity): Log severity (WARNING, ERROR)—not specific to VPC-SC violation reasons.",
+  "options": {
+   "A": "resource.type",
+   "B": "protoPayload.violationReason",
+   "C": "httpRequest.status",
+   "D": "severity"
+  }
+ },
+ {
+  "id": "S3-150",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "You are designing a complete security architecture for a Vertex AI ML platform that processes financial data. Which combination of controls satisfies: (1) No public IPs for notebooks, (2) Data stays in EU, (3) Only approved packages from internal Artifact Registry, (4) Audit trail for all model predictions, (5) Keys under customer control?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Mapping requirements to controls: (1) No public IPs → Vertex AI Workbench private mode (no external IP, Private Google Access for API access). (2) Data stays in EU → Organization Policy constraints/gcp.resourceLocations enforcing europe-west* regions. (3) Approved packages only → Artifact Registry as the internal registry + Binary Authorization requiring Container Analysis attestations to ensure only scanned/approved images are used. (4) Audit trail for predictions → Data Access Audit Logs enabled for aiplatform.googleapis.com. (5) Customer key control → CMEK with Cloud HSM for FIPS 140-2 Level 3 compliance for financial data.\n\nElimination: A: Missing Org Policy for data residency enforcement and Binary Authorization for container enforcement. C: Default encryption fails #5; VPC Flow Logs don't capture prediction audit; missing data residency. D: CSEK unsupported by Vertex AI; VPC Flow Logs inappropriate for prediction audit.",
+  "options": {
+   "A": "Private notebooks + Cloud NAT + Artifact Registry + Cloud Logging + CMEK",
+   "B": "Private notebooks + Org Policy resource locations + Artifact Registry + Container Analysis + Binary Authorization + Data Access Audit Logs + CMEK with Cloud HSM",
+   "C": "VPC Firewall + IAM + Artifact Registry + Cloud Monitoring + Default encryption",
+   "D": "IAP + Cloud Armor + Artifact Registry + VPC Flow Logs + CSEK"
+  }
+ },
+ {
+  "id": "S3-151",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A company wants to 'anonymize' data by removing names and replacing them with random UUIDs. The UUIDs are stored in a separate mapping table. Is this true anonymization under GDPR?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Under GDPR, truly anonymous data cannot be re-identified by ANY reasonable means by ANYONE. If a mapping table exists that links UUIDs back to names—even if that table is encrypted and locked away—the data is PSEUDONYMOUS (also called tokenized), not anonymous. Re-identification is possible by those with access to the mapping table. True anonymization would require destroying all links between the UUID and the identity, with no possibility of recovery. This distinction matters legally: pseudonymous data is still personal data under GDPR.\n\nElimination: A (Removing names = anonymous): The data is still pseudonymous because re-identification is possible via the mapping table. C (Cryptographically secure): The security of UUID generation doesn't determine whether the data is anonymous—the existence of a mapping table does. D (Encrypted mapping table): Encrypting the mapping table adds security but doesn't eliminate the re-identification possibility.",
+  "options": {
+   "A": "Yes, the names are removed so the data is anonymous",
+   "B": "No, if the mapping table exists, the data is still pseudonymous (re-identifiable), not truly anonymous",
+   "C": "Yes, UUIDs are cryptographically secure identifiers",
+   "D": "Only if the mapping table is encrypted"
+  }
+ }
+]

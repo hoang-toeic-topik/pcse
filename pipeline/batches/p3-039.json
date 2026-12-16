@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S2-452",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: Cloud Build private pool' configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build private pool + VPC-SC: private worker pools run in your VPC network. This means Build workers are on the same network as VPC-SC perimeter projects. Workers can access resources inside the perimeter more easily via network-level access rather than identity-based cross-perimeter access. Still subject to IAM and VPC-SC evaluation.\n\nElimination: A: Private pools CAN be used with VPC-SC. C: Private pools don't bypass VPC-SC — they change the network topology. D: No separate Access Policy needed.",
+  "options": {
+   "A": "Private pools cannot be used with VPC-SC",
+   "B": "Cloud Build private worker pools can be configured to run inside your VPC — this places Cloud Build workers inside the network perimeter. Combined with VPC-SC: the private pool workers access perimeter-protected services as if they're inside the VPC, reducing the need for complex Ingress Rules",
+   "C": "Private pools automatically bypass VPC-SC",
+   "D": "Private pools require a separate Access Policy"
+  }
+ },
+ {
+  "id": "S2-453",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'HA VPN: NAT-T UDP 4500' and when is it required?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NAT Traversal necessity: standard IPsec ESP: raw IP protocol 50 — no ports for NAT to work with. NAT problem: NAT changes source/destination — breaks ESP integrity verification. NAT-T solution: Cloud VPN detects NAT devices via IKE Phase 1 NAT detection payloads. If NAT detected: both sides switch to UDP 4500 encapsulation for ESP. Cloud VPN activates NAT-T automatically.\n\nElimination: A: NAT-T is essential when on-prem VPN is behind NAT. C: NAT-T works with both IKEv1 and IKEv2. D: NAT-T doesn't affect encryption.",
+  "options": {
+   "A": "NAT-T is optional and rarely needed",
+   "B": "NAT-Traversal (NAT-T) is required when NAT devices exist between Cloud VPN and the on-premises peer. Standard IPsec ESP uses IP protocol 50 — NAT breaks this because NAT can't translate raw IP protocol numbers predictably. NAT-T encapsulates ESP in UDP:4500 — NAT can translate UDP ports normally",
+   "C": "NAT-T only works with IKEv1",
+   "D": "NAT-T reduces VPN encryption strength"
+  }
+ },
+ {
+  "id": "S2-454",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud DNS split-horizon best practice for GKE services'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE split-horizon DNS: without split-horizon: a GKE pod calling service.example.com resolves to the external LB IP — traffic goes out to the internet and back in (hairpin). With split-horizon: the same domain resolves to the internal ClusterIP or internal LB — traffic stays within Google's network. Reduces latency and avoids internet egress costs.\n\nElimination: A: Split-horizon is a significant performance and cost optimization for GKE. C: Pods use Cloud DNS for external names — split-horizon overrides to internal. D: Anthos Service Mesh provides L7 mesh — split-horizon is a DNS-level feature.",
+  "options": {
+   "A": "GKE services don't need split-horizon DNS",
+   "B": "GKE services exposed externally AND internally: (1) External DNS zone: service.example.com → External LB IP (34.x.x.x). (2) Cloud DNS private zone authorized for GKE VPC: service.example.com → Internal LB ClusterIP (10.0.0.5). Pods in the cluster get the internal IP — avoiding internet round-trip for intra-cluster communication",
+   "C": "GKE always uses external DNS for service discovery",
+   "D": "Split-horizon requires Anthos Service Mesh"
+  }
+ },
+ {
+  "id": "S2-455",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC-SC: organization level vs project level perimeter granularity'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC perimeter granularity: perimeters wrap projects — not folders or organizations. You can have multiple perimeters in an org. Projects can belong to ONE regular perimeter only. Bridge perimeters connect two regular perimeters. Design: sensitive data projects in tight perimeters; less sensitive in broader perimeters; build/deploy projects may be outside perimeters but need Ingress Rules.\n\nElimination: A: VPC-SC works at the project level — perimeters contain projects. C: Perimeters cannot be created at folder level — only project level. D: A project can be in at most ONE regular perimeter.",
+  "options": {
+   "A": "VPC-SC only works at the project level",
+   "B": "VPC-SC perimeters contain PROJECTS. You can create perimeters around: individual projects (most granular), multiple projects together (shared perimeter), or have multiple perimeters at the org level. Projects can belong to at most ONE regular perimeter at a time",
+   "C": "VPC-SC perimeters can be created at the folder level",
+   "D": "A project can be in multiple VPC-SC perimeters simultaneously"
+  }
+ },
+ {
+  "id": "S2-456",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Armor: WAF pre-configured rule exclusion syntax'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Targeted WAF exclusion: when a pre-configured rule (e.g., sqli-v33-stable) has false positives on a specific field: add field-level exclusion. Example: payment_ref POST parameter contains alphanumeric IDs that match SQLi patterns → add exclusion: REQUEST_BODY_POST_PARAM_NAMES equals 'payment_ref'. The WAF rule still inspects all other fields. Surgical precision without disabling the entire rule.\n\nElimination: A: Exclusions are configured within the same security policy rule. C: Exclusions target specific fields — not the entire rule. D: Available in Standard tier.",
+  "options": {
+   "A": "Exclusions require creating a separate security policy",
+   "B": "Field-level exclusions target specific request fields within pre-configured WAF rules. Syntax: in Cloud Armor rule configuration, add exclusion for REQUEST_BODY_POST_PARAM_NAMES, REQUEST_QUERY_PARAM_NAMES, REQUEST_HEADERS, or REQUEST_HEADERS_VALUES. Use when legitimate application inputs trigger false positives in specific fields",
+   "C": "Exclusions disable the entire WAF rule",
+   "D": "Exclusions are only available in Managed Protection Plus"
+  }
+ },
+ {
+  "id": "S2-457",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Private Service Connect: producer accept list' security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PSC producer access control: service attachment configuration: connectionPreference: ACCEPT_AUTOMATIC (any project can connect) or ACCEPT_MANUAL (producer approves each). consumer_accept_list: explicit list of allowed consumer projects. Security: only authorized consumer organizations can consume the producer service. Audit: producers can see all connected consumers and revoke access.\n\nElimination: A: Producers control who can connect. C: Access control is on the PRODUCER service attachment — not the consumer. D: PSC service attachments can be private (restricted to approved consumers).",
+  "options": {
+   "A": "Any consumer project can connect to any PSC service attachment",
+   "B": "PSC service attachment producer-side access control: the producer creates an accept list of consumer projects. With ACCEPT_MANUAL mode: the producer must manually approve each connection request from a consumer project. Prevents unauthorized projects from consuming the service",
+   "C": "PSC access control is configured on the consumer side",
+   "D": "PSC service attachments are always public"
+  }
+ },
+ {
+  "id": "S2-458",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Interconnect: Path MTU Discovery failure' symptom and fix?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PMTUD failure diagnosis: classic 'TCP black hole': SSH connects, but large SCP transfers hang. HTTP works for small pages but large file downloads fail silently. ICMP 'Fragmentation Needed' (type 3, code 4) is being dropped by a firewall. Fix: configure TCP MSS clamping on on-prem router: iptables -t mangle -A FORWARD -p tcp --tcp-flags SYN,RST SYN -j TCPMSS --set-mss 1390.\n\nElimination: A: Small packets work fine — only large packets affected. C: PMTUD is TCP-specific (MTU affects TCP MSS). D: BGP doesn't affect MTU.",
+  "options": {
+   "A": "PMTUD failure causes complete 100% packet loss",
+   "B": "PMTUD failure symptom (TCP black hole): connections work for small payloads (ping, small HTTP responses) but fail or hang for large transfers. Root cause: ICMP 'Fragmentation Needed' messages blocked by firewall — TCP doesn't receive signal to reduce packet size. Fix: TCP MSS clamping on on-prem router to ~1390 bytes",
+   "C": "PMTUD failure only affects UDP traffic",
+   "D": "PMTUD failure is caused by BGP misconfiguration"
+  }
+ },
+ {
+  "id": "S2-459",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud DNS: DNSSEC KSK key rollover' process requiring admin action?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DNSSEC key rollover: ZSK rotation: Cloud DNS handles automatically — no admin action. KSK rotation: (1) Cloud DNS enters KEYROLLING state. (2) Both old and new KSK published simultaneously. (3) Admin exports new DS record from Cloud DNS. (4) Admin adds new DS record at domain registrar. (5) After propagation: Cloud DNS removes old KSK. Admin must update DS record at registrar — this is the required manual step.\n\nElimination: A: KSK rollover REQUIRES admin action at the registrar — unlike ZSK. C: Zone recreation is not needed. D: DS records must be manually updated at registrar.",
+  "options": {
+   "A": "KSK rollover is fully automatic like ZSK rollover",
+   "B": "KSK (Key Signing Key) rollover requires admin action: (1) Cloud DNS generates new KSK. (2) Both old and new KSK published in DNSKEY records simultaneously. (3) Admin must update DS record at domain registrar with new KSK fingerprint. (4) Once new DS propagates: old KSK removed. ZSK rollover is fully automatic — no admin action needed",
+   "C": "KSK rollover requires recreating the Cloud DNS zone",
+   "D": "DS records are automatically updated at the registrar during KSK rollover"
+  }
+ },
+ {
+  "id": "S2-460",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "expert",
+  "question": "What is 'VPC-SC: signed URL bypass risk' and mitigation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC signed URL bypass: signed URLs grant access based on the cryptographic signature — bypassing normal IAM identity evaluation. VPC-SC perimeter check: when a request with a signed URL arrives from outside the perimeter, VPC-SC may not be able to associate it with a perimeter-member identity → potential bypass. Mitigation: use Access Levels with restrictive IP conditions on the bucket, or disable signed URLs for highly sensitive data.\n\nElimination: A: Signed URLs can create bypass scenarios — not automatically blocked. C: Signed URLs DO impact VPC-SC enforcement. D: Signed URLs are supported but require careful consideration.",
+  "options": {
+   "A": "Signed URLs are automatically blocked by VPC-SC",
+   "B": "Cloud Storage signed URLs can potentially bypass VPC-SC: a signed URL grants temporary object access based on signature — not IAM identity. VPC-SC evaluation for signed URL requests may not map to a perimeter-member identity. Mitigation: configure VPC-SC policies to restrict where signed URLs can be used (Access Levels with IP range conditions)",
+   "C": "Signed URLs have no impact on VPC-SC enforcement",
+   "D": "Signed URLs are not supported inside VPC-SC perimeters"
+  }
+ },
+ {
+  "id": "S2-461",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "easy",
+  "question": "What is 'IAP TCP tunneling source IP range' for VPC firewall configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IAP TCP tunneling: (1) Admin connects to IAP service (public endpoint). (2) IAP validates identity and authorization (roles/iap.tunnelResourceAccessor). (3) IAP forwards connection to VM using source IP 35.235.240.0/20. (4) VPC firewall: allow ingress TCP 22 from 35.235.240.0/20. Block all other SSH ingress (0.0.0.0/0). Zero-trust SSH access — no direct internet exposure.\n\nElimination: A: Source is 35.235.240.0/20 — not the VM's internal IP. C: 10.0.0.0/8 is a private range — not IAP's range. D: A specific firewall rule for IAP's source range IS required.",
+  "options": {
+   "A": "IAP tunneling uses the VM's internal IP as source",
+   "B": "IAP TCP forwarding (SSH/RDP tunneling) sources traffic from 35.235.240.0/20. VPC firewall rule must allow ingress from 35.235.240.0/20 on the required port (TCP 22 for SSH, TCP 3389 for RDP). This is the ONLY IP range required — no direct internet SSH access needed",
+   "C": "IAP tunneling uses 10.0.0.0/8 as source IP range",
+   "D": "IAP tunneling requires no firewall rule change"
+  }
+ },
+ {
+  "id": "S2-462",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud NGFW: Security Profile' and its role in Enterprise tier?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NGFW Security Profiles: a configuration object defining IPS behavior: per-threat-category, per-severity actions. Example: {severity: CRITICAL, action: DENY; severity: HIGH, action: ALERT; severity: MEDIUM, action: ALLOW}. Applied in Firewall Policy: rule with APPLY_SECURITY_PROFILE_GROUP action causes matched traffic to be inspected by the IPS engine using the defined Security Profile.\n\nElimination: A: Security Profiles define active prevention actions (DENY), not just logging. C: Security Profiles enhance firewall rules — not replace them. D: Security Profiles are used by NGFW Enterprise — Cloud IDS is a separate service.",
+  "options": {
+   "A": "Security Profiles are only for logging — not prevention",
+   "B": "Security Profiles define threat response actions for Cloud NGFW Enterprise's IPS engine: for each threat category and severity level, define: ALLOW, ALERT (log and allow), DENY (block and log). Applied via APPLY_SECURITY_PROFILE action in Firewall Policy rules to enable inline IPS on that traffic",
+   "C": "Security Profiles replace VPC Firewall rules",
+   "D": "Security Profiles only work with Cloud IDS — not NGFW"
+  }
+ },
+ {
+  "id": "S2-463",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Shared VPC: cross-project load balancing' security consideration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shared VPC cross-project LB: Architecture: host project has the external LB (forwarding rule, target proxy, URL map, backend service). Service projects have the actual backend VMs or NEGs. The LB backend service in the host project references backends in service projects. IAM: host project LB SA needs compute.networkUser on service projects.\n\nElimination: A: LBs in Shared VPC CAN have cross-project backends. C: Cross-project backends are a key Shared VPC feature. D: No VPC Peering needed — the Shared VPC provides the network.",
+  "options": {
+   "A": "Load balancers in Shared VPC only serve the host project's backends",
+   "B": "In Shared VPC, a Global/Regional LB can be in the host project with backends (NEGs, instance groups) in SERVICE projects — the LB's IP is in the host project's network while backends are in service projects. Security: the LB SA needs IAM permissions to reach service project backends",
+   "C": "Load balancers must be in the same project as their backends in Shared VPC",
+   "D": "Cross-project LBs require VPC Peering between host and service projects"
+  }
+ },
+ {
+  "id": "S2-464",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud VPN: IKE Phase 1 vs Phase 2 configuration mismatch' symptom?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IKE Phase mismatch diagnosis: Phase 1 failure: check Cloud Logging for AUTHENTICATION_FAILED or NEGOTIATION_FAILED. Tunnel status stays 'waiting for first packet'. Phase 2 failure: tunnel shows as UP in Phase 1 (IKE SA established) but IPsec SA shows errors. Traffic selective mismatch: traffic from some subnets flows but not others. Check: encryption algorithm, DH group, SA lifetime match on both sides.\n\nElimination: A: Phase mismatches are common and have clear symptoms. C: Phase mismatches affect tunnel connectivity — not DNS. D: Phases use different parameters — mismatches cause different failure modes.",
+  "options": {
+   "A": "Phase mismatches have no user-visible impact",
+   "B": "Phase 1 mismatch: tunnel never establishes (stays in CONNECTING state). IKE negotiation fails if encryption algorithms, integrity algorithms, or DH groups don't match between GCP and on-prem. Phase 2 mismatch: tunnel establishes (Phase 1 succeeds) but no traffic flows — IPsec SA negotiation fails",
+   "C": "Phase mismatches cause DNS failures only",
+   "D": "Phase 1 and Phase 2 use the same parameters — no separate mismatches"
+  }
+ },
+ {
+  "id": "S2-465",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "easy",
+  "question": "What is 'Cloud Armor: preview mode vs enforcement' impact on traffic?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Preview vs enforcement: Preview mode: all traffic passes. Matching rule logged with outcome=PREVIEW. Zero impact on traffic. Use for: testing new rules, validating false positive rate, capacity planning. Enforcement mode: DENY rules block matching traffic with configured HTTP status code. THROTTLE rules reduce rate. Essential to deploy in preview first — never enforce untested rules on production.\n\nElimination: A: Preview mode allows all traffic — does not block. C: Fundamentally different operational behavior. D: Preview applies to ALL rule types including pre-configured WAF rules.",
+  "options": {
+   "A": "Preview mode blocks traffic but doesn't log it",
+   "B": "Preview mode: Cloud Armor evaluates rules against traffic and LOGS matches (with matched_rule_preview in logs) but does NOT block any traffic. All traffic passes through regardless of what rules match. Enforcement mode: matching DENY rules actually block traffic. Rule action is enforced",
+   "C": "Preview mode is identical to enforcement mode",
+   "D": "Preview mode only applies to custom rules — not pre-configured WAF rules"
+  }
+ },
+ {
+  "id": "S2-466",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "expert",
+  "question": "What is 'VPC-SC: multi-tenant perimeter design' for a SaaS provider?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-tenant VPC-SC: Tenant A: Perimeter A containing tenantA-data, tenantA-bigquery. Tenant B: Perimeter B containing tenantB-data, tenantB-bigquery. Control plane: separate perimeter with Ingress Rules from each tenant's perimeter. Bridge (if needed): controlled data sharing between specific tenants. Complete data isolation: Tenant A cannot access Tenant B's data even if misconfigured.\n\nElimination: A: Separate perimeters per tenant provides complete isolation. C: Multi-tenant VPC-SC works within one GCP organization. D: VPC-SC is ideal for multi-tenant isolation.",
+  "options": {
+   "A": "All tenants share one VPC-SC perimeter",
+   "B": "Each tenant gets their own VPC-SC perimeter containing their data projects — complete isolation between tenants. Bridge perimeters can be used for controlled data sharing between specific tenants. The SaaS control plane can be in a separate perimeter with Ingress Rules for each tenant perimeter",
+   "C": "Multi-tenant VPC-SC requires separate GCP organizations",
+   "D": "SaaS providers cannot use VPC-SC for tenant isolation"
+  }
+ },
+ {
+  "id": "S2-467",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Router: custom route advertisement security'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Custom route advertisement security: Cloud Router DEFAULT mode: advertises ALL VPC subnet routes to on-prem via BGP. Security risk: management subnets, security tool subnets, internal admin networks are all advertised. CUSTOM mode: specify only approved subnets to advertise. On-premises hosts can only route to explicitly advertised GCP subnets.\n\nElimination: A: Custom mode allows selective advertisement. C: Route advertisement directly controls which GCP subnets are reachable from on-prem. D: Cloud Router supports CUSTOM advertisement mode.",
+  "options": {
+   "A": "Cloud Router always advertises all VPC subnet routes to on-premises",
+   "B": "Custom route advertisement (CUSTOM mode) allows specifying exactly which routes are advertised to on-premises BGP peers — prevents route leaks of sensitive subnets (management, security tools, monitoring) that on-premises systems shouldn't access. Default mode advertises ALL subnet routes",
+   "C": "Route advertisement has no security implications",
+   "D": "Cloud Router cannot restrict which routes it advertises"
+  }
+ },
+ {
+  "id": "S2-468",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "medium",
+  "question": "What is 'Secure Web Proxy: URL list' and its security purpose?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SWP URL lists: (1) Allowlist mode: only explicitly listed URLs allowed — block all others. Implements positive security model for egress. (2) Denylist mode: block specific known-bad URLs — allow everything else. (3) Combined: allowlist approved SaaS, block known malicious. Use case: a GKE pod should only reach github.com and pypi.org for dependencies — block everything else.\n\nElimination: A: URL lists enforce security policies for egress — not just performance. C: URL lists support both ALLOW and DENY. D: URL lists can be updated dynamically in Cloud Armor and Secure Web Proxy.",
+  "options": {
+   "A": "URL lists are only for performance allowlisting",
+   "B": "Secure Web Proxy URL lists define which URLs are ALLOWED or DENIED for egress HTTP/HTTPS traffic. Can be used to: allowlist only approved SaaS URLs (positive security model), denylist known malicious URLs, or block specific categories of external sites. Enforces least-privilege internet access for VMs",
+   "C": "URL lists are only for blocking — not for allowing",
+   "D": "URL lists cannot be updated dynamically"
+  }
+ },
+ {
+  "id": "S2-469",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'VPC-SC: protect against insider exfiltration' vs external attacks?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC insider exfiltration prevention: authorized employees have IAM roles to access data. Without VPC-SC: gsutil cp gs://company-secret-bucket gs://my-personal-bucket succeeds (IAM allows). With VPC-SC: the copy to my-personal-bucket (outside perimeter) is blocked by VPC-SC. IAM controls who can access data — VPC-SC controls where data can flow.\n\nElimination: A: VPC-SC is specifically designed to prevent authorized exfiltration — insider threat prevention. C: IAM alone doesn't prevent authorized insiders from exfiltrating data. D: SCC detects threats — VPC-SC prevents the exfiltration path.",
+  "options": {
+   "A": "VPC-SC is for external attack prevention — not insider threats",
+   "B": "VPC-SC primarily protects against INSIDER exfiltration: an authorized employee with storage.admin role could copy a GCS bucket to their personal project. Without VPC-SC: IAM allows this. With VPC-SC: the copy to an external project is blocked even though the employee is authorized. This is the core VPC-SC use case",
+   "C": "VPC-SC and IAM together prevent all data exfiltration scenarios",
+   "D": "Insider threats require SCC detection — not VPC-SC prevention"
+  }
+ },
+ {
+  "id": "S2-470",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "medium",
+  "question": "What is 'Cloud IDS: managed threat detection' vs self-managed IDS?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud IDS managed signatures: Google manages Palo Alto Networks-based threat signatures including: malware, exploits, spyware, command-and-control traffic, port scans. Signatures updated by Google's threat intelligence continuously. Self-managed: custom signatures provide flexibility but require security research team to maintain — operationally expensive. Cloud IDS: best-practice signatures without the maintenance overhead.\n\nElimination: A: Cloud IDS signatures are fully managed by Google. C: Managed signatures reflect industry best practices from Palo Alto Networks. D: Signatures ARE automatically updated as threats evolve.",
+  "options": {
+   "A": "Cloud IDS requires the customer to write all threat signatures",
+   "B": "Cloud IDS uses Palo Alto Networks threat signatures managed by Google — signatures are automatically updated as new threats are discovered, with no customer management required. Self-managed IDS: customer writes and maintains all signatures, requiring dedicated security expertise and continuous updates",
+   "C": "Cloud IDS and self-managed IDS have identical detection capabilities",
+   "D": "Cloud IDS threat signatures are static and never updated"
+  }
+ },
+ {
+  "id": "S2-471",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Armor: CAPTCHA action' in bot management?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Armor CAPTCHA action: when suspicious traffic is detected (unusual patterns, matching bot signatures): serve reCAPTCHA challenge. Human users: complete challenge → receive exemption token → access allowed for configured duration. Bots: fail challenge → blocked. Use cases: login pages, registration forms, content that should only be accessed by humans. More user-friendly than hard DENY.\n\nElimination: A: CAPTCHA challenges humans to verify they're human — allows legitimate human users through. C: reCAPTCHA Enterprise integration is included in Cloud Armor Managed Protection Plus. D: Works for all HTTP methods including POST.",
+  "options": {
+   "A": "CAPTCHA action blocks all bot traffic permanently",
+   "B": "Cloud Armor CAPTCHA action: instead of immediately denying suspicious traffic, serve a reCAPTCHA challenge page. Human users complete the challenge and receive a token allowing access. Bots fail the challenge or don't attempt it. Effective for browser-based endpoints where human verification is possible",
+   "C": "CAPTCHA action requires a separate Google service subscription",
+   "D": "CAPTCHA action only works with GET requests"
+  }
+ },
+ {
+  "id": "S2-472",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC-SC: perimeter status monitoring' via SCC?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC + SCC integration: SCC Security Health Analytics: detects VPC-SC misconfiguration findings. SCC Event Threat Detection: correlates VPC-SC violations with other security events. Organization-wide view: aggregate VPC-SC violations across all projects and perimeters in one dashboard. Use SCC alongside Cloud Logging for full visibility — SCC for posture, Logging for detailed events.\n\nElimination: A: SCC provides VPC-SC violation visibility. C: Cloud Logging is one method — SCC provides additional insights and aggregation. D: SCC shows both configuration and violation findings.",
+  "options": {
+   "A": "VPC-SC violations are not visible in SCC",
+   "B": "Security Command Center (SCC) integrates with VPC-SC: shows active policy violations, perimeter configuration issues, and data exfiltration attempts blocked by VPC-SC. SCC provides a centralized view of VPC-SC security posture across the organization, aggregating findings from all perimeters",
+   "C": "VPC-SC violations must be manually checked in Cloud Logging",
+   "D": "SCC only shows VPC-SC perimeter configuration — not violations"
+  }
+ },
+ {
+  "id": "S2-473",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud VPN: IKE and IPsec SA (Security Association) re-keying process'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IKEv2 hitless re-keying: CREATE_CHILD_SA: negotiated using the existing IKE SA. New IPsec SA keys established before old SA expires. Traffic switches from old SA to new SA atomically. Result: forward secrecy via periodic key rotation without service interruption. GCP Cloud VPN and on-prem peers handle this automatically — no admin action required.\n\nElimination: A: IKEv2 re-keying is designed to be hitless. C: Re-keying doesn't drop TCP connections. D: Re-keying is automatic.",
+  "options": {
+   "A": "SA re-keying always causes a brief traffic interruption",
+   "B": "IKEv2 re-keying (CREATE_CHILD_SA exchange): performed while the existing SA is still active — new SA established before old one expires. Traffic continues on the old SA until the new SA is ready. Hitless key rotation: no traffic interruption during normal re-keying. Only causes disruption if the IKE SA itself fails",
+   "C": "Re-keying always drops all active TCP connections",
+   "D": "IKEv2 re-keying requires manual admin intervention"
+  }
+ },
+ {
+  "id": "S2-474",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Shared VPC: network tag isolation' between service projects?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Tag isolation in Shared VPC: host project firewall rules reference tags. If multiple service projects use the same tag name, the host project firewall rule applies to ALL VMs with that tag across all service projects. This is not a bug — it's the intended behavior for centralized firewall management. But if teams don't coordinate tag names: unintended access may result. Best practice: use project-specific tag prefixes (projectA-db-client, projectB-db-client).\n\nElimination: A: Tags are per-VM but firewall rules in host apply org-wide to matching tags. C: Tags ARE visible and functional across service project boundaries via host project firewall rules. D: Tags ARE referenced in host project firewall rules.",
+  "options": {
+   "A": "Network tags are visible to all service projects in Shared VPC",
+   "B": "Network tags are per-VM labels in the service project — they're not globally shared. However, firewall rules in the host project reference tags that apply to ALL VMs across ALL service projects with those tags. Team A and Team B VMs both with tag 'db-client' share the same firewall rules — requires careful tag naming governance",
+   "C": "Network tags are isolated per service project",
+   "D": "Network tags in Shared VPC don't affect firewall rules"
+  }
+ },
+ {
+  "id": "S2-475",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Armor: geo-restriction' and its bypass risk?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Geo-restriction limitations: IP geolocation is probabilistic — IPs can be geolocated incorrectly. Sophisticated attackers use proxies, VPNs, cloud instances in allowed regions. Named IP list for Tor exit nodes (Managed Protection Plus): combine geo-restriction with Tor exit node blocking. Geo-restriction as defense layer: reduces attack surface but not a complete solution.\n\nElimination: A: VPNs and proxies are well-known geo-restriction bypass methods. C: Cloud Armor fully supports geo-restriction. D: Geo-restriction has known bypass methods via proxies.",
+  "options": {
+   "A": "Geo-restriction is 100% reliable and cannot be bypassed",
+   "B": "Cloud Armor geo-restriction blocks traffic based on IP geolocation. Bypass risks: (1) VPN/proxy services allow attackers to appear from allowed countries. (2) Tor exit nodes can be in allowed countries. (3) CDN IP ranges may be geolocated differently than the actual user. Use alongside other controls — not as sole security mechanism",
+   "C": "Geo-restriction is not supported by Cloud Armor",
+   "D": "Geo-restriction has no bypass risk"
+  }
+ },
+ {
+  "id": "S2-476",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: Cloud Run Jobs' perimeter consideration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run Jobs + VPC-SC: same principles as Cloud Run services. SA identity = perimeter evaluation. Job SA project inside perimeter: can access perimeter services. Job SA project outside perimeter: needs Ingress Rule. Use dry run to discover API calls made by Job SA during execution. Jobs may access BigQuery, GCS, Pub/Sub — all subject to VPC-SC.\n\nElimination: A: Cloud Run Jobs don't automatically comply — they're subject to VPC-SC. C: Batch workloads are NOT exempt from VPC-SC. D: Cloud Run Jobs CAN access VPC-SC protected resources with proper configuration.",
+  "options": {
+   "A": "Cloud Run Jobs automatically comply with VPC-SC",
+   "B": "Cloud Run Jobs execute batch workloads. Like Cloud Run services, the Job's SA identity determines VPC-SC perimeter evaluation. A Cloud Run Job reading from GCS inside a perimeter needs the SA's project inside the perimeter OR an Ingress Rule. Jobs require the same VPC-SC configuration as Cloud Run services",
+   "C": "Cloud Run Jobs bypass VPC-SC because they're batch workloads",
+   "D": "Cloud Run Jobs cannot access VPC-SC protected resources"
+  }
+ }
+]

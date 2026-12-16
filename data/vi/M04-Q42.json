@@ -1,0 +1,62 @@
+{
+  "id": "M04-Q42",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Tổ chức GCP của một công ty hoạt động theo chính sách bảo mật nghiêm ngặt: mọi thay đổi đối với IAM policy cấp organization phải được nhóm bảo mật xem xét và phê duyệt trước khi có hiệu lực. Hiện tại, các org admin có thể thay đổi IAM cấp org ngay lập tức. Công ty có thể triển khai quy trình phê duyệt chính thức cho các thay đổi IAM cấp org như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần cơ chế kỹ thuật buộc phải có phê duyệt của nhóm bảo mật TRƯỚC khi admin thay đổi IAM cấp organization.",
+    "constraints": ["Phê duyệt phải diễn ra **trước** khi thay đổi có hiệu lực", "Admin vẫn cần quản trị tổ chức hợp lệ", "Phải là kiểm soát kỹ thuật, không phải quy ước"],
+    "testedKnowledge": "Privileged Access Manager (PAM): entitlement, just-in-time access, approval workflow."
+  },
+  "keywords": [
+    {"term": "reviewed and approved by the security team before they take effect", "noteVi": "→ cần kiểm soát phòng ngừa có bước phê duyệt, loại phương án phát hiện rồi hoàn tác"},
+    {"term": "formal approval workflow", "noteVi": "→ PAM entitlement có approver"},
+    {"term": "can make org-level IAM changes instantly", "noteVi": "→ phải gỡ quyền thường trực và thay bằng quyền tạm thời"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Thu hồi hoàn toàn quyền admin và bắt gọi điện cho nhóm bảo mật làm cản trở quản trị hợp lệ, dồn việc cho nhóm bảo mật và không tạo quy trình phê duyệt có ghi nhận, có thời hạn.", "whenToUse": "Chỉ hợp lý tạm thời trong sự cố khi nghi tài khoản admin bị xâm phạm và cần khóa quyền ngay."},
+    "B": {"isCorrect": true, "explanation": "PAM cho phép tạo entitlement chứa quyền thay đổi IAM cấp org; admin phải gửi yêu cầu kèm lý do, approver thuộc nhóm bảo mật phê duyệt, quyền được cấp tạm thời rồi tự hết hạn, mọi bước đều có audit log. Đây là phê duyệt trước khi thay đổi xảy ra.", "whenToUse": "Khi cần just-in-time, có phê duyệt và có thời hạn cho quyền đặc quyền cao như setIamPolicy cấp org, thay cho quyền thường trực."},
+    "C": {"isCorrect": false, "explanation": "Ticket dựa trên tự giác chỉ là kiểm soát hành chính; admin vẫn có quyền thay đổi ngay mà không bị chặn, vi phạm yêu cầu phê duyệt trước khi có hiệu lực.", "whenToUse": "Phù hợp như lớp bổ sung về quy trình (ITSM) khi kết hợp với kiểm soát kỹ thuật như PAM."},
+    "D": {"isCorrect": false, "explanation": "Phát hiện qua Audit Logs rồi hoàn tác trong 5 phút là kiểm soát phát hiện/phản ứng: thay đổi trái phép vẫn có hiệu lực trong khoảng thời gian đó, không đáp ứng yêu cầu phê duyệt trước.", "whenToUse": "Hữu ích làm lớp phòng thủ bổ sung để cảnh báo và tự động khắc phục các thay đổi IAM bất thường."}
+  },
+  "coreKnowledgeVi": [
+    "**Privileged Access Manager (PAM)** cung cấp quyền đặc quyền just-in-time, có thời hạn và có thể yêu cầu phê duyệt.",
+    "Entitlement định nghĩa: vai trò được cấp, phạm vi (org/folder/project), thời lượng tối đa, người yêu cầu hợp lệ và approver.",
+    "Mọi yêu cầu, phê duyệt, cấp và thu hồi quyền đều được ghi trong Cloud Audit Logs.",
+    "Để PAM có hiệu quả, phải **gỡ quyền thường trực** khỏi admin, chỉ giữ quyền qua entitlement."
+  ],
+  "confusingServicesVi": [
+    {"services": "PAM vs IAM Conditions (thời hạn)", "differenceVi": "IAM Conditions có thể giới hạn thời gian nhưng không có luồng yêu cầu/phê duyệt; PAM có workflow phê duyệt và cấp tạm thời theo yêu cầu."},
+    {"services": "PAM vs Access Approval", "differenceVi": "PAM kiểm soát quyền đặc quyền của nhân sự của chính khách hàng; Access Approval kiểm soát việc nhân viên Google truy cập dữ liệu khách hàng."}
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu 'phê duyệt trước khi cấp quyền', 'just-in-time', 'tạm thời' cho quyền admin → PAM.",
+    "eliminationKeywords": ["revert within minutes → loại vì là kiểm soát phản ứng", "honor system → loại vì không cưỡng chế"],
+    "traps": ["Chọn giải pháp tự động hoàn tác vì trông 'tự động', nhưng nó không ngăn thay đổi trước khi xảy ra."]
+  },
+  "flowDiagram": {
+    "title": "Phê duyệt thay đổi IAM cấp org bằng PAM",
+    "nodes": [
+      {"id": "n1", "label": "Org admin gửi yêu cầu + lý do", "kind": "actor"},
+      {"id": "n2", "label": "PAM entitlement", "kind": "control"},
+      {"id": "n3", "label": "Nhóm bảo mật phê duyệt?", "kind": "decision"},
+      {"id": "n4", "label": "Cấp quyền tạm thời, tự hết hạn", "kind": "result"},
+      {"id": "n5", "label": "Từ chối, không có quyền", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Privileged Access Manager overview", "url": "https://cloud.google.com/iam/docs/pam-overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

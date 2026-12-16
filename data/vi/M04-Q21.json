@@ -1,0 +1,156 @@
+{
+ "id": "M04-Q21",
+ "subdomain": "2.1",
+ "topic": "Cloud Armor & load balancer security",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty đang đánh giá các phương án bảo vệ cơ sở dữ liệu Cloud SQL khỏi tấn công SQL injection. Cơ sở dữ liệu được một ứng dụng web truy cập qua Cloud SQL Auth Proxy chạy cạnh ứng dụng. Ứng dụng web được đưa ra Internet qua một Global HTTPS Load Balancer. Ở đâu trong kiến trúc có thể triển khai bảo vệ SQL injection HIỆU QUẢ NHẤT?",
+ "questionAnalysisVi": {
+  "problem": "Chọn điểm trong kiến trúc để chặn SQL injection hiệu quả nhất.",
+  "constraints": [
+   "Ứng dụng public qua Global HTTPS LB",
+   "Kết nối DB qua Cloud SQL Auth Proxy"
+  ],
+  "testedKnowledge": "Vai trò Cloud Armor WAF (preconfigured rules OWASP CRS, sqli) so với các thành phần khác."
+ },
+ "keywords": [
+  {
+   "term": "SQL injection",
+   "noteVi": "→ payload nằm trong HTTP request"
+  },
+  {
+   "term": "Global HTTPS Load Balancer",
+   "noteVi": "→ gắn Cloud Armor policy"
+  },
+  {
+   "term": "Cloud SQL Auth Proxy",
+   "noteVi": "→ chỉ xác thực và mã hoá"
+  },
+  {
+   "term": "MOST effectively",
+   "noteVi": "→ chặn tại điểm vào"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Cloud SQL không có tính năng phát hiện SQL injection tích hợp; DB chỉ thấy câu SQL đã được ứng dụng tạo ra.",
+   "whenToUse": "Ở tầng DB nên dùng least privilege cho user DB, audit (pgAudit) để giảm thiệt hại và điều tra, không phải để chặn injection."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Cloud SQL Auth Proxy chỉ cung cấp xác thực IAM và kênh TLS tới instance, không phân tích hay làm sạch câu SQL.",
+   "whenToUse": "Auth Proxy đúng khi cần kết nối an toàn tới Cloud SQL mà không quản lý chứng chỉ/allowlist IP."
+  },
+  "C": {
+   "isCorrect": true,
+   "explanation": "Payload injection nằm trong tham số HTTP; Cloud Armor gắn vào Global HTTPS LB với rule sqli (OWASP CRS) chặn request độc trước khi tới ứng dụng — điểm chặn sớm nhất có thể cấu hình.",
+   "whenToUse": "Phù hợp để bảo vệ ứng dụng web public khỏi OWASP Top 10, kết hợp với parameterized query trong code."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "VPC firewall hoạt động tầng 3/4 (IP, port), không đọc nội dung ứng dụng nên không thể phát hiện chuỗi SQL.",
+   "whenToUse": "Firewall đúng khi cần giới hạn nguồn nào được kết nối tới cổng DB; kiểm tra sâu cần Cloud NGFW Enterprise (IPS) hoặc WAF."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Cloud Armor preconfigured WAF rules dựa trên OWASP ModSecurity CRS, có nhóm sqli-v33-stable.",
+  "Cloud Armor gắn vào backend service của external Application LB.",
+  "Phòng thủ gốc vẫn là parameterized query trong code.",
+  "Cloud SQL Auth Proxy: IAM authorization + TLS, không lọc query."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Cloud Armor vs VPC firewall",
+   "differenceVi": "Cloud Armor tầng 7 đọc HTTP; firewall tầng 3/4 theo IP/port."
+  },
+  {
+   "services": "Cloud SQL Auth Proxy vs WAF",
+   "differenceVi": "Proxy bảo mật kết nối; WAF kiểm tra nội dung request."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Có từ SQL injection/XSS + LB public → Cloud Armor WAF.",
+  "eliminationKeywords": [
+   "firewall port 3306 → loại D",
+   "tính năng tích hợp không tồn tại → loại A"
+  ],
+  "traps": [
+   "Tưởng Auth Proxy kiểm tra query"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Chặn SQL injection",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Kẻ tấn công",
+    "kind": "threat"
+   },
+   {
+    "id": "n2",
+    "label": "Global HTTPS LB",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Cloud Armor rule sqli",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Payload SQLi?",
+    "kind": "decision"
+   },
+   {
+    "id": "n5",
+    "label": "Chặn 403",
+    "kind": "result"
+   },
+   {
+    "id": "n6",
+    "label": "Ứng dụng web và Cloud SQL",
+    "kind": "resource"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "HTTP request"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "Có"
+   },
+   {
+    "from": "n4",
+    "to": "n6",
+    "label": "Không"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Cloud Armor preconfigured WAF rules",
+   "url": "https://cloud.google.com/armor/docs/waf-rules"
+  },
+  {
+   "title": "Cloud Armor overview",
+   "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

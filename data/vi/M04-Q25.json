@@ -1,0 +1,142 @@
+{
+ "id": "M04-Q25",
+ "subdomain": "3.1",
+ "topic": "Sensitive Data Protection (DLP)",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một tổ chức y tế dùng dataset BigQuery chứa hồ sơ thuốc của bệnh nhân có PII. Một data engineer cần xây dựng dataset kiểm thử cho môi trường phát triển chứa dữ liệu trông thực tế nhưng không có thông tin bệnh nhân thật. Dữ liệu kiểm thử phải giữ các thuộc tính thống kê để kiểm thử thực tế. Cách nào đạt được điều này?",
+ "questionAnalysisVi": {
+  "problem": "Tạo dữ liệu test thực tế, giữ thống kê, không chứa thông tin bệnh nhân thật.",
+  "constraints": [
+   "Không có dữ liệu bệnh nhân thật",
+   "Giữ thuộc tính thống kê",
+   "Dữ liệu trông thực tế"
+  ],
+  "testedKnowledge": "Kết hợp nhiều phép de-identification của Sensitive Data Protection để tạo dữ liệu test."
+ },
+ "keywords": [
+  {
+   "term": "no real patient information",
+   "noteVi": "→ phải de-identify, không copy"
+  },
+  {
+   "term": "preserve statistical properties",
+   "noteVi": "→ loại dữ liệu ngẫu nhiên"
+  },
+  {
+   "term": "realistic-looking data",
+   "noteVi": "→ giữ định dạng (FPE, dictionary)"
+  },
+  {
+   "term": "test dataset",
+   "noteVi": "→ môi trường dev"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Copy sang dev vẫn là dữ liệu bệnh nhân thật, developer thấy PII — vi phạm yêu cầu và HIPAA.",
+   "whenToUse": "Copy nguyên dữ liệu chỉ hợp lệ cho môi trường DR/backup có cùng kiểm soát như production."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Kết hợp thay tên bằng dictionary, date shift, generalization tuổi và FPE cho MRN cho ra dữ liệu giữ định dạng và phân phối nhưng không còn định danh thật, ghi vào dataset dev.",
+   "whenToUse": "Phù hợp khi cần dữ liệu test thực tế từ production nhạy cảm, có thể tự động hoá bằng de-identification template."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Đưa khoá giải mã cho developer nghĩa là họ đọc được dữ liệu thật; mã hoá không phải de-identification.",
+   "whenToUse": "Mã hoá file với khoá riêng đúng khi cần bảo vệ dữ liệu khi lưu/chuyển giữa các bên được phép xem dữ liệu thật."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Dữ liệu ngẫu nhiên hoàn toàn an toàn nhưng không giữ phân phối thực tế, trái yêu cầu.",
+   "whenToUse": "Đúng khi chỉ cần dữ liệu giả cho unit test, demo, hoặc chưa có dữ liệu production."
+  }
+ },
+ "coreKnowledgeVi": [
+  "De-identification template cho phép tái sử dụng cấu hình biến đổi.",
+  "Date shift giữ khoảng cách thời gian giữa các sự kiện của cùng thực thể.",
+  "FPE giữ định dạng mã; bucketing giữ phân phối.",
+  "Không bao giờ dùng PII thật trong môi trường dev."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "De-identification vs encryption",
+   "differenceVi": "De-identification loại bỏ định danh khỏi dữ liệu; encryption chỉ che dữ liệu với người không có khoá."
+  },
+  {
+   "services": "Dữ liệu de-identified vs dữ liệu synthetic",
+   "differenceVi": "De-identified bắt nguồn từ dữ liệu thật nên giữ thống kê; synthetic ngẫu nhiên thì không."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Dữ liệu test 'thực tế + an toàn' → SDP de-identification nhiều phép.",
+  "eliminationKeywords": [
+   "copy production → loại A",
+   "đưa khoá giải mã → loại C"
+  ],
+  "traps": [
+   "Tưởng mã hoá là đủ ẩn danh"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Tạo dataset dev từ production",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "BigQuery production",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "SDP de-identify template",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Dictionary, date shift, FPE",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "BigQuery dev dataset",
+    "kind": "result"
+   },
+   {
+    "id": "n5",
+    "label": "Developer",
+    "kind": "actor"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n5",
+    "to": "n4",
+    "label": "truy cập"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "De-identifying sensitive data",
+   "url": "https://cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

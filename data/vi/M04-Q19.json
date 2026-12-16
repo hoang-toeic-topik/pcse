@@ -1,0 +1,143 @@
+{
+ "id": "M04-Q19",
+ "subdomain": "2.1",
+ "topic": "Secure Web Proxy & egress control",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty chạy ứng dụng microservices, trong đó Service A cần gọi một API bên ngoài tại https://api.external-partner.com. Mọi lời gọi outbound từ pod GKE phải đi qua Secure Web Proxy của họ để lọc URL. Khi developer cấu hình pod dùng SWP làm HTTP proxy (http://swp-ip:8080), lời gọi tới API bên ngoài hoạt động. Tuy nhiên, các lời gọi tới dịch vụ GKE nội bộ (vd: http://service-b.namespace.svc.cluster.local) cũng đi qua proxy, gây lỗi. Nên sửa cấu hình proxy như thế nào?",
+ "questionAnalysisVi": {
+  "problem": "Lưu lượng nội bộ cluster bị đẩy nhầm qua proxy egress; cần loại trừ chúng khỏi proxy.",
+  "constraints": [
+   "Lưu lượng ra ngoài vẫn phải qua SWP",
+   "Gọi nội bộ cluster phải đi thẳng"
+  ],
+  "testedKnowledge": "Cấu hình explicit proxy phía client với biến no_proxy."
+ },
+ "keywords": [
+  {
+   "term": "also go through the proxy",
+   "noteVi": "→ thiếu danh sách bypass"
+  },
+  {
+   "term": "cluster.local",
+   "noteVi": "→ hậu tố DNS nội bộ cần no_proxy"
+  },
+  {
+   "term": "Secure Web Proxy",
+   "noteVi": "→ explicit proxy cho egress"
+  },
+  {
+   "term": "How should the proxy configuration be corrected",
+   "noteVi": "→ sửa phía client"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Thêm cluster.local vào allow list của SWP vẫn bắt traffic nội bộ đi tới proxy; SWP không phân giải được tên nội bộ cluster nên lỗi vẫn còn.",
+   "whenToUse": "Allow list SWP đúng khi cần cho phép thêm domain bên ngoài hợp lệ (như api.external-partner.com)."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "no_proxy liệt kê các hậu tố (.cluster.local, .svc) để client gọi trực tiếp không qua proxy, trong khi lưu lượng ra ngoài vẫn qua SWP để lọc URL — đúng cả hai yêu cầu.",
+   "whenToUse": "Cách chuẩn khi dùng explicit proxy: HTTP_PROXY/HTTPS_PROXY cho egress, NO_PROXY cho đích nội bộ (cluster, metadata, dải IP private)."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "SWP là dịch vụ managed trong VPC, không triển khai trong cluster; dù có đặt ở đâu, việc đẩy traffic nội bộ qua proxy vẫn sai và thêm phức tạp.",
+   "whenToUse": "Một proxy chạy trong cluster (như sidecar service mesh) phù hợp khi cần mTLS/điều khiển lưu lượng east-west, không phải lọc URL egress."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "NetworkPolicy chỉ cho/chặn luồng mạng; chặn pod tới SWP làm hỏng cả lời gọi ra ngoài và không thay đổi việc client chọn proxy.",
+   "whenToUse": "NetworkPolicy đúng khi cần giới hạn pod nào được nói chuyện với pod nào hoặc đích nào."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Secure Web Proxy ở chế độ explicit yêu cầu client cấu hình proxy.",
+  "Biến NO_PROXY/no_proxy định nghĩa đích bỏ qua proxy.",
+  "Nên bypass .cluster.local, .svc, IP metadata 169.254.169.254, dải private.",
+  "SWP lọc theo URL/host với policy và rule dựa trên CEL."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Allow list SWP vs no_proxy",
+   "differenceVi": "Allow list quyết định đích nào SWP chấp nhận chuyển tiếp; no_proxy quyết định client có gửi tới proxy hay không."
+  },
+  {
+   "services": "Secure Web Proxy vs Cloud NAT",
+   "differenceVi": "SWP lọc egress tầng ứng dụng; Cloud NAT chỉ dịch địa chỉ, không lọc URL."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Triệu chứng 'traffic nội bộ cũng bị qua proxy' → no_proxy.",
+  "eliminationKeywords": [
+   "allow list nội bộ → loại A",
+   "NetworkPolicy chặn proxy → loại D"
+  ],
+  "traps": [
+   "Sửa phía proxy thay vì phía client"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Định tuyến proxy cho pod",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Pod Service A",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Đích thuộc no_proxy?",
+    "kind": "decision"
+   },
+   {
+    "id": "n3",
+    "label": "Service B nội bộ",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "Secure Web Proxy",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "API đối tác",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "Có"
+   },
+   {
+    "from": "n2",
+    "to": "n4",
+    "label": "Không"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "URL được phép"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Secure Web Proxy overview",
+   "url": "https://cloud.google.com/secure-web-proxy/docs/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

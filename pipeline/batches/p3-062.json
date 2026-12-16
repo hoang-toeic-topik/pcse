@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-027",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Policy Design",
+  "difficulty": "hard",
+  "question": "A security engineer wants to verify that EVERY container image currently running in a GKE cluster was built by the approved Cloud Build pipeline. Which Binary Authorization policy setting enforces this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "To ensure all running images were built by the approved pipeline: (1) Configure Binary Authorization to REQUIRE attestations from an Attestor that is only triggered by the Cloud Build pipeline. (2) Revoke kubectl apply permissions from human users for the production cluster. Now, the only way to deploy is through Cloud Build, which is the only entity that can create the valid attestation. Any image that wasn't built by the pipeline cannot have the attestation and will be blocked.\n\nElimination: A is wrong — Dry Run allows non-attested images through and only logs violations; it does not verify images were built by the approved pipeline. C is wrong — 'Allow all images' defeats the purpose of Binary Authorization. D is wrong — Network Policy controls pod-to-pod/service communication, not image pull authorization.",
+  "options": {
+   "A": "Dry Run Mode with logging enabled",
+   "B": "'Require attestations from specific attestors' combined with revoking direct kubectl apply access from humans",
+   "C": "'Allow all images' with Container Analysis scanning",
+   "D": "Network Policy enforcing that only internal images can be pulled"
+  }
+ },
+ {
+  "id": "S4-028",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "VM Manager - OS Inventory",
+  "difficulty": "medium",
+  "question": "Which VM Manager feature provides an inventory of all software packages installed on a fleet of Compute Engine VMs?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VM Manager's OS Inventory Management feature collects and stores detailed information about the installed packages (name, version, install date), installed applications, and kernel details from all VMs that have the OS Config agent installed. This allows security teams to query questions like 'Which VMs are running Linux kernel version X?' or 'Which VMs have OpenSSL version Y installed?' — critical for rapid response to newly announced vulnerabilities.\n\nElimination: A is wrong — OS Patch Management applies patches to VMs; it does not maintain a detailed software inventory. B is wrong — Guest Policies define desired configuration states and enforce them; they don't provide an inventory query interface. D is wrong — 'VM Patch Reports' are not a distinct VM Manager feature; patch status is tracked within the OS Patch Management section.",
+  "options": {
+   "A": "OS Patch Management",
+   "B": "Guest Policies",
+   "C": "OS Inventory Management",
+   "D": "VM Patch Reports"
+  }
+ },
+ {
+  "id": "S4-029",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "MIG Rolling Updates",
+  "difficulty": "hard",
+  "question": "When performing a Rolling Update on a Managed Instance Group (MIG) using a new Golden Image, what prevents ALL VMs from going offline simultaneously?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The MIG Rolling Update policy has two key parameters: 'maxSurge' (the maximum number of new instances that can be created above the target size, enabling temporary capacity increase) and 'maxUnavailable' (the maximum number of instances that can be unavailable during the update, set to 0 for zero-downtime). By setting maxUnavailable=0, the update ensures new VMs are running and passing health checks before old VMs are removed.\n\nElimination: A is wrong — Rolling Updates don't require explicit maintenance window approval in the typical configuration. B is wrong — Binary Authorization operates at deploy/admission time, not during Rolling Update orchestration. D is wrong — while the load balancer health checks help, it is the Rolling Update policy parameters that CONTROL the rate of replacement to prevent downtime.",
+  "options": {
+   "A": "The Rolling Update requires a maintenance window approval",
+   "B": "Binary Authorization holds the new deployment until all old VMs are ready",
+   "C": "The Rolling Update policy configuration specifies 'maxSurge' (how many new VMs to add at once) and 'maxUnavailable' (how many old VMs can be offline simultaneously)",
+   "D": "Cloud Load Balancing automatically distributes traffic to only healthy instances"
+  }
+ },
+ {
+  "id": "S4-030",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "OPA/Gatekeeper - Policy Enforcement",
+  "difficulty": "hard",
+  "question": "What is Open Policy Agent (OPA) and how does it relate to GKE security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Open Policy Agent (OPA) is a CNCF project providing a general-purpose policy engine with a declarative language (Rego). OPA/Gatekeeper is the Kubernetes integration of OPA. Deployed as an admission webhook in GKE, Gatekeeper intercepts ALL Kubernetes API requests (create, update, delete) and validates them against custom ConstraintTemplates and Constraints written in Rego. This enables you to enforce security policies like 'all containers must have resource limits' or 'no privileged containers' across your entire cluster.\n\nElimination: A is wrong — OPA is not GCP-native and does not manage IAM policies. C is wrong — OPA/Gatekeeper is not a vulnerability scanner; that's Container Analysis. D is wrong — OPA/Gatekeeper handles policy enforcement for Kubernetes resources; Kubernetes NetworkPolicy (and Calico/Cilium) handles network traffic control.",
+  "options": {
+   "A": "OPA is a GCP-native tool for managing IAM policies",
+   "B": "OPA is a general-purpose policy engine; in the GKE context, OPA/Gatekeeper is deployed as a Kubernetes admission webhook to enforce custom policies on all resource creations/updates",
+   "C": "OPA is a vulnerability scanner integrated with Container Analysis",
+   "D": "OPA is a network policy tool that replaces Kubernetes NetworkPolicy"
+  }
+ },
+ {
+  "id": "S4-031",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD - Cloud Build",
+  "difficulty": "easy",
+  "question": "Which Google Cloud service acts as the CI/CD orchestrator for building Golden Images, running security scans, and deploying to GKE in a secure software supply chain?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build is Google's CI/CD build service and serves as the orchestration hub for the secure software supply chain. It is triggered by source code commits (via Cloud Source Repositories, GitHub, etc.) and executes build steps defined in cloudbuild.yaml. These steps can include: building container images, running vulnerability scanners, running IaC policy validators, creating Binary Authorization attestations, and deploying to GKE or Cloud Run.\n\nElimination: A is wrong — Cloud Composer is a managed Apache Airflow service for workflow orchestration of data pipelines, not CI/CD. C is wrong — Cloud Deploy is a continuous delivery service that handles the DEPLOYMENT phase to GKE/Cloud Run; it is typically used downstream of Cloud Build for progressive delivery. D is wrong — Cloud Scheduler is a cron-like service for triggering other services on a schedule; it is not a CI/CD build system.",
+  "options": {
+   "A": "Cloud Composer",
+   "B": "Cloud Build",
+   "C": "Cloud Deploy",
+   "D": "Cloud Scheduler"
+  }
+ },
+ {
+  "id": "S4-032",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Advanced Policy",
+  "difficulty": "expert",
+  "question": "A security requirement states: 'No container image shall be deployed to production if it was built more than 24 hours ago.' How can you implement this in Binary Authorization?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization policies are flexible because they rely on custom Attestors. You can create a custom Attestor that checks the image build timestamp (from its metadata or labels) and only creates an attestation if the image is less than 24 hours old. The Binary Authorization policy then requires this 'freshness' attestation. If someone tries to deploy an old image, it won't have a valid (current) attestation and will be blocked. This is an advanced but valid use of the attestation framework.\n\nElimination: A is wrong — deleting images from the registry could break things; the goal is to prevent old images from RUNNING, not to delete them. C is wrong — Kubernetes Pod Security Policies (deprecated in newer K8s) do not inspect image metadata like build timestamps. D is wrong — purging old images prevents their use indirectly but doesn't give you the fine-grained control (and the 24-hour window is relative to deploy time, not a fixed schedule).",
+  "options": {
+   "A": "Configure Container Analysis to delete images older than 24 hours",
+   "B": "Create a custom attestation step that only signs images if they were built within the last 24 hours, and require this attestation in the Binary Authorization policy",
+   "C": "Use GKE Pod Security Policies to check image age",
+   "D": "Use Cloud Scheduler to purge old images from Artifact Registry every 24 hours"
+  }
+ },
+ {
+  "id": "S4-033",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Organization Policy - Platform Controls",
+  "difficulty": "medium",
+  "question": "Your organization uses Terraform to manage GCP infrastructure. A developer runs 'terraform apply' from their local machine and provisions a public Cloud Storage bucket, bypassing the CI/CD pipeline. What PLATFORM-LEVEL control prevents this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Organization Policies are enforced at the GCP platform level — they work regardless of HOW an action is attempted (Terraform CLI, Console, gcloud, API). The constraints/storage.publicAccessPrevention policy prevents any bucket from being made publicly accessible. This is the Layer 2 defense that catches cases where someone bypasses the CI/CD pipeline. Terraform Validator (Layer 1) catches violations in the pipeline but cannot stop local terraform apply.\n\nElimination: A is wrong — Terraform Validator only runs in the CI/CD pipeline; it cannot stop a developer running terraform apply locally. C is wrong — Binary Authorization controls container image deployments, not GCS bucket creation. D is wrong — VPC Flow Logs are for network traffic analysis; they don't prevent API calls.",
+  "options": {
+   "A": "Terraform Validator in Cloud Build",
+   "B": "Organization Policy constraints (e.g., constraints/storage.uniformBucketLevelAccess or constraints/storage.publicAccessPrevention)",
+   "C": "Binary Authorization",
+   "D": "VPC Flow Logs alerting"
+  }
+ },
+ {
+  "id": "S4-034",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Supply Chain Integrity",
+  "difficulty": "medium",
+  "question": "What is 'supply chain integrity' in the context of container image deployment?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Software supply chain integrity means ensuring that the artifact (container image) that runs in production is EXACTLY the same one that passed all security checks in the pipeline. Binary Authorization achieves this by: (1) attesting to a specific image DIGEST (SHA256 hash), not just a tag. (2) The tag 'latest' can be changed to point to a different digest; the digest cannot be changed without the hash changing. (3) If someone tries to swap the image between attestation and deployment, the digest won't match and the policy will block it.\n\nElimination: A is wrong — that is physical hardware supply chain security. C is wrong — that is capacity management. D is wrong — that is software asset management.",
+  "options": {
+   "A": "Ensuring the physical supply of server hardware is not tampered with",
+   "B": "The guarantee that a container image running in production is exactly the same image that was built and verified in the CI/CD pipeline, with no tampering in between",
+   "C": "Managing the inventory of cloud resources to prevent overprovisioning",
+   "D": "Tracking the cost of software licenses throughout the development lifecycle"
+  }
+ },
+ {
+  "id": "S4-035",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Admission Controller",
+  "difficulty": "hard",
+  "question": "A security policy requires that 'Security scan attestations must be signed by a specific Cloud KMS key, and any image lacking this signature must be blocked from deployment.' Which Binary Authorization component validates the signature?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When a pod is scheduled in GKE, the Binary Authorization admission controller webhook intercepts the request, identifies the container images, looks up the Binary Authorization policy for the cluster, and verifies that each required attestation exists and has a valid cryptographic signature (using the public key of the Attestor). If any required attestation is missing or has an invalid signature, the admission controller rejects the pod creation.\n\nElimination: A is wrong — Container Analysis stores the findings and attestation metadata, but it does not perform real-time signature verification during deployments. B is wrong — Cloud KMS stores and manages the keys, and performs cryptographic operations when called, but it is the admission controller that INVOKES the verification and makes the allow/deny decision. D is wrong — Cloud Build creates the attestations; it does not verify them during deployment.",
+  "options": {
+   "A": "The Container Analysis service",
+   "B": "The Cloud KMS service",
+   "C": "The GKE admission controller webhook (Binary Authorization enforcement component)",
+   "D": "The Cloud Build pipeline"
+  }
+ },
+ {
+  "id": "S4-036",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "VM Manager - OS Patch vs Startup Scripts",
+  "difficulty": "medium",
+  "question": "What is the key difference between using OS Patch Management and Startup Scripts for applying OS patches to Compute Engine VMs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "OS Patch Management (VM Manager) provides: configurable scheduling (time windows, recurring schedules), rollout controls (how many VMs to patch at once, maintenance windows), patch compliance reporting (which VMs are patched, which are not), and can be triggered on-demand. Startup Scripts run once when the VM boots — they cannot be scheduled to run periodically on already-running VMs without external orchestration (like Cloud Scheduler + gcloud).\n\nElimination: A is wrong — OS Patch Management supports many common Linux distributions and Windows, similar to what startup scripts can address. C is wrong — both use secure connections (HTTPS/SSH) when communicating with GCP services. D is wrong — OS Patch Management works with all Compute Engine VMs, not just Shielded VMs.",
+  "options": {
+   "A": "Startup Scripts support a wider range of operating systems than OS Patch Management",
+   "B": "OS Patch Management provides scheduling, rollout controls, and reporting; Startup Scripts only run at VM boot time and have no ongoing enforcement",
+   "C": "Startup Scripts are more secure because they use encrypted channels",
+   "D": "OS Patch Management can only be used with Shielded VMs"
+  }
+ },
+ {
+  "id": "S4-037",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD - Branch Protection and Pipeline Integrity",
+  "difficulty": "hard",
+  "question": "A security team wants to ensure that the Terraform code that gets deployed to production is EXACTLY the code that was reviewed and approved in a pull request. How is this typically enforced in a GCP secure supply chain?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The integrity chain is: PR is reviewed and approved → code is merged to protected branch (e.g., 'main') → Cloud Build trigger fires on push to 'main' → Build runs validators, tests, and applies Terraform. By (1) protecting the branch (requiring PR reviews, preventing direct pushes) and (2) making Cloud Build the ONLY entity with permissions to run terraform apply on production, you ensure that only reviewed and approved code reaches production.\n\nElimination: A is wrong — while commit signing is good practice, it doesn't prevent someone with branch write access from pushing unsigned commits if the protection rules don't require it. C is wrong — a WORM bucket stores logs; it cannot control which code gets deployed. D is wrong — encrypting the Terraform state file protects the state data but doesn't control the integrity of the code being applied.",
+  "options": {
+   "A": "Require all developers to manually sign their commits with GPG keys",
+   "B": "Configure Cloud Build to trigger ONLY from specific protected branches in the source repository, and require branch protection rules (PR approval required, no direct pushes)",
+   "C": "Use a WORM bucket to store all Terraform code",
+   "D": "Encrypt the Terraform state file with a customer-managed key"
+  }
+ },
+ {
+  "id": "S4-038",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Cluster-Specific Rules",
+  "difficulty": "hard",
+  "question": "When a Binary Authorization policy is configured with 'cluster-specific rules', what does this enable?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization policies can define cluster-specific rules (keyed by the cluster's project number and location/name). This allows you to configure, for example, that the 'production' cluster requires BOTH a vulnerability scan attestation AND a security team approval attestation, while the 'development' cluster only requires the vulnerability scan attestation (or even uses 'allow all' for faster iteration). This provides the appropriate level of control at each stage of the deployment pipeline.\n\nElimination: A is wrong — vulnerability scanning thresholds are a configuration of Container Analysis/the attestation script, not Binary Authorization's cluster-specific rules feature. C is wrong — Binary Authorization does not control GKE autoscaling. D is wrong — each Attestor has its own KMS key; cluster-specific rules define which attestors are required for which clusters.",
+  "options": {
+   "A": "Different vulnerability scanning severity thresholds per cluster",
+   "B": "Different attestation requirements for different GKE clusters (e.g., stricter requirements for production than for development)",
+   "C": "Automatic scaling of GKE clusters based on security events",
+   "D": "Separate Cloud KMS keys for each cluster"
+  }
+ },
+ {
+  "id": "S4-039",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Anthos Policy Controller - OPA/Gatekeeper",
+  "difficulty": "hard",
+  "question": "What tool does Google recommend for defining and enforcing resource configuration policies across GKE (Kubernetes) clusters, especially in multi-cluster environments?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Anthos Policy Controller is a GCP-managed version of OPA/Gatekeeper. It enforces custom policies (written in Rego or using pre-built constraint templates) on Kubernetes resource creation/updates in GKE clusters. In multi-cluster environments, Anthos Config Management's policy controller allows you to define policies centrally in a Git repository and synchronize them across all clusters. This ensures consistent policy enforcement (e.g., 'no privileged containers', 'all containers must have resource limits') across your entire fleet.\n\nElimination: A is wrong — VM Manager Guest Policies manage Compute Engine VM operating system packages and configurations, not Kubernetes cluster policies. B is wrong — Binary Authorization controls WHICH container images can be deployed, not the full range of Kubernetes resource configuration policies. D is wrong — Organization Policy constraints apply at the GCP resource level (projects, organizations), not at the Kubernetes cluster/pod level.",
+  "options": {
+   "A": "VM Manager Guest Policies",
+   "B": "Binary Authorization",
+   "C": "Anthos Policy Controller (based on OPA/Gatekeeper)",
+   "D": "Organization Policy constraints"
+  }
+ },
+ {
+  "id": "S4-040",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Analysis - CVE Impact Assessment",
+  "difficulty": "medium",
+  "question": "A newly published CVE affects a widely used container base image. You need to determine WHICH of your production containers are affected. What GCP capability enables this efficiently?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Container Analysis maintains a database of vulnerability findings for all scanned images in Artifact Registry. When a new CVE is published, you can query the Container Analysis API (or view findings in the GCP console) filtering by the specific CVE ID to get a list of all container images that contain the affected component. This provides rapid impact assessment for newly disclosed vulnerabilities.\n\nElimination: A is wrong — manually inspecting Dockerfiles is slow, error-prone, and doesn't account for transitive dependencies introduced by the base image layers. C is wrong — Cloud Logging records application runtime logs, not container image composition. D is wrong — VM Manager OS Inventory tracks packages installed on Compute Engine VMs, not packages inside container images.",
+  "options": {
+   "A": "Manually inspect the Dockerfile of each container",
+   "B": "Container Analysis findings — each container in Artifact Registry has been scanned, and you can query the Findings API to list all images affected by a specific CVE",
+   "C": "Cloud Logging full-text search across all container logs",
+   "D": "VM Manager OS Inventory"
+  }
+ },
+ {
+  "id": "S4-041",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "kpt - Kubernetes Configuration Management",
+  "difficulty": "expert",
+  "question": "What is 'kpt' and how does it relate to Kubernetes/GKE security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "kpt (pronounced 'kept') is an open-source Kubernetes package management tool from Google. It treats Kubernetes configuration files as packages with versioning and dependency management. Importantly, kpt functions can validate Kubernetes manifests against security policies before they are applied to a cluster, fitting into the 'Shift Left' approach. When integrated into a CI/CD pipeline, kpt functions can fail the pipeline if manifests contain security issues (like privileged containers or missing resource limits).\n\nElimination: A is wrong — Kubernetes Secrets management is handled by tools like Secret Manager or external-secrets operator, not kpt. C is wrong — kpt is a tooling framework, not a Pod template. D is wrong — kpt is not a fork of kubectl; they serve different purposes.",
+  "options": {
+   "A": "kpt is a key management tool for Kubernetes secrets",
+   "B": "kpt is a GitOps-oriented package management and configuration function tool for Kubernetes; it can be used to enforce security policies on Kubernetes manifests before they are applied",
+   "C": "kpt is a Kubernetes Pod template for security-hardened containers",
+   "D": "kpt is a GCP-specific version of kubectl"
+  }
+ },
+ {
+  "id": "S4-042",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Enforcement Mode",
+  "difficulty": "medium",
+  "question": "What happens when Binary Authorization detects that a container being deployed does NOT have the required attestation AND the cluster policy is in ENFORCEMENT mode?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "In Enforcement mode, the Binary Authorization admission controller webhook intercepts the pod creation API call and, finding no valid required attestation, sends a DENY response back to the Kubernetes API server. The pod creation fails with an error message indicating the policy violation. The deployment does not proceed. An audit log event is also generated documenting the blocked deployment attempt.\n\nElimination: A is wrong — that describes Dry Run mode behavior. B is wrong — there is no quarantine namespace mechanism in standard Binary Authorization. D is wrong — Container Analysis scanning happens at push time in the registry, not at deployment time; Binary Authorization does not trigger on-demand scans.",
+  "options": {
+   "A": "The container is deployed with a warning logged",
+   "B": "The container is deployed to a quarantine namespace for review",
+   "C": "The Kubernetes admission controller rejects the pod creation request, and an error is returned to the deploying user/system",
+   "D": "The container is scanned immediately by Container Analysis before allowing deployment"
+  }
+ },
+ {
+  "id": "S4-043",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "IaC Security - terraform-validator",
+  "difficulty": "medium",
+  "question": "Which of the following is a valid Terraform Validator / policy-as-code tool that can be integrated into Cloud Build pipelines?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "terraform-validator (formerly part of Forseti Security, now part of Google's Config Validator framework) is a tool that validates the output of 'terraform plan' against custom constraint policies. When integrated into Cloud Build, it runs after 'terraform plan' and before 'terraform apply'. If any resource in the plan violates a policy (e.g., 'no bucket can be publicly accessible'), the validator returns a non-zero exit code, causing the Cloud Build step to fail and preventing 'terraform apply' from running.\n\nElimination: A is wrong — Cloud Profiler is an application performance profiling tool (CPU/memory analysis). C is wrong — Cloud Trace is a distributed request tracing tool for latency analysis. D is wrong — Cloud Monitoring is for metrics, alerting, and dashboards.",
+  "options": {
+   "A": "Cloud Profiler",
+   "B": "terraform-validator (Forseti / Config Validator)",
+   "C": "Cloud Trace",
+   "D": "Cloud Monitoring"
+  }
+ },
+ {
+  "id": "S4-044",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Rollout Strategy",
+  "difficulty": "medium",
+  "question": "A GKE cluster is configured with Binary Authorization in Dry Run mode for 30 days. The security team reviewed the violation logs and found that 15% of deployments would be blocked under the new policy. What should the security team do NEXT?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Dry Run period is specifically intended to identify compliance gaps without causing production disruptions. After gathering the data, the security team should: (1) Analyze which teams/images are non-compliant; (2) Work with those teams to update their CI/CD pipelines to generate proper attestations; (3) Monitor the violation rate decrease; (4) Switch to Enforcement mode once the rate approaches zero (ideally 0%). Switching to Enforcement while 15% would be blocked would cause significant production disruptions.\n\nElimination: A is wrong — switching to Enforcement immediately while 15% would be blocked would block legitimate production deployments, causing a major incident. C is wrong — extending the Dry Run without action doesn't solve the problem; the violations need to be remediated. D is wrong — disabling Binary Authorization removes all supply chain security; the solution is to remediate non-compliance, not abandon the security control.",
+  "options": {
+   "A": "Immediately switch to Enforcement mode to block the 15%",
+   "B": "Investigate and remediate the 15% of non-compliant deployments, work with teams to add proper attestations, and then switch to Enforcement mode once the violation rate is near zero",
+   "C": "Increase the Dry Run period to 90 days",
+   "D": "Disable Binary Authorization as it is causing too many violations"
+  }
+ },
+ {
+  "id": "S4-045",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "MIG - Instance Template",
+  "difficulty": "easy",
+  "question": "What is the purpose of an 'Instance Template' in the context of a Managed Instance Group (MIG) and Golden Image patching?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "An Instance Template is a resource that defines the configuration for VM instances in a Managed Instance Group. It specifies the machine type, boot disk (including which Custom Image to use), network interfaces, service account, startup script metadata, and other settings. When you build a new Golden Image and want to roll it out, you update the Instance Template to reference the new image, then trigger a Rolling Update on the MIG. The MIG then creates new VMs using the new template.\n\nElimination: B is wrong — while Terraform can manage Instance Templates, the Instance Template itself is a GCP Compute Engine resource, not a Terraform file. C is wrong — Guest Policies (VM Manager) define software package requirements, not VM launch configurations. D is wrong — Container Analysis does not use Instance Templates.",
+  "options": {
+   "A": "A stored Blueprint of the VM configuration (machine type, boot disk image, network, metadata) used to create VMs in the MIG",
+   "B": "A Terraform template for creating the MIG itself",
+   "C": "A VM Manager Guest Policy template for configuring packages",
+   "D": "A Container Analysis template for defining vulnerability scanning rules"
+  }
+ },
+ {
+  "id": "S4-046",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GKE Security - Policy Controller",
+  "difficulty": "medium",
+  "question": "A security requirement mandates that 'all production GKE workloads must run as non-root users.' What is the MOST automated and scalable way to enforce this policy across all clusters?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Anthos Policy Controller (OPA/Gatekeeper) provides automated, cluster-level enforcement of Kubernetes security policies. A ConstraintTemplate defines the policy rule (reject pods with securityContext.runAsUser=0 or where USER in the Dockerfile is not set). A Constraint activates this template for specific namespaces or the entire cluster. When a pod manifest is submitted, the admission webhook rejects it if it violates the constraint. This is scalable across multiple clusters via Anthos Config Management.\n\nElimination: A is wrong — a Dockerfile comment has no enforcement mechanism; it is just documentation. B is wrong — VM Manager Guest Policies manage Compute Engine VM OS packages, not Kubernetes pod security contexts. D is wrong — GKE Private Cluster controls network access to the cluster's control plane, not the security context of running containers.",
+  "options": {
+   "A": "Add a comment in the Dockerfile of each application",
+   "B": "Use VM Manager Guest Policies",
+   "C": "Deploy Anthos Policy Controller with a ConstraintTemplate that rejects pods running as root (uid=0)",
+   "D": "Enable Private Cluster on GKE"
+  }
+ },
+ {
+  "id": "S4-047",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Artifact Registry - Secure Registry",
+  "difficulty": "medium",
+  "question": "What is the purpose of Artifact Registry (as opposed to direct Docker Hub access) in a secure CI/CD pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Using Artifact Registry (instead of pulling directly from public registries like Docker Hub) provides multiple security benefits: (1) Container Analysis automatically scans images upon push; (2) Binary Authorization can only attest/require images from known registries; (3) IAM controls who can push/pull images; (4) All pushes and pulls are audited in Cloud Logging; (5) Artifact Registry Remote Repositories can proxy Docker Hub, ensuring teams don't go around the registry and get the benefit of scanning on public images too.\n\nElimination: A is wrong — while Artifact Registry is deployed in GCP regions (reducing latency for GCP workloads), the primary value is security and control, not speed. C is wrong — Cloud Build builds images; Artifact Registry stores them. D is wrong — Artifact Registry has a pricing model based on storage and egress.",
+  "options": {
+   "A": "Artifact Registry is faster than Docker Hub",
+   "B": "Artifact Registry is a private, GCP-native registry that integrates with Container Analysis scanning, Binary Authorization, IAM access control, and optionally proxies public registries, providing a controlled and auditable source for images",
+   "C": "Artifact Registry automatically builds container images from source code",
+   "D": "Artifact Registry provides free storage for all container images"
+  }
+ },
+ {
+  "id": "S4-048",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "IaC Security - Terraform State",
+  "difficulty": "hard",
+  "question": "Your organization has a policy: 'All Terraform state files must be stored in GCS with versioning and CMEK encryption.' Which tool enforces this as a Code quality check in CI/CD?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Policy-as-code tools (Terraform Validator, tfsec, Checkov, or custom OPA rules) can inspect the Terraform configuration files, including the backend configuration, and fail the CI/CD pipeline if the state storage backend doesn't meet requirements (e.g., not using GCS, no encryption_key specified). This is a Shift Left approach: enforcing infrastructure configuration policies in code review, not after deployment.\n\nElimination: A is wrong — Cloud Monitoring tracks operational metrics and alerts; it does not analyze Terraform code. B is wrong — Binary Authorization focuses on container image attestations, not Terraform configuration quality. D is wrong — VM Manager manages VM OS configuration; it does not analyze Terraform backend configurations.",
+  "options": {
+   "A": "Cloud Monitoring",
+   "B": "Binary Authorization",
+   "C": "Terraform Linter / Validator rules (e.g., checking the backend configuration for encryption settings)",
+   "D": "VM Manager"
+  }
+ },
+ {
+  "id": "S4-049",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Attestation Workflow",
+  "difficulty": "hard",
+  "question": "A container image is built by Cloud Build and pushed to Artifact Registry. Container Analysis completes its scan and finds only 'Low' severity vulnerabilities. The Binary Authorization policy requires 'no Critical or High' findings. What happens next?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The process flow is: (1) Cloud Build builds and pushes the image; (2) Container Analysis scans it; (3) An Attestor SCRIPT (a custom Cloud Build step or Cloud Function) queries the Container Analysis API for the scan results; (4) The script checks if any Critical or High findings exist; (5) Finding ONLY Low severity vulnerabilities (satisfying the policy), the script calls the Binary Authorization API to create a signed attestation using the Attestor's key; (6) Now the image is 'approved' and can be deployed to clusters requiring this attestation.\n\nElimination: A is wrong — the policy requires no Critical or High; Low is acceptable. C is wrong — attestations are NOT created automatically without the Attestor script; someone must actively create the signature. D is wrong — Container Analysis stores findings but does NOT create Binary Authorization attestations; those require a separate Attestor step with access to the KMS signing key.",
+  "options": {
+   "A": "The image cannot be deployed because any vulnerability blocks deployment",
+   "B": "The Attestor script checks the scan results, confirms there are no Critical or High findings, and creates a signed attestation for the image",
+   "C": "The deployment is allowed automatically without needing an attestation",
+   "D": "Container Analysis automatically creates the attestation"
+  }
+ },
+ {
+  "id": "S4-050",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Security - Image Digests vs Tags",
+  "difficulty": "medium",
+  "question": "What is the security advantage of using image DIGESTS rather than image TAGS in Binary Authorization policies and Kubernetes deployments?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A container image tag (like 'v1.2.3' or 'latest') is just a pointer in the registry; it can be changed (re-tagged) to point to a completely different image without the tag changing. An image digest (e.g., 'sha256:abc123...') is the SHA256 hash of the image content — it is cryptographically bound to the exact image contents and CANNOT change without the hash changing. Binary Authorization attestations are tied to image digests, not tags, ensuring that even if an attacker overwrites a tag in the registry, the attestation will not match the new image.\n\nElimination: A is wrong — digests are actually LONGER than typical tags. C is wrong — digests are hashes, not encryption; tags are also stored in plaintext. D is wrong — digests are available for images in any registry (public or private).",
+  "options": {
+   "A": "Digests are shorter than tags, reducing the size of the configuration",
+   "B": "Tags are mutable (can be changed to point to a different image); digests are immutable SHA256 hashes that uniquely identify a specific image, preventing tag substitution attacks",
+   "C": "Digests are encrypted, while tags are stored in plaintext",
+   "D": "Digests are only available for images in private registries"
+  }
+ },
+ {
+  "id": "S4-051",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Admin Activity Logs",
+  "difficulty": "easy",
+  "question": "Which Google Cloud audit log type records 'WHO changed WHAT configuration?' (e.g., creating a bucket, modifying an IAM policy)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Admin Activity Logs record API calls that modify the configuration or metadata of GCP resources. Examples include: storage.buckets.create (creating a bucket), iam.policy.setIamPolicy (changing IAM), compute.instances.insert (creating a VM). These logs answer 'Who changed what?' and are critical for security auditing and incident investigation.\n\nElimination: A is wrong — Data Access Logs record WHO READ or WROTE the actual DATA in resources (e.g., reading an object in a bucket), not configuration changes. C is wrong — System Event Logs record Google automated actions (like Live Migration of VMs), not user-initiated configuration changes. D is wrong — VPC Flow Logs record network traffic metadata, not API calls.",
+  "options": {
+   "A": "Data Access Logs",
+   "B": "Admin Activity Logs",
+   "C": "System Event Logs",
+   "D": "VPC Flow Logs"
+  }
+ }
+]

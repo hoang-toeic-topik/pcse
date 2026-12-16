@@ -1,0 +1,63 @@
+{
+  "id": "M04-Q44",
+  "subdomain": "3.2",
+  "topic": "Cloud HSM, Cloud EKM & key import / CSEK",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dịch vụ tài chính đang triển khai nền tảng giao dịch mới trên GCP. CTO muốn xác nhận rằng hạ tầng của GCP đáp ứng yêu cầu FIPS 140-2 Level 3 cho các module mật mã dùng để bảo vệ dữ liệu giao dịch nhạy cảm. Tính năng nào của GCP sử dụng phần cứng được chứng nhận FIPS 140-2 Level 3?",
+  "questionAnalysisVi": {
+    "problem": "Chọn dịch vụ GCP mà khóa và thao tác mật mã chạy trên phần cứng đạt FIPS 140-2 Level 3.",
+    "constraints": ["Yêu cầu **Level 3** (phần cứng chống can thiệp vật lý), không phải Level 1"],
+    "testedKnowledge": "Mức bảo vệ của Cloud KMS: SOFTWARE (FIPS 140-2 Level 1) và HSM (FIPS 140-2 Level 3)."
+  },
+  "keywords": [
+    {"term": "FIPS 140-2 Level 3", "noteVi": "→ Cloud HSM; Cloud KMS software chỉ đạt Level 1"},
+    {"term": "validated hardware", "noteVi": "→ cần HSM phần cứng"},
+    {"term": "cryptographic modules", "noteVi": "→ nói về nơi lưu và thực thi khóa"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Khóa Cloud KMS mức SOFTWARE chỉ được xử lý bởi module phần mềm đạt FIPS 140-2 Level 1, không phải Level 3. Nhận định 'mọi khóa KMS đều Level 3' là sai.", "whenToUse": "Khi chỉ cần CMEK thông thường với chi phí thấp và yêu cầu tuân thủ chấp nhận FIPS 140-2 Level 1."},
+    "B": {"isCorrect": true, "explanation": "Cloud HSM lưu khóa và thực hiện thao tác mật mã trong các HSM được chứng nhận FIPS 140-2 Level 3. Chỉ cần tạo khóa Cloud KMS với protection level HSM, mọi thao tác sẽ chạy trong HSM đó.", "whenToUse": "Khi quy định yêu cầu khóa phải nằm trong HSM đạt FIPS 140-2 Level 3 mà vẫn muốn dùng API Cloud KMS quen thuộc."},
+    "C": {"isCorrect": false, "explanation": "Confidential VM (AMD SEV/SEV-SNP, Intel TDX) mã hóa bộ nhớ đang sử dụng nhưng không phải là module mật mã đạt chứng nhận FIPS 140-2 Level 3 để quản lý khóa.", "whenToUse": "Khi cần bảo vệ dữ liệu đang xử lý (data in use) khỏi hypervisor hoặc nhà cung cấp hạ tầng."},
+    "D": {"isCorrect": false, "explanation": "Mã hóa mặc định at rest của Google dùng thư viện mật mã được chứng nhận FIPS 140-2 (mức phần mềm), không đảm bảo Level 3 phần cứng và khách hàng không kiểm soát khóa.", "whenToUse": "Khi chỉ cần mã hóa at rest cơ bản, không yêu cầu kiểm soát khóa hay mức chứng nhận cụ thể."}
+  },
+  "coreKnowledgeVi": [
+    "Cloud KMS protection level: **SOFTWARE** (FIPS 140-2 Level 1), **HSM** (FIPS 140-2 Level 3), **EXTERNAL** (Cloud EKM).",
+    "Cloud HSM là dịch vụ managed, dùng chung API Cloud KMS; tạo khóa với `--protection-level=hsm`.",
+    "Khóa HSM không thể xuất ra ngoài; có thể lấy attestation để chứng minh khóa được tạo trong HSM.",
+    "Nếu muốn khóa nằm ngoài Google hoàn toàn → Cloud EKM với external key manager của đối tác."
+  ],
+  "confusingServicesVi": [
+    {"services": "Cloud KMS software vs Cloud HSM", "differenceVi": "Cùng API, khác nơi giữ khóa: software đạt Level 1, HSM đạt Level 3 phần cứng."},
+    {"services": "Cloud HSM vs Confidential Computing", "differenceVi": "Cloud HSM bảo vệ khóa mật mã; Confidential Computing bảo vệ dữ liệu trong bộ nhớ khi đang xử lý."}
+  ],
+  "examTipVi": {
+    "recognize": "Thấy 'FIPS 140-2 Level 3' hoặc 'hardware security module' → Cloud HSM.",
+    "eliminationKeywords": ["all Cloud KMS keys → loại vì software key chỉ Level 1", "memory encryption → loại vì là Confidential VM"],
+    "traps": ["Nghĩ mã hóa mặc định hoặc mọi khóa KMS đều đạt Level 3."]
+  },
+  "flowDiagram": {
+    "title": "Bảo vệ dữ liệu giao dịch bằng khóa HSM",
+    "nodes": [
+      {"id": "n1", "label": "Ứng dụng giao dịch", "kind": "actor"},
+      {"id": "n2", "label": "Cloud KMS API", "kind": "service"},
+      {"id": "n3", "label": "Khóa protection level HSM", "kind": "control"},
+      {"id": "n4", "label": "HSM FIPS 140-2 Level 3", "kind": "resource"},
+      {"id": "n5", "label": "Dữ liệu được mã hóa", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "encrypt"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Cloud HSM", "url": "https://cloud.google.com/kms/docs/hsm"},
+    {"title": "Cloud KMS overview", "url": "https://cloud.google.com/kms/docs/key-management-service"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

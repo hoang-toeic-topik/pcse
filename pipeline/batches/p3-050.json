@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-227",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A Cloud Spanner database uses CMEK. The database is replicated across 3 regions: us-east1, us-central1, and europe-west1. How many Cloud KMS key rings are needed?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For multi-region Cloud Spanner instances with CMEK, you must provide one key per replica region. A Spanner instance with replicas in us-east1, us-central1, and europe-west1 requires: (1) A key in us-east1 key ring for the us-east1 replica, (2) A key in us-central1 key ring for the us-central1 replica, (3) A key in europe-west1 key ring for the europe-west1 replica. Each region's data is encrypted with its regional key, satisfying data residency requirements. If any regional key is disabled, the replicas in that region become inaccessible but replicas in other regions remain available.\n\nElimination: A (One global): A global key ring doesn't satisfy the co-location requirement for each regional replica. C (One multi-region): A multi-region key ring would need to span all three regions—standard multi-region covers US or EU, not a custom combination. D (Two key rings): Misses the us-central1 region key requirement.",
+  "options": {
+   "A": "One global key ring",
+   "B": "Three key rings, one per region",
+   "C": "One multi-region key ring covering all three regions",
+   "D": "Two key rings (one for US, one for EU)"
+  }
+ },
+ {
+  "id": "S3-228",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "For HIPAA compliance, which DLP approach ensures that a BigQuery analytics dataset NEVER contains Protected Health Information (PHI)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "HIPAA Safe Harbor de-identification: PHI must be de-identified before being used in non-covered systems. The correct architecture: (1) Raw PHI stays in a HIPAA-covered source system (Firestore, Cloud Healthcare API). (2) An ETL pipeline (Dataflow) extracts data and passes it through Cloud DLP de-identification (removing or pseudonymizing HIPAA-defined identifiers: names, dates, geographic subdivisions, etc.). (3) Only the de-identified data lands in the analytics BigQuery dataset. The analytics dataset is in a non-PHI zone. This satisfies HIPAA's safe harbor de-identification standard.\n\nElimination: A (CMEK): Encryption protects access but doesn't de-identify—PHI still exists in the dataset. C (Row-level security): Restricts access but PHI is still in the dataset. D (Data Access logs): Audit logs track access—don't prevent PHI from existing in the dataset.",
+  "options": {
+   "A": "Encrypt the dataset with CMEK",
+   "B": "Apply De-identification (pseudonymization/redaction) to PHI fields BEFORE loading data into the analytics BigQuery dataset",
+   "C": "Configure row-level security to restrict PHI access",
+   "D": "Enable Data Access logs on the dataset"
+  }
+ },
+ {
+  "id": "S3-229",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "After deploying a Vertex AI model to production, what should you monitor to detect performance degradation and potential security anomalies?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Comprehensive Vertex AI production monitoring: (1) Infrastructure monitoring—endpoint latency, error rates, request throughput via Cloud Monitoring. (2) Model health monitoring—prediction confidence distributions (statistical drift indicates input data has changed significantly from training distribution). (3) Security monitoring—Data Access Audit Logs for the aiplatform API (who is calling predict, from where, how often). (4) Anomaly detection—unusual prediction request volumes (potential scraping attack), prediction confidence changes (potential adversarial inputs), geographic distribution shifts. (5) Alert policies—trigger incidents when error rates exceed threshold or unusual access patterns are detected.\n\nElimination: A (Billing only): Cost monitoring is one metric—security and performance require much more. C (VPC Flow Logs only): Network traffic monitoring misses application-layer issues. D (CPU only): CPU utilization is one operational metric—not sufficient for comprehensive monitoring.",
+  "options": {
+   "A": "Only cloud billing to track API costs",
+   "B": "Model prediction latency, error rates, prediction confidence distributions (model drift), and Data Access Audit Logs for unauthorized access patterns",
+   "C": "Only VPC Flow Logs",
+   "D": "Only CPU utilization of the endpoint VM"
+  }
+ },
+ {
+  "id": "S3-230",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "expert",
+  "question": "A data scientist claims that replacing names with sequential numbers (Patient_1, Patient_2) is anonymization. A security engineer disagrees. Who is correct and why?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is a fundamental data privacy concept: (1) Sequential numbering (Patient_1, Patient_2) creates a DETERMINISTIC, REVERSIBLE mapping. A list mapping 'John Smith → Patient_1' makes re-identification trivially possible. (2) Even without an explicit mapping table, if the dataset includes unique attributes (e.g., Patient_1 has an extremely rare medical condition that only 3 people in the country have), re-identification via linkage attacks is possible. GDPR Recital 26: data is anonymous only if re-identification is 'reasonably impossible' considering 'all means reasonably likely to be used.' Sequential numbering with ANY retained mapping = pseudonymization per GDPR Article 4(5).\n\nElimination: A (Numbers unconnected): The MAPPING TABLE is the connection. C (Depends on interpretation): GDPR provides clear guidance. D (Courts only): Privacy regulators (like CNIL, ICO) have issued guidance on this.",
+  "options": {
+   "A": "Data scientist is correct—numbers have no connection to names",
+   "B": "Security engineer is correct—if a mapping table of Name→Patient_N exists, or if auxiliary data allows re-identification (e.g., joining Patient_1 with their unique medical condition), the data is pseudonymous, not anonymous",
+   "C": "Both are correct depending on interpretation",
+   "D": "Only courts can definitively determine this"
+  }
+ },
+ {
+  "id": "S3-231",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A company insists on backing up their Cloud KMS SOFTWARE keys to prevent key loss. What does Google say about this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google Cloud KMS provides: (1) 99.999% SLA for key operations, (2) High durability—key material is replicated across multiple locations within the region. Manual key backups create risks: (a) Where is the backup stored? If in GCS, that bucket becomes a high-value target. (b) Access control for the backup becomes another security problem. (c) Backup encryption introduces key-of-key management complexity. The recommendation is to rely on Cloud KMS's built-in durability. For HSM keys, the key material is non-exportable by design—backups are technically impossible.\n\nElimination: A (Secret Manager backup): Storing key material in Secret Manager creates the same trust issues—Secret Manager is now a high-value target for the KMS key. C (GCS bucket backup): Security risk—uncontrolled copy of key material. D (On-premises export): For HSM keys, impossible by design. For software keys, defeats the cloud key management purpose.",
+  "options": {
+   "A": "Backing up software keys to Secret Manager is recommended",
+   "B": "Cloud KMS guarantees 99.999% availability and durability for key material—manual backups are not recommended as they create additional security exposure",
+   "C": "Always backup keys to a separate GCS bucket",
+   "D": "Export keys to on-premises for DR"
+  }
+ },
+ {
+  "id": "S3-232",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "You want to optimize DLP scanning of a BigQuery table that has 5 years of data but PII only needs to be checked for the last 30 days. What BigQuery feature enables efficient targeted scanning?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "If the BigQuery table is date-partitioned (a common pattern for time-series data), Cloud DLP can be configured with a table reference that includes a partition filter (e.g., WHERE _PARTITIONTIME >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)). DLP only scans partitions matching the filter—significantly reducing both cost (scan less data) and time. This is the recommended approach for incremental compliance scanning: scan the latest partition(s) daily/weekly rather than the entire historical dataset repeatedly.\n\nElimination: A (DLP sampling randomly): Random sampling might not include recent data proportionally. Partition filtering precisely targets recent data. C (Materialized views): Views add complexity; partition filtering is directly supported in DLP job configuration. D (Export to GCS): Additional pipeline complexity and cost.",
+  "options": {
+   "A": "Use DLP sampling to randomly sample 30 days of data",
+   "B": "Create a BigQuery partition filter (if the table is date-partitioned) to limit DLP scan to the last 30 days partition",
+   "C": "Use BigQuery materialized views for the last 30 days",
+   "D": "Export last 30 days to GCS and scan there"
+  }
+ },
+ {
+  "id": "S3-233",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Does Eventarc (Google Cloud's event routing service) support CMEK?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Eventarc supports CMEK for encrypting event data at rest. When CMEK is configured, event data stored within Eventarc channels (for processing) is encrypted with your Cloud KMS key. This is relevant for organizations where event payloads may contain sensitive data (e.g., events triggered by financial transactions, healthcare record changes). Disabling the CMEK key would prevent Eventarc from processing events using that key.\n\nElimination: A (Only default): Incorrect—Eventarc supports CMEK like most major GCP services. C (Only custom channels): CMEK applies more broadly than just custom channels. D (Only GCS triggers): CMEK configuration is at the Eventarc channel level, not specific to trigger types.",
+  "options": {
+   "A": "No, Eventarc uses default encryption only",
+   "B": "Yes, Eventarc supports CMEK for encrypting event data at rest in channels and subscriptions",
+   "C": "Only for Eventarc custom channels",
+   "D": "Only for Eventarc triggers on GCS"
+  }
+ },
+ {
+  "id": "S3-234",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "For auditing AI model training, how can you track which data was used to train a specific model version in Vertex AI?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI ML Metadata (based on ML Metadata / MLMD) provides artifact lineage tracking: (1) Data artifacts—records which datasets (and their versions) were used in training. (2) Pipeline executions—records which training pipeline run produced which model. (3) Model lineage—traces from deployed model back through training run, parameters, to input data. (4) Audit trail—for compliance and reproducibility, you can determine exactly which data version (GCS path, BigQuery table snapshot) trained any specific model version. This is critical for compliance (GDPR right to explanation) and debugging (tracking down model behavior to training data issues).\n\nElimination: A (Billing records): Billing shows API costs—not data lineage. C (Cloud Logging requests): Request logs show API calls—not structured artifact relationships. D (GCS access logs): Shows which files were accessed—not the structured training pipeline lineage.",
+  "options": {
+   "A": "Check the billing records",
+   "B": "Use Vertex AI ML Metadata (Vertex AI Metadata Store) to track data artifacts, training configurations, and pipeline execution lineage",
+   "C": "View the Cloud Logging request logs",
+   "D": "Check the GCS bucket access logs"
+  }
+ },
+ {
+  "id": "S3-235",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "expert",
+  "question": "Tokenization using Format-Preserving Encryption (FPE) stores a KMS-wrapped key. What happens to the tokens if the KMS key is destroyed?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When the KMS key wrapping the tokenization key is destroyed: (1) The existing token values (e.g., '4532015112830366' for a credit card) still exist in the database—they're not deleted. (2) The detokenization operation (reversing tokens to original values) FAILS because the tokenization key (DEK) is encrypted with the destroyed KMS key (KEK)—it can no longer be decrypted. (3) The tokens effectively become ANONYMOUS—they exist but can never be reverse-mapped to the original values. This is a powerful privacy mechanism: if you later need to 'anonymize' pseudonymous data, destroying the KMS key achieves it instantly without touching the token values.\n\nElimination: A (Values lost): Token VALUES remain (the 'token' strings are still in the database); only the reverse-mapping capability is lost. C (Auto-converted): Tokens don't automatically change to [REDACTED]—they remain as-is, just irreversible. D (KMS restores): Once destroyed, key material is permanently gone—no restoration.",
+  "options": {
+   "A": "All tokens become invalid and the original values are lost forever",
+   "B": "Existing tokens remain as-is (the token values still exist) but they can no longer be REVERSED to the original values—they become permanently anonymous",
+   "C": "All tokens are automatically converted to redacted values",
+   "D": "The KMS service restores the tokens from backup"
+  }
+ },
+ {
+  "id": "S3-236",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A Cloud Function processes payment data. Its source code in Cloud Storage and execution environment should be encrypted with customer keys. What should be configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Functions supports CMEK for encrypting the function's deployment artifacts and execution environment. Additionally, the GCS bucket containing the function's source code (if stored in GCS) should also use CMEK for consistent key coverage. For comprehensive encryption: (1) Cloud Functions CMEK—encrypts the function artifacts, (2) GCS bucket CMEK—encrypts the source code zip. Both should use the same or related KMS keys for unified key management and coordinated revocation.\n\nElimination: A (Only GCS): Incomplete—the execution environment artifacts also need CMEK coverage. C (No CMEK support): Cloud Functions does support CMEK. D (CSEK): Cloud Functions doesn't support CSEK—managed services require CMEK.",
+  "options": {
+   "A": "Only the GCS bucket storing the source code needs CMEK",
+   "B": "Configure CMEK for both the Cloud Functions service (for the execution environment) and the GCS bucket storing the function source code",
+   "C": "Cloud Functions doesn't support CMEK",
+   "D": "Use CSEK for Cloud Functions"
+  }
+ },
+ {
+  "id": "S3-237",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "Users are sending prompts to an LLM that contain their own personal PII (e.g., 'My SSN is 123-45-6789, can you help me with my tax refund?'). This PII is logged in Cloud Logging. What privacy risk does this create?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When users include PII in prompts: (1) GDPR compliance—logs containing user PII become personal data processing. Data retention policies apply. GDPR right to erasure (Article 17) may require log deletion for specific users. (2) Secondary access—engineers or security personnel with Cloud Logging viewer access see user SSNs, medical info, financial data in raw log entries. (3) Log sinks—logs exported to BigQuery or GCS for analysis now contain PII. Mitigations: (a) Run prompt inputs through DLP before logging (de-identify PII in log sink pipeline), (b) Define appropriate log retention policies, (c) Restrict log viewer access.\n\nElimination: A (User's own data): Processing user's own data for purposes beyond the stated service purpose still requires compliance. C (Only HIPAA): Both GDPR and other regulations apply depending on user location and data type. D (Auto-expires 24h): Cloud Logging has configurable retention, not automatic 24h expiry.",
+  "options": {
+   "A": "No risk—users submitted their own data",
+   "B": "User PII in logs creates unauthorized data collection risk, retention compliance issues (GDPR right to erasure), and potential secondary access by log viewers who should not see this PII",
+   "C": "Only a HIPAA risk, not GDPR",
+   "D": "The PII auto-expires from logs after 24 hours"
+  }
+ },
+ {
+  "id": "S3-238",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "You need to de-identify a BigQuery table's contents. Cloud DLP cannot directly modify BigQuery tables. What is the correct workflow?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP's deidentify operation on BigQuery: DLP reads the source BigQuery table, applies transformations, and WRITES the de-identified data to a NEW BigQuery table (the output is written to a configurable output location). The original table is unchanged. Post-de-identification workflow: (1) Verify the output table is correct, (2) Update downstream queries and applications to use the new table, (3) Remove access to the original table or delete it. DLP cannot perform in-place modification of BigQuery tables.\n\nElimination: A (Direct BigQuery cell update): DLP doesn't perform in-place BigQuery updates. B is correct. C (BigQuery built-in DLP function): While BigQuery has some DLP-related functions (MASKING), the full de-identification workflow uses Cloud DLP jobs. D (Export to GCS then re-import): Workable but adds complexity; the direct BigQuery source/destination approach is cleaner.",
+  "options": {
+   "A": "Configure DLP to directly update BigQuery cells",
+   "B": "Use DLP to inspect and de-identify the BigQuery data, writing the output to a new BigQuery table; optionally delete the original",
+   "C": "Use BigQuery's built-in DLP function",
+   "D": "Run DLP on a BigQuery export to GCS, then re-import to BigQuery"
+  }
+ },
+ {
+  "id": "S3-239",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "What is Google's 'Transparent Data Encryption' guarantee?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google's Transparent Data Encryption means: (1) ALL data stored in Google Cloud (GCS, BigQuery, Persistent Disks, Cloud SQL, etc.) is encrypted at rest automatically. (2) The encryption happens 'transparently'—customers don't need to enable it, configure it, or manage it for default protection. (3) The encryption is AES-256 using Google-managed keys in most cases. 'Transparent' means it works seamlessly without customer action—it's always on by default. Customers who want control can upgrade to CMEK/CSEK/EKM.\n\nElimination: A (Open source code): Not what 'transparent' means here. C (Glass data centers): Physical metaphor—not related. D (Third-party key audit): Transparency here means 'automatic and invisible to customer operations,' not third-party auditing.",
+  "options": {
+   "A": "Customers can see Google's encryption implementation code",
+   "B": "Encryption at rest is applied automatically and transparently to all GCP storage services without any customer configuration",
+   "C": "Only data stored in transparent (glass) data centers is encrypted",
+   "D": "Encryption keys are transparently audited by third parties"
+  }
+ },
+ {
+  "id": "S3-240",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "A financial institution uses Vertex AI for fraud detection models that process PCI-DSS covered card transaction data. The models run in GCP's shared infrastructure. What combination of controls satisfies PCI-DSS requirements for model training and inference?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCI-DSS requirements mapped to Vertex AI controls: (1) Req 3 (Protect stored cardholder data)—CMEK with Cloud HSM for FIPS 140-2 Level 3 encryption of model artifacts and training data. (2) Req 4 (Encrypt transmission)—VPC-SC ensures cardholder data doesn't leave the secure perimeter. (3) Req 7 (Restrict access)—custom least-privilege service accounts for each training job; no default SA. (4) Req 10 (Track and monitor)—Data Access Audit Logs for all Vertex AI API calls. (5) Req 12 (Information security policy)—Confidential VMs for memory encryption during inference (addresses 'protect data in use'). Together these create a PCI-compliant AI infrastructure.\n\nElimination: A (Default encryption + IAM): Insufficient—PCI-DSS requires customer key control (CMEK-HSM), audit logging, and access restriction. C (Cloud Armor + Firewall): Network controls only—miss encryption, key management, and audit requirements. D (Cannot achieve): PCI-DSS CAN be achieved on GCP with proper controls—Google provides PCI-DSS compliant infrastructure.",
+  "options": {
+   "A": "Default encryption + IAM",
+   "B": "CMEK with HSM keys + Confidential VMs for inference + VPC-SC perimeter + restricted service accounts + Data Access Audit Logs",
+   "C": "Cloud Armor + VPC Firewall only",
+   "D": "PCI-DSS cannot be achieved on shared infrastructure"
+  }
+ },
+ {
+  "id": "S3-241",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "When DLP finds PII in a JSON payload, how does it identify the location in the finding result?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP findings include location information appropriate to the content type: (1) For JSON content—jsonPath field showing the structural path (e.g., $.transactions[2].customer.ssn), (2) For text content—byte offsets and line/column numbers, (3) For BigQuery—row number and column name, (4) For image OCR—bounding box coordinates. JSON path notation is particularly useful for identifying which specific field in a nested JSON document contains PII, enabling targeted remediation or field-level transformation.\n\nElimination: A (Line number): DLP uses JSON path for structured JSON data, not raw line numbers. C (Byte offset): Byte offset is for text content—JSON has the more useful JSON path. D (CSV column): CSV column numbers are for CSV content. JSON uses JSON paths.",
+  "options": {
+   "A": "Line number in the raw text",
+   "B": "JSON path (e.g., $.customer.billing.ssn) identifying the exact field within the JSON structure",
+   "C": "Byte offset from beginning of file",
+   "D": "Column number in CSV format"
+  }
+ },
+ {
+  "id": "S3-242",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "You have CMEK keys for: GCS production, GCS development, BigQuery production, BigQuery development. What is the BEST key ring organization for security isolation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key ring organization best practices: (1) Separate by environment—production keys should be in a different ring from development keys. Production admins may not need dev key access; dev admins should NOT have prod key access. (2) IAM at ring level—grant prod team access to 'prod' ring; dev team to 'dev' ring. (3) Further separation by service (gcs-prod vs bq-prod) provides finer granularity if needed. (4) Naming convention must be clear because key rings cannot be renamed or deleted. The primary security driver is env separation—prod keys in separate ring from dev prevents dev team from affecting production data.\n\nElimination: A (One ring): No IAM isolation between prod and dev. C (By service only): Doesn't address the prod/dev IAM isolation requirement. D (One per project): If prod and dev are in the same project, this doesn't help.",
+  "options": {
+   "A": "One key ring: 'all-keys'",
+   "B": "Four key rings: 'gcs-prod', 'gcs-dev', 'bq-prod', 'bq-dev' — or two rings: 'prod' and 'dev' with appropriate IAM",
+   "C": "Two key rings: 'gcs' and 'bq'",
+   "D": "One key ring per Google Cloud project"
+  }
+ },
+ {
+  "id": "S3-243",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "What VPC Firewall rule configuration best secures a Vertex AI Workbench notebook while allowing Jupyter access through IAP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secure Workbench notebook firewall configuration: (1) IAP proxies traffic to the notebook VM on behalf of authenticated users. IAP uses the CIDR range 35.235.240.0/20 for its proxy servers. (2) Allow rule: source=35.235.240.0/20, destination=notebook VM, port=8080 (Jupyter) and 443 (HTTPS). (3) Deny rule (default-deny): all other inbound traffic blocked. This means ONLY IAP-authenticated traffic (from IAP's proxy range) can reach the notebook. Direct inbound connections from any other IP are blocked—even if an attacker knows the private IP, they cannot connect without going through IAP authentication.\n\nElimination: A (All inbound port 8080): Anyone on the internet or VPC could access the notebook without IAP authentication. C (All ports all IPs): Completely insecure. D (All blocked): Blocks IAP traffic and makes the notebook unreachable.",
+  "options": {
+   "A": "Allow all inbound traffic on port 8080",
+   "B": "Allow inbound on ports 8080/443 ONLY from the IAP CIDR range (35.235.240.0/20) — all other inbound blocked",
+   "C": "Allow inbound from 0.0.0.0/0 on all ports",
+   "D": "Block all inbound and outbound traffic"
+  }
+ },
+ {
+  "id": "S3-244",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "After Cloud DLP de-identifies data and writes it to a BigQuery output table, does the output table still require security controls?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "De-identification doesn't eliminate security requirements: (1) Tokenized/pseudonymized output—the token values are reversible if you have the KMS key. The output table is STILL personal data under GDPR because re-identification is possible by authorized parties. CMEK, IAM restrictions, and audit logging should still apply. (2) Redacted output—data is irreversibly destroyed. Significantly lower protection requirements. (3) Masked output—irreversible (the masked characters are gone). Lower protection requirements. The de-identification method determines the residual privacy risk of the output.\n\nElimination: A (No controls needed): This would violate GDPR for tokenized outputs (pseudonymous data = personal data). C (Only if dates): Risk depends on de-identification method, not data types present. D (Only if original was critical): The output's risk depends on reversibility of transformation, not the original's sensitivity level.",
+  "options": {
+   "A": "No, de-identified data has no PII so no controls are needed",
+   "B": "Yes, depending on the de-identification method: tokenized data (pseudonymous) still requires protection because it can be re-identified with the key; only truly irreversible transformations (redaction) produce data that doesn't require the same level of protection",
+   "C": "Only if it contains dates",
+   "D": "Only if the original data was CRITICAL sensitivity"
+  }
+ },
+ {
+  "id": "S3-245",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "expert",
+  "question": "What is Confidential Space and how does it extend Confidential Computing for collaborative data analysis?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Confidential Space enables multi-party collaboration on sensitive data: (1) Party A and Party B each have sensitive datasets they cannot share (competitive/regulatory reasons). (2) They agree to run a joint computation (e.g., fraud matching, medical research). (3) A Confidential VM workload runs in a hardware-attested Confidential Space. (4) Before releasing any data to the VM, each party verifies the workload is the agreed-upon code (via remote attestation). (5) Each party sends their encrypted data to the VM. The hardware decrypts it in protected memory. (6) The computation runs; only aggregate/model results exit—never the raw data. Neither party saw the other's data; the cloud provider saw nothing. This is 'Trusted Execution Environment as a service.'\n\nElimination: A (Project type): Confidential Space is a workload pattern, not a project type. C (Storage location): Not a storage service enhancement. D (VPC subnet): Subnet-level description misses the multi-party attestation aspect.",
+  "options": {
+   "A": "A GCP project type with enhanced security",
+   "B": "Confidential Space is a Confidential VM environment with remote attestation, allowing multiple parties to run computations on combined sensitive data without any party seeing the other's raw data",
+   "C": "A Cloud Storage location with enhanced encryption",
+   "D": "A VPC subnet with Confidential nodes"
+  }
+ },
+ {
+  "id": "S3-246",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A real-time payment processing Dataflow pipeline must inspect card data before authorization. DLP latency adds 200ms per record. How do you reduce this latency impact?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP content.inspect supports batching: instead of one API call per record (200ms × N = high latency), batch multiple records in one API call. DLP returns findings for all records in the batch, and the per-record latency approaches 200ms/batch_size. Trade-off: larger batches increase throughput but also increase worst-case latency for a single record (must wait for batch to fill). Tuning batch size balances throughput vs individual record latency. Additionally, DLP responses can be processed in parallel using Dataflow's parallelism.\n\nElimination: A (Disable DLP): Defeats the compliance purpose. C (More workers): Worker count increases parallel throughput but doesn't reduce per-call latency. D (Async mode): DLP doesn't have a true async batch inspection mode for content.inspect—you synchronously call the API.",
+  "options": {
+   "A": "Disable DLP inspection",
+   "B": "Use DLP request batching—combine multiple records per API call to amortize the per-call latency overhead",
+   "C": "Increase Dataflow worker count",
+   "D": "Use DLP asynchronous mode"
+  }
+ },
+ {
+  "id": "S3-247",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Google Cloud Policy Analyzer can analyze Cloud KMS key policies. What does it reveal?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud IAM Policy Analyzer allows you to analyze IAM policies to answer questions like: 'Who has the ability to destroy key versions in this key ring?' It evaluates IAM policies, including conditions, and shows which principals have which permissions on specific KMS resources. This is critical for security audits: ensuring that only authorized security officers have key destruction permissions, identifying over-privileged service accounts, and validating that separation of duties is properly implemented.\n\nElimination: A (Historical usage): Cloud Audit Logs and Cloud Monitoring provide usage history—not Policy Analyzer. C (Encryption algorithm): This is in the CryptoKey resource metadata, not Policy Analyzer. D (Billing cost): Cloud Billing provides cost data.",
+  "options": {
+   "A": "Historical key usage statistics",
+   "B": "Who has permissions to perform specific operations on keys (e.g., who can destroy key versions)",
+   "C": "The encryption algorithm used by a key",
+   "D": "The billing cost of key operations"
+  }
+ },
+ {
+  "id": "S3-248",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "What are the THREE most critical threat vectors specific to AI/ML workloads on GCP that security architects should address?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "AI/ML-specific threat vectors: (1) Training Data Poisoning—attackers inject adversarial examples into training data to cause model misbehavior. Defense: data provenance controls, dataset integrity verification, anomaly detection during training. (2) Model Inversion Attacks—querying a model with carefully crafted inputs to reconstruct training data (PII leakage). Defense: differential privacy training, output perturbation, access monitoring. (3) Prompt Injection—users craft inputs that override LLM instructions or extract system prompts. Defense: Cloud Armor WAF rules for LLM-specific patterns, output DLP screening. These threats are unique to AI systems and not addressed by traditional application security controls.\n\nElimination: A (DDoS/SQL/XSS): Traditional web application threats—not AI-specific. C (Phishing/social): Human-factor threats—not ML-specific. D (VM escape/kernel): Infrastructure threats—not unique to AI workloads (though relevant to all workloads).",
+  "options": {
+   "A": "DDoS attacks, SQL injection, XSS",
+   "B": "Training data poisoning, model inversion attacks (extracting training data from model), and prompt injection against LLMs",
+   "C": "Phishing, social engineering, physical break-in",
+   "D": "VM escape, kernel exploits, firmware attacks"
+  }
+ },
+ {
+  "id": "S3-249",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "How does the combination of Cloud DLP Data Profiles and Security Command Center improve an organization's security posture?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The DLP+SCC integration creates compound risk visibility: (1) DLP Data Profile identifies Table X as CRITICAL sensitivity (contains credit cards). (2) SCC shows Table X's dataset has a public access misconfiguration (finding from other scanners). (3) Combined: a CRITICAL sensitivity table is publicly accessible—compound HIGH risk requiring immediate action. SCC provides the correlation layer: sensitive data finding + accessibility finding = high-priority incident. Without this correlation, you might handle each finding separately and miss the compound risk.\n\nElimination: A (SCC pays for DLP): They are separate, independently-priced services. C (SCC auto-fixes): SCC surfaces findings—remediation requires human action or automation via SCC response playbooks. D (Unrelated): They are explicitly integrated with DLP findings appearing in SCC.",
+  "options": {
+   "A": "SCC pays for DLP licensing",
+   "B": "DLP Data Profiles generate sensitive data findings that appear in SCC, where they can be correlated with other security findings (open firewall rules, over-broad IAM) to reveal compound risks",
+   "C": "SCC automatically fixes DLP findings",
+   "D": "They are unrelated services"
+  }
+ },
+ {
+  "id": "S3-250",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "expert",
+  "question": "Your organization's data classification policy defines four tiers: Public, Internal, Confidential, Restricted. Map each tier to the appropriate GCP encryption option.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Aligning GCP encryption to data classification: (1) Public—Google default encryption is sufficient. Data is public; encryption protects against physical media theft. (2) Internal—default encryption is adequate; internal data doesn't require customer key control. (3) Confidential—CMEK with Cloud KMS software keys. Customer key control enables audit trail and crypto-shredding for business-sensitive data. (4) Restricted—CMEK with Cloud HSM (FIPS 140-2 Level 3) or EKM for maximum key sovereignty. Restricted data (PII, financial, healthcare) requires hardware-backed key protection and potentially key access justifications for regulatory compliance.\n\nElimination: A (All CMEK): Over-engineering—Public and Internal don't require customer key control overhead. C (No encryption for public): Even public data benefits from encryption for physical media protection. D (All CSEK): CSEK is impractical for most managed services.",
+  "options": {
+   "A": "All tiers use CMEK",
+   "B": "Public: default encryption; Internal: default encryption; Confidential: CMEK (Cloud KMS); Restricted: CMEK with Cloud HSM or EKM",
+   "C": "Public: no encryption; Internal: AES-128; Confidential: AES-256; Restricted: triple DES",
+   "D": "All tiers use CSEK"
+  }
+ },
+ {
+  "id": "S3-251",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A company migrated from on-premises Oracle DB to BigQuery. The Oracle DB had a column called 'CUST_SSN' storing customer SSNs as strings. In BigQuery, the DLP scan shows no SSN findings in the CUST_SSN column. What is the MOST LIKELY explanation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When migrating from legacy systems, data is often pre-hashed or tokenized for security. If Oracle stored SHA-256 hashes of SSNs (common for comparison without storing raw values), BigQuery would contain 64-character hex strings—DLP's US_SOCIAL_SECURITY_NUMBER InfoType looks for 9-digit patterns (NNN-NN-NNNN or NNNNNNNNN), not hex hashes. DLP wouldn't find SSN patterns in a column of SHA-256 hashes. This is actually good security practice (never store raw SSNs when hashes suffice for comparison), but it means DLP findings must account for pre-hashed data not appearing as the raw InfoType.\n\nElimination: A (BigQuery can't detect SSN): BigQuery DLP works correctly—the data content is the issue. C (Quota issue): Quota issues cause job failures or incomplete scans—not 'no findings' on a specific column. D (Column empty): If empty, DLP would find no findings but would still scan rows.",
+  "options": {
+   "A": "BigQuery doesn't support SSN detection",
+   "B": "The column values are stored as hashed values (not raw SSNs) from the Oracle migration",
+   "C": "Cloud DLP has a quota issue",
+   "D": "The column is empty"
+  }
+ }
+]

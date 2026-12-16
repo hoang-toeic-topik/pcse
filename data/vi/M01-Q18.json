@@ -1,0 +1,146 @@
+{
+ "id": "M01-Q18",
+ "subdomain": "2.3",
+ "topic": "VPC design, Shared VPC & VPC peering",
+ "difficulty": "hard",
+ "questionTranslationVi": "Hai project GCP cần dùng chung một Cloud SQL instance private. Project A chứa Cloud SQL instance. Project B chứa các VM Compute Engine cần kết nối tới Cloud SQL. Kết nối chỉ được dùng IP private và các team muốn tránh phải quản lý firewall rule giữa các VPC. Phương án kết nối nào PHÙ HỢP NHẤT?",
+ "questionAnalysisVi": {
+  "problem": "Cho VM ở project B kết nối Cloud SQL ở project A qua IP private, ít quản lý mạng nhất.",
+  "constraints": [
+   "Chỉ dùng IP private",
+   "Tránh quản lý firewall giữa các VPC",
+   "Hai project khác nhau"
+  ],
+  "testedKnowledge": "Private services access của Cloud SQL, tính không bắc cầu của VPC Peering, Shared VPC, Private Service Connect."
+ },
+ "keywords": [
+  {
+   "term": "private IPs only",
+   "noteVi": "→ loại public IP / Auth Proxy qua IP public"
+  },
+  {
+   "term": "avoid managing firewall rules between VPCs",
+   "noteVi": "→ dùng chung một VPC (Shared VPC)"
+  },
+  {
+   "term": "Two GCP projects",
+   "noteVi": "→ Shared VPC host + service project"
+  },
+  {
+   "term": "Cloud SQL",
+   "noteVi": "→ private IP qua private services access"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Cloud SQL private IP thực chất nằm trong VPC do Google quản lý, peered với VPC của project A qua private services access. VPC Peering không bắc cầu, nên VM ở project B peered với VPC A không tới được Cloud SQL.",
+   "whenToUse": "Chỉ phù hợp khi VM nằm ngay trong VPC đã kết nối private services access với Cloud SQL."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "PSC cho Cloud SQL là cách hợp lệ và an toàn, nhưng cần tạo endpoint/forwarding rule, cấu hình allowed projects, phức tạp hơn Shared VPC trong bối cảnh này.",
+   "whenToUse": "Phù hợp khi consumer ở nhiều VPC/organization khác nhau, hoặc có dải IP chồng lấn, cần kết nối producer-consumer tách biệt."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Dùng public IP vi phạm yêu cầu chỉ dùng IP private, dù Auth Proxy có mã hoá và xác thực IAM.",
+   "whenToUse": "Phù hợp khi client ở ngoài Google Cloud (ví dụ máy dev) và chấp nhận public IP có Auth Proxy/authorized networks."
+  },
+  "D": {
+   "isCorrect": true,
+   "explanation": "Shared VPC đặt mạng ở host project; Cloud SQL dùng private IP trên VPC dùng chung và VM của các service project gắn vào cùng mạng đó, kết nối trực tiếp qua IP private mà không cần peering/firewall giữa các VPC. Lưu ý không 'di chuyển' được instance Cloud SQL sang mạng khác, thực tế cần tạo lại hoặc cấu hình trên mạng Shared VPC.",
+   "whenToUse": "Phù hợp khi nhiều project trong cùng organization cần dùng chung dịch vụ nội bộ với quản trị mạng tập trung."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Cloud SQL private IP dùng **private services access** (peering với VPC của Google).",
+  "**VPC Peering không bắc cầu** (non-transitive).",
+  "**Shared VPC**: host project sở hữu mạng, service project dùng subnet của host.",
+  "**Private Service Connect** cho Cloud SQL là lựa chọn thay thế khi cần kết nối giữa các VPC/org khác nhau."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Shared VPC vs VPC Peering",
+   "differenceVi": "Shared VPC: nhiều project dùng CHUNG một mạng; Peering: nối hai mạng riêng, không bắc cầu."
+  },
+  {
+   "services": "Private services access vs Private Service Connect",
+   "differenceVi": "PSA dùng peering với VPC của Google và cấp một dải IP; PSC dùng endpoint IP trong VPC của consumer, không cần peering."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Nhiều project + IP private + 'tránh quản lý giữa các VPC' → Shared VPC.",
+  "eliminationKeywords": [
+   "public IP → loại",
+   "VPC Peering tới tài nguyên đã peered → không bắc cầu, loại"
+  ],
+  "traps": [
+   "Quên rằng Cloud SQL private IP đã là một peering nên peering thêm sẽ không bắc cầu."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Cloud SQL dùng chung qua Shared VPC",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "VM ở service project B",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "Shared VPC (host project)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Private services access",
+    "kind": "service"
+   },
+   {
+    "id": "n4",
+    "label": "Cloud SQL private IP",
+    "kind": "resource"
+   },
+   {
+    "id": "n5",
+    "label": "Kết nối IP private thành công",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "gắn subnet chung"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Cloud SQL private IP",
+   "url": "https://cloud.google.com/sql/docs/mysql/private-ip"
+  },
+  {
+   "title": "Shared VPC overview",
+   "url": "https://cloud.google.com/vpc/docs/shared-vpc"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Đáp án D đúng theo khuyến nghị chung; PSC (B) cũng khả thi nhưng phức tạp hơn. Không thể 'move' instance Cloud SQL, cần tạo lại trên mạng Shared VPC."
+ }
+}

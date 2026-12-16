@@ -1,0 +1,140 @@
+{
+  "id": "M04-Q34",
+  "subdomain": "4.1",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội platform của một công ty chịu trách nhiệm vận hành 15 cluster GKE trên 3 môi trường ở 5 region. Họ dùng Anthos Config Management (ACM) để triển khai chính sách bảo mật dưới dạng code. Một yêu cầu bảo mật mới cần được triển khai: mọi namespace trên mọi cluster phải có một LimitRange cụ thể. ACM nên được dùng như thế nào để thực hiện điều này?",
+  "questionAnalysisVi": {
+    "problem": "Triển khai một tài nguyên namespace-scoped (LimitRange) đồng loạt tới mọi namespace trên nhiều cluster bằng GitOps.",
+    "constraints": [
+      "15 cluster, nhiều môi trường/region",
+      "Mọi namespace phải có LimitRange",
+      "Dùng ACM (policy as code)"
+    ],
+    "testedKnowledge": "Cấu trúc repo Config Sync (hierarchical): thư mục `cluster/` vs `namespaces/`, ClusterSelector, NamespaceSelector."
+  },
+  "keywords": [
+    {
+      "term": "Anthos Config Management",
+      "noteVi": "→ nay là Config Sync / Policy Controller"
+    },
+    {
+      "term": "all namespaces across all clusters",
+      "noteVi": "→ ClusterSelector + NamespaceSelector"
+    },
+    {
+      "term": "LimitRange",
+      "noteVi": "→ tài nguyên namespace-scoped"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "GKE không cho SSH vào control plane, và áp dụng thủ công không mở rộng được, không đảm bảo tuân thủ liên tục hay chống drift.",
+      "whenToUse": "Chỉ dùng để thử nghiệm nhanh trên một cluster dev."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "LimitRange là tài nguyên namespace-scoped; thư mục `cluster/` chỉ dành cho tài nguyên cluster-scoped (ClusterRole, CRD...). Đặt ở đó không áp dụng vào các namespace.",
+      "whenToUse": "Khi tài nguyên là cluster-scoped, ví dụ ClusterRole hoặc constraint của Policy Controller."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đặt manifest LimitRange trong `namespaces/` của repo với ClusterSelector khớp mọi cluster và NamespaceSelector khớp mọi namespace; Config Sync đồng bộ tới mọi cluster, áp dụng cho mọi namespace và tự sửa drift. Namespace mới khớp selector cũng tự được phủ.",
+      "whenToUse": "Khi cần áp chính sách namespace-scoped đồng nhất cho nhiều cluster bằng GitOps."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Terraform có thể quản lý object Kubernetes qua provider, nhưng lặp qua từng cluster/namespace không liên tục đồng bộ, không tự xử lý namespace mới và trùng lặp với ACM mà đội đã dùng.",
+      "whenToUse": "Khi chưa có công cụ GitOps và chỉ cần cấp phát hạ tầng cluster (node pool, mạng) bằng IaC."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Config Sync đồng bộ manifest từ Git tới nhiều cluster và tự khắc phục drift.",
+    "Repo hierarchical: `cluster/` (cluster-scoped), `namespaces/` (namespace-scoped), `clusterregistry/` (selectors).",
+    "NamespaceSelector/ClusterSelector chọn đích theo label.",
+    "Policy Controller (Gatekeeper) dùng để kiểm tra/chặn cấu hình không tuân thủ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Config Sync vs Policy Controller",
+      "differenceVi": "Config Sync triển khai cấu hình mong muốn; Policy Controller kiểm tra và chặn cấu hình vi phạm."
+    },
+    {
+      "services": "Anthos Config Management vs GKE Enterprise",
+      "differenceVi": "ACM đã được đổi tên/tách thành Config Sync và Policy Controller trong GKE Enterprise."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có nhiều cluster + GitOps + tài nguyên cho mọi namespace.",
+    "eliminationKeywords": [
+      "cluster/ → chỉ cho cluster-scoped",
+      "SSH master → không thể trên GKE"
+    ],
+    "traps": [
+      "Nhầm LimitRange là cluster-scoped"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phân phối LimitRange bằng Config Sync",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Đội platform",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Git repo (namespaces/)",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Config Sync",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cluster/Namespace Selector",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "15 cluster, mọi namespace",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "commit"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "sync"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "áp dụng"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Config Sync overview",
+      "url": "https://cloud.google.com/kubernetes-engine/enterprise/config-sync/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Anthos Config Management đã được đổi tên: thành phần đồng bộ nay là **Config Sync** (thuộc GKE Enterprise) và chính sách là **Policy Controller**. Cấu trúc repo hierarchical và ClusterSelector/NamespaceSelector vẫn còn, nên đáp án C vẫn đúng về mặt khái niệm."
+  }
+}

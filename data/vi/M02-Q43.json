@@ -1,0 +1,153 @@
+{
+  "id": "M02-Q43",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dịch vụ tài chính được cơ quan quản lý yêu cầu duy trì một audit trail đầy đủ về mọi thay đổi cấu hình tài nguyên GCP trong 3 năm. Audit trail phải chống giả mạo (tamper-proof). Công ty cũng muốn giảm thiểu chi phí. Cách tiếp cận nào đáp ứng yêu cầu compliance với chi phí thấp nhất?",
+  "questionAnalysisVi": {
+    "problem": "Lưu audit log thay đổi cấu hình trong 3 năm, không thể sửa/xoá, chi phí thấp nhất.",
+    "constraints": [
+      "Giữ log 3 năm",
+      "Tamper-proof: không ai, kể cả admin, xoá/sửa được",
+      "Chi phí thấp nhất",
+      "Bao phủ toàn bộ project"
+    ],
+    "testedKnowledge": "Aggregated sink cấp org, Cloud Storage Bucket Lock (locked retention policy) và storage class Archive/Coldline."
+  },
+  "keywords": [
+    {
+      "term": "all changes to their GCP resource configurations",
+      "noteVi": "→ Admin Activity audit logs"
+    },
+    {
+      "term": "3 years",
+      "noteVi": "→ retention policy dài hạn"
+    },
+    {
+      "term": "tamper-proof",
+      "noteVi": "→ Bucket Lock / locked retention"
+    },
+    {
+      "term": "lowest cost",
+      "noteVi": "→ Cloud Storage Archive/Coldline"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Giữ log trong Cloud Logging 3 năm tốn phí lưu trữ cao hơn nhiều so với Cloud Storage Archive. Bucket _Default cũng không thể khoá (lock), nên không đáp ứng tiêu chí tamper-proof như đề yêu cầu.",
+      "whenToUse": "Phù hợp khi cần truy vấn log thường xuyên bằng Logs Explorer/Log Analytics trong thời gian ngắn-trung hạn; khi cần bất biến thì dùng user-defined log bucket có locked retention."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Aggregated sink cấp organization tự động thu Admin Activity audit log của mọi project. Bucket Cloud Storage có retention policy 3 năm được lock (Bucket Lock) khiến không ai, kể cả admin, xoá được object trước hạn — đáp ứng tamper-proof. Storage class Coldline/Archive là rẻ nhất cho dữ liệu hiếm khi truy cập.",
+      "whenToUse": "Lựa chọn chuẩn cho lưu trữ audit log dài hạn, bất biến, chi phí thấp theo yêu cầu quy định (WORM)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "BigQuery đắt hơn Cloud Storage Archive cho lưu trữ dài hạn. Table expiration chỉ xoá dữ liệu sau thời hạn, không ngăn admin xoá hay sửa dữ liệu trước đó, nên không tamper-proof. Authorized views chỉ giải quyết quyền truy cập, không giải quyết tính bất biến.",
+      "whenToUse": "Phù hợp khi auditor hoặc nhóm bảo mật cần phân tích log bằng SQL thường xuyên, chấp nhận chi phí cao hơn."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chuyển log qua Pub/Sub về SIEM on-premises tạo phụ thuộc vào hạ tầng tại chỗ, phát sinh chi phí vận hành, và không có cơ chế bất biến được đảm bảo như Bucket Lock. Không đáp ứng tiêu chí chi phí thấp và tamper-proof.",
+      "whenToUse": "Phù hợp khi tổ chức đã có SIEM (ví dụ Splunk) và cần phân tích, tương quan sự kiện theo thời gian thực từ GCP."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Admin Activity audit logs** luôn bật, ghi lại thay đổi cấu hình và metadata.",
+    "**Aggregated sink** ở cấp org/folder với `--include-children` thu log của mọi project con.",
+    "**Bucket Lock**: khi retention policy đã lock thì không thể rút ngắn hay gỡ, object không thể xoá trước hạn.",
+    "Archive là storage class rẻ nhất (tối thiểu 365 ngày), Coldline tối thiểu 90 ngày.",
+    "Cloud Logging log bucket cũng có thể lock retention, nhưng chi phí lưu dài hạn cao hơn Cloud Storage."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Retention policy vs Bucket Lock",
+      "differenceVi": "Retention policy chưa lock có thể bị gỡ bởi admin; khi lock thì vĩnh viễn, đạt chuẩn WORM."
+    },
+    {
+      "services": "Cloud Storage vs BigQuery cho log",
+      "differenceVi": "Cloud Storage rẻ, hợp lưu trữ lâu và bất biến; BigQuery hợp phân tích SQL nhưng đắt hơn và không bất biến."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc lưu log nhiều năm + tamper-proof + chi phí thấp → Cloud Storage + Bucket Lock + Archive.",
+    "eliminationKeywords": [
+      "BigQuery → loại khi ưu tiên chi phí",
+      "on-premises SIEM → loại",
+      "_Default bucket → loại vì không lock"
+    ],
+    "traps": [
+      "Nhầm table expiration của BigQuery là chống xoá",
+      "Quên dùng aggregated sink cấp org để bao phủ mọi project"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Lưu audit log bất biến 3 năm",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Admin Activity audit logs",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Aggregated sink cấp org",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "GCS bucket, locked retention 3 năm",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Archive storage class",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Audit trail WORM, chi phí thấp",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Routing and storage overview",
+      "url": "https://cloud.google.com/logging/docs/routing/overview"
+    },
+    {
+      "title": "Bucket Lock",
+      "url": "https://cloud.google.com/storage/docs/bucket-lock"
+    },
+    {
+      "title": "Storage classes",
+      "url": "https://cloud.google.com/storage/docs/storage-classes"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

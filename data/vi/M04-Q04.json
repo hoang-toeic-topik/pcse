@@ -1,0 +1,159 @@
+{
+  "id": "M04-Q04",
+  "subdomain": "1.4",
+  "topic": "IAM Conditions & Deny policies",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn ngăn mọi service account bị gán primitive role roles/owner hoặc roles/editor ở bất kỳ project nào trong tổ chức. Họ muốn CẢ kiểm soát phòng ngừa (chặn việc gán quyền) VÀ kiểm soát phát hiện (cảnh báo khi có việc gán quyền được thực hiện). Hai biện pháp kiểm soát nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cần một control phòng ngừa chặn việc gán owner/editor cho SA và một control phát hiện cảnh báo gần thời gian thực.",
+    "constraints": [
+      "Phải có **cả** preventive và detective",
+      "Áp dụng toàn tổ chức",
+      "Chọn đúng HAI đáp án"
+    ],
+    "testedKnowledge": "Phân biệt control phòng ngừa (deny/policy) và control phát hiện (feed/log/alert) cho thay đổi IAM."
+  },
+  "keywords": [
+    {
+      "term": "preventive control",
+      "noteVi": "→ cần cơ chế chặn API call"
+    },
+    {
+      "term": "detective control",
+      "noteVi": "→ cần cơ chế giám sát và cảnh báo"
+    },
+    {
+      "term": "roles/owner or roles/editor",
+      "noteVi": "→ primitive/basic roles"
+    },
+    {
+      "term": "any service account",
+      "noteVi": "→ điều kiện theo loại principal"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Theo đáp án gốc, IAM Deny Policy cấp organization được đánh giá trước allow policy và chặn quyền `resourcemanager.projects.setIamPolicy`, đóng vai trò control **phòng ngừa**. Lưu ý: deny policy thực tế không thể điều kiện hoá theo role đang được gán trong binding, nên cách mô tả này chưa chính xác về kỹ thuật (xem answerCheck).",
+      "whenToUse": "Deny policy phù hợp khi muốn chặn hẳn một quyền (ví dụ cấm mọi người trừ nhóm admin gọi `setIamPolicy` hoặc xoá project) bất kể allow policy cấp gì."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud Asset Inventory real-time feed theo dõi thay đổi IAM policy, đẩy sự kiện vào Pub/Sub; Cloud Function lọc binding cấp owner/editor cho `serviceAccount:` và gửi cảnh báo. Đây là control **phát hiện** gần thời gian thực.",
+      "whenToUse": "Phù hợp khi cần phản ứng tự động với thay đổi cấu hình (IAM, tài nguyên) trên toàn tổ chức, ví dụ cảnh báo hoặc tự động gỡ binding sai."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "SHA cũng là control phát hiện, nhưng quét định kỳ/theo sự kiện trong SCC và không phải control phòng ngừa. Đề đã có B cho phần phát hiện, còn thiếu phần phòng ngừa nên C không bổ sung được yêu cầu.",
+      "whenToUse": "Phù hợp khi tổ chức đã dùng SCC và muốn finding tập trung về primitive role, không cần tự xây pipeline cảnh báo."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Theo đáp án gốc, D bị coi là sai vì trước đây custom constraint của Org Policy không hỗ trợ IAM binding. Tuy nhiên hiện nay Google đã hỗ trợ custom constraint cho IAM allow policy (resource `iam.googleapis.com/AllowPolicy`), nên D thực ra là control phòng ngừa đúng đắn hơn A.",
+      "whenToUse": "Phù hợp khi muốn chặn ở mức cấu hình cách gán quyền, ví dụ cấm cấp roles/owner cho service account hoặc cấm thêm member ngoài domain."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Control phòng ngừa: IAM Deny policy, Org Policy (boolean, list, custom constraint).",
+    "Control phát hiện: Cloud Asset Inventory feed, Cloud Audit Logs + log-based alert, SCC/SHA findings.",
+    "IAM Deny policy chặn **permission** cho principal, có thể kèm điều kiện theo resource tag, nhưng không xét nội dung binding.",
+    "Org Policy `iam.managed.allowedPolicyMembers` và custom constraint cho AllowPolicy cho phép giới hạn nội dung binding."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM Deny policy vs Org Policy",
+      "differenceVi": "Deny policy chặn **ai** được dùng permission nào; Org Policy giới hạn **cấu hình** được phép của tài nguyên (kể cả nội dung IAM binding với custom constraint)."
+    },
+    {
+      "services": "Asset Inventory feed vs SHA",
+      "differenceVi": "Feed là luồng sự kiện thô, tự xây cảnh báo; SHA là finding có sẵn trong SCC."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu 'BOTH preventive AND detective' → chọn một đáp án chặn và một đáp án giám sát/cảnh báo.",
+    "eliminationKeywords": [
+      "alerting/feed → detective",
+      "deny/constraint → preventive",
+      "hai đáp án cùng loại detective → không đủ"
+    ],
+    "traps": [
+      "Chọn hai đáp án cùng là detective (B và C)",
+      "Tin rằng deny policy có thể lọc theo role trong binding"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phòng ngừa và phát hiện gán primitive role",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Admin gán roles/editor cho SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Control phòng ngừa (deny/policy)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Bị chặn?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "API call thất bại",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Asset Inventory feed → Pub/Sub",
+        "kind": "service"
+      },
+      {
+        "id": "n6",
+        "label": "Cloud Function gửi cảnh báo",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "setIamPolicy"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Deny policies",
+      "url": "https://cloud.google.com/iam/docs/deny-overview"
+    },
+    {
+      "title": "Monitoring asset changes",
+      "url": "https://cloud.google.com/asset-inventory/docs/monitoring-asset-changes"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "IAM Deny policy không thể điều kiện hoá theo role đang được gán trong binding (chỉ chặn permission, điều kiện theo tag), nên A như mô tả khó triển khai đúng. Hiện nay Org Policy custom constraint cho IAM allow policy (và `iam.managed.allowedPolicyMembers`) cho phép chặn đúng việc gán owner/editor cho SA, nên D có thể là control phòng ngừa tốt hơn A. B vẫn đúng cho phần phát hiện."
+  }
+}

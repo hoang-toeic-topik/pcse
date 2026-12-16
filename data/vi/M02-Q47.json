@@ -1,0 +1,150 @@
+{
+  "id": "M02-Q47",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty sử dụng nhiều project GCP cho các nhóm khác nhau. Project của mỗi nhóm đều dùng cùng tên keyring Cloud KMS 'prod-keyring' nhưng nằm ở các project khác nhau. Công ty muốn tập trung việc quản lý key vào một 'kms-project' duy nhất để mọi nhóm dùng chung các key do nhóm bảo mật quản lý. VM trong các project của nhóm cần dùng CMEK cho Persistent Disk. Cần làm gì để một VM trong 'team-a-project' dùng được CMEK key từ 'kms-project'?",
+  "questionAnalysisVi": {
+    "problem": "Cho phép Compute Engine ở project nhóm dùng CMEK key nằm ở project KMS tập trung.",
+    "constraints": [
+      "Key nằm ở project khác (kms-project)",
+      "Dùng cho Persistent Disk của VM",
+      "Áp dụng least privilege"
+    ],
+    "testedKnowledge": "CMEK xuyên project: cấp roles/cloudkms.cryptoKeyEncrypterDecrypter cho Compute Engine Service Agent của project tiêu thụ."
+  },
+  "keywords": [
+    {
+      "term": "centralize key management",
+      "noteVi": "→ mô hình project KMS tập trung, tách nhiệm vụ"
+    },
+    {
+      "term": "CMEK",
+      "noteVi": "→ service agent cần quyền encrypt/decrypt trên key"
+    },
+    {
+      "term": "Persistent Disks",
+      "noteVi": "→ Compute Engine Service Agent"
+    },
+    {
+      "term": "kms-project",
+      "noteVi": "→ cross-project, cấp quyền trên key ở project này"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud KMS hỗ trợ dùng key xuyên project cho Persistent Disk; Google còn khuyến nghị đặt key ở project riêng để tách nhiệm vụ. Việc bắt buộc chuyển key về team-a-project là sai và đi ngược mục tiêu tập trung.",
+      "whenToUse": "Đặt key cùng project chỉ hợp lý với tổ chức nhỏ, không cần tách biệt người quản lý key và người dùng tài nguyên."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Khi tạo disk với CMEK, chính Compute Engine Service Agent (`service-[PROJECT_NUMBER]@compute-system.iam.gserviceaccount.com`) của team-a-project gọi Cloud KMS. Cấp cho nó `roles/cloudkms.cryptoKeyEncrypterDecrypter` trên key (hoặc keyring) ở kms-project là đủ và đúng least privilege.",
+      "whenToUse": "Mẫu chuẩn cho CMEK tập trung: luôn cấp role encrypter/decrypter cho service agent của dịch vụ tiêu thụ ở project tiêu thụ, trên key ở project KMS."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "roles/cloudkms.admin cho phép quản lý key (tạo, hủy, đổi IAM) nhưng KHÔNG bao gồm quyền encrypt/decrypt, và vi phạm least privilege. Ngoài ra, chủ thể gọi KMS là service agent của Compute Engine, không phải service account mặc định của VM.",
+      "whenToUse": "roles/cloudkms.admin phù hợp cho nhóm bảo mật quản lý vòng đời key trong kms-project, không phải cho workload."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud KMS là API của Google truy cập qua endpoint HTTPS, không đi qua VPC của khách hàng, nên VPC Peering không liên quan. Việc thiếu quyền IAM mới là vấn đề.",
+      "whenToUse": "VPC Peering phù hợp khi hai VPC ở hai project cần giao tiếp private IP với nhau, ví dụ ứng dụng gọi database ở VPC khác."
+    }
+  },
+  "coreKnowledgeVi": [
+    "CMEK cho dịch vụ managed: **service agent** của dịch vụ gọi Cloud KMS, không phải người dùng hay VM.",
+    "Compute Engine Service Agent: `service-PROJECT_NUMBER@compute-system.iam.gserviceaccount.com`.",
+    "`roles/cloudkms.cryptoKeyEncrypterDecrypter` là role tối thiểu để dùng key; `roles/cloudkms.admin` không có quyền dùng key.",
+    "Best practice: đặt key ở project KMS riêng để tách người quản lý key và người dùng dữ liệu.",
+    "Vị trí key phải tương thích với vị trí tài nguyên (key regional cho disk regional/zonal tương ứng)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Service agent vs default compute service account",
+      "differenceVi": "Service agent (compute-system) do Google quản lý, thực hiện thao tác thay dịch vụ như mã hoá disk; default compute SA (-compute@developer) là danh tính của workload trên VM."
+    },
+    {
+      "services": "cloudkms.admin vs cryptoKeyEncrypterDecrypter",
+      "differenceVi": "Admin quản lý key nhưng không dùng được key; EncrypterDecrypter dùng key nhưng không quản lý được."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "CMEK + key ở project khác → cấp role encrypter/decrypter cho service agent của project tiêu thụ.",
+    "eliminationKeywords": [
+      "cloudkms.admin → loại vì quá rộng và không có quyền dùng key",
+      "VPC Peering → loại vì KMS là Google API",
+      "move key → loại vì cross-project được hỗ trợ"
+    ],
+    "traps": [
+      "Cấp quyền cho service account của VM thay vì service agent",
+      "Nghĩ admin role bao gồm quyền encrypt/decrypt"
+    ]
+  },
+  "flowDiagram": {
+    "title": "CMEK xuyên project cho Persistent Disk",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM trong team-a-project",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Compute Engine Service Agent",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "IAM: cryptoKeyEncrypterDecrypter",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Key trong kms-project",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Disk được mã hoá bằng CMEK",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "tạo disk"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "gọi Cloud KMS"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Protect resources by using Cloud KMS keys (Compute Engine)",
+      "url": "https://cloud.google.com/compute/docs/disks/customer-managed-encryption"
+    },
+    {
+      "title": "Customer-managed encryption keys (CMEK)",
+      "url": "https://cloud.google.com/kms/docs/cmek"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

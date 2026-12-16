@@ -1,0 +1,143 @@
+{
+  "id": "M04-Q10",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang triển khai kiến trúc Data Mesh trên GCP. Mỗi đội domain sở hữu dataset BigQuery của mình và kiểm soát quyền truy cập. Tuy nhiên, đội quản trị dữ liệu trung tâm cần quyền đọc TẤT CẢ dataset của các domain để kiểm toán tuân thủ mà không yêu cầu mỗi đội domain phải tự thêm đội quản trị. Làm thế nào đạt được điều này mà không phá vỡ quyền sở hữu của đội domain?",
+  "questionAnalysisVi": {
+    "problem": "Cấp quyền đọc toàn bộ dataset hiện tại và tương lai cho đội governance, không phụ thuộc vào từng đội domain.",
+    "constraints": [
+      "Đọc **tất cả** dataset, kể cả dataset mới",
+      "Không yêu cầu đội domain thao tác",
+      "Đội domain vẫn giữ quyền kiểm soát dataset"
+    ],
+    "testedKnowledge": "Kế thừa IAM trong resource hierarchy."
+  },
+  "keywords": [
+    {
+      "term": "read access to ALL domain datasets",
+      "noteVi": "→ binding ở cấp cao (org/folder)"
+    },
+    {
+      "term": "without requiring each domain team to manually add",
+      "noteVi": "→ dùng kế thừa"
+    },
+    {
+      "term": "without breaking domain team ownership",
+      "noteVi": "→ không thay đổi IAM ở dataset"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "IAM được kế thừa từ organization xuống project và dataset. Cấp `roles/bigquery.dataViewer` ở cấp organization (hoặc folder chứa các domain) cho nhóm governance giúp họ đọc mọi dataset hiện có và tương lai, trong khi đội domain vẫn quản lý IAM ở cấp dataset của họ.",
+      "whenToUse": "Phù hợp cho các vai trò giám sát/kiểm toán toàn tổ chức. Nên thu hẹp về folder nếu được, và cấp cho Google Group thay vì cá nhân."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Pub/Sub + Cloud Function vẫn phụ thuộc vào việc đội domain phải publish thông báo, chính là thao tác thủ công đề muốn tránh; lại phức tạp và dễ sót.",
+      "whenToUse": "Kiểu tự động hoá theo sự kiện phù hợp khi cần quyền chi tiết theo dataset mà kế thừa không đáp ứng, ví dụ chỉ dataset có tag nhất định (khi đó dùng Asset feed thay vì yêu cầu đội tự publish)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Authorized view yêu cầu mỗi đội domain tự tạo view và cấu hình, tức là vẫn thủ công và chỉ lộ phần dữ liệu đã chọn, không phải 'đọc tất cả'.",
+      "whenToUse": "Phù hợp khi muốn chia sẻ một phần dữ liệu (cột/hàng chọn lọc) cho người dùng mà không cấp quyền trên bảng gốc."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sao chép dữ liệu sang project trung tâm tạo thêm bản sao dữ liệu nhạy cảm, tốn chi phí, dữ liệu dễ lệch và vẫn cần đội domain cấp quyền đồng bộ.",
+      "whenToUse": "Phù hợp khi cần data warehouse trung tâm cho phân tích, có quy trình ETL và quản trị riêng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Chính sách IAM hiệu lực = hợp của binding tại tài nguyên và mọi tổ tiên (org, folder, project).",
+    "Không thể thu hồi quyền kế thừa ở cấp con bằng allow policy; muốn chặn phải dùng deny policy.",
+    "Nên cấp quyền cho Google Group và ở cấp thấp nhất đáp ứng yêu cầu (folder thay vì org nếu đủ).",
+    "`roles/bigquery.dataViewer` cho phép đọc dữ liệu và metadata bảng; chạy query cần thêm `roles/bigquery.jobUser` ở project chạy job."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Kế thừa IAM vs Authorized views",
+      "differenceVi": "Kế thừa cấp quyền rộng trên toàn hierarchy; authorized view chia sẻ có chọn lọc một phần dữ liệu."
+    },
+    {
+      "services": "Org-level role vs Folder-level role",
+      "differenceVi": "Folder-level giới hạn phạm vi theo nhóm project, tuân thủ least privilege tốt hơn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu 'tất cả, kể cả tài nguyên mới, không ai phải thêm thủ công' → binding ở cấp cao, dựa vào kế thừa.",
+    "eliminationKeywords": [
+      "manual/publish → loại",
+      "copy data → loại"
+    ],
+    "traps": [
+      "Lo rằng cấp ở org phá vỡ quyền sở hữu: thực tế đội domain vẫn quản lý IAM dataset"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đọc toàn bộ dataset bằng kế thừa IAM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Đội governance (Google Group)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Binding dataViewer ở Organization",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Folder / Project domain",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Dataset BigQuery (hiện tại + mới)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Đọc để kiểm toán",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "kế thừa"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "kế thừa"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Resource hierarchy",
+      "url": "https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy"
+    },
+    {
+      "title": "BigQuery IAM roles and permissions",
+      "url": "https://cloud.google.com/bigquery/docs/access-control"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

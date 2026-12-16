@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S5-177",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "medium",
+  "question": "Compliance requirement: 'Provide network-level encryption for all traffic between GCP services within the same VPC.' How is this addressed in Google Cloud?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google Cloud encrypts data in transit across its infrastructure by default. This includes traffic between data centers that make up Google's network infrastructure. For traffic within a VPC (same region, same data center), additional encryption is provided by Google's physical network security and, for inter-data-center traffic, by Google's encryption mechanisms. Services can additionally implement application-layer TLS for defense-in-depth. This is part of Google's responsibility in the shared responsibility model.\n\nElimination: A is incorrect: Customers don't need to configure IPsec for standard GCP service-to-service communication; Google handles this. C is incorrect: Google encrypts data in transit throughout its infrastructure, including within GCP. D is incorrect: VPC Flow Logs capture network metadata; they don't encrypt traffic.",
+  "options": {
+   "A": "Customers must configure IPsec between all services.",
+   "B": "Google encrypts all traffic between data centers (transit encryption within GCP backbone) by default; additionally, services can implement application-level TLS for additional layers.",
+   "C": "Traffic within VPC is not encrypted; only external traffic is encrypted.",
+   "D": "VPC Flow Logs encrypt traffic in transit."
+  }
+ },
+ {
+  "id": "S5-178",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A compliance audit finds that some Cloud SQL instances are accessible from the public internet. Which Organization Policy constraint prevents this going forward?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The constraints/sql.restrictPublicIp Organization Policy constraint prevents new Cloud SQL instances from being created with a public IP address. When enforced, all Cloud SQL instances must use private IP (VPC) connectivity, accessed through Cloud SQL Auth Proxy or Private Service Connect. This is a preventive control that addresses the audit finding by blocking future non-compliant configurations.\n\nElimination: A is incorrect: constraints/gcp.resourceLocations restricts the geographic region of resources, not their network accessibility. C is incorrect: constraints/compute.vmExternalIpAccess restricts public IPs on Compute Engine VMs, not Cloud SQL instances. D is incorrect: constraints/iam.allowedPolicyMemberDomains restricts which domains can be granted IAM permissions; it doesn't control network access.",
+  "options": {
+   "A": "constraints/gcp.resourceLocations.",
+   "B": "constraints/sql.restrictPublicIp.",
+   "C": "constraints/compute.vmExternalIpAccess.",
+   "D": "constraints/iam.allowedPolicyMemberDomains."
+  }
+ },
+ {
+  "id": "S5-179",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Compliance requirement: 'Ensure that data in BigQuery cannot be queried by users outside the approved security perimeter, even with valid credentials.' Which control implements this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Service Controls creates a security perimeter around GCP projects. When BigQuery is within a protected perimeter, API calls to BigQuery from OUTSIDE the perimeter (wrong project, wrong IP range, external users not in the Access Level) are denied—even if the caller has valid credentials and appropriate IAM permissions. This is the 'beyond IAM' protection that prevents credentialed users outside the perimeter from accessing the data.\n\nElimination: A is incorrect: Column-level security controls which columns specific users can access within BigQuery; it doesn't restrict access based on network perimeter. C is incorrect: Authorized views restrict which users can query specific data via view definitions; they don't create network-level perimeters. D is incorrect: Cloud Armor protects HTTP endpoints from web attacks; BigQuery doesn't use Cloud Armor.",
+  "options": {
+   "A": "BigQuery column-level security.",
+   "B": "VPC Service Controls service perimeter around the project containing BigQuery.",
+   "C": "BigQuery authorized views.",
+   "D": "Cloud Armor for BigQuery API protection."
+  }
+ },
+ {
+  "id": "S5-180",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "Compliance requirement: 'Implement defense in depth for administrative access to production GCP resources.' Which layered approach best exemplifies this principle?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Defense in depth layers multiple independent controls: (1) Phishing-resistant MFA: Prevents account takeover via phishing. (2) PAM (JIT): Reduces standing privilege exposure. (3) Least privilege IAM: Limits blast radius of compromise. (4) Access Context Manager: Device trust ensures only healthy managed devices can access admin tools. (5) Admin Activity logs: Detects unauthorized actions. (6) SCC Security Health Analytics: Detects misconfigurations. Each layer independently provides protection; compromise of one doesn't compromise all.\n\nElimination: A is incorrect: Single password (even strong) is a single point of failure; defense in depth requires multiple layers. C is incorrect: Private endpoints prevent public internet access but are just one layer; they don't provide authentication, JIT access, or device trust. D is incorrect: Password rotation is one security practice but not a defense-in-depth strategy.",
+  "options": {
+   "A": "Use a single strong password for all admin accounts.",
+   "B": "Phishing-resistant MFA (hardware security keys) + Privileged Access Manager (JIT time-limited access) + IAM with principle of least privilege + Access Context Manager (device trust) + Cloud Audit Logs (Admin Activity) + SCC Security Health Analytics.",
+   "C": "Use only private API endpoints for admin access.",
+   "D": "Rotate admin account passwords monthly."
+  }
+ },
+ {
+  "id": "S5-181",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "Compliance requirement: 'Employees must not be able to download customer PII data to personal devices.' Which control prevents this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Preventing PII data download to personal devices requires multiple controls: (1) Context-Aware Access: Access Level can require 'device is managed by corporate MDM'—personal devices are not managed and therefore cannot access sensitive data services. (2) VPC Service Controls: Limits which identities/networks can call BigQuery/GCS APIs to retrieve PII data. (3) Cloud DLP: Can redact PII data in query results for certain users. Together, these create the context-based access restriction.\n\nElimination: A is incorrect: Blocking all external internet access is too disruptive and doesn't specifically target personal vs. corporate devices. C is incorrect: Disabling all mobile access prevents legitimate business use; the requirement is about personal devices, not all mobile. D is incorrect: CMEK encryption protects data at rest; it doesn't prevent authorized users from downloading it.",
+  "options": {
+   "A": "Block all external internet access from GCP.",
+   "B": "Implement Context-Aware Access (Access Context Manager) requiring managed/corporate device status for access, combined with DLP to prevent sensitive data extraction via API, and VPC-SC to limit API access scope.",
+   "C": "Disable all mobile device access.",
+   "D": "Encrypt all PII data with CMEK."
+  }
+ },
+ {
+  "id": "S5-182",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Compliance requirement: 'All production deployments must pass automated security scanning before release.' Which pattern implements this in a CI/CD pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A secure CI/CD pipeline integrates security at each stage: (1) Container Analysis: Automatically scans container images for CVEs when pushed to Artifact Registry. (2) Binary Authorization + Cosign: Requires images to be signed by a trusted attestor before deployment. (3) SAST: Static analysis tools scan source code for vulnerabilities. (4) Terraform security scanning: Tools like Checkov or OPA validate infrastructure code before apply. All checks must pass before deployment proceeds—'shift left' security.\n\nElimination: A is incorrect: Manual post-deployment checks violate the 'before release' requirement and are not automated. C is incorrect: Scanning after deployment to production doesn't prevent vulnerable code from reaching production. D is incorrect: Cloud Armor is a runtime WAF; it doesn't scan deployment artifacts.",
+  "options": {
+   "A": "Run deployments manually and check logs after.",
+   "B": "Integrate security scanning steps into Cloud Build pipeline: Container Analysis (CVE scanning), gVisor/Cosign (image signing for Binary Authorization), SAST (static application security testing) tools, and Terraform plan review with security linting.",
+   "C": "Deploy to production first, then scan for issues.",
+   "D": "Use Cloud Armor to scan deployment files."
+  }
+ },
+ {
+  "id": "S5-183",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Compliance requirement: 'Enable detection of compromised credentials used to access GCP resources.' Which Google Cloud service provides this capability?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security Command Center Premium's Event Threat Detection (ETD) is specifically designed to detect compromised credential indicators: (1) Anomalous IAM grants (privilege escalation). (2) Access from unusual geographies (impossible travel). (3) Service account key extraction followed by credential use from different locations. (4) Brute force login attempts. ETD uses ML models trained on Google's threat intelligence to identify credential abuse patterns that would not be apparent from individual log entries.\n\nElimination: A is incorrect: Billing anomaly detection identifies unusual spending, not compromised credential patterns. C is incorrect: VPC Flow Logs show IP-level connections; they don't detect compromised credential behavioral patterns in API calls. D is incorrect: KMS key usage monitoring shows cryptographic operations; it doesn't detect credential compromise patterns.",
+  "options": {
+   "A": "Cloud Billing anomaly detection.",
+   "B": "Security Command Center Premium with Event Threat Detection (ETD), which uses ML to detect anomalous credential use (e.g., access from unusual geography, brute force patterns, service account abuse).",
+   "C": "VPC Flow Log analysis for credential-based traffic.",
+   "D": "Cloud KMS key usage monitoring."
+  }
+ },
+ {
+  "id": "S5-184",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "Compliance requirement: 'All network connectivity between on-premises data center and GCP must use private, dedicated connections with no traffic traversing the public internet.' Which solution provides this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The requirement is 'no public internet'—which immediately eliminates VPN (which uses the internet). Dedicated Interconnect provides a physical, private Layer 2 connection between your on-premises network and Google's network at a colocation facility (co-lo). No traffic crosses the public internet. Partner Interconnect achieves the same goal through a network service provider. Both options provide the private, dedicated connectivity required, with Dedicated Interconnect offering direct Google connectivity.\n\nElimination: A is incorrect: Cloud VPN encrypts traffic, but it traverses the public internet—explicitly prohibited by the requirement. C is incorrect: Cloud NAT provides outbound internet access for private VMs; it doesn't create private on-premises connectivity. D is incorrect: VPC Peering connects two GCP VPC networks; it doesn't connect on-premises data centers.",
+  "options": {
+   "A": "Cloud VPN over the public internet.",
+   "B": "Cloud Dedicated Interconnect (physical cross-connect at a colocation facility) or Partner Interconnect (via a network provider), providing private Layer 2 connectivity.",
+   "C": "Cloud NAT for bidirectional private access.",
+   "D": "VPC Peering between on-premises and GCP VPC."
+  }
+ },
+ {
+  "id": "S5-185",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Compliance requirement: 'Ensure that no GCP resource is created without a specific cost center label (e.g., label: cost_center=<value>).' Which control enforces this as a preventive measure?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Custom Organization Policy constraints can enforce label requirements on resource creation. A custom constraint configured to require the cost_center label with valid values will reject any API call to create a resource without this label. This is a preventive control—resources cannot be created without the required label. Cloud Asset Inventory (option C) is a detective control that finds existing unlabeled resources but doesn't prevent new ones.\n\nElimination: A is incorrect: Billing alerts are detective/informational, not preventive. They find unlabeled resources after creation. C is incorrect: Cloud Asset Inventory identifies existing resources, not prevents creation of non-compliant ones. D is incorrect: IAM policy attestation is a process control, not a technical enforcement mechanism.",
+  "options": {
+   "A": "Configure billing alerts for unlabeled resources.",
+   "B": "Create a custom Organization Policy constraint that enforces the presence of the cost_center label on resource creation.",
+   "C": "Use Cloud Asset Inventory to find unlabeled resources.",
+   "D": "Create an IAM policy requiring developers to attest they labeled resources."
+  }
+ },
+ {
+  "id": "S5-186",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "Compliance requirement: 'Detect and respond to excessive failed login attempts (potential brute force) against GCP admin accounts.' Which combination provides detection and response?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Brute force detection for GCP admin accounts requires: (1) Detection: Cloud Identity generates login event logs including failed authentications. Creating a log-based metric tracking failed login attempts per user enables threshold-based alerting. (2) Alert: Cloud Monitoring alert fires when failed login count exceeds a threshold (e.g., 10 failed attempts in 5 minutes). (3) Response: A Cloud Function can: notify security team via email/Slack, suspend the account via Cloud Identity Admin API if the threshold is very high.\n\nElimination: A is incorrect: VPC Flow Logs capture network connection metadata, not authentication events for GCP console/API logins. C is incorrect: Cloud Armor protects web application HTTP endpoints; GCP console login uses Google's identity infrastructure, not Cloud Armor. D is incorrect: KMS key usage logs show encryption operations, not login attempts.",
+  "options": {
+   "A": "VPC Flow Logs + BigQuery analysis.",
+   "B": "Cloud Identity Login Audit Logs showing failed authentication events, plus Cloud Monitoring log-based alert that triggers a Cloud Function to notify security team and optionally suspend the account.",
+   "C": "Cloud Armor rate limiting on the GCP console.",
+   "D": "Cloud KMS key usage monitoring."
+  }
+ },
+ {
+  "id": "S5-187",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "expert",
+  "question": "Compliance requirement: 'Implement immutable infrastructure—once deployed, production resources cannot be modified; changes require redeployment.' Which approach best implements this in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Immutable infrastructure pattern in GCP: (1) IAM Deny: Deny update/patch permissions on production resources for human users—preventing direct modification. (2) CI/CD pipeline (Terraform): All changes create new resource versions (new VM images, new container tags), deploy them, and delete old ones—no in-place modification. (3) Binary Authorization: Ensures only pipeline-signed images are deployed. This creates a fully auditable, reproducible deployment process where changes are tracked as code diffs.\n\nElimination: A is incorrect: Read-only access prevents modification but doesn't implement the 'redeploy to change' pattern of immutable infrastructure. C is incorrect: Versioning tracks object history in storage services; it doesn't implement immutable infrastructure for compute resources. D is incorrect: Cloud Debugger provides debugging capabilities; it doesn't control deployment processes.",
+  "options": {
+   "A": "Give all developers read-only access to production.",
+   "B": "Use IAM Deny policies to block modification permissions on production resources; all changes must go through CI/CD pipelines that create new resources and decommission old ones (immutable infrastructure pattern with Terraform or Deployment Manager).",
+   "C": "Enable versioning on all resources.",
+   "D": "Use Cloud Debugger to prevent code changes."
+  }
+ },
+ {
+  "id": "S5-188",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Compliance requirement: 'Identify all unused IAM permissions granted to service accounts and users.' Which Google Cloud service provides this analysis?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IAM Recommender analyzes Cloud Audit Logs to identify permissions that were granted but never exercised within the observation period (typically 90 days). It then recommends: removing unused permissions, replacing broad roles with custom minimal roles, and identifying over-privileged service accounts. Policy Analyzer answers 'who has access to what and has used it.' These tools operationalize the principle of least privilege by providing data-driven permission reduction recommendations.\n\nElimination: A is incorrect: Billing reports show cost and usage data, not IAM permission usage patterns. C is incorrect: VPC-SC violation logs show data movement denials, not IAM permission usage. D is incorrect: SCC CSPM findings may flag some IAM issues, but the specific 'unused permissions' analysis is IAM Recommender.",
+  "options": {
+   "A": "Cloud Billing report.",
+   "B": "IAM Recommender and Policy Analyzer in Google Cloud, which analyze actual permission usage from Audit Logs and identify permissions granted but not used within a specified period.",
+   "C": "VPC Service Controls violation log.",
+   "D": "Security Command Center CSPM findings."
+  }
+ },
+ {
+  "id": "S5-189",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "Compliance requirement: 'External parties (contractors, partners) must only access specific GCP resources and must not be able to move data to their own cloud environment.' Which controls implement this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Controlling external party access requires: (1) Workforce Identity Federation: Contractors authenticate with their own identity provider (no Google accounts needed). (2) VPC Service Controls: Perimeter configuration specifies which principals (including federated contractor identities) can access services within the perimeter. Contractors' own cloud environments are excluded from the perimeter, preventing data movement. (3) Access Context Manager: Require specific conditions (trusted IP, managed device) for contractor access.\n\nElimination: A is incorrect: Viewer roles allow reading data; contractors could still read and manually copy/replicate data. VPC-SC prevents data movement at the API level. C is incorrect: Creating Google accounts for contractors is operationally burdensome and doesn't prevent data movement. D is incorrect: VPC Flow Logs are detective; they don't prevent data movement.",
+  "options": {
+   "A": "Give external parties viewer roles only.",
+   "B": "Use VPC Service Controls to limit service perimeter access to specific principals (including contractors via their federated identities), combined with Access Context Manager to require trusted device and IP conditions.",
+   "C": "Create separate Google accounts for each contractor.",
+   "D": "Monitor contractor activity with VPC Flow Logs."
+  }
+ },
+ {
+  "id": "S5-190",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "Compliance requirement: 'Cloud storage resources must not allow public access.' How do you enforce this preventively across an entire Organization?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The constraints/storage.publicAccessPrevention Organization Policy constraint, when applied at the Organization level, prevents: (1) Making buckets publicly accessible (allUsers IAM binding). (2) Creating objects with public ACLs. It applies to all buckets in all projects under the organization. This is a preventive control—no developer can accidentally or intentionally make a bucket public, addressing one of the most common cloud data exposure incidents.\n\nElimination: A is incorrect: Memos are process controls without technical enforcement; they don't prevent intentional or accidental public access. C is incorrect: Weekly manual checks are detective, not preventive, and may miss exposures between check cycles. D is incorrect: Cloud Armor protects web application endpoints; it's not used to prevent Cloud Storage bucket public access.",
+  "options": {
+   "A": "Send a memo to all project owners.",
+   "B": "Apply the Organization Policy constraints/storage.publicAccessPrevention at the organization level, which prevents making any Cloud Storage bucket or object publicly accessible.",
+   "C": "Manually check each bucket weekly.",
+   "D": "Use Cloud Armor to block public access to storage."
+  }
+ },
+ {
+  "id": "S5-191",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Compliance requirement: 'Ensure that Compute Engine VMs cannot be created without the required security configurations (e.g., no SSH keys in metadata, OS Login enforced, Shielded VM).' How do you enforce this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multiple Organization Policies are needed to enforce multiple VM security requirements: (1) constraints/compute.requireShieldedVm: Enforces Secure Boot, vTPM, integrity monitoring. (2) constraints/compute.requireOsLogin: Enforces OS Login on all VMs (no metadata SSH keys). These policies prevent VM creation that doesn't meet the security baseline. If there's no native Org Policy for a specific requirement (like metadata key restriction), a custom constraint can be created.\n\nElimination: A is incorrect: Checklists are process controls without technical enforcement; developers can ignore them. C is incorrect: Weekly review is detective, not preventive. D is incorrect: Monitoring alerts on existing violations; Organization Policies prevent them at creation time.",
+  "options": {
+   "A": "Provide a VM creation checklist to developers.",
+   "B": "Apply multiple Organization Policies: constraints/compute.requireShieldedVm (Shielded VM), constraints/compute.requireOsLogin (OS Login), and a custom constraint for metadata SSH key restriction.",
+   "C": "Review all VM configurations weekly.",
+   "D": "Use Cloud Monitoring to alert on non-compliant VM configurations."
+  }
+ },
+ {
+  "id": "S5-192",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Compliance requirement: 'Prevent developers from accidentally exposing Cloud SQL databases to the internet via authorized networks 0.0.0.0/0.' Which control prevents this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The constraints/sql.restrictAuthorizedNetworks Organization Policy prevents adding broad IP ranges (including 0.0.0.0/0) to Cloud SQL authorized networks. This is a preventive control that addresses one of the most common Cloud SQL security misconfigurations. When applied, attempts to add '0.0.0.0/0' to a Cloud SQL instance's authorized networks are rejected, forcing developers to use private IP and Cloud SQL Auth Proxy instead.\n\nElimination: A is incorrect: VPC Firewall rules control traffic to VM instances, not Cloud SQL authorized network configuration (which is a Cloud SQL-level setting). C is incorrect: Cloud IDS detects network threats at runtime; it doesn't prevent Cloud SQL configuration mistakes. D is incorrect: Cloud Armor is for HTTP load balancer protection; Cloud SQL doesn't use Cloud Armor.",
+  "options": {
+   "A": "Apply VPC firewall rules.",
+   "B": "Apply the Organization Policy constraints/sql.restrictAuthorizedNetworks to prevent 0.0.0.0/0 from being added to Cloud SQL authorized networks.",
+   "C": "Use Cloud IDS to detect SQL exposure.",
+   "D": "Configure Cloud Armor for Cloud SQL."
+  }
+ },
+ {
+  "id": "S5-193",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "Compliance requirement: 'Network traffic between corporate headquarters and GCP must be encrypted.' You already have Cloud VPN. An auditor asks if the traffic is encrypted. What is the answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud VPN inherently provides encryption. It uses IKEv2 (Internet Key Exchange version 2) for key establishment and IPsec (Internet Protocol Security) for packet encryption. The encryption uses AES-256-GCM or similar FIPS-approved algorithms. Traffic within the VPN tunnel is automatically encrypted—this is a core function of VPN technology, not an optional feature. Cloud VPN's encryption can be cited to auditors as evidence that traffic between on-premises and GCP is encrypted.\n\nElimination: A is incorrect: IPsec encryption is the fundamental purpose of VPN technology; Cloud VPN always encrypts traffic. C is incorrect: Cloud VPN encryption is the default and core feature; it cannot be disabled. D is incorrect: There is no size threshold for VPN encryption; all traffic within the tunnel is encrypted.",
+  "options": {
+   "A": "No, Cloud VPN only creates a tunnel but doesn't encrypt traffic.",
+   "B": "Yes, Cloud VPN uses IKEv2 and IPsec to provide encrypted tunnels over the internet. Traffic within the IPsec tunnel is encrypted using AES-256-GCM.",
+   "C": "Cloud VPN encryption must be manually configured and is off by default.",
+   "D": "Only traffic over 1 MB is encrypted by Cloud VPN."
+  }
+ },
+ {
+  "id": "S5-194",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "expert",
+  "question": "Compliance requirement: 'All BigQuery table access must require that the accessor is within the corporate network OR using a trusted device.' Which Google Cloud implementation satisfies this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The requirement has an OR condition: corporate network OR trusted device. Access Context Manager supports this with compound Access Levels: (1) IP condition: Source IP in corporate range. (2) Device policy condition: Device is managed, OS patched, has endpoint verification. (3) Combine with OR logic into a single Access Level. VPC Service Controls uses this Access Level to gate BigQuery API access—callers must meet at least one condition. This implements Zero Trust access policies based on identity + context.\n\nElimination: A is incorrect: IAM Conditions with IP restrictions alone only implement the 'corporate network' condition; it doesn't support the 'OR trusted device' condition. C is incorrect: Cloud Armor doesn't protect BigQuery API access. D is incorrect: Private VPC for BigQuery restricts network access but doesn't implement the device trust condition.",
+  "options": {
+   "A": "Grant BigQuery access only to corporate IP ranges via IAM Conditions.",
+   "B": "Create a VPC Service Controls perimeter around the BigQuery project with an Access Level (using Access Context Manager) that permits access when: source is corporate IP range OR device meets policy (managed device via endpoint verification).",
+   "C": "Use Cloud Armor to restrict BigQuery access.",
+   "D": "Deploy BigQuery on a private VPC with no external access."
+  }
+ },
+ {
+  "id": "S5-195",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "Compliance requirement: 'Generate daily reports showing all IAM permission changes in production projects.' Which combination of services implements this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Automated daily IAM change reporting requires: (1) Cloud Audit Logs - Admin Activity: Every IAM policy change generates a SetIamPolicy event. (2) Log sink to BigQuery: Export Admin Activity logs to a BigQuery dataset for queryable analysis. (3) Scheduled BigQuery query: A daily scheduled query filters for SetIamPolicy events in the previous 24 hours, aggregates by project/user/action. (4) Looker Studio or BI tool: Visualize the daily report. This pipeline delivers automated, repeatable compliance reporting.\n\nElimination: A is incorrect: Billing exports don't contain IAM change events. B is the full automated reporting pipeline. C is incorrect: VPC Flow Logs are network connection data, not IAM changes. D is incorrect: Cloud Monitoring shows metrics and performance data; IAM change reporting requires audit log analysis.",
+  "options": {
+   "A": "Cloud Billing export + manual analysis.",
+   "B": "Cloud Audit Logs - Admin Activity (exported to BigQuery via log sink) with scheduled BigQuery queries that extract and aggregate IAM change events (google.iam.v1.SetIamPolicy) and schedule a Looker Studio dashboard or BigQuery scheduled query to generate daily reports.",
+   "C": "VPC Flow Logs in BigQuery.",
+   "D": "Cloud Monitoring dashboards."
+  }
+ },
+ {
+  "id": "S5-196",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Compliance requirement: 'Implement Zero Trust Network Access (ZTNA) for internal applications—access is based on identity and device context, not network location.' Which Google Cloud service provides this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Identity-Aware Proxy (IAP) is Google's implementation of Zero Trust Network Access (ZTNA) based on the BeyondCorp model. IAP evaluates each request based on: (1) User identity (who is the user?). (2) Device context (Access Context Manager: is the device managed, compliant, healthy?). (3) Access policy (what resources can this user+device combination access?). Access is granted or denied based on this context, not network location—employees can work from any network while access to internal apps remains controlled.\n\nElimination: A is incorrect: Cloud VPN is a traditional network-perimeter approach—once on the VPN, users typically get broad access. ZTNA/IAP replaces VPN for internal app access. C is incorrect: Dedicated Interconnect provides private connectivity but is network-perimeter based, not zero trust. D is incorrect: Cloud NAT provides outbound internet access for VMs; it's not an identity/context-based access service.",
+  "options": {
+   "A": "Cloud VPN.",
+   "B": "Identity-Aware Proxy (IAP) with Access Context Manager providing context-aware access based on user identity, device health, and IP range—implementing BeyondCorp Zero Trust model.",
+   "C": "Dedicated Interconnect.",
+   "D": "Cloud NAT."
+  }
+ },
+ {
+  "id": "S5-197",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "Compliance requirement: 'Perform regular vulnerability assessments on all Compute Engine instances and automatically remediate critical findings.' Which combination implements this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Automated vulnerability assessment and remediation: (1) VM Manager/OS Config: Provides an inventory of installed packages and their vulnerability status. Enables automated patching with patch policies. (2) SCC Security Health Analytics: Detects OS-level vulnerabilities using OS Config data. Creates findings for critical CVEs. (3) SCC Notifications to Pub/Sub: Publishes critical findings in real-time. (4) Cloud Function: Subscribes to Pub/Sub, reads the finding, identifies the VM, and triggers a VM Manager patch job to remediate. This creates a fully automated vulnerability-to-patch pipeline.\n\nElimination: A is incorrect: Monthly manual penetration testing doesn't provide continuous automated assessment or remediation. C is incorrect: Cloud Armor is a WAF for web traffic; it doesn't perform OS-level vulnerability assessment. D is incorrect: Key rotation is a cryptographic practice; it doesn't address OS vulnerabilities.",
+  "options": {
+   "A": "Manual penetration testing monthly.",
+   "B": "VM Manager (OS Config Patch Management) for automated patching + Security Command Center Security Health Analytics + SCC Notifications to Pub/Sub + Cloud Functions that trigger patch jobs when critical CVE findings appear.",
+   "C": "Cloud Armor vulnerability scanning.",
+   "D": "Cloud KMS key rotation."
+  }
+ },
+ {
+  "id": "S5-198",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "Compliance requirement: 'Ensure data classification labels are enforced in BigQuery—sensitive tables must have restricted access.' Which Google Cloud feature implements data classification-based access control in BigQuery?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery's column-level security with Data Catalog policy tags implements data classification-based access: (1) Create a taxonomy in Data Catalog (e.g., 'PII', 'Confidential', 'Public'). (2) Assign policy tags to sensitive columns in BigQuery tables. (3) Grant IAM permissions on the policy tag taxonomy—only users with finegrained.reader permission on the 'PII' tag can query PII-tagged columns. Users without permission receive NULL for those columns. This implements fine-grained, classification-based access control.\n\nElimination: A is incorrect: Table descriptions are documentation only; they don't enforce access. C is incorrect: Cloud DLP redaction processes data after the fact; it doesn't prevent column access based on classification labels. D is incorrect: Cloud Armor is for HTTP web traffic; it doesn't integrate with BigQuery column access.",
+  "options": {
+   "A": "BigQuery table descriptions.",
+   "B": "BigQuery column-level security with policy tags (Data Catalog taxonomy) that enforce data classification, combined with IAM bindings on policy tag taxonomies to restrict access to sensitive columns.",
+   "C": "Cloud DLP automatic redaction on all queries.",
+   "D": "Cloud Armor WAF rules for BigQuery."
+  }
+ },
+ {
+  "id": "S5-199",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A compliance officer presents the following scenarios and asks which GCP services map to each. Scenario: 'Requirement A: Encrypt data at rest with hardware-backed keys we manage. Requirement B: Ensure no Google employee can access our data without our approval. Requirement C: Our data must stay in Germany.' What is the correct mapping?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Direct requirement mapping: A ('hardware-backed keys we manage') → CMEK with Cloud HSM: Customer-managed keys in FIPS 140-2 Level 3 hardware. B ('no Google employee can access without our approval') → Access Approval: The gate that requires explicit customer approval before any Google employee access. C ('data must stay in Germany') → resourceLocations Org Policy set to in:europe-west3-locations: Prevents creating resources outside Frankfurt.\n\nElimination: B is incorrect: Default encryption is not hardware-backed or customer-managed; Access Transparency is a LOG not a GATE; Multi-region EU doesn't restrict to Germany specifically. C is incorrect: CSEK is not hardware-backed; VPC-SC is for data movement prevention; CDN is content delivery. D is incorrect: Cloud Spanner is a database, not encryption; Cloud Armor is a WAF; Cloud NAT is outbound internet.",
+  "options": {
+   "A": "A: Cloud HSM CMEK; B: Access Approval; C: resourceLocations Org Policy (europe-west3).",
+   "B": "A: Default Encryption; B: Access Transparency; C: Multi-region EU bucket.",
+   "C": "A: CSEK; B: VPC Service Controls; C: Cloud CDN.",
+   "D": "A: Cloud Spanner; B: Cloud Armor; C: Cloud NAT."
+  }
+ },
+ {
+  "id": "S5-200",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "A large enterprise wants a comprehensive security posture overview across all their Google Cloud projects and compliance requirements. Which single service provides a unified view of security findings, compliance violations, and threat indicators across the entire organization?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security Command Center at the Organization level is the unified security posture management platform for Google Cloud. It consolidates: (1) Security Health Analytics: Detects misconfigurations (public buckets, open SSH ports, over-privileged service accounts). (2) Event Threat Detection: ML-based threat detection from Audit Logs. (3) Container Threat Detection: Kernel-level GKE threat detection. (4) Compliance posture: Pre-mapped compliance benchmarks (CIS, PCI DSS, HIPAA, NIST). (5) Vulnerability findings from Container Analysis. Everything in one pane across the entire organization.\n\nElimination: A is incorrect: Billing Console shows cost and usage; it doesn't provide security posture or compliance findings. C is incorrect: Cloud Monitoring provides performance and availability metrics; while it can show security metrics with custom dashboards, it doesn't provide the integrated security finding detection of SCC. D is incorrect: The Cloud Console home page shows project-level information; it doesn't provide organization-wide security posture.",
+  "options": {
+   "A": "Cloud Billing Console.",
+   "B": "Security Command Center (SCC) at the Organization level, providing unified visibility into: Security Health Analytics (misconfigurations), Event Threat Detection (threats), Container Threat Detection, Web Security Scanner, and compliance dashboards mapped to frameworks like PCI DSS, HIPAA, and CIS benchmarks.",
+   "C": "Cloud Monitoring with custom dashboards.",
+   "D": "Google Cloud Console home page."
+  }
+ },
+ {
+  "id": "S5-201",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "hard",
+  "question": "A financial services company uses GKE Autopilot for running containerized applications. From a Shared Responsibility Model perspective, which of the following is the customer's responsibility in GKE Autopilot (NOT Google's)?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "In GKE Autopilot, Google manages both the control plane AND worker nodes (OS patching, node security). The customer's responsibilities are: workload security (what runs in pods), IAM configuration (which service accounts/roles pods use), application code security, and Kubernetes RBAC within the cluster. Configuring IAM roles for workload identity and RBAC policies are explicitly customer responsibilities even in fully managed GKE Autopilot.\n\nElimination: A is incorrect: Worker node OS patching is Google's responsibility in Autopilot (unlike GKE Standard). B is incorrect: The Kubernetes control plane is always Google's responsibility in GKE. D is incorrect: Kubernetes API server is part of the control plane—Google's responsibility.",
+  "options": {
+   "A": "Patching the worker node operating system.",
+   "B": "Securing the Kubernetes control plane.",
+   "C": "Configuring IAM roles for workload access to GCP services and securing pod-level RBAC policies.",
+   "D": "Managing Kubernetes API server vulnerabilities."
+  }
+ }
+]

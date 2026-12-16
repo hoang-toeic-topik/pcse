@@ -1,0 +1,143 @@
+{
+  "id": "M03-Q39",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang thực hiện đánh giá sau sự cố exfiltration dữ liệu. Kẻ tấn công đã dùng một service account bị xâm phạm để gọi phương thức 'storage.objects.get' của Cloud Storage JSON API trên hàng nghìn object trong một bucket nhạy cảm trong khoảng 3 giờ. Đội CSIRT sẽ dùng truy vấn Cloud Logging nào để tái dựng chính xác những object đã bị truy cập?",
+  "questionAnalysisVi": {
+    "problem": "Chọn nguồn log và bộ lọc để liệt kê chính xác từng object bị đọc bởi service account bị xâm phạm.",
+    "constraints": [
+      "Cần danh sách CHÍNH XÁC object bị truy cập",
+      "Biết danh tính SA và khoảng thời gian 3 giờ",
+      "Phương thức là storage.objects.get"
+    ],
+    "testedKnowledge": "Cấu trúc Data Access Audit Logs của Cloud Storage và cách lọc theo methodName, principalEmail, thời gian."
+  },
+  "keywords": [
+    {
+      "term": "reconstruct exactly which objects were accessed",
+      "noteVi": "→ cần resourceName từng object trong audit log"
+    },
+    {
+      "term": "storage.objects.get",
+      "noteVi": "→ thao tác DATA_READ"
+    },
+    {
+      "term": "compromised service account",
+      "noteVi": "→ lọc theo principalEmail"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai vì VPC Flow Logs chỉ ghi kết nối mạng (IP, port, byte), không biết object nào được đọc.",
+      "whenToUse": "Phù hợp khi cần biết VM nào kết nối ra ngoài, khối lượng dữ liệu truyền đi."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Data Access Audit Logs (DATA_READ) ghi mỗi lần `storage.objects.get` với `protoPayload.resourceName` là đường dẫn object cụ thể. Lọc theo `resource.type=\"gcs_bucket\"`, methodName, principalEmail và khoảng thời gian cho ra đúng danh sách object.",
+      "whenToUse": "Khi cần tái dựng hoạt động truy cập dữ liệu chi tiết của một danh tính trong điều tra."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì đây là log BigQuery, trong khi kẻ tấn công gọi trực tiếp Cloud Storage API.",
+      "whenToUse": "Phù hợp nếu dữ liệu bị truy vấn qua BigQuery external table."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì SetIamPolicy cho biết thay đổi quyền, không cho biết object nào bị đọc.",
+      "whenToUse": "Phù hợp khi điều tra kẻ tấn công có leo thang đặc quyền hay tạo persistence hay không."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Chỉ có dữ liệu chi tiết nếu DATA_READ đã được bật TRƯỚC sự cố.",
+    "`protoPayload.resourceName` chứa `projects/_/buckets/<bucket>/objects/<object>`.",
+    "`protoPayload.authenticationInfo.principalEmail` xác định danh tính gọi API.",
+    "VPC Flow Logs là log mạng, không có ngữ nghĩa API."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Audit logs vs VPC Flow Logs",
+      "differenceVi": "Audit logs: ai gọi API gì trên tài nguyên nào; Flow Logs: luồng IP/port."
+    },
+    {
+      "services": "Data Access vs Admin Activity",
+      "differenceVi": "Đọc object là Data Access; SetIamPolicy là Admin Activity."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề cần biết 'chính xác object/dữ liệu nào bị truy cập'.",
+    "eliminationKeywords": [
+      "Flow Logs → không có tên object",
+      "SetIamPolicy → thay đổi quyền"
+    ],
+    "traps": [
+      "Quên rằng phải bật DATA_READ trước đó"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tái dựng object bị đọc",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SA bị xâm phạm",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Storage API",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Data Access Audit Logs",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Lọc SA + method + thời gian",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Danh sách object bị đọc",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "objects.get"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "ghi log"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs with Cloud Storage",
+      "url": "https://cloud.google.com/storage/docs/audit-logging"
+    },
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

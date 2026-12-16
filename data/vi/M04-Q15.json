@@ -1,0 +1,142 @@
+{
+  "id": "M04-Q15",
+  "subdomain": "2.3",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty chạy một dịch vụ Cloud Run cần truy cập một instance Memorystore (Redis) trong cùng project GCP. Memorystore dùng private IP và chỉ truy cập được trong mạng VPC. Mặc định, dịch vụ Cloud Run không truy cập được tài nguyên VPC. Cấu hình nào cho phép dịch vụ Cloud Run truy cập Memorystore?",
+  "questionAnalysisVi": {
+    "problem": "Cloud Run (serverless) cần đi vào VPC để tới Memorystore có IP private.",
+    "constraints": [
+      "Memorystore chỉ có private IP",
+      "Cloud Run mặc định không ở trong VPC"
+    ],
+    "testedKnowledge": "Kết nối serverless tới VPC: Serverless VPC Access connector hoặc Direct VPC egress."
+  },
+  "keywords": [
+    {
+      "term": "private IP",
+      "noteVi": "→ cần đường đi vào VPC"
+    },
+    {
+      "term": "cannot access VPC resources",
+      "noteVi": "→ cần cấu hình VPC egress"
+    },
+    {
+      "term": "Memorystore (Redis)",
+      "noteVi": "→ dịch vụ chỉ có private endpoint"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Serverless VPC Access connector cùng region được gắn vào Cloud Run, cho phép egress tới dải IP private trong VPC, nên Cloud Run tới được Memorystore. Hiện nay Direct VPC egress cũng là lựa chọn tương đương (không cần connector).",
+      "whenToUse": "Phù hợp khi serverless (Cloud Run, Cloud Run functions, App Engine standard) cần truy cập Memorystore, Cloud SQL private IP hoặc VM nội bộ."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Private Google Access giúp VM không có IP public gọi **API Google**; nó không phải tính năng của Memorystore và không đưa Cloud Run vào VPC.",
+      "whenToUse": "Phù hợp khi VM chỉ có IP nội bộ cần gọi Cloud Storage, BigQuery... qua Google API."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Memorystore không có danh sách IP cho phép từ Internet; nó chỉ có IP private. Gắn IP public cho connector không có nghĩa và không tạo được đường đi.",
+      "whenToUse": "IP tĩnh outbound (Cloud NAT qua connector/Direct VPC egress) phù hợp khi đối tác bên ngoài yêu cầu allowlist IP nguồn."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Không có tùy chọn 'Cloud Run VPC hosting' để chạy dịch vụ trong subnet theo kiểu VM. Direct VPC egress chỉ cấp IP egress từ subnet, không phải triển khai dịch vụ vào subnet như mô tả.",
+      "whenToUse": "Nếu cần workload nằm hẳn trong VPC, hãy dùng GKE hoặc Compute Engine."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Hai cách cho Cloud Run vào VPC: Serverless VPC Access connector (VM connector) và Direct VPC egress (gán IP từ subnet).",
+    "Cấu hình egress: `private-ranges-only` hoặc `all-traffic`.",
+    "Memorystore for Redis dùng private services access hoặc PSC, chỉ có IP nội bộ.",
+    "Có thể bật AUTH và in-transit encryption cho Memorystore."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Serverless VPC Access vs Private Google Access",
+      "differenceVi": "Connector đưa serverless vào VPC; PGA cho VM nội bộ gọi API Google."
+    },
+    {
+      "services": "Serverless VPC Access connector vs Direct VPC egress",
+      "differenceVi": "Connector dùng VM trung gian, tốn chi phí; Direct VPC egress gán IP trực tiếp, hiệu năng tốt hơn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Serverless + tài nguyên chỉ có IP private → VPC connector / Direct VPC egress.",
+    "eliminationKeywords": [
+      "Private Google Access → chỉ cho API Google",
+      "allowed IPs Memorystore → không tồn tại"
+    ],
+    "traps": [
+      "Nhầm Private Google Access với kết nối vào VPC"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cloud Run tới Memorystore",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Run service",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Serverless VPC Access connector",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "VPC network",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Memorystore Redis (private IP)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Kết nối thành công",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "egress"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "private IP"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Connecting to a VPC network",
+      "url": "https://cloud.google.com/run/docs/configuring/connecting-vpc"
+    },
+    {
+      "title": "Serverless VPC Access",
+      "url": "https://cloud.google.com/vpc/docs/serverless-vpc-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "id": "M02-Q10",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dịch vụ tài chính đang triển khai Privileged Access Manager (PAM) cho toàn bộ truy cập GCP production. Một SRE cần quyền Compute Engine Admin định kỳ trong tuần đầu tiên của mỗi tháng để bảo trì theo lịch. Thay vì phải gửi yêu cầu PAM lặp đi lặp lại, đội muốn cấu hình một lịch. Tính năng PAM nào xử lý điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cấp quyền theo lịch định kỳ (7 ngày đầu mỗi tháng) mà không cần gửi yêu cầu lặp lại.",
+    "constraints": [
+      "Truy cập định kỳ, theo lịch cố định",
+      "Không muốn yêu cầu PAM lặp lại mỗi tháng",
+      "Môi trường production, tài chính"
+    ],
+    "testedKnowledge": "Phân biệt PAM (truy cập JIT theo yêu cầu) với IAM Conditions theo thời gian (request.time)."
+  },
+  "keywords": [
+    {
+      "term": "recurring access",
+      "noteVi": "→ lịch lặp lại"
+    },
+    {
+      "term": "first week of every month",
+      "noteVi": "→ điều kiện ngày trong tháng"
+    },
+    {
+      "term": "Instead of requiring repeated PAM requests",
+      "noteVi": "→ không dùng luồng request"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Entitlement không cần approver vẫn là cơ chế dựa trên yêu cầu: SRE phải tự kích hoạt mỗi lần, đúng điều đội muốn tránh.",
+      "whenToUse": "Khi muốn JIT access có audit trail nhưng không cần người duyệt (self-approval) cho tác vụ ad-hoc."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "IAM Conditions hỗ trợ biểu thức thời gian CEL trên `request.time` (vd: `request.time.getDayOfMonth(\"Europe/...\") < 7`) để binding chỉ có hiệu lực trong 7 ngày đầu mỗi tháng – lặp lại tự động mà không cần yêu cầu. Lưu ý: đây không phải tính năng của PAM mà là IAM Conditions, dù đề hỏi 'PAM feature'.",
+      "whenToUse": "Khi quyền cần theo một khung giờ/ngày cố định, lặp lại, có thể biểu diễn bằng điều kiện thời gian."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Auto-approval và thời hạn tối đa 7 ngày vẫn yêu cầu SRE gửi yêu cầu PAM mới mỗi tháng; PAM không có tính năng lịch định kỳ.",
+      "whenToUse": "Khi muốn rút ngắn luồng duyệt cho người trực ca nhưng vẫn cần JIT có thời hạn và log."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Scheduler + IAM API là giải pháp tự chế: phức tạp, rủi ro lỗi (quên thu hồi), cần SA có quyền sửa IAM policy – rộng và khó audit hơn điều kiện IAM gốc.",
+      "whenToUse": "Khi cần logic cấp quyền phức tạp không biểu diễn được bằng CEL."
+    }
+  },
+  "coreKnowledgeVi": [
+    "PAM: entitlement → principal đủ điều kiện → yêu cầu grant có thời hạn, có/không cần phê duyệt.",
+    "PAM không có lịch tự động định kỳ; mỗi grant cần một yêu cầu.",
+    "IAM Conditions có thể giới hạn theo thời gian: `request.time`, getDayOfMonth, getHours, getDayOfWeek.",
+    "Truy cập vĩnh viễn có điều kiện thời gian thiếu justification/approval từng lần – cân nhắc với yêu cầu audit."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PAM vs IAM Conditions (time-based)",
+      "differenceVi": "PAM: JIT theo yêu cầu, có duyệt; IAM Condition: tự động bật/tắt theo biểu thức, không cần yêu cầu."
+    },
+    {
+      "services": "PAM vs Cloud Scheduler scripts",
+      "differenceVi": "PAM là dịch vụ có audit sẵn; script tự chế khó kiểm soát."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu 'recurring/scheduled' và 'không muốn request lặp lại'.",
+    "eliminationKeywords": [
+      "self-activate/auto-approval → vẫn là request",
+      "Cloud Scheduler → tự chế"
+    ],
+    "traps": [
+      "Đề hỏi 'PAM feature' nhưng đáp án là IAM Conditions"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy cập định kỳ bằng IAM Condition",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SRE",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Binding Compute Admin + điều kiện",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Ngày 1–7 của tháng?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Được phép",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "API call"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "request.time"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Configuring temporary access (IAM Conditions)",
+      "url": "https://cloud.google.com/iam/docs/configuring-temporary-access"
+    },
+    {
+      "title": "Privileged Access Manager overview",
+      "url": "https://cloud.google.com/iam/docs/pam-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đề hỏi 'Which PAM feature' nhưng đáp án B (IAM Conditions theo thời gian) không phải tính năng của PAM; PAM hiện không hỗ trợ lịch định kỳ. B vẫn là lựa chọn hợp lý nhất để đạt yêu cầu, nhưng cách đặt câu hỏi gây nhầm lẫn và B bỏ mất lợi ích phê duyệt/justification của PAM."
+  }
+}

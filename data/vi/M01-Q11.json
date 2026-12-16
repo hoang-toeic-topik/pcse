@@ -1,0 +1,149 @@
+{
+ "id": "M01-Q11",
+ "subdomain": "1.4",
+ "topic": "IAM roles & least privilege",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một doanh nghiệp đang chuyển từ việc gán IAM ở cấp project sang hệ thống phân cấp tài nguyên dựa trên folder. Họ muốn một group của đội bảo mật có thể kiểm tra (audit) các IAM policy trên tất cả project trong folder 'Finance', nhưng KHÔNG được sửa bất kỳ IAM policy nào và KHÔNG được truy cập dữ liệu của tài nguyên. Role nào cấp đúng chính xác quyền này?",
+ "questionAnalysisVi": {
+  "problem": "Chọn role cho phép đọc IAM policy trên toàn bộ project trong folder Finance mà không có quyền ghi hay đọc dữ liệu.",
+  "constraints": [
+   "Phạm vi: mọi project trong folder Finance",
+   "KHÔNG được sửa IAM policy",
+   "KHÔNG được truy cập dữ liệu tài nguyên"
+  ],
+  "testedKnowledge": "Các predefined role liên quan đến IAM (securityReviewer, securityAdmin, viewer, folderViewer) và kế thừa IAM qua folder."
+ },
+ "keywords": [
+  {
+   "term": "audit IAM policies",
+   "noteVi": "→ cần quyền getIamPolicy (đọc policy)"
+  },
+  {
+   "term": "NOT be able to modify any IAM policies",
+   "noteVi": "→ loại securityAdmin (có setIamPolicy)"
+  },
+  {
+   "term": "access resource data",
+   "noteVi": "→ loại roles/viewer (đọc được dữ liệu)"
+  },
+  {
+   "term": "'Finance' folder",
+   "noteVi": "→ gán ở cấp folder để kế thừa xuống các project"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "`roles/iam.securityReviewer` chứa các quyền `*.getIamPolicy` và list để xem IAM policy của hầu hết tài nguyên, không có quyền ghi và không đọc dữ liệu. Gán ở folder Finance thì kế thừa xuống mọi project con.",
+   "whenToUse": "Đây là role chuẩn cho kiểm toán viên/đội bảo mật cần xem ai có quyền gì mà không thay đổi được gì. Đáp ứng đủ cả ba ràng buộc của đề."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "`roles/viewer` là basic role cho phép đọc phần lớn tài nguyên và dữ liệu (ví dụ xem cấu hình, một số dữ liệu), vi phạm ràng buộc không truy cập dữ liệu và vi phạm least privilege.",
+   "whenToUse": "Phù hợp khi cần quyền chỉ-đọc rộng cho môi trường dev/test và chấp nhận basic role; không nên dùng trong production."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "`roles/iam.securityAdmin` có `setIamPolicy`; dùng thêm Deny policy để chặn là phức tạp, dễ cấu hình sai và trái nguyên tắc least privilege khi đã có role chỉ-đọc phù hợp.",
+   "whenToUse": "Phù hợp khi đội bảo mật thực sự cần quản lý (sửa) IAM policy. Deny policy dùng làm hàng rào bổ sung cho các quyền nguy hiểm, không phải thay cho chọn đúng role."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "`roles/resourcemanager.folderViewer` chỉ cho xem folder và cấu trúc phân cấp, không cấp quyền đọc IAM policy của tài nguyên trong các project con, nên không audit được.",
+   "whenToUse": "Phù hợp khi ai đó chỉ cần duyệt cấu trúc folder/project (ví dụ để điều hướng Console) mà không cần xem quyền."
+  }
+ },
+ "coreKnowledgeVi": [
+  "`roles/iam.securityReviewer`: quyền list và **getIamPolicy** trên hầu hết tài nguyên, không có quyền ghi.",
+  "IAM policy **kế thừa** từ organization → folder → project → resource.",
+  "Basic role (`roles/viewer`, `roles/editor`, `roles/owner`) quá rộng, nên tránh trong production.",
+  "`roles/iam.securityAdmin` có thể đặt IAM policy (`setIamPolicy`) cho hầu hết tài nguyên."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "securityReviewer vs securityAdmin",
+   "differenceVi": "securityReviewer chỉ ĐỌC IAM policy; securityAdmin ĐỌC và SỬA IAM policy."
+  },
+  {
+   "services": "securityReviewer vs roles/viewer",
+   "differenceVi": "securityReviewer tập trung vào metadata quyền; viewer đọc rộng cả cấu hình và nhiều loại dữ liệu."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề nói 'audit/xem quyền' + 'không sửa' + 'không đọc dữ liệu' → nghĩ ngay tới `roles/iam.securityReviewer`.",
+  "eliminationKeywords": [
+   "NOT modify → loại securityAdmin",
+   "NOT access resource data → loại roles/viewer",
+   "folderViewer → chỉ xem cấu trúc, loại"
+  ],
+  "traps": [
+   "Chọn securityAdmin + Deny policy vì nghe 'bảo mật hơn' nhưng thực ra phức tạp và thừa quyền."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Kiểm toán IAM trong folder Finance",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Group đội bảo mật",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "roles/iam.securityReviewer @ Finance",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Kế thừa xuống project con",
+    "kind": "service"
+   },
+   {
+    "id": "n4",
+    "label": "Xem IAM policy (getIamPolicy)",
+    "kind": "result"
+   },
+   {
+    "id": "n5",
+    "label": "Sửa policy / đọc dữ liệu: bị từ chối",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "gán role"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "cho phép"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "không có quyền"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "IAM roles for Identity and Access Management",
+   "url": "https://cloud.google.com/iam/docs/understanding-roles"
+  },
+  {
+   "title": "Resource hierarchy",
+   "url": "https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

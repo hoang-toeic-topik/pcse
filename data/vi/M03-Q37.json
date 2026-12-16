@@ -1,0 +1,143 @@
+{
+  "id": "M03-Q37",
+  "subdomain": "4.2",
+  "topic": "Secret Manager",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn phát hiện khi bất kỳ principal nào trong organization GCP cố truy cập secret trong Secret Manager và thất bại (lỗi xác thực hoặc phân quyền). Họ cần cảnh báo trong vòng 5 phút kể từ lần truy cập thất bại. Cấu hình nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cảnh báo gần thời gian thực khi có lần truy cập secret thất bại.",
+    "constraints": [
+      "Phát hiện truy cập secret THẤT BẠI",
+      "Cảnh báo trong vòng 5 phút",
+      "Phạm vi toàn organization"
+    ],
+    "testedKnowledge": "Data Access Audit Logs của Secret Manager, log-based metric và alerting policy của Cloud Monitoring."
+  },
+  "keywords": [
+    {
+      "term": "attempts to access Secret Manager secrets and fails",
+      "noteVi": "→ AccessSecretVersion bị từ chối"
+    },
+    {
+      "term": "alerts within 5 minutes",
+      "noteVi": "→ log-based metric + alerting policy"
+    },
+    {
+      "term": "authentication or authorization errors",
+      "noteVi": "→ status 401/403 (PERMISSION_DENIED)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: `AccessSecretVersion` là thao tác DATA_READ, chỉ được ghi khi bật Data Access Audit Logs. Log-based metric lọc methodName và status lỗi, sau đó alerting policy cảnh báo trong vài phút.",
+      "whenToUse": "Mẫu chuẩn để cảnh báo về bất kỳ sự kiện nào xuất hiện trong log."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai vì Security Health Analytics quét cấu hình sai, không theo dõi các lần truy cập secret thất bại theo thời gian thực.",
+      "whenToUse": "SHA phù hợp để phát hiện cấu hình sai như secret không bật rotation hoặc quyền quá rộng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì Secret Manager không có tính năng 'failed access notification' tích hợp sẵn.",
+      "whenToUse": "Secret Manager có thông báo sự kiện qua Pub/Sub cho thay đổi secret (vd: tạo phiên bản mới), không phải cho truy cập thất bại."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì VPC-SC chỉ ghi các request bị chặn do vi phạm perimeter, không ghi lỗi phân quyền IAM của principal trong perimeter.",
+      "whenToUse": "Phù hợp khi muốn chặn và ghi log truy cập secret từ ngoài perimeter."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Truy cập giá trị secret là DATA_READ, phải bật Data Access Audit Logs.",
+    "Log-based metric biến log thành metric để Cloud Monitoring cảnh báo.",
+    "Request bị từ chối có `protoPayload.status.code` khác 0 (vd: 7 = PERMISSION_DENIED).",
+    "Có thể bật audit config ở cấp organization để phủ mọi project."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Log-based metric vs Log-based alert",
+      "differenceVi": "Metric đếm theo ngưỡng/thời gian; log-based alert báo ngay khi có một entry khớp."
+    },
+    {
+      "services": "SHA vs Audit Logs",
+      "differenceVi": "SHA đánh giá cấu hình; audit logs ghi hành động."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu cảnh báo khi có một sự kiện cụ thể xuất hiện trong log.",
+    "eliminationKeywords": [
+      "built-in notification feature → không tồn tại",
+      "SHA → không giám sát truy cập"
+    ],
+    "traps": [
+      "Quên rằng Data Access logs mặc định tắt"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cảnh báo truy cập secret thất bại",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Principal",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Secret Manager",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Data Access Audit Logs",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Log-based metric (lỗi 403)",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Cảnh báo Cloud Monitoring",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "AccessSecretVersion"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "denied"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Secret Manager audit logging",
+      "url": "https://cloud.google.com/secret-manager/docs/audit-logging"
+    },
+    {
+      "title": "Log-based metrics overview",
+      "url": "https://cloud.google.com/logging/docs/logs-based-metrics"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

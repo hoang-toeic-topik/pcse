@@ -1,0 +1,479 @@
+[
+ {
+  "id": "M06-Q18",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud DNS with DNSSEC enabled for their public zone 'company.com'. A junior engineer accidentally deletes the DNSSEC key signing key (KSK) from Cloud DNS before updating the DS record at the registrar. What is the impact and the correct recovery procedure?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: DNSSEC creates a chain of trust: root → TLD → DS record at registrar → KSK in Cloud DNS → ZSK → zone records. Deleting the KSK breaks this chain. DNSSEC-validating resolvers (most major public resolvers) fail to validate and return SERVFAIL. Recovery requires: (1) Disabling DNSSEC at the Cloud DNS zone level, (2) Removing the DS record at the registrar to eliminate the broken delegation, (3) Waiting for the DS record TTL to expire from caches, (4) Re-enabling with proper procedures. A is wrong: Cloud DNS does NOT automatically recreate KSKs or update parent DS records. C is wrong: ALL DNSSEC-validating resolvers are affected, not just Google's. D is wrong: DNSSEC protects ALL DNS record types, not just MX.",
+  "options": {
+   "A": "No impact — Cloud DNS automatically recreates the KSK and updates the parent DS record.",
+   "B": "DNSSEC validation fails for resolvers that validate DNSSEC — the deleted KSK breaks the chain of trust, causing SERVFAIL responses. Recovery: (1) Disable DNSSEC in Cloud DNS, (2) Remove the DS record at the registrar, (3) Wait for DS record TTL to expire, (4) Re-enable DNSSEC following the proper KSK rotation procedure.",
+   "C": "Only users using Google's 8.8.8.8 resolver are affected — others resolve normally.",
+   "D": "Impact is limited to email delivery (MX records) because DNSSEC primarily protects mail exchange records."
+  }
+ },
+ {
+  "id": "M06-Q19",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to prevent GKE workloads from making DNS queries to external DNS servers (e.g., 8.8.8.8:53) — all DNS must go through cluster CoreDNS and then Cloud DNS only. Which layered approach enforces this?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: This requires layered controls: (1) CoreDNS configured to forward all upstream queries to Cloud DNS (via the VPC's metadata DNS resolver at 169.254.169.254:53 or the VPC DNS server at the base address +2) ensures legitimate DNS queries go to GCP's managed resolver only. (2) Kubernetes NetworkPolicy restricting DNS egress from pods to only CoreDNS pod IPs (typically in kube-system namespace) prevents pods from directly querying external DNS at the Kubernetes network layer. (3) VPC egress firewall rules blocking port 53 (UDP and TCP) to all IPs except the GCP metadata DNS resolver (169.254.169.254) enforces this at the hypervisor level — even if pods bypass Kubernetes NetworkPolicy, the VPC firewall blocks external DNS. B is wrong: Cloud Armor is for HTTP/HTTPS traffic to load balancers — it cannot block UDP DNS traffic from pod egress. C is wrong: Cloud NAT translates outbound TCP/UDP addresses — it has no 'DNS forwarding disabled' option. D is wrong: Blocking all UDP from pods would break DNS and many other legitimate protocols (NTP, QUIC, etc.).",
+  "options": {
+   "A": "Configure CoreDNS to forward all upstream queries to Cloud DNS. Apply a Kubernetes NetworkPolicy allowing pod DNS (UDP/53) only to CoreDNS pod IPs. Apply a VPC egress firewall deny rule for UDP/TCP port 53 to all destinations except the GCP metadata DNS resolver IP.",
+   "B": "Configure Cloud Armor WAF rules to block DNS traffic on port 53 from GKE pods.",
+   "C": "Use Cloud NAT with DNS forwarding disabled, which automatically blocks external DNS queries from pods.",
+   "D": "Configure the GKE cluster network policy to block all UDP traffic from pods, then whitelist specific flows."
+  }
+ },
+ {
+  "id": "M06-Q20",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Load Balancing with a Backend Service targeting GKE pods. The security team wants to enable end-to-end mTLS between the load balancer and the backend GKE pods — pods must present a certificate AND verify the load balancer's client certificate. Which GCP feature enables backend mTLS?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP supports backend-to-LB mTLS via Traffic Director and Certificate Manager Trust Config. When configuring a backend service's security settings, you enable mTLS for backend connections: the LB presents a client certificate to the backend, and the backend verifies it against the Trust Config's CA. This provides mutual authentication between the LB and the backend pods. A is wrong: SSL policies only control frontend TLS cipher suites and minimum versions — they do not configure backend mTLS. C is wrong: A self-signed certificate on the backend is server-side TLS only — the LB presents no client certificate, so it is not mTLS. D is wrong: Cloud Armor does not have an HTTPS inspection feature that re-originates connections with mTLS.",
+  "options": {
+   "A": "Configure SSL policies on the frontend HTTPS listener — SSL policies control cipher suites for frontend TLS but do not affect backend connections.",
+   "B": "Enable Traffic Director with mTLS in the backend service security settings: configure the backend service to require mTLS, where the LB presents a client certificate to backend pods and pods verify it using a Trust Config.",
+   "C": "Configure a self-signed certificate on the GKE Ingress controller and present it to the load balancer — this achieves mutual authentication.",
+   "D": "Use Cloud Armor HTTPS inspection to terminate and re-originate TLS connections to backends with mutual authentication."
+  }
+ },
+ {
+  "id": "M06-Q21",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's Global HTTPS Load Balancer is under a volumetric DDoS attack: 10 million requests per second from thousands of different IPs across dozens of countries. The backends are being overwhelmed despite the LB handling the traffic. Which Cloud Armor capability provides the FASTEST mitigation without broadly blocking legitimate traffic?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Armor Adaptive Protection uses ML to analyze traffic patterns across the protected endpoints. During a volumetric DDoS attack, it identifies anomalous traffic signatures (attack-specific patterns in request headers, User-Agent strings, URI paths, geographic distribution, and request rates) and automatically generates targeted WAF rule suggestions — or with auto-deploy configured, applies them within seconds to minutes. Unlike IP-blocking (can't scale to thousands of rotating IPs) or geo-blocking (blocks legitimate users), Adaptive Protection targets the attack's behavioral signature specifically, preserving legitimate traffic. A is wrong: Manual IP blocking cannot scale to thousands of rotating attacker IPs in real time — new IPs are added faster than rules can be created. C is wrong: Geo-blocking entire countries also blocks legitimate users from those regions and is disproportionate to the attack's IP distribution. D is wrong: Per-IP rate limiting at 100 req/s still allows 1000 attacker IPs to send 100k req/s combined — far above the backend's capacity.",
+  "options": {
+   "A": "Create Cloud Armor rules blocking each attacker IP individually as identified in access logs.",
+   "B": "Enable Cloud Armor Adaptive Protection: it analyzes traffic patterns in real-time using ML, detects anomalous volumetric attack traffic, and automatically suggests (or applies) WAF rules targeting the attack's specific traffic signatures while allowing legitimate traffic.",
+   "C": "Geo-block all countries except the company's known operating regions using Cloud Armor geo-match rules.",
+   "D": "Set a global rate limit in Cloud Armor to 100 requests per second per IP."
+  }
+ },
+ {
+  "id": "M06-Q22",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses VPC Service Controls to protect their BigQuery data. A data scientist needs to access BigQuery from their laptop (external IP) AND from a Vertex AI Workbench instance inside the VPC. The perimeter currently only allows VPC-based access. How should the perimeter be configured to allow BOTH access paths without over-permissioning?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: VPC-SC supports multiple access levels combined with OR logic. Access Level 1 (VPC network) covers the Vertex AI Workbench instance inside the VPC. Access Level 2 (identity + device policy) covers the external laptop: requiring both the data scientist's Google identity AND their managed device status (from Endpoint Verification/BeyondCorp) ensures only the specific person on a company-managed device can access from external IPs. The perimeter allows access when either condition is satisfied. A is wrong: A home IP access level is too broad — any device at that IP gets access. C is wrong: VPC-SC provides important data exfiltration prevention — removing it is not the right response. D is wrong: No IAM role bypasses VPC Service Controls — VPC-SC operates independently of IAM.",
+  "options": {
+   "A": "Add the data scientist's home IP to the perimeter as a network-based access level, allowing all requests from that IP.",
+   "B": "Create two access levels: (1) a VPC network access level for the Vertex AI Workbench instance, (2) a user identity + device policy access level for the external laptop (combining the data scientist's Google identity AND their corporate-managed device status via Endpoint Verification). Configure the perimeter to allow access when EITHER level is met.",
+   "C": "Remove the VPC-SC perimeter and use VPC firewall rules plus IAM instead — VPC-SC is too restrictive for this use case.",
+   "D": "Grant the data scientist roles/bigquery.admin at the organization level, which bypasses VPC-SC for admin-level principals."
+  }
+ },
+ {
+  "id": "M06-Q23",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A penetration tester reports that the company's Cloud Armor WAF can be bypassed by encoding payloads in Unicode normalization forms (encoding '<script>' as its Unicode-normalized equivalent). Which Cloud Armor configuration prevents this bypass?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud Armor security policies have a request normalization option that performs Unicode normalization on incoming requests before WAF rule evaluation. Enabling this preprocessing step means regardless of what encoding form the attacker uses, the content is normalized to a standard form before WAF rules evaluate it — preventing encoding-based bypasses. C is partially valid — higher paranoia levels add more rules including some for encoding, but also dramatically increase false positives and do not guarantee complete Unicode normalization. B is wrong: Writing custom regex for all possible Unicode encodings is impractical — the encoding space is extremely large. D is wrong: JSON parsing normalization applies to JSON body structure, not Unicode encoding of attack payloads.",
+  "options": {
+   "A": "Enable Cloud Armor's Unicode normalization pre-processing option in the security policy, which normalizes all request content before WAF rule evaluation, preventing encoding-based bypasses.",
+   "B": "Add custom Cloud Armor rules with regex patterns matching all possible Unicode encodings of attack payloads.",
+   "C": "Enable OWASP ModSecurity CRS rules at paranoia level 4, which includes rules targeting encoding evasion.",
+   "D": "Use Cloud Armor's JSON parsing feature to normalize request bodies before WAF evaluation."
+  }
+ },
+ {
+  "id": "M06-Q24",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses HA VPN connecting their on-premises network to GCP with two tunnels for redundancy. They find that when one tunnel fails, traffic failover takes approximately 40 seconds. What configuration change reduces VPN tunnel failover time to under 3 seconds?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The default BGP failure detection relies on keepalive/hold timers: 20-second keepalive, 60-second hold time — failure detection takes up to 60 seconds. BFD provides a much faster failure detection mechanism independent of BGP timers. With BFD at 300ms intervals and multiplier of 3, failure detection takes under 1 second. This triggers BGP route withdrawal almost immediately, allowing failover to the healthy tunnel within 1-3 seconds total. D is partially valid — reducing BGP timers to 5s keepalive (15s hold) improves detection to ~15 seconds, but BFD (B) achieves sub-second detection, which is far superior. A is wrong: IKE keepalives help detect dead peers at the IKE protocol level — they are slower than BFD and affect tunnel re-establishment, not fast BGP failover.",
+  "options": {
+   "A": "Increase the IKE keepalive timer to detect failures faster.",
+   "B": "Configure BFD (Bidirectional Forwarding Detection) on the Cloud Router and on the on-premises VPN device. BFD sends hello packets at sub-second intervals (e.g., every 300ms) and detects link failures within 1-3 seconds, triggering BGP route updates and traffic failover much faster than BGP default hold timers.",
+   "C": "Use two separate Cloud Routers (one per tunnel) instead of a single Cloud Router to speed up BGP convergence.",
+   "D": "Reduce the BGP keepalive timer from 20 seconds to 5 seconds on the Cloud Router, reducing the hold timer from 60 to 15 seconds."
+  }
+ },
+ {
+  "id": "M06-Q25",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is building a zero-trust architecture for GCP workloads. They want to verify not just USER identity but also DEVICE POSTURE before allowing access to sensitive internal applications via IAP. Which device posture signals can BeyondCorp Enterprise / Context-Aware Access evaluate for desktop users?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: BeyondCorp Enterprise with the Endpoint Verification extension (and native clients for macOS/Windows/Linux) collects device posture signals including: OS version and patch level, screen lock enabled, full disk encryption active, whether the device is in the corporate device inventory, specific certificate presence, and more. These signals feed into Access Context Manager access level conditions. When a user accesses an IAP-protected app, both their identity AND device compliance are checked before access is granted. A is wrong: BeyondCorp supports Windows, macOS, Linux, iOS, and Android — not just mobile. C is wrong: Device signals are natively supported via Endpoint Verification without a third-party MDM. D is wrong: BeyondCorp/IAP integration works for ANY IAP-protected application, including custom GCP-hosted apps.",
+  "options": {
+   "A": "BeyondCorp Enterprise can only evaluate device posture for iOS and Android mobile devices — desktop browsers cannot be assessed.",
+   "B": "BeyondCorp Enterprise with Endpoint Verification evaluates the following for desktop devices (Chrome browser with the Endpoint Verification extension): OS version, screen lock status, disk encryption status, whether the device is corp-managed, presence of specific software, and certificate-based device verification. Access levels can require all signals to be compliant before granting access to IAP-protected resources.",
+   "C": "BeyondCorp Enterprise evaluates only geographic location and IP address — device-specific signals require a third-party MDM integration.",
+   "D": "Device posture signals from BeyondCorp Enterprise apply only to Google Workspace apps, not custom apps protected by IAP."
+  }
+ },
+ {
+  "id": "M06-Q26",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A compliance requirement mandates that all SQL queries run against PII-containing BigQuery tables must be logged with full query text, the user, and timestamp — retained for 3 years. Standard Cloud Logging retention is 30 days for Data Access logs. What configuration achieves this?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: BigQuery Data Access Audit Logs capture each job execution including: protoPayload.serviceData.jobQueryResponse.query (full SQL text), protoPayload.authenticationInfo.principalEmail (user), timestamp, resource.labels.project_id, and jobStatus. Cloud Logging default retention is 30 days for DATA_ACCESS logs. Creating a log sink to Cloud Storage with a bucket lock (locked retention policy set to 3 years) exports logs as they are generated and retains them immutably — forming a tamper-proof audit archive. B is wrong: BigQuery's information_schema.jobs / JOBS_BY_PROJECT retains job history for only 180 days — not 3 years. C is also architecturally valid but BigQuery datasets have no built-in immutable retention policy — logs could be deleted unless additional controls are applied. D is wrong: Data Catalog Lineage tracks data movement at the dataset/table level — it does not log individual query execution details with full SQL text and user attribution.",
+  "options": {
+   "A": "Enable BigQuery Data Access Audit Logs (DATA_READ, DATA_WRITE) in Cloud Logging. Create a log sink routing BigQuery audit logs to a Cloud Storage bucket with a 3-year locked retention policy. The logs include: full SQL query text, principal email, and timestamp.",
+   "B": "Use BigQuery's built-in query history feature, which retains all query history for 3 years automatically.",
+   "C": "Enable BigQuery Audit Log Export to BigQuery itself: route audit logs to a BigQuery dataset, which retains data indefinitely.",
+   "D": "Use Data Catalog Lineage to track all BigQuery query operations and their associated users."
+  }
+ },
+ {
+  "id": "M06-Q27",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Dataproc (managed Spark) clusters that auto-scale. A security review finds the Dataproc cluster's HDFS local storage is NOT encrypted with a customer-managed key, only the persistent disk is configured with CMEK. The team wants ALL data at rest on Dataproc — including HDFS, local SSDs, and persistent disks — to use CMEK. What must be configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Dataproc CMEK configuration (--kms-key flag at cluster creation) encrypts the VMs' boot and data persistent disks AND local SSD storage, which covers local HDFS data stored on those disks. However, there are two distinct storage layers: (1) Local HDFS: stored on node persistent disks and local SSDs — covered by the cluster-level --kms-key. (2) Cloud Storage HDFS connector (gs://): when Dataproc jobs use the gs:// scheme via the GCS connector (hadoop-connector), writes go to Cloud Storage, which has its own CMEK configuration independent of the cluster key. Comprehensively: cluster-level --kms-key covers PDs/local SSDs; GCS bucket CMEK covers gs:// data. Both must be configured. A is wrong: CMEK must be applied at cluster creation to ALL nodes (not just master) since HDFS data is distributed across worker nodes. C is wrong: Dataproc Secure Multi-Tenancy is for workload isolation between tenants in shared clusters — not a CMEK configuration feature. D is wrong: Dataproc Metastore CMEK encrypts the metastore service's metadata, not cluster worker storage.",
+  "options": {
+   "A": "Enable disk encryption with CMEK only for the Dataproc cluster's master node persistent disk — HDFS is mirrored from the master and inherits the key.",
+   "B": "Configure CMEK for the Dataproc cluster at cluster creation time using the '--kms-key' parameter: this encrypts persistent disks AND ephemeral/local SSD storage on all nodes. Data written to Cloud Storage (gs:// paths) is encrypted by the GCS bucket's separate CMEK configuration.",
+   "C": "Use Dataproc 'Secure Multi-Tenancy' feature, which automatically applies CMEK to all cluster storage types.",
+   "D": "Enable Dataproc Metastore CMEK, which propagates key encryption to all Dataproc cluster storage."
+  }
+ },
+ {
+  "id": "M06-Q28",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company stores data in BigQuery, Cloud Spanner, Cloud SQL, and Pub/Sub. They want a unified solution that automatically identifies where sensitive data (PII, PHI, financial) lives across ALL these services organization-wide without manual scanning. Which approach provides organization-wide automated sensitive data discovery?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud DLP Data Profiles with Automatic Discovery is the native GCP solution for organization-wide BigQuery sensitive data discovery. It continuously scans ALL BigQuery tables in the organization (including newly created ones) and generates data profiles showing detected infoTypes, sensitivity scores, and data risk levels. For other services (Cloud SQL, Spanner, Pub/Sub), Cloud DLP inspection jobs can be triggered programmatically via the DLP API. A is wrong: Custom scripts require engineering maintenance and do not provide continuous automatic discovery. C is wrong: SCC Data Sensitivity findings are powered by DLP Data Profiles (SCC surfaces them) — but SCC itself does not natively auto-scan Spanner, Cloud SQL, and Pub/Sub. D is wrong: Dataplex Data Quality monitors data quality rules (completeness, accuracy) — not PII/sensitive data detection.",
+  "options": {
+   "A": "Write custom scripts for each service's API to export data samples to a central location, then run DLP on the exported samples.",
+   "B": "Use Cloud DLP Data Profiles with Automatic Discovery at the organization level. DLP Auto-Discovery scans BigQuery tables organization-wide continuously. For Cloud SQL, Spanner, and Pub/Sub, trigger DLP inspection jobs via the DLP API.",
+   "C": "Use Security Command Center Data Sensitivity findings, which automatically scan all data across BigQuery, Spanner, Cloud SQL, and Pub/Sub.",
+   "D": "Use Google Dataplex with Data Quality rules to scan all data assets for PII patterns."
+  }
+ },
+ {
+  "id": "M06-Q29",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Storage with Uniform Bucket-Level Access enabled. A developer asks why they can no longer use ACLs to grant temporary access to a specific object for a partner. What is the correct response and appropriate alternative?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: When Uniform Bucket-Level Access is enabled, all ACLs (bucket and object level) are disabled and locked. The correct alternative for temporary, object-specific access to external partners (who may not have Google accounts) is Signed URLs: a time-limited HTTPS URL that grants access to a specific object without requiring GCP credentials. The URL embeds authorization and expiry. A is wrong: IAM Conditions with resource.name can restrict access to specific objects, but this requires the partner to have a Google or WIF identity to authenticate — not suitable for anonymous external partners. C is wrong: Uniform Bucket-Level Access cannot be disabled after it has been enabled for more than 90 days. D is wrong: Cloud CDN signed cookies are for serving cached content — they do not provide direct GCS object access control.",
+  "options": {
+   "A": "Uniform bucket-level access disables ACLs permanently. The alternative is granting the partner roles/storage.objectViewer at the bucket level with an IAM Condition restricting access to the specific object name.",
+   "B": "Uniform bucket-level access disables all object-level and bucket-level ACLs. The correct alternative for temporary, object-specific access for external partners is a Signed URL: a time-limited HTTPS URL for the specific object that the partner can use without any GCP account.",
+   "C": "Temporarily disable Uniform bucket-level access, add the ACL, then re-enable it — the ACL persists.",
+   "D": "Use Cloud CDN with a signed cookie to provide temporary object-specific access."
+  }
+ },
+ {
+  "id": "M06-Q30",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company processes sensitive data in Vertex AI Training jobs. Training data is in Cloud Storage. The security team is concerned that Vertex AI Training VMs may have uncontrolled internet access, enabling data exfiltration. How should Vertex AI Training jobs be configured to prevent internet egress?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Running Vertex AI Training in a customer-managed VPC: (1) Workers get private IPs only (no external IPs), eliminating direct internet connectivity. (2) VPC egress firewall deny-all blocks outbound internet traffic at the hypervisor level. (3) Private Google Access allows workers to reach GCS (for training data) and Vertex AI APIs via Google's private network without internet routing. This ensures training VMs cannot exfiltrate data to external internet destinations. A is wrong: CMEK protects data at rest in GCS — but during training, data is decrypted in VM memory. If the VM has internet access, it can exfiltrate the decrypted data. C is wrong: Vertex AI does not have a 'Secure Mode' flag that disables internet access. D is wrong: Cloud Armor is for incoming HTTP traffic to load balancers — it cannot block egress from Vertex AI training VMs.",
+  "options": {
+   "A": "Encrypt the training data with CMEK before uploading to GCS — even if exfiltrated, the data cannot be decrypted.",
+   "B": "Configure the Vertex AI Training job to run in a customer-managed VPC network with no external IP addresses on worker VMs. Pair with a VPC egress firewall deny-all rule and Private Google Access enabled, so workers reach GCS and Vertex AI APIs via Google's private network only — no internet access.",
+   "C": "Enable Vertex AI 'Secure Mode' in the training job configuration, which automatically disables internet access.",
+   "D": "Use a Cloud Armor policy on the Vertex AI Training service endpoint to block egress traffic from training VMs."
+  }
+ },
+ {
+  "id": "M06-Q31",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company needs to implement key rotation for their Cloud KMS CMEK keys used to encrypt BigQuery datasets. Which TWO statements about CMEK key rotation in Cloud KMS are correct?",
+  "correctAnswers": [
+   "A",
+   "C"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Key rotation in Cloud KMS creates a new primary version. Existing BigQuery data encrypted with the old key version is NOT automatically re-encrypted. The data remains accessible because Cloud KMS keeps old key versions available for decryption. Some GCP services (e.g., Cloud Storage) support explicit re-encryption of existing data with the new key version; for BigQuery, new data written uses the new primary version but existing table data is not re-wrapped until the table is explicitly re-encrypted. C is correct: When automatic rotation is configured (e.g., rotate every 90 days), KMS creates a new key version on the scheduled interval and sets it as the primary. All new encryption operations (new data written, new objects stored) use the new primary version. Old key versions remain ENABLED for decryption of data they originally encrypted — they are never automatically disabled or destroyed by rotation. B is wrong: Cloud KMS does NOT automatically re-encrypt data across services — rotation only determines which version is used for NEW encryption operations going forward. D is wrong: Old (non-primary) key versions remain in ENABLED state and are available for decryption until explicitly DISABLED or DESTROYED by the customer.",
+  "options": {
+   "A": "When a Cloud KMS key is rotated (new key version created and set as primary), previously encrypted BigQuery data is NOT automatically re-encrypted with the new key version — old data remains encrypted with the old key version until explicitly re-encrypted.",
+   "B": "Cloud KMS key rotation automatically re-encrypts all data encrypted with the old key version across all GCP services using that key.",
+   "C": "Setting an automatic rotation period creates new key versions on schedule. New encryption operations use the new primary version, but decryption of old data still uses the version that encrypted that data — Cloud KMS keeps all non-destroyed versions available for decryption.",
+   "D": "Once a Cloud KMS key version is rotated out (no longer primary), it cannot be used to decrypt data encrypted with that version."
+  }
+ },
+ {
+  "id": "M06-Q32",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to ensure sensitive data in Cloud Spanner is tokenized before being stored — replacing PII values (SSNs, credit card numbers) with format-preserving tokens de-tokenizable only by authorized services. Which pattern implements this correctly?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: This implements the tokenization pattern correctly: (1) The application tokenizes PII before writing to Spanner using DLP's CryptoDeterministicConfig (AES-SIV encryption) — format-preserving and deterministic (same input always produces the same token). (2) The Cloud KMS key controls who can tokenize/de-tokenize. (3) Spanner stores only tokens — even with full database access, data is useless without the KMS key. (4) Authorized services call DLP's re-identify API to convert tokens back to plaintext PII. A is wrong: Application-layer column encryption on display still means raw PII is written to and stored in Spanner. C is wrong: Cloud Spanner has no built-in PII tokenization or masking feature. D is wrong: One Secret Manager secret per database record would create millions of secrets — Secret Manager is not designed for per-record sensitive data storage at database scale.",
+  "options": {
+   "A": "Store raw PII in Cloud Spanner and use application-layer column encryption before displaying to users.",
+   "B": "The application layer calls the tokenization service (Cloud DLP with CryptoDeterministicConfig backed by Cloud KMS) before writing to Spanner. Tokenized values are stored in Spanner. For authorized de-tokenization, the reverse DLP re-identify operation uses the same KMS key. Spanner only ever contains tokens, never plaintext PII.",
+   "C": "Use Cloud Spanner's built-in PII masking feature to automatically tokenize data as it is written.",
+   "D": "Store PII in a separate Secret Manager secret per record, and store only the secret name in Cloud Spanner."
+  }
+ },
+ {
+  "id": "M06-Q33",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company requires that no GCP employee or support staff access their production BigQuery data without explicit customer approval, AND wants a cryptographic audit trail of every Google access event. What combination of GCP features satisfies this requirement?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: This combines two complementary controls: (1) Access Transparency logs: near-real-time logs of when Google personnel access customer content, including justification codes (e.g., CUSTOMER_INITIATED_SUPPORT) and resource identifiers — providing the audit trail. (2) Cloud EKM: the CMEK key lives outside GCP. For Google to access BigQuery data they must call the external KMS for decryption — the EKM's own access log provides cryptographic evidence of each access event independent of GCP's logging. Together: full audit trail plus cryptographic proof. A is wrong: VPC-SC restricts API access by network/identity — it does not prevent Google infrastructure staff access nor provide cryptographic audit. C is wrong: Cloud Audit Logs DATA_ACCESS capture customer-initiated API calls — they do not log Google personnel administrative access. D is wrong: Assured Workloads contractually restricts but 'legally prohibits' is not a technical cryptographic audit trail.",
+  "options": {
+   "A": "Enable VPC Service Controls around the BigQuery project — this prevents all external access including Google employees.",
+   "B": "Enable Access Transparency (logs Google's access to customer content with justification codes and resource identifiers) COMBINED WITH CMEK using Cloud EKM (External Key Manager hosted outside GCP). With EKM, Google cannot decrypt data without calling the external KMS — and the EKM's own access log provides cryptographic proof of each decryption event.",
+   "C": "Enable Cloud Audit Logs Data Access for BigQuery — these capture all access by Google employees.",
+   "D": "Use Assured Workloads with a Sovereign Controls package, which legally prohibits Google employees from accessing data."
+  }
+ },
+ {
+  "id": "M06-Q34",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company is migrating a database with 10 million customer records (names, emails, DOBs, and credit card numbers) from on-premises to Cloud SQL. During the migration, data flows through a Cloud Data Migration Service. The CISO requires that credit card numbers (PANs) must be tokenized BEFORE they are stored in Cloud SQL — they should never appear in plaintext in the cloud database. Which architecture achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: A Dataflow pipeline with an inline DLP transformation provides ETL where PAN tokenization happens IN THE PIPELINE before data reaches Cloud SQL: (1) Raw data from on-premises is read into Dataflow workers. (2) A DLP de-identification step using FPE (Format Preserving Encryption) with Cloud KMS tokenizes the credit card number field — producing a token that preserves the original format (16 digits) and is deterministic. (3) The output (with tokenized PANs) is written to Cloud SQL. Cloud SQL only ever receives tokenized data — it never sees plaintext PANs. A is wrong: This migrates plaintext credit card numbers to Cloud SQL first — violating the CISO's requirement that PANs never appear in plaintext in the cloud database. C is wrong: Cloud SQL transparent data encryption is disk-level encryption — it protects the disk at rest but the PAN value stored in the column is still plaintext to anyone with database access. D is wrong: Secret Manager at database scale (10M records) would require 10M individual secrets — architecturally inappropriate and far exceeds Secret Manager's design intent.",
+  "options": {
+   "A": "Migrate data to Cloud SQL first, then run a DLP batch de-identification job on the Cloud SQL data to tokenize credit card numbers in-place.",
+   "B": "Use a Dataflow pipeline as the migration path: read from on-premises source → apply Cloud DLP de-identification (FPE tokenization of credit card numbers) as a pipeline transform → write tokenized data to Cloud SQL. Credit card numbers are tokenized in Dataflow workers before reaching Cloud SQL.",
+   "C": "Enable Cloud SQL's transparent data encryption feature, which automatically tokenizes credit card numbers.",
+   "D": "Store credit card numbers in Secret Manager during migration and insert only the secret reference into Cloud SQL."
+  }
+ },
+ {
+  "id": "M06-Q35",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A multinational company uses BigQuery across multiple GCP projects in different regions. The data team asks: when data is queried in BigQuery, does computation happen in the region where the dataset is stored, or can it be processed in other regions? The security team is concerned about data residency compliance.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: BigQuery's compute (query processing) is co-located with the dataset's storage location. If a dataset is in the 'EU' multi-region, both data storage and query processing occur within EU data centers. For regional datasets (e.g., europe-west1), processing occurs in that region. This is the foundation of BigQuery's data residency guarantees for regulations like GDPR. A is wrong: BigQuery does NOT process all queries in the US — regional and EU datasets process in their respective locations. C is wrong: BigQuery does not shop for cheapest compute across regions — it strictly processes in the dataset's location. D is wrong: The project's default region setting affects resource creation defaults, not where BigQuery processes queries — that is always determined by the dataset location.",
+  "options": {
+   "A": "BigQuery always processes query computation in the US multi-region, regardless of where the dataset is stored.",
+   "B": "BigQuery processes queries in the region/multi-region where the DATASET is located — query computation does not leave that region. Datasets in 'EU' process in EU data centers. Regional datasets (e.g., europe-west1) process in that specific region. This is how BigQuery achieves data residency for GDPR and similar regulations.",
+   "C": "BigQuery uses Google's global compute network to find the cheapest available compute for query processing, which may be in any region.",
+   "D": "BigQuery computation region is determined by the project's default region setting, not the dataset location."
+  }
+ },
+ {
+  "id": "M06-Q36",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GCP production environment was compromised. The attacker created a new GCP project within the organization, spun up VMs for cryptomining, and deleted the project 3 days later to cover their tracks. Can Cloud Audit Logs still be accessed for the now-deleted project?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Organization-level aggregated log sinks with 'include children: true' export logs from ALL projects in the organization — including newly created projects — in near real-time to an external destination. If such a sink was configured before the attack, logs from the attacker's project were exported to the sink destination (GCS bucket, BigQuery, etc.) as they were generated. After project deletion, these exported logs persist in the sink destination. This is exactly why organization-level log sinks are a critical security control. A is wrong: When a project is deleted, Cloud Logging data WITHIN the project is eventually purged — but logs already exported to a sink persist there. C is wrong: GCP does NOT maintain a 90-day archive of deleted project audit logs accessible via the standard API. D is wrong: Ops agent logs go to Cloud Logging within the project — they are lost when the project is deleted.",
+  "options": {
+   "A": "No — when a GCP project is deleted, all Cloud Audit Logs within that project are permanently deleted immediately.",
+   "B": "Yes — if an organization-level aggregated log sink was configured BEFORE the attack, it would have captured and exported logs from the compromised project in real-time to the sink destination. These exported logs persist in the destination even after project deletion.",
+   "C": "Yes — GCP retains Cloud Audit Logs for all deleted projects for 90 days in a Google-managed archive accessible via the Cloud Logging API.",
+   "D": "No — but if the VMs had ops agents installed, the OS logs would be retained in Cloud Monitoring for 30 days."
+  }
+ },
+ {
+  "id": "M06-Q37",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement security-as-code using Policy Controller (OPA/Gatekeeper) to enforce: 'All GKE clusters must have binary authorization enabled.' How is this implemented?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Policy Controller (Anthos Config Management's policy engine based on OPA/Gatekeeper) uses ConstraintTemplates (Rego policy logic) and Constraint resources to enforce policies. A ConstraintTemplate for GKE binary authorization checks the cluster resource's binaryAuthorization.evaluationMode field for the value 'PROJECT_SINGLETON_POLICY_ENFORCE'. Applied to the GKECluster kind, the Constraint rejects any cluster creation/update where binary authorization is not set to this enforcement mode. This is the native Policy Controller enforcement workflow — preventive (blocks at admission), not merely detective. A is wrong: Cloud Monitoring alerts are detective only — they fire AFTER a non-compliant cluster is created; they do not block cluster creation. C is wrong: 'container.binaryAuthorizationEnabled' is not a real Organization Policy constraint name. The actual relevant constraint is 'container.binaryAuthorization.breakglassAllowed' (which controls breakglass behavior) — not cluster enforcement. D is wrong: SCC findings are detective; SCC does not have an auto-remediation feature that automatically enables binary authorization on non-compliant clusters.",
+  "options": {
+   "A": "Create a Cloud Monitoring alert that checks for GKE clusters without binary authorization and sends an email.",
+   "B": "Write a ConstraintTemplate (using Rego policy language) checking if a GKE cluster's binaryAuthorization.evaluationMode is set to 'PROJECT_SINGLETON_POLICY_ENFORCE'. Create a Constraint resource applying this template to all GKE clusters. Policy Controller rejects cluster creation or updates failing this check at admission time.",
+   "C": "Create an Organization Policy constraint 'container.binaryAuthorizationEnabled' that forces binary authorization on all GKE clusters.",
+   "D": "Use Security Command Center to detect clusters without binary authorization and use the auto-remediation feature to enable it."
+  }
+ },
+ {
+  "id": "M06-Q38",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses GKE and wants continuous compliance monitoring detecting pods running as root and pods with hostNetwork: true, with findings appearing in Security Command Center. Which TWO approaches provide GKE workload compliance findings in SCC?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: GKE Security Posture is a GKE-native feature (enabled in cluster settings) that continuously scans running workloads for security misconfigurations including: running as root, hostNetwork:true, hostPID:true, privileged containers, missing resource limits. Findings are surfaced in the GKE Security Posture dashboard and exported to Security Command Center. B is correct: Policy Controller with audit mode evaluates running workloads against Constraints without blocking them. The Policy Controller to SCC integration pushes constraint violations as findings into SCC. C is wrong: Cloud IDS is a network-level intrusion detection service — it analyzes network traffic for threat signatures. It cannot detect pod-level configuration issues like running as root. D is wrong: SCC Security Health Analytics checks GKE CLUSTER configuration (network policy enabled, node auto-upgrade, etc.) — not running workload pod spec configuration.",
+  "options": {
+   "A": "Enable GKE Security Posture in the cluster settings. This activates workload configuration scanning that detects security misconfigurations (running as root, hostNetwork, hostPID, privileged containers) and surfaces findings directly in Security Command Center.",
+   "B": "Deploy Policy Controller (OPA/Gatekeeper) with audit mode enabled. Configure Constraints for 'no root containers' and 'no hostNetwork'. In audit mode, Policy Controller evaluates existing workloads and reports violations — exported to SCC via the SCC Policy Controller integration.",
+   "C": "Enable Cloud IDS on the GKE cluster subnet to detect processes running as root on GKE nodes.",
+   "D": "Use SCC Security Health Analytics built-in GKE checks, which scan GKE node configuration files for CIS Kubernetes Benchmark compliance."
+  }
+ },
+ {
+  "id": "M06-Q39",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to create a Cloud Logging alert that fires when more than 5 failed SSH login attempts occur on any single GCE VM within a 5-minute window. Which log source and metric configuration achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: SSH authentication logs are written by the OS (sshd) to the system auth log. The Cloud Logging ops agent can collect /var/log/auth.log (Ubuntu/Debian) or /var/log/secure (RHEL/CentOS) and forward them to Cloud Logging. A log-based metric filtering for sshd failed authentication messages ('Failed password for' or 'Invalid user') grouped by resource.labels.instance_id allows per-VM counting. An alerting policy with threshold=5 and alignment_period=5min fires when that VM has 5+ failures in the window. A is wrong: VPC Flow Logs capture TCP connection establishment at the network layer — they cannot capture APPLICATION-level authentication failures inside successful TCP connections. C is wrong: Cloud IDS detects network-level signatures — it does not provide per-VM counts at log-message granularity. D is wrong: OS Config is for patching and OS inventory — not for SSH log monitoring.",
+  "options": {
+   "A": "Enable VPC Flow Logs and create a metric counting TCP connections to port 22 rejected by the firewall.",
+   "B": "Install the Cloud Logging ops agent on GCE VMs to collect OS-level auth logs (/var/log/auth.log or /var/log/secure). Create a log-based metric counting entries matching sshd failed authentication messages, grouped by VM instance_id. Create an alerting policy with threshold=5 in a 5-minute alignment window.",
+   "C": "Enable Cloud IDS and create a metric based on IDS threat detections for SSH brute force signatures.",
+   "D": "Use OS Config to scan VMs for failed login attempts and export the count to Cloud Monitoring."
+  }
+ },
+ {
+  "id": "M06-Q40",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team wants to detect and alert when a Cloud Storage bucket is made publicly accessible (allUsers or allAuthenticatedUsers added to IAM policy) within 2 minutes of the change. Which detection approach meets the 2-minute requirement most directly?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Cloud Audit Logs Admin Activity captures 'storage.buckets.setIamPolicy' events in near real-time (within seconds of the change). A log-based alert in Cloud Logging filtering for protoPayload.methodName='storage.buckets.setIamPolicy' AND the presence of 'allUsers' or 'allAuthenticatedUsers' in protoPayload.request.policy.bindings[*].members fires within 1-2 minutes of the IAM change — meeting the 2-minute requirement with minimal infrastructure. B is also valid but requires more infrastructure (Asset Inventory feed + Cloud Function deployment and maintenance). A is wrong: SCC Security Health Analytics runs on a periodic schedule (typically every few hours) — it cannot meet a 2-minute detection SLA. D is wrong: Polling all buckets via Cloud Scheduler is operationally expensive, does not scale for large organizations with thousands of buckets, and has inherent timing gaps.",
+  "options": {
+   "A": "Enable SCC Security Health Analytics, which scans for public bucket findings. SHAnalytics runs on a periodic schedule every few hours.",
+   "B": "Configure a Cloud Asset Inventory real-time feed for storage.googleapis.com/Bucket resource changes. A Cloud Function subscribing to the Pub/Sub feed inspects the updated IAM policy for allUsers/allAuthenticatedUsers bindings and sends an alert within seconds.",
+   "C": "Enable Cloud Audit Logs for Cloud Storage Admin Activity and create a log-based alert filtering for 'storage.buckets.setIamPolicy' events where the binding member is 'allUsers' or 'allAuthenticatedUsers'.",
+   "D": "Run a Cloud Scheduler job every 2 minutes that lists all buckets in the organization and checks each bucket's IAM policy."
+  }
+ },
+ {
+  "id": "M06-Q41",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a multi-tenant SaaS application on GKE. Each tenant's workload runs in a separate Kubernetes namespace. The security team wants to understand: if one tenant's namespace is compromised, what prevents lateral movement to other namespaces' secrets or the cluster's Secret Manager secrets? And what additional controls should be added?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Kubernetes namespaces are organizational units, NOT security boundaries. Key gaps: (1) Without NetworkPolicy, pods across namespaces communicate freely on the cluster network. (2) Default service accounts may have over-broad cluster-level permissions (RBAC). (3) Kubernetes Secrets are stored in etcd which is cluster-wide — a cluster-level compromise exposes all namespace secrets. (4) All pods share the same kernel on each node. Comprehensive controls: default-deny NetworkPolicy per namespace, strict per-namespace RBAC, etcd at-rest encryption with Cloud KMS, and Workload Identity so GCP credentials flow via IAM rather than Kubernetes Secrets. A is wrong: Namespaces provide logical, not cryptographic, isolation. C is wrong: Namespaces share the same etcd and API server. D is wrong: Pod Security Admission restricts pod capabilities (privilege escalation, hostPID, etc.) but does not prevent cross-namespace network access or protect etcd secrets.",
+  "options": {
+   "A": "Kubernetes namespaces provide strong cryptographic isolation between tenants — no additional controls are needed.",
+   "B": "Kubernetes namespaces provide LOGICAL isolation only, not strong security isolation. Without NetworkPolicy, pods in one namespace can reach pods in others. Without strict RBAC, service accounts may have cluster-wide access. Secrets in etcd are cluster-wide. Additional controls needed: default-deny NetworkPolicies, strict per-namespace RBAC, Kubernetes secret encryption at rest with KMS, and Workload Identity (avoiding Kubernetes Secrets for GCP credentials).",
+   "C": "Kubernetes namespaces are equivalent to separate GKE clusters — each has its own etcd and API server.",
+   "D": "Enable Pod Security Admission at the 'restricted' level for all namespaces — this provides strong isolation between tenants."
+  }
+ },
+ {
+  "id": "M06-Q42",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company notices the 'compute.googleapis.com/instance/network/received_bytes_count' metric for a GCE VM has spiked to 500 GB received in one hour — dramatically above baseline. The engineer suspects a compromise and wants to investigate without disrupting the production environment. What is the FIRST action?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The first principle of incident response is to PRESERVE EVIDENCE before taking potentially evidence-destroying actions. (1) Disk snapshot captures the current filesystem state including any malware artifacts. (2) Packet Mirroring captures live traffic without disrupting the VM's operation. (3) VPC Flow Logs provide network-level connection metadata to identify suspicious IPs. This investigation happens BEFORE remediation to understand the full scope and blast radius. A is wrong: Terminating the VM immediately destroys volatile evidence (RAM, running processes, network state). C is wrong: SSHing into a potentially compromised VM risks alerting the attacker, contaminating forensic evidence, and exposing the engineer's credentials to the compromised host. D is wrong: Blocking inbound traffic may disrupt production services and alerts the attacker.",
+  "options": {
+   "A": "Immediately terminate the VM to stop potential data exfiltration.",
+   "B": "Take a disk snapshot of the VM for forensic preservation. Enable Packet Mirroring on the VM's NIC to capture live traffic to a forensic collector VM. Enable VPC Flow Logs on the subnet to identify connection sources and destinations. Review flow logs to identify suspicious external IPs before taking remediation steps.",
+   "C": "Run 'gcloud compute ssh' into the VM and examine running processes and network connections.",
+   "D": "Block all inbound traffic to the VM with a firewall rule, then SSH in to investigate."
+  }
+ }
+]

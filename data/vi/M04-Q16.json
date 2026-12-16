@@ -1,0 +1,145 @@
+{
+ "id": "M04-Q16",
+ "subdomain": "2.1",
+ "topic": "Cloud Armor & load balancer security",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty cần đưa một ứng dụng nội bộ (chạy trên GKE) ra cho người dùng Internet bên ngoài CHỈ qua HTTPS. Ứng dụng phải hỗ trợ gRPC và HTTP/2. Yêu cầu TLS đầu-cuối (end-to-end) — TLS KHÔNG được kết thúc tại load balancer mà chỉ được kết thúc tại các pod ứng dụng. Cấu hình load balancer nào đạt được điều này?",
+ "questionAnalysisVi": {
+  "problem": "Cần chọn load balancer cho phép người dùng Internet truy cập ứng dụng GKE mà TLS chỉ được giải mã tại pod.",
+  "constraints": [
+   "TLS KHÔNG được terminate ở load balancer",
+   "Phải hỗ trợ gRPC và HTTP/2",
+   "Người dùng là Internet bên ngoài"
+  ],
+  "testedKnowledge": "Sự khác nhau giữa proxy load balancer (Application LB) và passthrough Network Load Balancer về điểm kết thúc TLS."
+ },
+ "keywords": [
+  {
+   "term": "End-to-end TLS is required",
+   "noteVi": "→ không được giải mã ở giữa"
+  },
+  {
+   "term": "must NOT be terminated at the load balancer",
+   "noteVi": "→ loại SSL offloading"
+  },
+  {
+   "term": "gRPC and HTTP/2",
+   "noteVi": "→ yêu cầu giao thức tầng ứng dụng"
+  },
+  {
+   "term": "external internet users",
+   "noteVi": "→ loại LB nội bộ"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "SSL offloading nghĩa là LB giải mã TLS rồi gửi HTTP/2 rõ tới pod, vi phạm trực tiếp yêu cầu TLS chỉ kết thúc tại pod.",
+   "whenToUse": "Đúng khi chỉ cần HTTPS từ client tới LB và muốn LB làm WAF (Cloud Armor), routing theo path, giảm tải CPU cho backend."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Đây là đáp án theo đáp án gốc: LB chuyển nguyên lưu lượng mã hoá tới pod, pod tự terminate TLS, backend service dùng HTTPS. Lưu ý tranh cãi: Global External Application LB thực tế LUÔN terminate TLS (chỉ có thể re-encrypt tới backend), không có chế độ SSL passthrough thật.",
+   "whenToUse": "Theo đáp án gốc, phù hợp khi cần end-to-end TLS kèm HTTP/2, gRPC. Trên thực tế, gần nhất với B là Application LB + backend HTTPS/HTTP2 (re-encryption), nhưng TLS vẫn bị giải mã tại LB."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Theo đáp án gốc, C bị loại vì Network LB tầng 4 không routing theo path. Thực tế passthrough Network LB chuyển nguyên TCP nên pod tự terminate TLS và gRPC/HTTP/2 vẫn chạy được trong TLS; vì vậy C mới thực sự đáp ứng yêu cầu 'không terminate tại LB'.",
+   "whenToUse": "Đúng khi yêu cầu bắt buộc TLS chỉ kết thúc ở backend, chấp nhận mất các tính năng L7 như Cloud Armor WAF đầy đủ, routing theo URL."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Internal TCP LB chỉ có IP nội bộ trong VPC; bắt người dùng Internet đi qua Cloud Interconnect là phi thực tế, vi phạm yêu cầu phục vụ người dùng Internet.",
+   "whenToUse": "Đúng khi client nằm trong VPC hoặc on-premises kết nối qua VPN/Interconnect và cần LB nội bộ."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Global External Application Load Balancer là proxy: luôn terminate TLS ở Google Front End, có thể **re-encrypt** tới backend bằng HTTPS/HTTP2.",
+  "Passthrough Network Load Balancer không terminate kết nối, backend nhận gói gốc và tự xử lý TLS.",
+  "Proxy Network LB (SSL proxy) cũng terminate TLS tại LB.",
+  "Cloud Armor WAF đầy đủ cần LB tầng 7 vì phải đọc nội dung HTTP."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Application LB vs passthrough Network LB",
+   "differenceVi": "Application LB terminate TLS, hỗ trợ routing L7 và Cloud Armor; passthrough Network LB chuyển nguyên TCP/UDP, TLS kết thúc ở backend."
+  },
+  {
+   "services": "SSL offload vs re-encryption",
+   "differenceVi": "Offload: LB tới backend là HTTP rõ; re-encryption: LB giải mã rồi mã hoá lại tới backend — vẫn không phải end-to-end thuần."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề nhấn mạnh 'TLS không được kết thúc tại LB' → hỏi về passthrough.",
+  "eliminationKeywords": [
+   "SSL offloading → loại A",
+   "Internal → loại D"
+  ],
+  "traps": [
+   "Tưởng Application LB có SSL passthrough",
+   "Tưởng Network LB không chở được HTTP/2/gRPC (thực ra được, vì nằm trong TLS)"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Luồng TLS tới pod GKE",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Người dùng Internet",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Load balancer",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Giải mã TLS tại LB?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "Pod GKE terminate TLS",
+    "kind": "resource"
+   },
+   {
+    "id": "n5",
+    "label": "Vi phạm end-to-end TLS",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "HTTPS"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Không"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "Có"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Cloud Load Balancing overview",
+   "url": "https://cloud.google.com/load-balancing/docs/load-balancing-overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": false,
+  "verificationStatus": "needs-review",
+  "noteVi": "Global External Application Load Balancer không hỗ trợ SSL passthrough; nó luôn terminate TLS (có thể re-encrypt tới backend). Để TLS chỉ kết thúc tại pod, phương án đúng thực tế là passthrough Network Load Balancer (C); gRPC/HTTP/2 vẫn hoạt động bên trong TLS."
+ }
+}

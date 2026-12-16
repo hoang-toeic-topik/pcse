@@ -1,0 +1,151 @@
+{
+  "id": "M02-Q44",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn chứng minh với auditor rằng môi trường GCP của họ không cho phép tạo bất kỳ tài nguyên nào bên ngoài EU. Auditor hỏi cụ thể: 'Làm thế nào để ngăn một project owner vượt qua control này?' Câu trả lời kỹ thuật đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Giải thích cơ chế phòng ngừa ngăn tạo tài nguyên ngoài EU mà project owner không thể vượt qua.",
+    "constraints": [
+      "Phải là control phòng ngừa (preventive), không phải phát hiện",
+      "Project owner không được tự bỏ qua",
+      "Áp dụng cho mọi loại tài nguyên"
+    ],
+    "testedKnowledge": "Organization Policy `gcp.resourceLocations`, kế thừa trong resource hierarchy và tách biệt với quyền IAM ở cấp project."
+  },
+  "keywords": [
+    {
+      "term": "outside the EU",
+      "noteVi": "→ data residency, constraint gcp.resourceLocations"
+    },
+    {
+      "term": "prevent",
+      "noteVi": "→ control phòng ngừa, loại giải pháp giám sát"
+    },
+    {
+      "term": "project owner",
+      "noteVi": "→ cần control ở cấp cao hơn project, ngoài tầm IAM project"
+    },
+    {
+      "term": "bypassing this control",
+      "noteVi": "→ policy đặt ở org, owner không có orgpolicy.policyAdmin"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "IAM không có khái niệm cấp quyền theo vùng địa lý cho permission như `compute.instances.create`; hạn chế từng permission theo loại tài nguyên không mở rộng được. Hơn nữa project owner có quyền setIamPolicy nên có thể tự cấp lại permission, tức là vượt qua được control.",
+      "whenToUse": "IAM Conditions chỉ phù hợp khi muốn giới hạn ai được tạo loại tài nguyên nào; muốn giới hạn vị trí thì phải dùng Organization Policy."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Constraint `gcp.resourceLocations` đặt ở cấp organization được kế thừa xuống mọi project và được kiểm tra khi tạo tài nguyên, độc lập với IAM: dù có quyền Owner, yêu cầu tạo ở vùng ngoài EU vẫn bị từ chối. Muốn sửa policy cần quyền `orgpolicy.policies.*` (roles/orgpolicy.policyAdmin) ở cấp org, thứ project owner không có.",
+      "whenToUse": "Câu trả lời chuẩn cho auditor về data residency: control phòng ngừa, tập trung, không bị vượt qua bởi quyền cấp project."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Dựa vào sự hiểu biết của project owner và báo cáo SCC hàng tháng chỉ là control hành chính và phát hiện (detective), không ngăn chặn được việc tạo tài nguyên ngoài EU. Auditor hỏi về ngăn chặn nên câu trả lời này không đạt.",
+      "whenToUse": "Giám sát bằng SCC hữu ích như lớp bổ sung để phát hiện cấu hình sai đã tồn tại từ trước khi áp policy."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Firewall rule chỉ kiểm soát lưu lượng mạng đến/đi VM, hoàn toàn không liên quan đến vị trí (region) mà tài nguyên được tạo qua API. Chặn IP ngoài EU không ngăn ai tạo bucket hay VM ở us-central1.",
+      "whenToUse": "Firewall rule hoặc Cloud Armor geo-based phù hợp khi muốn chặn truy cập mạng từ các quốc gia nhất định vào ứng dụng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`constraints/gcp.resourceLocations` giới hạn vị trí tạo tài nguyên, có value group như `in:eu-locations`.",
+    "Organization Policy kế thừa từ org → folder → project; project owner không có quyền sửa policy cấp org.",
+    "Org Policy giới hạn CẤU HÌNH tài nguyên, IAM giới hạn AI được làm gì; cả hai phải cùng cho phép thì yêu cầu mới thành công.",
+    "Org Policy chỉ áp dụng cho tài nguyên tạo mới, không tự xoá tài nguyên đã tồn tại.",
+    "Để chặn owner sửa policy, chỉ cấp roles/orgpolicy.policyAdmin cho nhóm nhỏ ở cấp org."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs IAM",
+      "differenceVi": "Org Policy kiểm soát tài nguyên được cấu hình thế nào (ví dụ vị trí); IAM kiểm soát principal nào được thực hiện hành động."
+    },
+    {
+      "services": "Org Policy vs Assured Workloads",
+      "differenceVi": "Assured Workloads đóng gói sẵn các Org Policy (bao gồm resourceLocations) và control khác cho chế độ compliance như EU Regions and Support."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề về data residency + 'project owner không thể vượt qua' → Org Policy ở cấp org.",
+    "eliminationKeywords": [
+      "monitor / reports → loại vì là detective",
+      "firewall → loại vì là mạng, không phải vị trí tài nguyên",
+      "IAM permission → loại vì owner tự cấp lại được"
+    ],
+    "traps": [
+      "Nghĩ IAM có thể giới hạn theo region",
+      "Nhầm chặn IP theo địa lý với giới hạn vị trí tài nguyên"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn tạo tài nguyên ngoài EU",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Project owner tạo tài nguyên",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Org Policy gcp.resourceLocations",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Vị trí thuộc EU?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Tạo thành công",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối dù là Owner",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "API call"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Restricting resource locations",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/defining-locations"
+    },
+    {
+      "title": "Introduction to the Organization Policy Service",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án B đúng về bản chất. Lưu ý câu 'Org Policy chạy TRƯỚC IAM' là cách diễn đạt của đề, tài liệu chính thức chỉ nói Org Policy được thực thi độc lập với IAM; điểm cốt lõi là owner không sửa được policy cấp org."
+  }
+}

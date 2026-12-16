@@ -1,0 +1,195 @@
+[
+ {
+  "id": "M01-Q01",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A multinational company uses Google Cloud with hundreds of projects across multiple business units. The security team wants to enforce that all new Compute Engine VM instances are created only with a specific set of approved OS images. VMs already running with non-compliant images must NOT be deleted automatically. Which approach enforces this going forward without disrupting existing workloads?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: A custom Org Policy constraint with CEL can restrict compute images to an allowlist. ENFORCE mode blocks future non-compliant resource creation while leaving existing resources untouched — Org Policies do not retroactively delete or modify existing resources. B is wrong: DRY_RUN mode logs violations but does NOT block creation, so non-compliant VMs would still be created. C is wrong: SCC Security Health Analytics detects misconfigurations but doesn't natively enforce image restrictions; auto-deleting VMs would disrupt workloads, violating the requirement. D is wrong: Firewall rules control network traffic, not the OS image used by a VM — this doesn't address the image compliance requirement at all.",
+  "options": {
+   "A": "Create a custom Organization Policy constraint using CEL that restricts compute.images to an allowlist of approved image families, and set enforcement mode to ENFORCE.",
+   "B": "Create a custom Organization Policy constraint using CEL that restricts compute.images to an allowlist of approved image families, and set enforcement mode to DRY_RUN.",
+   "C": "Use Security Command Center's Security Health Analytics to flag non-compliant VMs, then write an automated Cloud Function to delete them.",
+   "D": "Create a VPC firewall rule that denies ingress to VMs not using approved images, and configure a Cloud Monitoring alert for image compliance."
+  }
+ },
+ {
+  "id": "M01-Q02",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "Your organization's on-premises Active Directory is the authoritative identity provider. You need to sync users to Cloud Identity so they can sign in to the Google Cloud Console using their existing AD credentials and passwords. The sync must be automated, and passwords should be validated against AD — not stored in Google. Which combination of tools achieves this?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: GCDS syncs the AD user/group structure to Cloud Identity (one-way sync, no passwords transferred). SAML federation with AD FS means authentication happens against AD — the password never leaves on-prem. B is wrong: OAuth 2.0 is an authorization framework, not an authentication/SSO protocol; AD doesn't natively act as an OAuth 2.0 authorization server. C is wrong: Workforce Identity Federation allows external identities to access GCP resources without Cloud Identity accounts, but the question requires users to sign in to the Cloud Console using Cloud Identity accounts synced from AD. D is wrong: Managed Microsoft AD creates a new AD domain on GCP; it doesn't sync an existing on-prem AD to Cloud Identity without GCDS.",
+  "options": {
+   "A": "Google Cloud Directory Sync (GCDS) for user provisioning, and SAML federation with AD FS as the Identity Provider for SSO authentication.",
+   "B": "Google Cloud Directory Sync (GCDS) for user provisioning, and OAuth 2.0 with AD as the authorization server.",
+   "C": "Workforce Identity Federation with AD as the OIDC provider, without using Cloud Identity accounts.",
+   "D": "Managed Microsoft AD with domain trust to on-premises AD, syncing users natively to Cloud Identity without GCDS."
+  }
+ },
+ {
+  "id": "M01-Q03",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A security engineer needs to grant a third-party auditor read-only access to Cloud Logging for a specific GCP project, but the auditor must NOT be able to read log entries that contain sensitive data in the 'data_access' log bucket. The auditor has a Google account. Which approach meets the requirement with least privilege?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D is correct: Log views allow fine-grained access control within a log bucket. By creating a view that filters out DATA_ACCESS entries and granting roles/logging.viewAccessor only on that view, the auditor reads non-sensitive logs without seeing any data access audit logs. A is wrong: Log sink exclusions control what gets written to a bucket (routing), not who can read what is already there. C is partially correct as a distractor — roles/logging.viewer does NOT include Data Access audit logs by default — but this relies on role behavior rather than explicit access restriction. The safest auditable approach is D with explicit view-level control. B is wrong: roles/logging.privateLogViewer explicitly includes Data Access audit logs, which is the opposite of what's needed.",
+  "options": {
+   "A": "Grant the auditor the roles/logging.viewer role at the project level, then create a log sink exclusion filter to exclude data_access logs from the _Default bucket.",
+   "B": "Grant the auditor roles/logging.privateLogViewer at the project level, which includes data_access logs by default.",
+   "C": "Grant the auditor roles/logging.viewer at the project level. This role provides access to non-DATA_ACCESS logs in _Default and _Required buckets but excludes Data Access audit logs by default.",
+   "D": "Create a custom log view on the _Default log bucket that excludes DATA_ACCESS log entries, and grant the auditor roles/logging.viewAccessor on that specific view."
+  }
+ },
+ {
+  "id": "M01-Q04",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company runs a multi-tenant SaaS application on GCP. Each tenant's data lives in a separate BigQuery dataset within the same project. A new compliance requirement mandates that one specific tenant ('Tenant A') must be able to query only their own dataset and must NOT be able to access datasets belonging to other tenants, even via shared service accounts. Which IAM configuration enforces this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: IAM permissions in BigQuery can be granted at the dataset level. Granting roles/bigquery.dataViewer only on Tenant A's dataset means the service account has no access to other datasets. A is wrong: Granting dataViewer at the project level gives Tenant A's SA access to ALL datasets in the project by default — row-level security only filters rows within a table, it doesn't prevent access to other datasets. C is wrong: IAM Deny Policies work by denying specific actions; however, 'deny everything except one resource' would be complex and doesn't scale. D is wrong: VPC Service Controls restrict access to Google APIs from specific network contexts, not IAM-level dataset isolation within BigQuery for a service account.",
+  "options": {
+   "A": "Grant Tenant A's service account roles/bigquery.dataViewer at the project level, and use BigQuery row-level security with a row access policy filtering by tenant_id.",
+   "B": "Grant Tenant A's service account roles/bigquery.dataViewer on Tenant A's dataset only, and grant no permissions on other datasets.",
+   "C": "Use an IAM Deny Policy to deny Tenant A's service account bigquery.datasets.get on all datasets except Tenant A's dataset.",
+   "D": "Enable VPC Service Controls and create a perimeter that restricts Tenant A's service account to BigQuery within a specific project."
+  }
+ },
+ {
+  "id": "M01-Q05",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A startup uses a single GCP project. A developer accidentally ran 'gcloud projects add-iam-policy-binding' and granted a contractor the roles/owner role on the project. The contractor still needs access but should only be able to view resources, not modify them. What are the correct steps to remediate this? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "D"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: The direct and precise way to remove a single IAM binding is 'gcloud projects remove-iam-policy-binding' with the specific member and role. This surgically removes only the roles/owner binding without affecting other IAM policies. D is correct: With roles/owner access, the contractor had the ability to create, view, and download service account keys. Rotating SA keys ensures any keys that may have been exported are invalidated. B is wrong: While 'set-iam-policy' can also remove bindings, it replaces the ENTIRE IAM policy — this risks accidentally removing other legitimate bindings if the full policy isn't carefully reconstructed. C is wrong: The contractor already has roles/owner (which includes viewer). Adding roles/viewer doesn't help — you must first REMOVE the roles/owner binding.",
+  "options": {
+   "A": "Run 'gcloud projects remove-iam-policy-binding' to remove the roles/owner binding for the contractor.",
+   "B": "Run 'gcloud projects set-iam-policy' with a policy file that replaces all bindings, removing roles/owner from the contractor.",
+   "C": "Grant the contractor roles/viewer at the project level to add read-only access.",
+   "D": "Rotate all service account keys in the project immediately, as the contractor may have exported them."
+  }
+ },
+ {
+  "id": "M01-Q06",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "An organization wants to allow specific teams to create and manage their own Cloud KMS keys within their respective projects, but must prevent any team from being able to destroy or schedule destruction of keys that protect shared data. The platform team will handle all key destruction. Which IAM configuration achieves this with least privilege?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Creating a custom role that includes key creation and management permissions but explicitly excludes cloudkms.cryptoKeyVersions.destroy implements least privilege precisely. Teams can create and use keys, but only the platform team (with full admin) can schedule key destruction. A is wrong: roles/cloudkms.admin includes destroy permissions; using an IAM Deny policy on top is more complex than simply creating a custom role without the permission. B is wrong: roles/cloudkms.cryptoKeyEncrypterDecrypter only allows using keys for encryption/decryption — it doesn't allow creating or managing keys. D is wrong: roles/cloudkms.viewer is read-only and doesn't allow teams to create or manage keys.",
+  "options": {
+   "A": "Grant teams the roles/cloudkms.admin role within their projects, and use an IAM Deny Policy to deny cloudkms.cryptoKeyVersions.destroy for all team members.",
+   "B": "Grant teams the roles/cloudkms.cryptoKeyEncrypterDecrypter role, which allows key use but not key management.",
+   "C": "Create a custom role with permissions: cloudkms.cryptoKeys.create, cloudkms.cryptoKeys.get, cloudkms.cryptoKeys.list, cloudkms.cryptoKeyVersions.create — excluding cloudkms.cryptoKeyVersions.destroy — and grant this to teams.",
+   "D": "Grant teams the roles/cloudkms.viewer role at the project level, and grant the platform team roles/cloudkms.admin at the organization level."
+  }
+ },
+ {
+  "id": "M01-Q07",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company is deploying a Cloud Run service that needs to call the Cloud Translation API. The security team requires that the service use short-lived credentials rather than a long-lived service account key. The Cloud Run service must authenticate automatically without embedding credentials in the container image. Which approach should you use?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Run natively supports attaching a service account as the service identity. The Google Cloud client libraries and ADC automatically obtain short-lived tokens from the GCP metadata server — no key file needed. This is the recommended pattern for Cloud Run. A is wrong: Mounting a JSON key file from Secret Manager is better than embedding it in the image, but it's still a long-lived SA key, violating the requirement. C is wrong: Workload Identity Federation is used when workloads run OUTSIDE GCP. Cloud Run is already on GCP and natively uses the metadata server — WIF is unnecessary here. D is wrong: Setting GOOGLE_APPLICATION_CREDENTIALS to a key file uses a long-lived SA key, which violates the requirement.",
+  "options": {
+   "A": "Create a service account with the Cloud Translation API user role, generate a JSON key file, and mount it as a secret from Secret Manager into the Cloud Run service.",
+   "B": "Create a service account with the Cloud Translation API user role and configure the Cloud Run service to use this service account as its identity; the service will use the metadata server for credentials automatically.",
+   "C": "Use Workload Identity Federation to allow the Cloud Run service to exchange its OIDC token for a short-lived Google credential to call Translation API.",
+   "D": "Create a service account, generate a key, and set the GOOGLE_APPLICATION_CREDENTIALS environment variable in the Cloud Run service configuration."
+  }
+ },
+ {
+  "id": "M01-Q08",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "Your organization has three separate GCP organizations: Production, Staging, and Development. A DevOps engineer needs to be able to deploy to all three organizations using a single automated pipeline in Cloud Build (running in the Production organization). The security team requires that no long-lived credentials leave the Production organization. What is the BEST approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Workload Identity Federation allows the Cloud Build SA (which has an OIDC token from the Production org) to be trusted by the Staging and Dev organizations. The Cloud Build SA can impersonate service accounts in those orgs using short-lived credentials. No long-lived keys leave Production. A is wrong: Storing SA keys in Secret Manager still uses long-lived credentials — this explicitly violates the 'no long-lived credentials' requirement. C is wrong: Cross-organization IAM bindings are not supported natively in GCP. D is wrong: ADC does not automatically federate across GCP organizations.",
+  "options": {
+   "A": "Create service account keys in all three organizations, store them in Secret Manager in Production, and have Cloud Build retrieve and use each key for the respective org.",
+   "B": "Configure Workload Identity Federation in Staging and Dev organizations, allowing the Cloud Build service account from Production to impersonate service accounts in those organizations using short-lived tokens.",
+   "C": "Grant the Cloud Build service account from Production the required roles directly in the Staging and Dev organizations via cross-organization IAM bindings.",
+   "D": "Use the gcloud CLI within Cloud Build with application default credentials; ADC automatically federates across organizations."
+  }
+ },
+ {
+  "id": "M01-Q09",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to enforce separation of duties so that no single person can both approve a change to production IAM policies AND apply that change. The team uses Terraform for all infrastructure changes. Which combination of controls enforces this? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: By having Cloud Build (a service account) apply Terraform changes — not developers directly — developers lose the ability to unilaterally apply IAM changes. B is correct: Requiring a second approver on pull requests means the person who authors the IAM change cannot also approve it. Together: one person writes → a second person approves → Cloud Build SA applies. No single person can do all steps. C is wrong: Granting all developers roles/iam.securityAdmin allows them to bypass Terraform entirely and make IAM changes directly in the Console, defeating separation of duties. D is wrong: Auto-approving IAM changes eliminates human oversight — it doesn't enforce separation of duties.",
+  "options": {
+   "A": "Configure Cloud Build to run Terraform apply automatically on merge to main, with the Cloud Build SA having the IAM write permissions — not developers.",
+   "B": "Require pull request approvals from a second team member before merging Terraform changes to main branch, with branch protection rules enforcing this.",
+   "C": "Grant all developers the roles/iam.securityAdmin role so they can review IAM changes directly in the Console.",
+   "D": "Use Terraform Cloud with Sentinel policies to auto-approve any IAM changes that match predefined patterns."
+  }
+ },
+ {
+  "id": "M01-Q10",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is implementing Privileged Access Manager (PAM) for temporary elevated access to production GCP resources. An engineer requests a 4-hour elevation to roles/bigquery.admin for an incident investigation. The security team wants to ensure the elevation is granted only after review and auto-expires. Which PAM configuration elements are required? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "C"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: PAM entitlements can require human approval from a designated reviewer before the elevated role is granted. This is a core PAM feature for controlling who can actually use an entitlement. C is correct: PAM grants have configurable maximum durations, and the elevated role automatically expires — this is the fundamental time-bounding feature of PAM. B is wrong: Time-of-day and device restriction during the REQUEST phase isn't a standard PAM configuration element in its current form. A and C are the directly supported PAM features. D is wrong: IAM Deny Policies are static IAM policies, not time-limited temporary access mechanisms. They don't 'expire' on a schedule without external automation.",
+  "options": {
+   "A": "Configure the PAM entitlement to require approval from a designated reviewer before the elevation is granted.",
+   "B": "Add an IAM Condition to the PAM entitlement that restricts the grant to requests originating from a specific time window via Access Context Manager access levels.",
+   "C": "Configure the PAM entitlement with a maximum grant duration of 4 hours and set the entitlement to auto-expire.",
+   "D": "Use an IAM Deny Policy on roles/bigquery.admin that expires after 4 hours, applied at the project level."
+  }
+ }
+]

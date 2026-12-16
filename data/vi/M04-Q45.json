@@ -1,0 +1,62 @@
+{
+  "id": "M04-Q45",
+  "subdomain": "5.1",
+  "topic": "Shared responsibility model",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty xử lý dữ liệu thẻ thanh toán cần chứng minh tuân thủ PCI-DSS Requirement 6: 'Phát triển và duy trì hệ thống và ứng dụng an toàn.' Họ dùng Cloud Run cho ứng dụng xử lý thanh toán. Bằng chứng nào chứng minh tuân thủ PCI-DSS Req 6 cho môi trường Cloud Run?",
+  "questionAnalysisVi": {
+    "problem": "Xác định bộ bằng chứng đúng cho PCI-DSS Req 6 khi ứng dụng chạy trên Cloud Run.",
+    "constraints": ["Phải phản ánh đúng **shared responsibility**: khách hàng lo code/image, Google lo hạ tầng", "Bằng chứng phải gắn với Req 6 (phát triển an toàn), không phải yêu cầu khác"],
+    "testedKnowledge": "Mô hình trách nhiệm chia sẻ với serverless và ánh xạ kiểm soát PCI-DSS."
+  },
+  "keywords": [
+    {"term": "Requirement 6", "noteVi": "→ secure SDLC, quản lý lỗ hổng ứng dụng"},
+    {"term": "Develop and maintain secure systems and applications", "noteVi": "→ code review, quét lỗ hổng, vá lỗi"},
+    {"term": "Cloud Run", "noteVi": "→ Google lo hạ tầng, khách hàng lo code và container image"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Chứng nhận PCI-DSS của Google chỉ bao phủ phần hạ tầng thuộc trách nhiệm của Google; code ứng dụng và container image của khách hàng vẫn phải được chứng minh riêng.", "whenToUse": "Dùng AoC của Google làm bằng chứng cho các kiểm soát thuộc phía nhà cung cấp (bảo mật vật lý, vá hạ tầng), không phải toàn bộ Req 6."},
+    "B": {"isCorrect": true, "explanation": "Bộ bằng chứng phản ánh đúng chia sẻ trách nhiệm: chính sách secure SDLC và code review của công ty, báo cáo quét lỗ hổng image từ Artifact Registry (Artifact Analysis), và AoC của Google cho phần vá hạ tầng Cloud Run.", "whenToUse": "Khi chuẩn bị kiểm toán PCI-DSS cho workload serverless: kết hợp bằng chứng của khách hàng với AoC của nhà cung cấp."},
+    "C": {"isCorrect": false, "explanation": "HTTPS bảo vệ dữ liệu thẻ khi truyền đi, thuộc Req 4, không chứng minh được việc phát triển và duy trì ứng dụng an toàn của Req 6.", "whenToUse": "Làm bằng chứng cho Req 4 về mã hóa dữ liệu chủ thẻ khi truyền qua mạng."},
+    "D": {"isCorrect": false, "explanation": "Đào tạo nhận thức PCI chung thuộc Req 12 (chính sách và chương trình bảo mật); riêng nó không đủ chứng minh Req 6.", "whenToUse": "Làm bằng chứng cho chương trình nâng cao nhận thức bảo mật theo Req 12."}
+  },
+  "coreKnowledgeVi": [
+    "**Shared responsibility**: Google chịu trách nhiệm hạ tầng; khách hàng chịu trách nhiệm code, cấu hình, IAM, dữ liệu.",
+    "Với Cloud Run, Google vá hệ điều hành/hạ tầng nền; khách hàng phải quét và vá container image, thư viện.",
+    "**Artifact Analysis** (trước là Container Analysis) quét lỗ hổng image trong Artifact Registry.",
+    "Google cung cấp PCI-DSS AoC qua Compliance Reports Manager để khách hàng dùng trong kiểm toán."
+  ],
+  "confusingServicesVi": [
+    {"services": "PCI Req 4 vs Req 6 vs Req 12", "differenceVi": "Req 4: mã hóa khi truyền; Req 6: hệ thống và ứng dụng an toàn; Req 12: chính sách, đào tạo."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'chứng nhận của Google có đủ không?' → gần như luôn KHÔNG, khách hàng vẫn có phần trách nhiệm.",
+    "eliminationKeywords": ["covers all customer workloads → loại", "HTTPS → Req 4, loại"],
+    "traps": ["Tin rằng dùng dịch vụ managed được chứng nhận thì workload tự động tuân thủ."]
+  },
+  "flowDiagram": {
+    "title": "Bằng chứng PCI Req 6 trên Cloud Run",
+    "nodes": [
+      {"id": "n1", "label": "Đội phát triển (secure SDLC)", "kind": "actor"},
+      {"id": "n2", "label": "Code review + build image", "kind": "control"},
+      {"id": "n3", "label": "Artifact Registry quét lỗ hổng", "kind": "service"},
+      {"id": "n4", "label": "Cloud Run (Google vá hạ tầng)", "kind": "resource"},
+      {"id": "n5", "label": "Hồ sơ bằng chứng Req 6", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "deploy"},
+      {"from": "n4", "to": "n5", "label": "kèm AoC Google"}
+    ]
+  },
+  "references": [
+    {"title": "PCI DSS compliance", "url": "https://cloud.google.com/security/compliance/pci-dss"},
+    {"title": "Artifact Analysis overview", "url": "https://cloud.google.com/artifact-analysis/docs/artifact-analysis"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

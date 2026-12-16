@@ -1,0 +1,157 @@
+{
+  "id": "M02-Q28",
+  "subdomain": "5.1",
+  "topic": "Cloud Storage security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có bucket Cloud Storage chứa kho lưu trữ tài liệu kinh doanh lịch sử. Họ muốn cấu hình lifecycle management để: (1) chuyển object sang Nearline sau 30 ngày, (2) chuyển sang Coldline sau 90 ngày, (3) xoá object sau 7 năm. Ngoài ra, đội bảo mật yêu cầu object không thể bị xoá trước 7 năm bởi bất kỳ ai, kể cả storage administrator. Cấu hình nào đáp ứng CẢ HAI yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Cần vừa tự động chuyển lớp lưu trữ/xoá, vừa đảm bảo không ai (kể cả admin) xoá được object trước 7 năm.",
+    "constraints": [
+      "Chuyển Nearline 30 ngày, Coldline 90 ngày, xoá sau 7 năm",
+      "Không ai xoá được trước 7 năm, kể cả admin"
+    ],
+    "testedKnowledge": "Kết hợp Object Lifecycle Management với Bucket Lock (locked retention policy)."
+  },
+  "keywords": [
+    {
+      "term": "cannot be deleted before 7 years by anyone",
+      "noteVi": "→ retention policy + LOCK (WORM)"
+    },
+    {
+      "term": "including storage administrators",
+      "noteVi": "→ IAM không đủ, cần Bucket Lock"
+    },
+    {
+      "term": "lifecycle management",
+      "noteVi": "→ lifecycle rule SetStorageClass + Delete"
+    },
+    {
+      "term": "BOTH requirements",
+      "noteVi": "→ cần hai cơ chế kết hợp"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng. Lifecycle rule xử lý chuyển lớp và xoá ở tuổi 2555 ngày; retention policy 7 năm đã LOCK khiến không ai (kể cả owner/admin) xoá được hay rút ngắn policy trước hạn.",
+      "whenToUse": "Dùng khi có yêu cầu WORM/lưu giữ bắt buộc kèm tối ưu chi phí theo tuổi object."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai. Chỉ dùng IAM thì người có roles/storage.admin (đội bảo mật hoặc ai được cấp sau) vẫn xoá được; không đáp ứng 'kể cả admin'.",
+      "whenToUse": "Phù hợp khi chỉ cần giới hạn ai được quản trị bucket, không có yêu cầu bất biến theo quy định."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Object Versioning giữ phiên bản cũ nhưng admin vẫn xoá vĩnh viễn được phiên bản noncurrent; không phải bảo vệ WORM.",
+      "whenToUse": "Phù hợp để phục hồi sau xoá/ghi đè nhầm, không phải để tuân thủ lưu giữ bắt buộc."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. CSEK không ngăn việc xoá object và thu hồi khoá chỉ làm dữ liệu không đọc được; không đáp ứng yêu cầu chống xoá sớm.",
+      "whenToUse": "CSEK phù hợp khi khách hàng muốn tự cung cấp khoá cho từng request; crypto-shredding là kỹ thuật huỷ dữ liệu, không phải lưu giữ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Retention policy chặn xoá/ghi đè object trước khi đủ tuổi; khi LOCK thì không thể gỡ hay rút ngắn.",
+    "Lifecycle rule hỗ trợ SetStorageClass và Delete theo điều kiện age.",
+    "Lifecycle Delete không xoá được object còn trong thời hạn retention.",
+    "Bucket Lock là cơ chế WORM đáp ứng SEC 17a-4, FINRA..."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Retention policy vs Object Versioning",
+      "differenceVi": "Retention chặn xoá; Versioning chỉ giữ bản cũ và vẫn xoá được."
+    },
+    {
+      "services": "Bucket Lock vs Object hold",
+      "differenceVi": "Bucket Lock áp thời hạn cho mọi object; hold (event/temporary) áp cho từng object không thời hạn cố định."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'không ai xoá được, kể cả admin' → locked retention policy.",
+    "eliminationKeywords": [
+      "only the security team roles/storage.admin → loại B",
+      "Object Versioning → loại C",
+      "CSEK ... revoke → loại D"
+    ],
+    "traps": [
+      "Nghĩ rằng IAM có thể chặn chính admin",
+      "Quên phải LOCK retention policy"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Vòng đời object với Bucket Lock",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Object tài liệu mới",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Lifecycle: Nearline 30d/Coldline 90d",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Locked retention 7 năm",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Xoá trước 7 năm?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      },
+      {
+        "id": "n6",
+        "label": "Lifecycle xoá sau 2555 ngày",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Retention policies and Bucket Lock",
+      "url": "https://cloud.google.com/storage/docs/bucket-lock"
+    },
+    {
+      "title": "Object Lifecycle Management",
+      "url": "https://cloud.google.com/storage/docs/lifecycle"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

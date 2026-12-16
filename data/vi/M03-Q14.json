@@ -1,0 +1,139 @@
+{
+  "id": "M03-Q14",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty y tế xử lý dữ liệu PHI bằng các pipeline Cloud Dataflow. Mỗi pipeline chạy bằng một service account riêng. Đội bảo mật phát hiện tất cả service account của pipeline dùng chung một Cloud KMS key để mã hoá dữ liệu đầu ra. Yêu cầu phân tách nhiệm vụ quy định dữ liệu mã hoá của mỗi pipeline chỉ được giải mã bởi đúng SA của pipeline đó. Nên tái cấu trúc quản lý key như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Mỗi pipeline chỉ giải mã được dữ liệu của chính nó → cần tách key và phân quyền IAM ở mức key.",
+    "constraints": [
+      "Mỗi SA chỉ giải mã dữ liệu của pipeline mình",
+      "Dữ liệu PHI, cần quản lý key rõ ràng",
+      "Tránh phức tạp vận hành không cần thiết"
+    ],
+    "testedKnowledge": "IAM ở mức CryptoKey trong Cloud KMS và nguyên tắc một key cho một mục đích."
+  },
+  "keywords": [
+    {
+      "term": "share the same Cloud KMS key",
+      "noteVi": "→ vấn đề: không phân tách được"
+    },
+    {
+      "term": "separation of duties",
+      "noteVi": "→ tách key, tách quyền"
+    },
+    {
+      "term": "only be decrypted by that specific pipeline's SA",
+      "noteVi": "→ IAM trên từng key"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Tạo một key cho mỗi pipeline trong cùng key ring và cấp roles/cloudkms.cryptoKeyEncrypterDecrypter cho từng SA chỉ trên key của nó. Cloud KMS hỗ trợ IAM ở mức key nên đạt phân tách mà vẫn đơn giản.",
+      "whenToUse": "Khi cần cô lập quyền giải mã giữa các workload trong cùng một project/key ring."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "IAM Condition không thể biết dữ liệu được mã hoá bởi SA nào; ciphertext không mang thông tin đó, và điều kiện theo timestamp không liên quan tới quyền sở hữu dữ liệu.",
+      "whenToUse": "Khi cần giới hạn dùng key theo thời gian (ví dụ chỉ trong cửa sổ bảo trì), không phải theo nguồn dữ liệu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "CSEK buộc mỗi pipeline tự quản lý vòng đời key; key 'ephemeral' sẽ mất và dữ liệu lưu trữ lâu dài không giải mã được. Vận hành rất phức tạp và Dataflow không hỗ trợ CSEK cho đầu ra theo cách này.",
+      "whenToUse": "Khi tổ chức bắt buộc giữ key ngoài Google và chấp nhận tự quản lý key (thường với Compute Engine/Cloud Storage)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Key ring riêng ở project riêng cho mỗi pipeline có thể đạt cô lập nhưng thừa thãi; IAM mức key đã đủ đáp ứng yêu cầu.",
+      "whenToUse": "Khi yêu cầu tuân thủ đòi hỏi tách quản trị key ở cấp project (ví dụ đội quản lý key khác nhau, project KMS tập trung riêng)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud KMS hỗ trợ IAM ở mức project, key ring và CryptoKey.",
+    "roles/cloudkms.cryptoKeyEncrypterDecrypter cho phép mã hoá/giải mã với key được cấp.",
+    "Một key cho một mục đích/workload giúp phân tách và giới hạn blast radius.",
+    "Thường đặt key trong project KMS riêng để tách quản trị key khỏi người dùng key."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CMEK (Cloud KMS) vs CSEK",
+      "differenceVi": "CMEK: key nằm trong Cloud KMS, Google dùng theo IAM; CSEK: khách hàng tự cung cấp key thô mỗi lần gọi."
+    },
+    {
+      "services": "Key ring vs CryptoKey",
+      "differenceVi": "Key ring là nhóm logic; IAM chi tiết nhất ở mức CryptoKey."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu 'chỉ X mới giải mã được dữ liệu của X' → tách key + IAM mức key.",
+    "eliminationKeywords": [
+      "IAM Condition theo timestamp → không liên quan",
+      "ephemeral key → mất dữ liệu"
+    ],
+    "traps": [
+      "Chọn D vì nghĩ cách ly càng mạnh càng tốt, bỏ qua chi phí vận hành"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tách key theo pipeline",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pipeline A SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Key A (EncrypterDecrypter)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Dữ liệu output A",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Pipeline B SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n5",
+        "label": "Key A từ chối B",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "mã hoá/giải mã"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "không có quyền"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud KMS overview",
+      "url": "https://cloud.google.com/kms/docs/key-management-service"
+    },
+    {
+      "title": "Cloud KMS permissions and roles",
+      "url": "https://cloud.google.com/kms/docs/reference/permissions-and-roles"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "id": "M02-Q38",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có CSIRT (Đội ứng cứu sự cố an ninh máy tính) cần điều tra một sự cố nghi ngờ di chuyển ngang (lateral movement) trong môi trường GCP. Kẻ tấn công có thể đã dùng một service account bị xâm phạm để tạo IAM binding mới, tạo VM ở các region mới và truy cập các bucket Cloud Storage. HAI nguồn log nào CÓ GIÁ TRỊ NHẤT để tái dựng hành động của kẻ tấn công? (Chọn 2)",
+  "questionAnalysisVi": {
+    "problem": "Cần chọn hai nguồn log tái dựng được hành động của service account bị xâm phạm: thay đổi IAM, tạo VM, truy cập dữ liệu GCS.",
+    "constraints": [
+      "Hành động của service account (API)",
+      "Thay đổi IAM và tạo VM",
+      "Truy cập dữ liệu GCS"
+    ],
+    "testedKnowledge": "Phân biệt Admin Activity audit logs và Data Access audit logs trong forensics."
+  },
+  "keywords": [
+    {
+      "term": "compromised service account",
+      "noteVi": "→ cần log ghi danh tính principal"
+    },
+    {
+      "term": "create new IAM bindings",
+      "noteVi": "→ Admin Activity (SetIamPolicy)"
+    },
+    {
+      "term": "spin up VMs in new regions",
+      "noteVi": "→ Admin Activity (instances.insert)"
+    },
+    {
+      "term": "access Cloud Storage buckets",
+      "noteVi": "→ Data Access logs"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng. Admin Activity logs luôn bật, ghi SetIamPolicy, tạo VM và mọi thay đổi control plane do service account thực hiện.",
+      "whenToUse": "Nguồn log đầu tiên cho mọi điều tra thay đổi cấu hình/quyền."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai. Flow Logs cho thấy kết nối mạng giữa VM nhưng không ghi hành động API của service account (IAM, tạo VM, đọc object).",
+      "whenToUse": "Phù hợp khi điều tra lateral movement ở tầng mạng giữa các VM hoặc exfiltration qua mạng."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng. Data Access logs cho GCS ghi GetObject/ListObjects kèm principal, cho biết dữ liệu nào đã bị truy cập (với điều kiện đã bật trước đó).",
+      "whenToUse": "Dùng khi cần biết dữ liệu nào bị đọc trong sự cố rò rỉ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Metric chỉ cho thấy dấu hiệu tổng quát, không tái dựng được hành động cụ thể.",
+      "whenToUse": "Phù hợp để phát hiện sớm bất thường như cryptomining."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Admin Activity: luôn bật, giữ 400 ngày trong _Required.",
+    "Data Access: phải bật trước, ghi đọc/ghi dữ liệu.",
+    "Lọc theo protoPayload.authenticationInfo.principalEmail để theo dấu service account.",
+    "Event Threat Detection có thể phát hiện IAM anomalous grant."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Audit logs vs VPC Flow Logs",
+      "differenceVi": "Audit: hành động API; Flow Logs: kết nối mạng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Điều tra hành động của một principal → Audit Logs (Admin Activity + Data Access).",
+    "eliminationKeywords": [
+      "Cloud Monitoring metrics → loại D"
+    ],
+    "traps": [
+      "Chọn Flow Logs vì nghe 'lateral movement'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tái dựng hành động kẻ tấn công",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SA bị xâm phạm",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "SetIamPolicy / tạo VM",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Đọc object GCS",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Admin Activity logs",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Data Access logs",
+        "kind": "control"
+      },
+      {
+        "id": "n6",
+        "label": "Dòng thời gian sự cố",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "ghi"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "ghi"
+      },
+      {
+        "from": "n4",
+        "to": "n6"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

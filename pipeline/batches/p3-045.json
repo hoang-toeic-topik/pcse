@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-102",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "You create a custom DLP InfoType using a regex: '\\b[A-Z]{2}\\d{6}\\b'. What does this detect?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The regex '\\b[A-Z]{2}\\d{6}\\b' matches: \\b = word boundary, [A-Z]{2} = exactly 2 uppercase letters, \\d{6} = exactly 6 digits, \\b = word boundary. This pattern matches strings like 'AB123456', 'GB123456' (UK passport format), or internal employee IDs. Custom InfoTypes using regex are essential for organization-specific identifiers that don't match any built-in InfoType. The word boundary (\\b) prevents partial matches within longer strings.\n\nElimination: A (SSNs): SSN format is NNN-NN-NNNN or NNNNNNNNN—not [A-Z]{2}\\d{6}. C (IPv4): IPv4 is N.N.N.N format. D (Credit cards): 13-16 digit format.",
+  "options": {
+   "A": "SSNs in US format",
+   "B": "Strings matching two capital letters followed by 6 digits (e.g., AB123456) — useful for passport numbers or internal codes",
+   "C": "IPv4 addresses",
+   "D": "Credit card numbers"
+  }
+ },
+ {
+  "id": "S3-103",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A Cloud DLP job is configured with maxFindingsPerItem=10. A single email in GCS contains 50 credit card numbers. How many findings are reported for that email?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "maxFindingsPerItem limits the number of findings PER CONTENT ITEM (file, row, etc.). A single email with 50 credit card numbers would have findings capped at 10 for that email. DLP reports the first 10 findings and stops inspecting further within that item. Use cases: (1) Prevent a single large file from dominating the findings report, (2) Performance optimization—stop scanning an item after confirming it's PII-dense. Note: maxFindings (global) and maxFindingsPerItem (per item) are separate configuration options.\n\nElimination: A (50): maxFindingsPerItem=10 caps at 10 per item. C (Skip email): The item IS scanned—just truncated after 10 findings. D (Only first): The limit is 10, not 1.",
+  "options": {
+   "A": "50 — all cards are found",
+   "B": "10 — the per-item limit caps findings at 10 for that single email",
+   "C": "0 — the limit skips the email",
+   "D": "1 — only the first finding per item"
+  }
+ },
+ {
+  "id": "S3-104",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A BigQuery Row Access Policy grants access to rows WHERE region = SESSION_USER(). What does this mean in practice?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery Row Access Policies (RAP) support SESSION_USER() as a dynamic value that resolves to the current authenticated user's email. Example: CREATE ROW ACCESS POLICY regional_filter ON dataset.table GRANT TO ('domain:example.com') FILTER USING (region = SESSION_USER()). This means user 'us-east@company.com' sees only rows where region='us-east@company.com'. More commonly, this pattern is used with a lookup table: FILTER USING (region IN (SELECT allowed_region FROM access_control_table WHERE user = SESSION_USER())). This creates dynamic, per-user data access without separate views per user.\n\nElimination: A (All rows): The policy filters rows per user. C (Service accounts only): SESSION_USER() resolves for any principal. D (Time zone): SESSION_USER() returns the authenticated user's email, not time zone.",
+  "options": {
+   "A": "All users see all rows",
+   "B": "Each user only sees rows where the region column value matches their Google identity email — used for region-based data segmentation per user",
+   "C": "Only service accounts can use SESSION_USER()",
+   "D": "SESSION_USER() returns the current time zone"
+  }
+ },
+ {
+  "id": "S3-105",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Secret Manager can notify a Pub/Sub topic when a secret rotation is needed. What triggers this notification?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager's rotation notification mechanism: (1) Configure a rotation period (e.g., 30 days) and Pub/Sub topic on the secret. (2) When next_rotation_time is reached, Secret Manager publishes a message to the Pub/Sub topic. (3) A Cloud Function (subscribed to the topic) receives the message and performs the rotation: generates a new secret value, creates a new secret version in Secret Manager, disables the old version. (4) Secret Manager updates next_rotation_time for the next cycle. This automation enables zero-downtime secret rotation without manual intervention.\n\nElimination: A (When value changes): The notification triggers BEFORE the change, prompting the change. C (1000 accesses): Access count doesn't trigger rotation. D (Daily at midnight): Rotation triggers based on configured period, not a fixed daily schedule.",
+  "options": {
+   "A": "When the secret value changes",
+   "B": "When the configured rotation period (next_rotation_time) is reached — the service sends a rotation notification so the application or automation can update the secret value",
+   "C": "When the secret is accessed 1000 times",
+   "D": "Daily at midnight regardless of rotation period"
+  }
+ },
+ {
+  "id": "S3-106",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A Cloud SQL instance uses CMEK. What happens to the instance if the Cloud KMS key is accidentally disabled?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud SQL with CMEK: the encryption key is required for disk read/write operations on the Cloud SQL persistent disk. When the KMS key is disabled: (1) New disk I/O operations fail because the disk's encryption key can no longer be unwrapped from KMS. (2) The Cloud SQL instance transitions to an error state. (3) Existing active queries may fail mid-execution. (4) Re-enabling the KMS key restores the instance without data loss (the data on disk remains encrypted but now accessible again). This is both the power of CMEK (instant revocation) and the risk (accidental key disable causes outage).\n\nElimination: A (Cached key): Cloud SQL doesn't permanently cache enough key material to continue operating through a key disable. C (Auto-deleted): Instances are not deleted on key disable. D (Falls back to default): CMEK instances don't fall back to Google-managed keys.",
+  "options": {
+   "A": "The instance continues running with cached key material",
+   "B": "The instance stops accepting new connections immediately; existing connections may continue briefly but the instance becomes inaccessible as the key is needed for disk operations",
+   "C": "The instance is deleted automatically",
+   "D": "Cloud SQL switches to default encryption automatically"
+  }
+ },
+ {
+  "id": "S3-107",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What are the three components of a Shielded VM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shielded VM components: (1) SECURE BOOT—ensures only signed bootloaders and OS kernels are loaded. Prevents bootkit and rootkit attacks. (2) vTPM (Virtual TPM)—a virtual Trusted Platform Module that provides hardware-rooted cryptographic key storage and enables Measured Boot attestation. Stores boot measurements. (3) INTEGRITY MONITORING—compares the boot sequence measurements against a known-good baseline. Alerts via Cloud Monitoring if the boot sequence deviates (indicating possible compromise). These three together create a chain of trust from hardware to OS to workload.\n\nElimination: A (CMEK, VPC-SC, IAP): These are separate GCP security services, not Shielded VM components. C (Cloud Armor, Firewall, OS Login): Network and access controls, not VM integrity features. D (ALTS, TLS, MACsec): Transport encryption protocols, not VM security components.",
+  "options": {
+   "A": "CMEK, VPC-SC, and IAP",
+   "B": "Secure Boot, vTPM (Virtual Trusted Platform Module), and Integrity Monitoring",
+   "C": "Cloud Armor, VPC Firewall, and OS Login",
+   "D": "ALTS, TLS, and MACsec"
+  }
+ },
+ {
+  "id": "S3-108",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What is FIPS 140-2 Level 3, and which GCP service provides it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "FIPS 140-2 (Federal Information Processing Standard) is NIST's standard for cryptographic modules: Level 1 = basic software. Level 2 = tamper-evidence. Level 3 = tamper-resistance + identity authentication + physical protection (the HSM must zeroize keys if physical intrusion is detected). Level 4 = complete physical protection. Cloud HSM is validated at FIPS 140-2 Level 3, making it suitable for: US Federal government compliance (FedRAMP High), financial industry regulations (PCI-DSS), defense contracts. For exam: 'FIPS 140-2 Level 3' = Cloud HSM answer.\n\nElimination: A (Firewall standard / Cloud Armor): FIPS 140-2 is a cryptographic module standard, not a firewall standard. C (Network encryption / Cloud VPN): FIPS 140-2 is about key storage hardware, not network protocols. D (Data classification / DLP): FIPS 140-2 is about cryptographic hardware, not data classification.",
+  "options": {
+   "A": "A firewall standard; provided by Cloud Armor",
+   "B": "A cryptographic module security standard from NIST; Cloud HSM (Hardware Security Module) provides FIPS 140-2 Level 3 certified hardware for key operations",
+   "C": "A network encryption standard; provided by Cloud VPN",
+   "D": "A data classification standard; provided by Cloud DLP"
+  }
+ },
+ {
+  "id": "S3-109",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "What is the difference between a Vertex AI Prediction endpoint with a VPC Peering private endpoint and one using Private Service Connect (PSC)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI private endpoint connectivity options: (1) VPC PEERING—Google's managed network for Vertex AI is peered with your VPC. You get a private IP from the peering. Limitation: VPC peering doesn't support transitive peering (your on-premises network can't reach the Vertex AI endpoint via the peered VPC directly). (2) PRIVATE SERVICE CONNECT (PSC)—you create a PSC endpoint (forwarding rule) in your own VPC with an IP you choose. Traffic routes to Vertex AI through a service attachment. PSC benefits: your IP stays in your CIDR range, no IP space conflicts from peering, on-premises connectivity works through Cloud VPN/Interconnect, more scalable for large networks.\n\nElimination: A (Identical): Different architectural patterns with different trade-offs. C (PSC only for GCS): PSC supports many services including Vertex AI. D (Cloud NAT for VPC Peering): VPC Peering doesn't require Cloud NAT.",
+  "options": {
+   "A": "They are identical",
+   "B": "VPC Peering exposes the endpoint via a shared VPC IP in your network; PSC exposes it via a private endpoint IP that you create in your VPC using a forwarding rule — PSC is more scalable and doesn't require transitive peering",
+   "C": "PSC only works for Cloud Storage",
+   "D": "VPC Peering requires a Cloud NAT; PSC does not"
+  }
+ },
+ {
+  "id": "S3-110",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "A Vertex AI custom training job is started with the following configuration: no VPC network, no service account specified, no CMEK. What are THREE security risks?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Default Vertex AI training job security gaps: (1) DEFAULT SERVICE ACCOUNT—if no SA is specified, the default Compute Engine service account (PROJECT_NUMBER-compute@developer.gserviceaccount.com) is used. This SA often has Editor role—massive over-privilege for a training job. (2) INTERNET EGRESS—without a configured VPC, the training job runs in Google's managed network with internet access. Training code could exfiltrate data or download malicious packages. (3) NO CMEK—training artifacts (model weights, checkpoints) are encrypted with Google-managed keys. No customer key control, no crypto-shredding capability. Minimum secure config: custom least-privilege SA + VPC network with egress controls + CMEK.\n\nElimination: A (No risks): Three clear security risks exist. C (Only CMEK): All three represent significant risks. D (Always isolated): Without explicit VPC configuration, training jobs have internet access.",
+  "options": {
+   "A": "No risks — default configurations are secure",
+   "B": "(1) Uses default Compute Engine SA with broad permissions, (2) Training job has internet egress (no VPC egress controls), (3) Training data and model stored with Google-managed keys (no customer key control)",
+   "C": "Only the missing CMEK is a risk",
+   "D": "Training jobs always use isolated networks — no internet risk"
+  }
+ },
+ {
+  "id": "S3-111",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "When CMEK is configured for a Vertex AI training job, what artifacts are encrypted?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI CMEK for training jobs encrypts: (1) MODEL CHECKPOINTS—intermediate model states saved during training (useful for resuming failed jobs but contain model IP). (2) FINAL MODEL ARTIFACTS—the trained model weights and configuration. (3) JOB METADATA—training configuration, hyperparameters, and pipeline information. Note: the INPUT TRAINING DATA (in GCS or BigQuery) must be separately protected with CMEK at the storage layer. The Vertex AI CMEK covers the OUTPUTS produced by the training job in Google's managed storage.\n\nElimination: A (Only final model): CMEK covers all job artifacts including checkpoints. C (Only input data): Input data protection is at the storage layer (GCS/BigQuery CMEK). D (Doesn't apply): Vertex AI does support CMEK for training.",
+  "options": {
+   "A": "Only the final model artifact",
+   "B": "Training job artifacts including model checkpoints, final model weights, and metadata stored in Google's managed storage for the job",
+   "C": "Only the input training data",
+   "D": "CMEK doesn't apply to Vertex AI training"
+  }
+ },
+ {
+  "id": "S3-112",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is Date Shifting in Cloud DLP and when should it be used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Date Shifting: (1) MECHANISM—shifts each date in a dataset by a random number of days (within a configurable range). (2) CONSISTENCY—dates for the SAME individual are all shifted by the SAME amount (using a per-patient key), so relative intervals are preserved. Example: Patient A's diagnosis (shifted +47 days) and follow-up (shifted +47 days) maintain the same 30-day gap. (3) USE CASE—HIPAA de-identification requires date shifting for dates of service, birth, admission, etc. (4) RESULT—the analytics on time-to-outcome, treatment duration, etc. remain valid without exposing the real date of service (PHI).\n\nElimination: A (Time zone conversion): Date Shifting changes the DATE VALUE, not the time zone. C (Converts to timestamps): Date Shifting shifts the date—doesn't change the format. D (Removes date fields): Removal is redaction—Date Shifting retains dates but obfuscates the specific date.",
+  "options": {
+   "A": "A time zone conversion feature",
+   "B": "Shifts dates by a random or fixed amount to preserve relative time intervals while obscuring exact dates — used for medical/financial analytics where time relationships matter but exact dates are PHI",
+   "C": "Converts dates to numeric timestamps",
+   "D": "Removes all date fields from datasets"
+  }
+ },
+ {
+  "id": "S3-113",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A GCS bucket contains mixed file types: .csv, .pdf, .jpg (scanned forms), .exe files. Cloud DLP scans the bucket. Which file types are inspected?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP file type support: INSPECTABLE—plain text, CSV, TSV, JSON, HTML, XML, PDF (text extraction), images (JPEG, PNG, BMP, GIF via OCR), Microsoft Office formats (Word, Excel). NOT INSPECTABLE—binary executables (.exe, .bin, .dll), compiled code, proprietary binary formats without parsers, encrypted files (DLP can't decrypt them). The .exe file is a binary executable—DLP cannot extract meaningful text content from it for PII inspection. DLP would skip or return an error for unsupported formats.\n\nElimination: A (Only CSV): DLP supports many formats. D (All including .exe): Binary executables are not supported for DLP text inspection.",
+  "options": {
+   "A": "Only .csv files",
+   "B": ".csv, .pdf, and .jpg (via OCR) are inspected; .exe binary files are not inspected as DLP inspects text content, not binary executables",
+   "C": "Only .pdf and .jpg",
+   "D": "All file types including .exe"
+  }
+ },
+ {
+  "id": "S3-114",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "Vertex AI uses envelope encryption where a Data Encryption Key (DEK) is encrypted by a Key Encryption Key (KEK). If you want to provide MAXIMUM key security for the KEK, which option achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For maximum KEK security: Cloud HSM (Hardware Security Module) provides FIPS 140-2 Level 3 protection—the key material is stored in tamper-resistant hardware. Key operations (wrap/unwrap DEK) are performed inside the HSM. The key material never leaves the HSM in plaintext. This is the highest security tier available in Cloud KMS. Financial institutions, healthcare organizations, and government agencies use HSM-backed keys for their most sensitive KEKs.\n\nElimination: A (Secret Manager): Secret Manager stores blobs—it cannot perform key derivation or wrapping operations. It's for application secrets, not cryptographic keys used for envelope encryption. C (GCS with UBLA): GCS is object storage—not for cryptographic key material. D (Daily rotation): Rotation frequency increases agility but doesn't change the security of the key storage medium. An HSM-backed key with monthly rotation is far more secure than a software key with daily rotation.",
+  "options": {
+   "A": "Store the KEK in Secret Manager",
+   "B": "Store the KEK as a Cloud HSM-backed key in Cloud KMS (FIPS 140-2 Level 3)",
+   "C": "Store the KEK in a GCS bucket with UBLA",
+   "D": "Rotate the KEK every day"
+  }
+ },
+ {
+  "id": "S3-115",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "In GCP's envelope encryption, when a client reads a CMEK-encrypted GCS object, what is the COMPLETE key unwrapping sequence?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete CMEK read flow: (1) Client sends authenticated GET request to GCS (via TLS). (2) GCS retrieves the object's encrypted bytes and the encrypted DEK (stored alongside the object). (3) GCS service account calls Cloud KMS API: projects/.../cryptoKeys/.../cryptoKeyVersions/...:decrypt (with the encrypted DEK). (4) Cloud KMS decrypts the DEK using the CMEK key material (this happens INSIDE KMS/HSM). (5) KMS returns the plaintext DEK to GCS. (6) GCS decrypts the object bytes IN MEMORY using the plaintext DEK. (7) GCS sends the plaintext object bytes over TLS to the client. Key point: the plaintext DEK exists briefly in GCS's memory during step 5-6.\n\nElimination: A (Direct client decryption): The client doesn't have the DEK—GCS handles decryption. C (DEK sent to client): KMS returns the DEK to GCS, not to the client. D (Automatic without KMS): KMS is explicitly involved in every read operation.",
+  "options": {
+   "A": "Client → GCS → Object decrypted → Client",
+   "B": "Client → GCS service → KMS (unwrap DEK using CMEK) → GCS decrypts object with plaintext DEK in memory → Encrypted object bytes → GCS re-encrypts for transit → Client",
+   "C": "Client → KMS → DEK sent to client → Client decrypts object",
+   "D": "Client → Google infrastructure → Object automatically decrypted"
+  }
+ },
+ {
+  "id": "S3-116",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is a Cloud DLP InspectTemplate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "An InspectTemplate stores: (1) List of InfoTypes to detect (e.g., US_SOCIAL_SECURITY_NUMBER, CREDIT_CARD_NUMBER, EMAIL_ADDRESS), (2) Minimum likelihood threshold (e.g., LIKELY), (3) maxFindings limits, (4) Custom InfoType definitions, (5) Exclusion rules. By storing these in a template, all DLP jobs across an organization can reference the same template (e.g., 'standard-pii-scan') ensuring: consistent detection across teams, centralized updates (change the template, all jobs get updated config), easier auditing. Templates are stored in the DLP service and referenced by resource name.\n\nElimination: A (Visual report): Not a visual template—it's a detection configuration. C (Cloud Scheduler): Templates don't schedule jobs. D (BigQuery schema): Template defines detection config, not storage schema.",
+  "options": {
+   "A": "A visual report template for DLP findings",
+   "B": "A reusable configuration specifying which InfoTypes to detect and inspection parameters — shared across jobs and API calls for consistency",
+   "C": "A Cloud Scheduler trigger for DLP jobs",
+   "D": "A BigQuery schema for findings storage"
+  }
+ },
+ {
+  "id": "S3-117",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is a Cloud DLP Job Trigger?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Job Triggers allow automated execution of DLP inspection jobs: (1) SCHEDULED—configure a cron schedule (e.g., every 6 hours, daily). DLP automatically creates and runs a job at each interval. (2) EVENT-BASED—can be combined with Pub/Sub to trigger on storage events. A job trigger contains: the inspection configuration (what to scan), the schedule, and optional notifications. Job triggers are essential for continuous compliance monitoring—ensuring ongoing scanning without manual job submission.\n\nElimination: A (Manual button): Job Triggers are automated—not manual. C (Pub/Sub message): Pub/Sub can be an event source but the trigger is the DLP Job Trigger configuration. D (Cloud Function calling DLP): That's a custom integration; a Job Trigger is a native DLP feature.",
+  "options": {
+   "A": "A manual button in the Cloud Console",
+   "B": "An automated schedule (cron-like) or event-based rule that automatically runs DLP inspection jobs — e.g., 'scan this GCS bucket every 24 hours'",
+   "C": "A Pub/Sub message that requests DLP scanning",
+   "D": "A Cloud Function that calls DLP"
+  }
+ },
+ {
+  "id": "S3-118",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A service account has the BigQuery Data Editor role at the ORGANIZATION level. A new BigQuery dataset is created in any project within the organization. Does the SA have access?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCP IAM inheritance: permissions flow DOWN the resource hierarchy (Organization → Folder → Project → Resource). A role granted at the organization level applies to ALL resources in ALL projects under that organization. BigQuery Data Editor at org level means: the SA can edit ANY dataset in ANY project in the organization—automatically, without needing explicit per-dataset grants. This is why org-level IAM should be used very carefully and only for truly cross-org roles.\n\nElimination: A (Project-level required): Organization-level grants inherit down. C (Same region): IAM is not region-dependent. D (After grant only): IAM grants apply to all existing and future resources in scope.",
+  "options": {
+   "A": "No, project-level IAM is required",
+   "B": "Yes, IAM roles granted at the organization level are inherited by all projects, datasets, and resources below in the hierarchy",
+   "C": "Only if the dataset is in the same region",
+   "D": "Only for datasets created after the IAM grant"
+  }
+ },
+ {
+  "id": "S3-119",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Where can Cloud DLP inspection job findings be saved?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP job findings storage options: (1) BigQuery—structured findings with fields: infoType, likelihood, location, quote (if enabled). Ideal for querying, dashboarding, and compliance reporting. (2) Cloud Storage—JSON files of findings for archival. (3) Pub/Sub—publish findings to a topic for real-time workflows (trigger a Lambda-like function when a high-severity finding is detected). Most organizations use BigQuery as the primary findings store and optionally Pub/Sub for alerting. The DLP Console UI shows findings for recent jobs but doesn't persist them long-term.\n\nElimination: A (Only Cloud Logging): Cloud Logging is not a DLP output sink. C (Console only): Console shows recent findings but doesn't serve as a persistent store. D (Secret Manager): Not a DLP findings output.",
+  "options": {
+   "A": "Only in Cloud Logging",
+   "B": "BigQuery (structured findings table), Cloud Storage (JSON format), and Pub/Sub (for streaming/triggering workflows)",
+   "C": "Only in the DLP Console UI",
+   "D": "Only in Secret Manager"
+  }
+ },
+ {
+  "id": "S3-120",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Which statement correctly describes the key management responsibility difference between CMEK and Google-managed encryption?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Responsibility matrix: GOOGLE-MANAGED: Key creation → Google. Rotation → Google (automatic). Access control to key → Google. Key destruction → Never (Google retains for service continuity). Customer visibility → None (except audit logs of service operations). CMEK: Key creation → Customer. Rotation → Customer (schedule in KMS or manual). Access control → Customer (who gets Encrypter/Decrypter on the key). Key destruction → Customer decision (with waiting period). Customer visibility → Full audit trail via Cloud KMS and Cloud Audit Logs. This is the trade-off: more control = more responsibility.\n\nElimination: A (Identical): Fundamentally different responsibility models. C (Less control): CMEK explicitly adds more customer control. D (Only customers can use Google-managed): Google-managed keys are used by Google's services, not directly by customers.",
+  "options": {
+   "A": "Google-managed and CMEK are identical in responsibility",
+   "B": "Google-managed: Google handles all aspects of key creation, rotation, storage, and destruction. CMEK: Customer is responsible for key rotation schedules, access control to the key (who can use it), and key destruction decisions. Google handles technical availability and HSM operations.",
+   "C": "CMEK gives customers less control than Google-managed",
+   "D": "Only customers can use Google-managed keys"
+  }
+ },
+ {
+  "id": "S3-121",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A Vertex AI model is trained on data from a data warehouse. Six months later, the organization receives a GDPR Subject Access Request (SAR) for an individual. How does ML Metadata help respond to the SAR?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GDPR Subject Access Request + ML flow: (1) Receive SAR for individual X. (2) Query ML Metadata: which datasets were used to train the deployed model? (3) Check those datasets: does individual X's data appear? (4) If yes: assess GDPR Article 22 obligations (right to explanation for automated decisions) and erasure implications (retraining without that data). (5) If no: document that individual X is not in the training data (ML Metadata provides the evidence). Without ML Metadata, answering this question requires manual investigation of all training pipeline runs—operationally infeasible at scale.\n\nElimination: A (Auto-generates): ML Metadata provides data lineage information—humans make compliance decisions. C (Not useful): ML Metadata is specifically valuable for this type of data lineage audit. D (Encrypts data): ML Metadata tracks artifact references, not encryption.",
+  "options": {
+   "A": "ML Metadata auto-generates SAR responses",
+   "B": "ML Metadata tracks which datasets were used in training. This allows auditors to determine if the individual's data was in the training set, a prerequisite for assessing whether the Right to Explanation (Article 22) or erasure obligations apply",
+   "C": "ML Metadata is not useful for GDPR compliance",
+   "D": "ML Metadata encrypts personal data in training sets"
+  }
+ },
+ {
+  "id": "S3-122",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A Vertex AI Workbench user notebook is behind IAP. What role must the user have to access the notebook via IAP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IAP access control: Identity-Aware Proxy uses its own IAM roles to control who can access IAP-protected resources. The specific role: roles/iap.httpsResourceAccessor (IAP-secured Web App User). This role is granted on the specific IAP resource (the notebook's load balancer/service, not project-wide). A user must have: (1) A valid Google identity (authenticated to Google). (2) This IAP role on the specific resource. (3) Meet any Access Context Manager access levels (device policy, network policy). Without roles/iap.httpsResourceAccessor, access is denied with HTTP 403 regardless of other permissions.\n\nElimination: A (Project Owner): Too broad—and Project Owner doesn't automatically grant IAP access to specific resources. C (Compute Instance Admin): Compute role for VM management—not for IAP access control. D (Cloud KMS Decrypter): Encryption role—not IAP access control.",
+  "options": {
+   "A": "Project Owner",
+   "B": "IAP-secured Web App User (roles/iap.httpsResourceAccessor) on the IAP resource for the notebook",
+   "C": "Compute Instance Admin",
+   "D": "Cloud KMS Decrypter"
+  }
+ },
+ {
+  "id": "S3-123",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is the difference between using the Cloud DLP REST API directly (content.inspect) versus a Cloud DLP Storage Inspection Job?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Two Cloud DLP usage patterns: (1) content.inspect API—synchronous. You send data IN THE REQUEST BODY. Returns findings in the response. Limit: ~500KB per request. Used for: real-time pipeline inspection, validating form inputs, inspecting in-flight data in Dataflow. (2) Storage Inspection Jobs—asynchronous. You specify a storage location (GCS bucket, BigQuery dataset). DLP manages scanning the entire location, handling pagination and parallelism. Scale: can scan petabytes. Returns when complete or at a specified interval. Used for: compliance audits, data discovery, scheduled scans. Both can use InspectTemplates for consistent configuration.\n\nElimination: A (No difference): Fundamentally different patterns for different use cases. C (More IAM): Both require DLP API permissions. D (GCS only): Storage Jobs support GCS, BigQuery, and Datastore.",
+  "options": {
+   "A": "There is no difference",
+   "B": "content.inspect is a synchronous API call for small, in-flight data; Storage Jobs are asynchronous and scale to inspect petabytes in GCS or BigQuery automatically",
+   "C": "content.inspect requires more IAM permissions",
+   "D": "Storage Jobs only work on GCS, not BigQuery"
+  }
+ },
+ {
+  "id": "S3-124",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A Cloud Function must be triggered whenever a new file is uploaded to a GCS bucket. What is the recommended architecture?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Event-driven GCS architecture: (1) GCS OBJECT_FINALIZE event is generated when a new object is successfully written to GCS. (2) Configure a Pub/Sub notification or Eventarc trigger on the bucket for this event type. (3) Cloud Function subscribes to the Pub/Sub topic (or is directly triggered by Eventarc). (4) Cloud Function receives the event with the object name and bucket information. (5) Function processes the new file. This is a push model (GCS pushes events) vs. a pull model (polling). Push is preferred: faster (sub-second invocation), no wasted API calls for polling, and scales automatically.\n\nElimination: A (Poll every minute): Polling wastes API quota, introduces up to 60s latency, and scales poorly. C (Cloud Scheduler): Scheduler adds polling overhead. D (List objects polling): Same issues as A.",
+  "options": {
+   "A": "Poll the GCS bucket every minute",
+   "B": "Configure a GCS Pub/Sub notification (OBJECT_FINALIZE event) or Eventarc trigger → Cloud Function is invoked automatically on each new object",
+   "C": "Use Cloud Scheduler to check for new objects",
+   "D": "Write the Cloud Function to use GCS list objects API"
+  }
+ },
+ {
+  "id": "S3-125",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "You create a Secret Manager secret with a TTL (Time-to-Live) of 7 days. What happens after 7 days?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager TTL (ttl field): configures an automatic expiration time for ephemeral secrets. After the TTL expires: (1) The secret is AUTOMATICALLY DELETED—including all versions and the secret metadata. (2) This is PERMANENT—no recovery. Use case: temporary secrets for CI/CD pipelines, short-lived API keys for testing, ephemeral credentials for one-time operations. Note: The event_time - create_time = TTL. After deletion, any application trying to access this secret will get a 'Not Found' error. Compare with rotation: rotation creates new versions—TTL deletes the entire secret.\n\nElimination: A (Auto-rotated): TTL is for deletion, not rotation. C (Archived): Secret Manager doesn't have an 'archive' state—it's enabled, disabled, or deleted. D (Notification only): TTL causes actual deletion, not just notification.",
+  "options": {
+   "A": "The secret is automatically rotated",
+   "B": "The secret and ALL its versions are automatically deleted — TTL configures automatic deletion for ephemeral secrets",
+   "C": "The secret is archived but not deleted",
+   "D": "A notification is sent but nothing is deleted"
+  }
+ },
+ {
+  "id": "S3-126",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Cloud DLP storage scans support sampling. What does a 50% sampling rate mean for a BigQuery table?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP sampling for BigQuery: sets the proportion of rows to inspect (e.g., TOP=50% inspects the first half; RANDOM_START=50% inspects a random 50%). Benefits: (1) Cost reduction—inspect 50% of rows for ~50% of the cost. (2) Time reduction—faster scan completion. (3) Trade-off—you might miss PII that appears only in the unsampled rows. Use cases: large tables where the presence of PII is the question (not the exact count), initial discovery scans, cost-constrained environments. For compliance certification, 100% inspection may be required.\n\nElimination: A (50% of columns): Sampling is row-based, not column-based. C (50% of duration): Duration is a result of sampling, not the configuration. D (50% of InfoTypes): InfoType selection is in the InspectConfig, not related to sampling rate.",
+  "options": {
+   "A": "Only 50% of columns are scanned",
+   "B": "DLP randomly selects approximately 50% of rows to inspect — reduces cost and time while providing statistical confidence of PII presence",
+   "C": "The job runs for 50% of its normal duration",
+   "D": "Only 50% of InfoTypes are checked"
+  }
+ }
+]

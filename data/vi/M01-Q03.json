@@ -1,0 +1,147 @@
+{
+ "id": "M01-Q03",
+ "subdomain": "1.4",
+ "topic": "Cloud Audit Logs & data access logs",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một security engineer cần cấp cho một kiểm toán viên bên thứ ba quyền chỉ đọc Cloud Logging cho một GCP project cụ thể, nhưng kiểm toán viên KHÔNG được đọc các log entry chứa dữ liệu nhạy cảm trong log bucket 'data_access'. Kiểm toán viên có tài khoản Google. Cách nào đáp ứng yêu cầu theo nguyên tắc least privilege?",
+ "questionAnalysisVi": {
+  "problem": "Cấp quyền đọc log nhưng loại trừ rõ ràng các Data Access audit log nhạy cảm.",
+  "constraints": [
+   "Chỉ đọc (read-only)",
+   "KHÔNG được thấy DATA_ACCESS log",
+   "Least privilege, phạm vi một project"
+  ],
+  "testedKnowledge": "Log views và roles/logging.viewAccessor; khác biệt giữa logging.viewer và logging.privateLogViewer; sink exclusion."
+ },
+ "keywords": [
+  {
+   "term": "read-only access to Cloud Logging",
+   "noteVi": "→ vai trò dạng viewer"
+  },
+  {
+   "term": "must NOT be able to read log entries",
+   "noteVi": "→ cần giới hạn quyền đọc chi tiết"
+  },
+  {
+   "term": "data_access",
+   "noteVi": "→ Data Access audit log cần privateLogViewer"
+  },
+  {
+   "term": "least privilege",
+   "noteVi": "→ cấp quyền trên view cụ thể thay vì project"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Exclusion filter trên sink chỉ quyết định log nào được GHI vào bucket; nó làm mất luôn Data Access log với mọi người (ảnh hưởng điều tra, tuân thủ) chứ không phải kiểm soát ai được đọc. Đây là thay đổi routing, không phải kiểm soát truy cập.",
+   "whenToUse": "Dùng exclusion khi muốn giảm chi phí ingest bằng cách bỏ log không cần lưu (vd log debug khối lượng lớn)."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "roles/logging.privateLogViewer chính là role cho phép đọc Data Access audit log, ngược hoàn toàn với yêu cầu.",
+   "whenToUse": "Cấp cho đội điều tra bảo mật cần xem ai đã đọc dữ liệu nào (Data Access audit log)."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Về kỹ thuật roles/logging.viewer đúng là không đọc được Data Access log, nhưng role này cấp đọc mọi log khác ở cấp project và dựa vào hành vi mặc định của role chứ không phải giới hạn tường minh. Đáp án key ưu tiên kiểm soát rõ ràng ở cấp view.",
+   "whenToUse": "Hợp lý khi chỉ cần một role có sẵn đơn giản cho người xem log vận hành toàn project và chấp nhận phạm vi rộng."
+  },
+  "D": {
+   "isCorrect": true,
+   "explanation": "Log view cho phép giới hạn tập log entry trong một bucket bằng filter (vd `NOT LOG_ID(\"cloudaudit.googleapis.com/data_access\")`). Cấp roles/logging.viewAccessor chỉ trên view đó (qua IAM Condition theo tên view) nghĩa là kiểm toán viên chỉ đọc đúng phần log được phép, đây là least privilege tường minh và dễ kiểm toán.",
+   "whenToUse": "Tốt nhất khi cần chia sẻ một phần log trong bucket cho bên ngoài hoặc từng đội, với ranh giới truy cập rõ ràng."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Log view** = tập con log entry trong một log bucket, định nghĩa bằng filter; truy cập qua `roles/logging.viewAccessor`.",
+  "`roles/logging.viewer` không đọc được Data Access audit log; `roles/logging.privateLogViewer` thì đọc được.",
+  "Sink exclusion điều khiển routing/lưu trữ, không phải phân quyền đọc.",
+  "Data Access audit log thường tắt mặc định (trừ BigQuery) và chứa thông tin nhạy cảm."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Log view vs Sink exclusion",
+   "differenceVi": "Log view giới hạn AI đọc được gì; exclusion quyết định log có được lưu hay không."
+  },
+  {
+   "services": "logging.viewer vs logging.privateLogViewer",
+   "differenceVi": "privateLogViewer = viewer + quyền đọc Data Access log và log riêng tư."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Yêu cầu chia sẻ MỘT PHẦN log trong bucket cho một người → log view + viewAccessor.",
+  "eliminationKeywords": [
+   "privateLogViewer → có Data Access log",
+   "exclusion filter → routing, không phải quyền đọc"
+  ],
+  "traps": [
+   "Phương án C nghe đúng về mặt kỹ thuật; đề muốn kiểm soát tường minh nên chọn D."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Kiểm toán viên đọc log qua log view",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Kiểm toán viên",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "IAM: logging.viewAccessor",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Log view (loại DATA_ACCESS)",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "_Default log bucket",
+    "kind": "resource"
+   },
+   {
+    "id": "n5",
+    "label": "Chỉ thấy log không nhạy cảm",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "quyền trên view"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "filter"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Configure log views on a log bucket",
+   "url": "https://cloud.google.com/logging/docs/logs-views"
+  },
+  {
+   "title": "Access control with IAM (Cloud Logging)",
+   "url": "https://cloud.google.com/logging/docs/access-control"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "needs-review",
+  "noteVi": "D là cách tường minh nhất và đúng như key. Tuy nhiên C cũng đúng về mặt kỹ thuật (roles/logging.viewer không đọc được Data Access log), nên câu hỏi có phần tranh cãi; khi thi hãy ưu tiên đáp án có kiểm soát chi tiết (log view)."
+ }
+}

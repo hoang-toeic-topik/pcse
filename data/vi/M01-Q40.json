@@ -1,0 +1,141 @@
+{
+ "id": "M01-Q40",
+ "subdomain": "5.1",
+ "topic": "Log routing, sinks & log storage",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty bị khung tuân thủ yêu cầu duy trì audit log bất biến, không thể bị bất kỳ ai sửa hoặc xoá, kể cả quản trị viên tổ chức, trong tối thiểu 7 năm. Cấu hình Cloud Logging nào đáp ứng yêu cầu này?",
+ "questionAnalysisVi": {
+  "problem": "Lưu audit log ở dạng WORM bất biến trong 7 năm, kể cả admin không xoá được.",
+  "constraints": [
+   "Bất biến: không ai sửa hoặc xoá, kể cả org admin",
+   "Lưu tối thiểu 7 năm"
+  ],
+  "testedKnowledge": "Cloud Storage Bucket Lock với retention policy bị khoá, so với các đích sink khác."
+ },
+ "keywords": [
+  {
+   "term": "immutable audit logs",
+   "noteVi": "→ cần WORM: Bucket Lock"
+  },
+  {
+   "term": "including organization administrators",
+   "noteVi": "→ IAM không đủ (loại D)"
+  },
+  {
+   "term": "7 years",
+   "noteVi": "→ loại _Required (400 ngày)"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Sink sang Cloud Storage với retention policy 7 năm và đã khoá (Bucket Lock) tạo lưu trữ WORM: không ai, kể cả owner hay org admin, xoá được object hoặc rút ngắn retention trước hạn. Đáp ứng cả bất biến lẫn 7 năm.",
+   "whenToUse": "Khi quy định yêu cầu lưu trữ WORM dài hạn như SEC 17a-4, FINRA, lưu log kiểm toán."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Table expiration trong BigQuery quyết định khi nào xoá bảng, không ngăn admin xoá hoặc sửa dữ liệu trước đó; không phải cơ chế WORM.",
+   "whenToUse": "Khi cần phân tích log bằng SQL và tự động dọn dữ liệu cũ sau thời hạn."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Bucket _Required chỉ lưu 400 ngày cố định, ngắn hơn nhiều so với 7 năm, và chỉ chứa một số loại log.",
+   "whenToUse": "Khi chỉ cần đảm bảo Admin Activity và System Event audit log được giữ 400 ngày miễn phí."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Pub/Sub không phải nơi lưu trữ lâu dài; giới hạn IAM không tạo ra tính bất biến vì admin có quyền đủ vẫn có thể xoá.",
+   "whenToUse": "Khi cần stream log tới SIEM hoặc hệ thống bên ngoài để xử lý gần thời gian thực."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Bucket Lock**: khi retention policy đã khoá thì không thể gỡ hay rút ngắn, chỉ có thể kéo dài.",
+  "Object chưa hết retention không thể xoá hay ghi đè, kể cả bởi project owner hay org admin.",
+  "Bucket `_Required` lưu 400 ngày, không đổi được; bucket `_Default` mặc định 30 ngày, tuỳ chỉnh tới 3650 ngày.",
+  "Log bucket của Cloud Logging cũng có thể khoá retention (locked retention), là một lựa chọn thay thế.",
+  "Kết hợp aggregated sink cấp org để gom đủ audit log về bucket khoá."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Bucket Lock vs Object Versioning",
+   "differenceVi": "Versioning giữ phiên bản cũ nhưng vẫn xoá được; Bucket Lock thực thi bất biến theo thời gian."
+  },
+  {
+   "services": "BigQuery table expiration vs Cloud Storage retention policy",
+   "differenceVi": "Expiration là tự xoá sau hạn; retention policy là cấm xoá trước hạn."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Từ khoá immutable, WORM, kể cả admin không xoá được, nhiều năm → Cloud Storage Bucket Lock.",
+  "eliminationKeywords": [
+   "400 days → loại khi yêu cầu nhiều năm",
+   "only the compliance team has access → IAM không phải bất biến"
+  ],
+  "traps": [
+   "Nhầm table expiration với retention bất biến"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Lưu audit log bất biến 7 năm",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Audit logs toàn tổ chức",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "Log sink",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Cloud Storage bucket",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "Retention 7 năm, đã khoá",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Log WORM, không ai xoá được",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Bucket Lock",
+   "url": "https://cloud.google.com/storage/docs/bucket-lock"
+  },
+  {
+   "title": "Routing and storage overview",
+   "url": "https://cloud.google.com/logging/docs/routing/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Đáp án A đúng. Ngoài ra hiện nay log bucket của Cloud Logging cũng hỗ trợ khoá retention (tới 3650 ngày), là phương án thay thế hợp lệ."
+ }
+}

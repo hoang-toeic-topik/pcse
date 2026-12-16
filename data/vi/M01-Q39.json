@@ -1,0 +1,168 @@
+{
+ "id": "M01-Q39",
+ "subdomain": "4.1",
+ "topic": "Vulnerability scanning & Artifact Registry",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty đang triển khai pipeline CI/CD cho một ứng dụng microservices dạng container. Đội bảo mật yêu cầu mọi container image phải được quét lỗ hổng trước khi triển khai lên GKE production. Image có CVE mức CRITICAL phải bị chặn, còn CVE mức HIGH sẽ kích hoạt quy trình review nhưng không chặn triển khai. Tổ hợp dịch vụ GCP nào thực hiện chính sách này?",
+ "questionAnalysisVi": {
+  "problem": "Thực thi chính sách: chặn CVE CRITICAL khi deploy, CVE HIGH chỉ kích hoạt review.",
+  "constraints": [
+   "Quét mọi image trước khi deploy lên GKE production",
+   "CRITICAL → chặn",
+   "HIGH → review, không chặn"
+  ],
+  "testedKnowledge": "Artifact Analysis vulnerability scanning, Binary Authorization với attestation dựa trên kết quả quét, thông báo Pub/Sub."
+ },
+ "keywords": [
+  {
+   "term": "scanned for vulnerabilities",
+   "noteVi": "→ Artifact Registry / Artifact Analysis scanning"
+  },
+  {
+   "term": "CRITICAL severity CVEs must be blocked",
+   "noteVi": "→ cần thực thi lúc deploy: Binary Authorization"
+  },
+  {
+   "term": "trigger a review workflow",
+   "noteVi": "→ thông báo Pub/Sub"
+  },
+  {
+   "term": "before being deployed to production GKE",
+   "noteVi": "→ admission control trên GKE"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Artifact Registry scanning phát hiện CVE; attestor chỉ ký image vượt qua kiểm tra CRITICAL, Binary Authorization chặn image không có attestation ngay tại GKE; Pub/Sub thông báo occurrence HIGH để mở quy trình review. Đáp ứng đủ cả hai mức chính sách.",
+   "whenToUse": "Khi cần chính sách phân tầng theo mức độ CVE và thực thi tại thời điểm deploy."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Fail build chỉ chặn ở bước build; image cũ đã build trước hoặc được push trực tiếp vẫn có thể deploy, và CVE mới phát hiện sau build không bị chặn. Thiếu lớp thực thi khi deploy.",
+   "whenToUse": "Khi chỉ cần shift-left, cảnh báo sớm cho developer trong CI, bổ sung cho Binary Authorization."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Node auto-repair sửa node không khoẻ dựa trên health check, không đọc CVE của container image.",
+   "whenToUse": "Khi cần GKE tự khôi phục node lỗi (NotReady, hết đĩa)."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Container Registry đã bị thay thế bởi Artifact Registry, và cleanup/lifecycle policy xoá image theo tuổi hoặc tag chứ không theo mức CVE.",
+   "whenToUse": "Khi muốn tiết kiệm dung lượng bằng cách dọn image cũ trong Artifact Registry (cleanup policies)."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Artifact Analysis** (trước là Container Analysis) quét lỗ hổng image trong Artifact Registry và lưu kết quả dạng occurrence.",
+  "**Binary Authorization** chặn image không có attestation hợp lệ tại GKE; attestation có thể tạo dựa trên kết quả quét (ví dụ qua Cloud Build hoặc kritis signer).",
+  "Artifact Analysis phát thông báo qua **Pub/Sub** khi có occurrence mới, dùng để kích hoạt quy trình review.",
+  "Binary Authorization **continuous validation** có thể kiểm tra lại pod đang chạy theo policy.",
+  "Container Registry đã ngừng; dùng **Artifact Registry**."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Chặn ở CI (Cloud Build) vs chặn khi deploy (Binary Authorization)",
+   "differenceVi": "CI chỉ kiểm soát image đi qua pipeline; Binary Authorization kiểm soát mọi image được deploy lên cluster."
+  },
+  {
+   "services": "Container Registry vs Artifact Registry",
+   "differenceVi": "Container Registry đã bị khai tử; Artifact Registry là registry thay thế, hỗ trợ nhiều định dạng và quét lỗ hổng."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề yêu cầu chặn image theo mức CVE khi deploy → Artifact Registry scanning + Binary Authorization; phần không chặn → Pub/Sub notification.",
+  "eliminationKeywords": [
+   "node auto-repair → loại",
+   "lifecycle policy theo CVE → loại",
+   "chỉ fail build → thiếu enforcement"
+  ],
+  "traps": [
+   "Nghĩ chặn ở CI là đủ"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Chính sách CVE phân tầng",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Image push lên Artifact Registry",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "Artifact Analysis quét CVE",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Có CVE CRITICAL?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "Attestor ký attestation",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Binary Authorization cho deploy",
+    "kind": "result"
+   },
+   {
+    "id": "n6",
+    "label": "Bị chặn khi deploy",
+    "kind": "threat"
+   },
+   {
+    "id": "n7",
+    "label": "Pub/Sub → review CVE HIGH",
+    "kind": "service"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Không"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   },
+   {
+    "from": "n3",
+    "to": "n6",
+    "label": "Có"
+   },
+   {
+    "from": "n2",
+    "to": "n7",
+    "label": "HIGH"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Artifact Analysis and vulnerability scanning",
+   "url": "https://cloud.google.com/artifact-analysis/docs/artifact-analysis"
+  },
+  {
+   "title": "Binary Authorization overview",
+   "url": "https://cloud.google.com/binary-authorization/docs/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "outdated",
+  "noteVi": "Đáp án A vẫn đúng về kiến trúc, nhưng tên gọi đã đổi: Container Analysis nay là Artifact Analysis; Google Container Registry (đáp án D) đã ngừng và được thay bằng Artifact Registry."
+ }
+}

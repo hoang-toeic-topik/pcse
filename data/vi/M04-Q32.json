@@ -1,0 +1,159 @@
+{
+  "id": "M04-Q32",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng GKE và đã bật Container Threat Detection (CTD) thông qua Security Command Center Premium. CTD tạo một finding: 'Suspicious Binary Executed: /tmp/cryptominer.' Quy trình ứng phó sự cố yêu cầu: (1) Pod bị ảnh hưởng phải bị dừng ngay lập tức, (2) Node phải được cordon và drain, (3) Bằng chứng phải được bảo toàn. Pipeline phản hồi tự động nào thực hiện cả ba bước theo đúng thứ tự?",
+  "questionAnalysisVi": {
+    "problem": "Tự động hoá phản ứng với finding CTD: dừng pod, cô lập node và bảo toàn bằng chứng.",
+    "constraints": [
+      "Phải tự động",
+      "Đủ 3 bước: xoá pod, cordon/drain node, bảo toàn bằng chứng",
+      "Không phá huỷ bằng chứng"
+    ],
+    "testedKnowledge": "Kiến trúc tự động hoá ứng phó sự cố: SCC notification → Pub/Sub → Cloud Functions."
+  },
+  "keywords": [
+    {
+      "term": "Container Threat Detection",
+      "noteVi": "→ finding trong SCC, xuất qua notification config"
+    },
+    {
+      "term": "terminated immediately",
+      "noteVi": "→ cần tự động, không thủ công"
+    },
+    {
+      "term": "Evidence must be preserved",
+      "noteVi": "→ snapshot disk, không xoá cluster"
+    },
+    {
+      "term": "automated response pipeline",
+      "noteVi": "→ Pub/Sub + function"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "SCC notification config đẩy finding sang Pub/Sub; Cloud Function gọi Kubernetes API để xoá pod, cordon node, và gọi Compute API chụp snapshot boot disk của node làm bằng chứng. Đáp ứng đủ ba yêu cầu một cách tự động. Thực tế nên cân nhắc snapshot trước khi xoá pod để giữ tối đa artifact, nhưng A là lựa chọn duy nhất tự động và đủ bước.",
+      "whenToUse": "Khi cần SOAR nhẹ trên Google Cloud: phản hồi gần thời gian thực dựa trên finding SCC."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Email cho SRE làm thủ công vi phạm yêu cầu tự động và \"ngay lập tức\", tạo độ trễ trong khi cryptominer vẫn chạy.",
+      "whenToUse": "Khi tổ chức chưa có tự động hoá và chỉ cần cảnh báo cho on-call xử lý theo runbook."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Không tồn tại \"GKE Autopilot incident response workflow\" dựng sẵn. Eventarc có thể kích hoạt workflow, nhưng logic phản hồi vẫn phải tự viết.",
+      "whenToUse": "Khi đã tự xây dựng workflow (Cloud Workflows) và dùng Eventarc làm trigger."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Xoá toàn bộ cluster gây gián đoạn toàn bộ dịch vụ và phá huỷ bằng chứng, trái yêu cầu (3).",
+      "whenToUse": "Hầu như không bao giờ; chỉ khi cluster bị chiếm quyền hoàn toàn và đã thu thập bằng chứng, cần dựng lại từ đầu."
+    }
+  },
+  "coreKnowledgeVi": [
+    "SCC **notification config** xuất finding sang Pub/Sub theo filter.",
+    "Ứng phó container: xoá/cô lập pod, `kubectl cordon` + `drain` node, snapshot disk node cho forensics.",
+    "Bảo toàn bằng chứng trước khi khắc phục phá huỷ.",
+    "Container Threat Detection là dịch vụ của SCC Premium/Enterprise."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "SCC notifications vs Cloud Monitoring alert",
+      "differenceVi": "SCC notification gửi finding sang Pub/Sub để tự động hoá; Monitoring alert dựa trên metric/log."
+    },
+    {
+      "services": "Cordon vs drain",
+      "differenceVi": "Cordon ngăn lập lịch pod mới; drain di dời các pod đang chạy khỏi node."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề liệt kê các bước IR và yêu cầu \"automated\".",
+    "eliminationKeywords": [
+      "email → thủ công",
+      "delete cluster → mất bằng chứng"
+    ],
+    "traps": [
+      "Chọn đáp án có tên tính năng nghe hợp lý nhưng không tồn tại"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tự động ứng phó finding CTD",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cryptominer trong pod",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Container Threat Detection",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "SCC notification → Pub/Sub",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Function",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Xoá pod, cordon node",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Snapshot disk làm bằng chứng",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "phát hiện"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "finding"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "trigger"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "K8s API"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Compute API"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Container Threat Detection overview",
+      "url": "https://cloud.google.com/security-command-center/docs/concepts-container-threat-detection-overview"
+    },
+    {
+      "title": "Enabling finding notifications",
+      "url": "https://cloud.google.com/security-command-center/docs/how-to-notifications"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

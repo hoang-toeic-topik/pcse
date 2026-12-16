@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S1-376",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "A Service Account is listed as a 'member' in an IAM policy with roles/storage.admin. What security concern does this raise?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Granting Admin roles to SAs: (1) Violates Least Privilege — most workloads only need specific, limited operations. (2) Creates large blast radius — if the SA key is leaked or the workload is compromised, an attacker has storage.admin capabilities including deleting all buckets. (3) Should be remediated: identify what specific operations the SA needs and use more granular roles.\n\nElimination: A: SAs CAN hold admin roles — the question is whether they SHOULD. C: No such restriction. D: No license requirement for IAM roles.",
+  "options": {
+   "A": "Service Accounts cannot hold the storage.admin role",
+   "B": "Service accounts with Admin roles have a much higher blast radius if their credentials are compromised — every application or workload using that SA could potentially delete all storage",
+   "C": "The SA cannot be used in production environments with admin roles",
+   "D": "Storage Admin requires Premium Cloud Identity"
+  }
+ },
+ {
+  "id": "S1-377",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is 'Service Account key audit best practice' using Cloud Audit Logs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SA key audit process: (1) Cloud Logging: filter for protoPayload.authenticationInfo.principalEmail = 'sa@project.iam.gserviceaccount.com'. (2) Look for: keys not used in 90+ days (rotation candidates), keys used from unexpected IPs, keys used for unusual API calls, keys used at unusual hours. (3) Supplement with: SCC findings for leaked keys, IAM Recommender for unused permissions. Regular manual review is required.\n\nElimination: A: Audit logs don't auto-delete keys. C: Premium not required for log analysis. D: SCC can surface some findings but comprehensive auditing requires manual log analysis.",
+  "options": {
+   "A": "Audit logs automatically delete SA keys that haven't been used in 90 days",
+   "B": "Regularly review Cloud Audit Logs filtered for SA authentication events to identify unused, old, or anomalously used keys",
+   "C": "Service Account key auditing requires Cloud Identity Premium",
+   "D": "SA key audit is automatic in Security Command Center without manual review"
+  }
+ },
+ {
+  "id": "S1-378",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What is 'impersonation chaining' use case in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Legitimate use case: Project-A has SA-A (low privilege). Project-B has SA-B (BigQuery Reader on Project-B's dataset). SA-A needs to query Project-B's BigQuery. Solution: Grant SA-A roles/iam.serviceAccountTokenCreator on SA-B. SA-A impersonates SA-B to make the BigQuery query. SA-A doesn't directly have BigQuery permissions — it only has the ability to temporarily act as SA-B for that specific purpose.\n\nElimination: A: A SA cannot impersonate itself. C: VPC-SC bypass would require different mechanisms. D: Impersonation chaining has legitimate use cases when properly controlled.",
+  "options": {
+   "A": "A recursive attack where one SA continuously impersonates itself",
+   "B": "Legitimate cross-project or cross-service authorization where SA-A impersonates SA-B to access resources SA-B has permissions for, without SA-A needing those permissions directly",
+   "C": "A technique to bypass VPC Service Controls",
+   "D": "Impersonation chaining is always a security anti-pattern and should never be used"
+  }
+ },
+ {
+  "id": "S1-379",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is 'service account key maximum lifetime' and how does it compare to the default?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When creating SA keys via the API: you can optionally set a key expiry time. The key will automatically be invalidated after that date. If no expiry is set, the default is 10 years (the maximum if you don't explicitly set a shorter one). Best practice: always set a key expiry when creating keys — 90 days or less depending on risk tolerance.\n\nElimination: A: The maximum is not fixed at 10 years — you can set any expiry. B: Keys do eventually expire — default is 10 years. D: Incorrect default.",
+  "options": {
+   "A": "Maximum: 10 years (same as default)",
+   "B": "No maximum — keys last indefinitely",
+   "C": "Maximum can be set to any value; the DEFAULT if not set is 10 years; best practice is to set it much shorter (e.g., 90 days)",
+   "D": "Maximum: 1 year; Default: 90 days"
+  }
+ },
+ {
+  "id": "S1-380",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is the 'default' Service Account for Cloud Build and what are the security implications?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build's default SA has the Editor role — giving it broad read/write access to all project resources. Security best practice: create a dedicated Cloud Build SA with only the permissions needed for the specific pipeline (e.g., push to Artifact Registry, deploy to Cloud Run, write to specific GCS bucket). This follows Least Privilege and limits blast radius if the build pipeline is compromised.\n\nElimination: A: Cloud Build does have a default SA. C: Build doesn't use the project owner's account. D: The default Cloud Build SA is user-modifiable.",
+  "options": {
+   "A": "No default SA — Cloud Build requires explicit SA configuration",
+   "B": "The Cloud Build SA ([project-number]@cloudbuild.gserviceaccount.com) is auto-created with Editor role — security risk because it can access and modify all resources in the project",
+   "C": "Cloud Build uses the project owner's account for builds",
+   "D": "Cloud Build uses a Google-managed SA that cannot be modified"
+  }
+ },
+ {
+  "id": "S1-381",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "easy",
+  "question": "What are the four main IAM principal types in Google Cloud?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The four main IAM principal types: (1) Google Account (user:): individual Google accounts — human users. (2) Google Group (group:): collections of principals — can contain users, SAs, other groups. (3) Service Account (serviceAccount:): non-human machine identities. (4) Cloud Identity Domain/Workspace (domain:): all users in a specific domain. Also: allUsers (anyone) and allAuthenticatedUsers (any authenticated Google account).\n\nElimination: A: Those are role types, not principal types. C/D: Not IAM principal type taxonomy.",
+  "options": {
+   "A": "Owner, Editor, Viewer, Custom",
+   "B": "Google Account (user), Google Group, Service Account, Cloud Identity domain/organization",
+   "C": "Individual, Team, Department, Organization",
+   "D": "Human, Machine, Application, Network"
+  }
+ },
+ {
+  "id": "S1-382",
+  "domain": "1",
+  "subdomain": "1.5",
+  "sourceTopic": "Resource Hierarchy",
+  "difficulty": "medium",
+  "question": "What is 'Resource Manager Tags' and how do they differ from 'Labels'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Tags vs Labels: Tags are org/folder-scoped resources with defined keys and values — used in IAM Conditions (resource.matchTag) and Org Policy targeting (tag-based conditions). Labels are free-form key-value strings attached to resources — used for billing allocation, filtering in the console, and organizing resources. Labels CANNOT be used in IAM Conditions.\n\nElimination: A: They have distinct capabilities. C: Descriptions are reversed. D: Descriptions are reversed.",
+  "options": {
+   "A": "Tags and Labels are identical",
+   "B": "Tags: strongly typed (defined at org/folder level), IAM-aware (can be used in IAM Conditions and Org Policy). Labels: free-form key-value pairs, used for billing/filtering but cannot drive security decisions",
+   "C": "Tags: for billing; Labels: for security",
+   "D": "Tags: free-form; Labels: strongly typed"
+  }
+ },
+ {
+  "id": "S1-383",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What Org Policy constraint ensures VMs have their OS Login enabled?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "constraints/compute.requireOsLogin enforces OS Login on all Compute Engine VMs. OS Login links a user's Linux account to their Google Cloud identity — SSH access is managed via IAM (roles/compute.osLogin, roles/compute.osAdminLogin) rather than SSH keys in instance metadata. This provides centralized SSH access control and eliminates the need to manage instance-level SSH keys.\n\nElimination: A: requireShieldedVm enforces Shielded VM features — different security control. C: Not a real constraint. D: Not a real constraint.",
+  "options": {
+   "A": "constraints/compute.requireShieldedVm",
+   "B": "constraints/compute.requireOsLogin",
+   "C": "constraints/compute.disableRootLogin",
+   "D": "constraints/iam.requireUserAccounts"
+  }
+ },
+ {
+  "id": "S1-384",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What are 'IAM Conditions: request.time' use cases?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "request.time in IAM Conditions is a versatile time attribute. Use cases: (1) Expiry date: request.time < timestamp('2026-12-31T00:00:00Z') — access until year end. (2) Business hours: getDayOfWeek >= 1 AND getDayOfWeek <= 5 AND getHours >= 9 AND getHours <= 17. (3) Maintenance windows. (4) Compliance: access only during audit periods. (5) Contractor time-limited access.\n\nElimination: A: Can be used for both during and outside business hours. C: request.time is for policy logic, not logging. D: Can be used with any time comparison, not just before-date.",
+  "options": {
+   "A": "Only for limiting access to outside business hours",
+   "B": "Time-limited access (expiry dates), business hours only access, seasonal access windows, compliance-required time restrictions",
+   "C": "Only for audit logging timestamps",
+   "D": "request.time can only be used to check if access is before a specific date"
+  }
+ },
+ {
+  "id": "S1-385",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is the consequence of granting 'roles/iam.serviceAccountAdmin' at the PROJECT level?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "roles/iam.serviceAccountAdmin grants: create Service Accounts, delete Service Accounts, update SA metadata, manage SA keys (create, list, delete), enable/disable SAs. This is a powerful role — a malicious holder could create a new SA with elevated permissions or generate keys for existing SAs. Grant with extreme care, audit regularly.\n\nElimination: A: That would be serviceAccountViewer. C: serviceAccountAdmin does not grant project ownership. D: serviceAccountAdmin includes deletion.",
+  "options": {
+   "A": "The principal can only view Service Account information",
+   "B": "The principal can CREATE, DELETE, and MANAGE all Service Accounts in the project — including creating high-privilege SAs and assigning keys",
+   "C": "The principal becomes a project owner",
+   "D": "The principal can only create new SAs but not delete existing ones"
+  }
+ },
+ {
+  "id": "S1-386",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "What is an 'access token' generated by a Service Account used for?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A Service Account access token (OAuth 2.0 Bearer token) is used to authorize API requests to Google Cloud services. The token is included in HTTP requests: Authorization: Bearer [TOKEN]. Google Cloud API servers validate the token and check the SA's IAM permissions. Tokens expire in ~1 hour and must be refreshed.\n\nElimination: A: SSH uses OS Login and SSH keys, not Bearer tokens. C: Data encryption uses KMS keys. D: VPC access is network-level, not Bearer token.",
+  "options": {
+   "A": "Authenticating to SSH servers",
+   "B": "Authorizing API requests to Google Cloud services — included as a Bearer token in HTTP Authorization header",
+   "C": "Encrypting data at rest in GCS buckets",
+   "D": "Authenticating to VPC networks"
+  }
+ },
+ {
+  "id": "S1-387",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is 'Service Account token caching' and why is it important?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Google Cloud SDKs automatically cache Service Account tokens to: (1) Reduce latency — not every API call needs a token fetch. (2) Avoid rate limits on generateAccessToken API calls. (3) Reuse valid tokens for their remaining lifetime (~1 hour). The SDK handles cache invalidation when tokens are near expiry. This is transparent to developers using the SDK.\n\nElimination: B: SDKs definitely cache tokens for efficiency. C: Token caching is a standard SDK behavior across all services. D: Caching is designed to be secure and is a best practice.",
+  "options": {
+   "A": "Caching tokens reduces latency and avoids rate limits on token generation API calls",
+   "B": "Tokens are never cached — a new token is generated for every API call",
+   "C": "Caching is only done by Cloud Run and not other services",
+   "D": "Token caching is a security risk and should be disabled"
+  }
+ },
+ {
+  "id": "S1-388",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is a 'Service Account for App Engine' and what role does it have by default?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The App Engine default SA: [project-id]@appspot.gserviceaccount.com is created when App Engine is enabled. Like the default Compute SA, it is auto-granted the Editor role — a security risk. Best practice: remove the Editor role and grant only the specific permissions the App Engine application needs. Or create a custom SA and configure App Engine to use it.\n\nElimination: A: It IS auto-granted Editor. C: Incorrect name format and role. D: App Engine does have a default SA.",
+  "options": {
+   "A": "[project-id]@appspot.gserviceaccount.com — no default role",
+   "B": "[project-id]@appspot.gserviceaccount.com — auto-granted the Editor role by default",
+   "C": "appengine@[project-id].iam.gserviceaccount.com — auto-granted Storage Admin",
+   "D": "There is no default SA for App Engine"
+  }
+ },
+ {
+  "id": "S1-389",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is 'Service Account deletion' and what is the 'undelete' window?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Service Account deletion: (1) Immediately prevents the SA from generating tokens. (2) The SA enters a soft-delete state for 30 days. (3) During 30 days: the SA can be undeleted (restored) by an authorized admin. (4) After 30 days: deletion becomes permanent and irreversible. This grace period helps recover from accidental deletions.\n\nElimination: A: There IS a recovery window. C: 90 days is the period for project deletion — SA deletion is 30 days. D: Users with appropriate permissions can delete SAs.",
+  "options": {
+   "A": "Service Accounts can be deleted immediately and cannot be recovered",
+   "B": "Deleted SAs enter a 30-day 'soft delete' state — they can be undeleted within 30 days, after which deletion is permanent",
+   "C": "Deleted SAs can be recovered within 90 days",
+   "D": "Only Google Support can delete Service Accounts — there is no user-initiated delete"
+  }
+ },
+ {
+  "id": "S1-390",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What is 'SA token creator chaining' and what is the security risk?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security risk of impersonation chains: If SA-A (low-priv) → has tokenCreator on SA-B (medium-priv) → SA-B has tokenCreator on SA-C (high-priv). Compromising SA-A allows the attacker to impersonate SA-B and then SA-C. Mitigation: (1) Audit all tokenCreator grants regularly. (2) Minimize chaining. (3) Maximum chain length is 5 by the platform but keep it to 1-2 hops.\n\nElimination: A: There are security risks to uncontrolled chains. C: Chaining works across projects. D: The limit is 5 hops, not 2.",
+  "options": {
+   "A": "No risk — chaining is a standard pattern",
+   "B": "If SA-A has tokenCreator on SA-B, and SA-B has tokenCreator on SA-C, compromising SA-A allows full impersonation of SA-C — indirect privilege escalation through a chain",
+   "C": "SA chaining only works between SAs in the same project",
+   "D": "SA token creator chaining is limited to 2 hops"
+  }
+ },
+ {
+  "id": "S1-391",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is 'Default Service Account for Cloud Run' and what best practice should you follow?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run default: if no SA is specified, Cloud Run uses the Compute Engine Default Service Account (which has Editor role). Best practice: (1) Create a dedicated SA for each Cloud Run service. (2) Grant only the permissions the service needs (e.g., BigQuery Data Viewer + Secret Manager Accessor). (3) Specify this custom SA when deploying the service. This follows Least Privilege.\n\nElimination: A: The default is the Compute Engine SA — a security risk. C: Cloud Run does NOT create unique SAs per service automatically. D: There is a default SA.",
+  "options": {
+   "A": "The Compute Engine Default SA — shared with all GCP services",
+   "B": "The Compute Engine Default SA is used by default — best practice is to create a dedicated custom SA with Least Privilege for each Cloud Run service",
+   "C": "Cloud Run creates a unique SA per service automatically",
+   "D": "There is no default SA for Cloud Run"
+  }
+ },
+ {
+  "id": "S1-392",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is 'cross-project Service Account usage' and how is it configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cross-project SA usage: (1) Create SA in Project-A. (2) In Project-B's IAM policy, grant the SA's email (from-Project-A@project-a.iam.gserviceaccount.com) a role. (3) Workloads in Project-A using that SA can now access resources in Project-B. Common use case: a centralized SA for CI/CD accessing multiple projects, or a data pipeline SA reading from project A and writing to project B.\n\nElimination: A: Cross-project SA usage is a supported and common pattern. C: VPC peering is for network connectivity, not IAM. D: No Super Admin approval needed.",
+  "options": {
+   "A": "It is not possible — SAs can only be used in their own project",
+   "B": "A SA from Project-A can be granted roles on resources in Project-B — the SA is used cross-project by granting its email in Project-B's IAM policies",
+   "C": "Cross-project SA usage requires VPC peering between projects",
+   "D": "Cross-project SA usage requires Super Admin approval"
+  }
+ },
+ {
+  "id": "S1-393",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is the recommended pattern for avoiding SA keys when deploying from GitHub Actions to GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GitHub Actions → GCP without keys: (1) Create Workload Identity Pool in GCP. (2) Add GitHub as OIDC provider (issuer: https://token.actions.githubusercontent.com). (3) Configure attribute mapping: google.subject = assertion.sub, attribute.repository = assertion.repository. (4) Grant the GitHub repository's federated identity iam.workloadIdentityUser on the deployment SA. (5) In GitHub Actions workflow: use google-github-actions/auth action to exchange GitHub OIDC token for GCP token.\n\nElimination: A: SA keys in GitHub Secrets are accessible to anyone with repo access. C: Shared SA keys have the same risks as A. D: PATs are for GitHub, not GCP authentication.",
+  "options": {
+   "A": "Store the SA key in GitHub Secrets",
+   "B": "Configure Workload Identity Federation: create a pool, add GitHub OIDC provider, grant the GitHub Actions principal permission to impersonate the deployment SA",
+   "C": "Use a shared SA key stored in GitHub organization settings",
+   "D": "Disable SA key creation org-wide and use personal access tokens"
+  }
+ },
+ {
+  "id": "S1-394",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is the audit pattern for detecting 'unusual SA activity'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Detection patterns for SA anomalies: (1) Key creation alerts: Cloud Monitoring alert on audit log for google.iam.admin.v1.CreateServiceAccountKey events. (2) Unusual IP: API calls from IPs not in known ranges. (3) Off-hours usage: SA activity at 3am when it should only run business hours pipelines. (4) SCC ETD: automatic detection of SA key exfiltration. (5) IAM Recommender: flags SAs with unused permissions.\n\nElimination: A: SA activity IS logged in Cloud Audit Logs. C: Annual-only review is insufficient. D: Cloud Armor is for web application protection.",
+  "options": {
+   "A": "SA activity cannot be detected in audit logs",
+   "B": "Set up Cloud Monitoring alerts or SCC threat detection for: SA key creation events, SA impersonation chains, SA used from unusual IPs, API calls using SA credentials outside normal patterns",
+   "C": "Only review SA activity during annual security audits",
+   "D": "SA unusual activity is automatically blocked by Cloud Armor"
+  }
+ },
+ {
+  "id": "S1-395",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is 'Service Account key metadata' that is stored and what is NOT stored?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SA key storage: Google stores: the public key (used to verify signatures), key ID (fingerprint), creation timestamp, expiry date, enabled/disabled status. Google does NOT store: the private key — it is only shown ONCE at key creation and must be saved by the user. If the private key is lost, a new key must be created. This is a fundamental property of asymmetric key cryptography.\n\nElimination: A: The descriptions are reversed. C: Google doesn't store the private key. D: Both parties store parts of the key material.",
+  "options": {
+   "A": "The private key is stored by Google; the public key is stored by the user",
+   "B": "Google stores: the public key portion of the SA key, the key ID, creation date, expiry, status. Google does NOT store: the private key (only provided once at creation)",
+   "C": "Google stores everything — the user doesn't need to store anything",
+   "D": "Neither party stores the key — it's derived on demand"
+  }
+ },
+ {
+  "id": "S1-396",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What IAM role should a 'security audit bot' Service Account have to scan IAM policies across the organization?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For a read-only security audit SA: roles/iam.securityReviewer at the org level provides: view IAM policies across all resources, view service account details, view organization policies, view security-relevant configurations. Most importantly, it is READ-ONLY — no modification capabilities. Audit bots should NEVER have write permissions.\n\nElimination: A: Owner gives full control — wildly over-privileged for read-only audit. C: Editor has write access — over-privileged. D: Org Admin has modify capabilities — over-privileged.",
+  "options": {
+   "A": "roles/owner at the org level",
+   "B": "roles/iam.securityReviewer at the org level — provides read-only access to view IAM policies and security configurations without modification rights",
+   "C": "roles/editor at the org level",
+   "D": "roles/resourcemanager.organizationAdmin"
+  }
+ },
+ {
+  "id": "S1-397",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is 'Workload Identity Federation' trust model — what does GCP trust?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Workload Identity Federation trust model: (1) You create a Pool and add a Provider. (2) The Provider specifies the exact external IdP to trust (issuer URL). (3) GCP ONLY accepts tokens from configured providers — not any arbitrary OIDC issuer. (4) Attribute conditions further restrict which specific identities within that provider are trusted (e.g., only from specific AWS account, only from specific GitHub repo). This is an explicit allowlist model.\n\nElimination: A: GCP doesn't trust arbitrary OIDC issuers. C: AWS IAM requires explicit WIF pool and provider configuration. D: Token signing algorithm alone is not the trust model.",
+  "options": {
+   "A": "GCP trusts any OIDC token from any issuer",
+   "B": "GCP trusts OIDC/SAML tokens from SPECIFICALLY CONFIGURED providers in a Workload Identity Pool — the pool establishes the trust relationship with vetted external IdPs",
+   "C": "GCP trusts AWS IAM credentials by default without configuration",
+   "D": "GCP trusts all tokens signed with RSA-256"
+  }
+ },
+ {
+  "id": "S1-398",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is 'least common mechanism' as a security principle applied to SA design?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Least Common Mechanism in SA context: avoid sharing SAs between unrelated workloads. Each service gets its own SA — this limits: (1) The blast radius of any single SA compromise. (2) The ability for a compromised workload to access another workload's resources. (3) Audit trail confusion (knowing WHICH service made which API call). This is related to but distinct from Least Privilege.\n\nElimination: A: Not a cost minimization principle. C: Using fewer SAs would actually violate least common mechanism. D: Not related to Google's usage patterns.",
+  "options": {
+   "A": "Using the least expensive SA option available",
+   "B": "Minimizing the sharing of SA credentials and mechanisms between different workloads — each service has its own SA to minimize cross-contamination",
+   "C": "Using the minimum number of SAs in the organization",
+   "D": "Using only the mechanisms that Google least commonly uses"
+  }
+ },
+ {
+  "id": "S1-399",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "expert",
+  "question": "What is the IAM condition to restrict access to ONLY Cloud Storage resources (excluding all other resource types)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "To restrict to only Cloud Storage resources in an IAM Condition: resource.type == 'storage.googleapis.com/Bucket' (for bucket-level operations) or resource.type == 'storage.googleapis.com/Object' (for object-level operations). These can be combined with || to cover both. The format follows the [SERVICE].googleapis.com/[ResourceType] pattern.\n\nElimination: A: startsWith('storage') is not the correct attribute or format. C: 'service' is not a direct IAM Condition attribute. D: resource.service is not a valid attribute.",
+  "options": {
+   "A": "resource.name.startsWith('storage')",
+   "B": "resource.type == 'storage.googleapis.com/Object' || resource.type == 'storage.googleapis.com/Bucket'",
+   "C": "service == 'storage.googleapis.com'",
+   "D": "resource.service == 'storage'"
+  }
+ },
+ {
+  "id": "S1-400",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is the 'short-lived credential' best practice for CI/CD pipelines accessing GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Modern CI/CD best practice: (1) CI/CD platforms (GitHub Actions, GitLab, Jenkins) have their own OIDC identity. (2) Configure Workload Identity Federation to trust the CI/CD platform's OIDC issuer. (3) Add attribute conditions to scope to specific repos/pipelines. (4) CI/CD job exchanges its OIDC token for a short-lived GCP SA token at runtime. (5) No keys stored anywhere — nothing to leak, rotate, or manage.\n\nElimination: A: Shared keys create single point of failure and audit confusion. C: 24-hour key regeneration still requires key storage. D: Key storage in CI/CD secrets is still a risk.",
+  "options": {
+   "A": "Use the same SA key for all CI/CD pipelines for consistency",
+   "B": "Use Workload Identity Federation for the CI/CD platform (GitHub Actions, GitLab, CircleCI) to exchange the CI/CD platform's OIDC token for a short-lived GCP SA token — no SA keys stored anywhere",
+   "C": "Create SA keys that expire every 24 hours and regenerate automatically",
+   "D": "Store SA keys in the CI/CD platform's secret management with 90-day rotation"
+  }
+ }
+]

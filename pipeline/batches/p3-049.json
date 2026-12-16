@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-202",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "expert",
+  "question": "A financial institution requires dual control for key destruction (two authorized people must approve). Which Cloud KMS feature or GCP service pattern provides this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS itself does not have a built-in dual approval feature. To implement dual control, you build a workflow: (1) Initiate destruction request → Pub/Sub message, (2) Cloud Workflows orchestrates: notifies approver 1 via email/Slack with approval link, waits for approval 1, then notifies approver 2, waits for approval 2, (3) Only when both approvals are received does the workflow call the Cloud KMS API to schedule key destruction. For additional safety, use a Cloud KMS IAM condition that requires a specific IAM attribute that can only be set by the workflow service account after dual approval. This is a custom governance process layer on top of KMS.\n\nElimination: A (Built-in dual approval): Cloud KMS doesn't have this natively. Custom workflow is required. C (Audit Logs): Logging verifies after the fact—doesn't prevent unilateral destruction. D (Two IAM bindings): Having two IAM bindings means EITHER person can act alone—not dual control.",
+  "options": {
+   "A": "Cloud KMS has a built-in dual approval feature",
+   "B": "Implement a custom approval workflow: key destruction request triggers a Pub/Sub message, two approvers must respond to approve via Cloud Workflows before the scheduled destruction executes",
+   "C": "Use Cloud Audit Logs to verify both people were notified",
+   "D": "Add two IAM bindings for the key"
+  }
+ },
+ {
+  "id": "S3-203",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "BigQuery Dynamic Data Masking is an alternative to Column-Level Security (Policy Tags). What is the key difference in user experience?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery Dynamic Data Masking (part of Column-Level Security) provides a different user experience from standard Policy Tags: (1) Without masking policy: unauthorized column access → Permission Denied error. (2) With a masking policy: unauthorized column access → the column is included in query results but with a masked value (NULL, [REDACTED], or a hash). The query succeeds without error. This is useful when applications expect all columns to be present in the result but should not show sensitive values to all users—masking maintains schema compatibility while hiding actual values.\n\nElimination: A (Cloud Armor): Cloud Armor is a WAF/DDoS service—no relationship to BigQuery column access. C (Policy Tags = rows): Policy Tags operate on COLUMNS. Row Access Policies operate on rows. D (DM encrypts): Dynamic Data Masking and Policy Tags are access control mechanisms, not encryption mechanisms.",
+  "options": {
+   "A": "Dynamic Data Masking requires Cloud Armor; Policy Tags do not",
+   "B": "Policy Tags return Permission Denied when unauthorized users access a protected column; Dynamic Data Masking returns a masked/null value instead of an error",
+   "C": "Policy Tags work on rows; Dynamic Data Masking works on columns",
+   "D": "Dynamic Data Masking encrypts the data; Policy Tags only hide it"
+  }
+ },
+ {
+  "id": "S3-204",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "A security alert indicates a Vertex AI training job has been exfiltrating data to an external IP. What are the FIRST two immediate containment steps?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Incident containment for a compromised Vertex AI training job: (1) Disable the service account (SA) immediately—this revokes all current and future API call capabilities from the compromised job. Any in-flight calls using the SA's cached token will fail at the next IAM check (within minutes). (2) Cancel the running training job—stops the active process and terminates network connections. These two steps stop the exfiltration while preserving forensic evidence. Secondary steps: analyze training job logs, network logs, review what data was accessed, rotate the SA key, investigate the training container for malware.\n\nElimination: A (Rotate encryption keys): This doesn't stop an active exfiltration in progress. C (Delete training data): Deleting training data destroys forensic evidence and doesn't stop an already-running job. D (Disable entire API): This impacts all Vertex AI workloads project-wide—too broad for initial containment.",
+  "options": {
+   "A": "Rotate all encryption keys",
+   "B": "(1) Disable the service account used by the training job and (2) Cancel the running training job",
+   "C": "Delete the training data bucket",
+   "D": "Disable the entire Vertex AI API for the project"
+  }
+ },
+ {
+  "id": "S3-205",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Cloud DLP pricing is primarily based on which metric?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP pricing is based on the amount of data inspected, measured in gigabytes. For storage inspection (GCS, BigQuery), the charge is per GB of data scanned. For streaming inspection (content.inspect API calls), the charge is per GB of content sent to the API. The number of findings doesn't affect price—scanning 1GB and finding 0 or 10,000 SSNs costs the same. This is why sampling, InfoType reduction, and file type filtering are effective cost optimization strategies.\n\nElimination: A (Number of findings): Findings are a result, not a billing metric. B (API requests): The billing unit is data volume, not request count (though request quota limits exist). D (InfoType count): More InfoTypes may make scans slightly more expensive due to processing, but billing is primarily GB-based.",
+  "options": {
+   "A": "Number of findings detected",
+   "B": "Number of DLP API requests made",
+   "C": "Volume of data processed (per gigabyte of content inspected)",
+   "D": "Number of InfoTypes configured"
+  }
+ },
+ {
+  "id": "S3-206",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "How is data in Cloud Logging encrypted at rest?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging encrypts all log data at rest using AES-256 with Google-managed keys by default. For organizations requiring customer key control (e.g., to enable crypto-shredding of sensitive log entries or to meet compliance requirements), Cloud Logging supports CMEK. With CMEK, Cloud Logging uses your Cloud KMS key to encrypt log buckets (the log storage containers). Disabling the KMS key would render the log data in that bucket inaccessible. This is particularly relevant when logs contain sensitive data and the organization needs to demonstrate key control to auditors.\n\nElimination: A (Not encrypted): All Google Cloud data at rest is encrypted. C (Only CSEK): Cloud Logging doesn't support CSEK. D (Only error level): All log entries regardless of severity are encrypted.",
+  "options": {
+   "A": "Cloud Logging data is not encrypted",
+   "B": "Logging data is encrypted with Google-managed AES-256 keys by default; CMEK is available for customer key control",
+   "C": "Logging data uses only customer-supplied keys",
+   "D": "Logging encrypts only error-level and above messages"
+  }
+ },
+ {
+  "id": "S3-207",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "How frequently does Cloud DLP Data Profiles automatically re-scan BigQuery tables to reflect new data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Data Profiles perform: (1) Initial full scan—when Discovery is first configured, it scans all in-scope assets. (2) Ongoing re-profiling—DLP monitors for changes (new tables, schema changes, significant new data) and triggers re-profiling of affected assets. The frequency varies—some changes trigger near-immediate re-scans; others may take days. This continuous monitoring model ensures the Data Profile dashboard reflects current sensitive data risk without manual re-triggering. Specific re-scan cadences are not user-configurable directly.\n\nElimination: A (Manual only): Data Profiles update continuously. C (Every 24 hours): While re-scans happen regularly, it's not a guaranteed 24-hour interval. D (Monthly): Too infrequent—Data Profiles are designed for ongoing monitoring.",
+  "options": {
+   "A": "Only when manually triggered",
+   "B": "Cloud DLP performs an initial full scan and then incremental/continuous scans—re-profiling tables when new data or schema changes are detected",
+   "C": "Every 24 hours exactly",
+   "D": "Once per month"
+  }
+ },
+ {
+  "id": "S3-208",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A data science team wants to document the intended use, limitations, and privacy considerations of an AI model. What GCP Vertex AI feature provides this documentation capability?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI Model Cards are structured documents attached to model versions that capture: intended use cases, out-of-scope uses, ethical considerations, performance metrics across demographic groups (for fairness analysis), data sources used in training, privacy considerations, and known limitations. Model Cards are part of responsible AI practices and help organizations demonstrate GDPR's Article 22 requirements for automated decision-making documentation. Security teams can use Model Cards to assess risk before approving a model for production deployment.\n\nElimination: A (Vertex AI Metadata): ML Metadata tracks pipeline artifacts, parameters, and execution—not model documentation for governance. C (Feature Store metadata): Feature metadata tracks feature types and statistics—not comprehensive model documentation. D (Cloud Logging): Logs capture events—not structured model documentation.",
+  "options": {
+   "A": "Vertex AI Metadata",
+   "B": "Vertex AI Model Cards",
+   "C": "Vertex AI Feature Store metadata",
+   "D": "Cloud Logging structured logs"
+  }
+ },
+ {
+  "id": "S3-209",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What is the CMEK scope difference between standard Pub/Sub and Pub/Sub Lite?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Standard Pub/Sub CMEK: applied at the topic level—all messages in the topic are encrypted with the specified key. Pub/Sub Lite CMEK: applied at the reservation (partition storage) level, which can be more granular. The architectural difference (Pub/Sub Lite has explicit partitions/reservations for throughput) means the CMEK configuration maps to these storage units. Both support CMEK for encrypting message storage, but the configuration scope and granularity differs based on the service architecture.\n\nElimination: A (Lite doesn't support CMEK): Pub/Sub Lite does support CMEK. C (Identical): The configurations differ in scope/granularity due to architectural differences. D (CSEK instead): Neither standard nor Lite supports CSEK—only CMEK.",
+  "options": {
+   "A": "Pub/Sub Lite does not support CMEK; standard Pub/Sub does",
+   "B": "Standard Pub/Sub CMEK applies per-subscription; Pub/Sub Lite CMEK applies per-topic/reservation at the partition level",
+   "C": "They have identical CMEK configurations",
+   "D": "Pub/Sub Lite uses CSEK instead of CMEK"
+  }
+ },
+ {
+  "id": "S3-210",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "When DLP scans a BigQuery table, does it scan ALL columns or only the ones you specify?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Storage Inspection scans BigQuery tables by default scanning all columns. You can configure: (1) excludedFields—list of column names to exclude from scanning (skip system columns, encrypted columns you already know about, irrelevant binary columns), (2) includedFields—limit scanning to only specified columns (focus on columns likely to contain PII for cost reduction). The default behavior is comprehensive (all columns), with opt-in exclusion/inclusion for optimization.\n\nElimination: A (Only explicitly listed): The default is all columns—you opt OUT, not in. C (Only string types): DLP can scan and detect PII in numeric columns too (SSNs without hyphens, phone numbers as integers). D (First 10 columns): No such arbitrary limit exists.",
+  "options": {
+   "A": "Only the columns explicitly listed in the InfoTypeLimits configuration",
+   "B": "By default, DLP scans all columns in the table; you can specify excludedFields to skip certain columns",
+   "C": "Only string-type columns",
+   "D": "Only the first 10 columns"
+  }
+ },
+ {
+  "id": "S3-211",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "Your organization's disaster recovery (DR) plan requires that data in the DR region must also be accessible immediately. You use CMEK with Cloud KMS. What must be in your DR plan for key availability?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK DR planning: (1) Multi-region CMEK—if the DR bucket/dataset is in a different region (e.g., primary: us-east1, DR: us-west1), you need SEPARATE key rings in EACH region (co-location requirement). Alternatively, use a global key ring. (2) IAM replication—the service agent's Encrypter/Decrypter permissions must be configured in the DR region's key ring, not just the primary. (3) Test key availability—regularly test that DR encryption/decryption works to avoid discovering key issues during an actual DR event. (4) For maximum HA, consider using Cloud HSM (designed for high availability) or multi-region resources with multi-region key rings.\n\nElimination: A (Automatic everywhere): CMEK requires explicit key ring creation and IAM in each region. C (CMEK doesn't work across regions): CMEK works in any region—you need region-appropriate key rings. D (CSEK for DR): CSEK requires providing keys per API call—no better DR story than CMEK.",
+  "options": {
+   "A": "Nothing—CMEK is automatically available in all regions",
+   "B": "Ensure the Cloud KMS key ring exists in the DR region, and the service account has Encrypter/Decrypter permissions in the DR region",
+   "C": "CMEK doesn't work across regions—use default encryption for DR",
+   "D": "Use CSEK for DR as keys are portable"
+  }
+ },
+ {
+  "id": "S3-212",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Your organization has multiple teams running DLP jobs simultaneously. How do you prevent one team's DLP usage from impacting others?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP API quotas are per-project. By deploying each team's DLP workloads in separate GCP projects, you get: (1) Independent quota pools—team A's high-volume scans don't consume team B's quota. (2) Independent billing—attribute DLP costs per team via project-level billing. (3) Project-level quota increase requests—increase quota for projects that need more throughput without affecting others. (4) Access control isolation—teams can only modify their own DLP configurations. This is the standard GCP multi-tenant architecture pattern.\n\nElimination: A (Same project): Shared quota—one team consuming burst quota blocks all other teams. C (Schedule different times): Requires coordination overhead and doesn't address bursting needs. D (Cloud Armor rate limit): Cloud Armor protects HTTP Load Balancers—doesn't rate limit GCP API calls per project.",
+  "options": {
+   "A": "Run all DLP jobs in the same project",
+   "B": "Use separate GCP projects per team with individual DLP API quota allocations",
+   "C": "Schedule DLP jobs at different times",
+   "D": "Use Cloud Armor to rate-limit DLP API calls"
+  }
+ },
+ {
+  "id": "S3-213",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A trained model in Vertex AI Model Registry should only be deployable to production by the MLOps team, not by data scientists. How do you enforce this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI IAM provides granular role separation: (1) Data scientists → roles/aiplatform.user or a custom role with aiplatform.models.get, aiplatform.trainingPipelines.create, aiplatform.datasets.get—they can train and evaluate models but NOT deploy endpoints. (2) MLOps → roles/aiplatform.admin or a role including aiplatform.endpoints.create, aiplatform.endpoints.deployModel—they manage production deployments. This separation enforces the approval workflow: data scientists train models, MLOps team reviews and deploys. No model can reach production without MLOps intervention.\n\nElimination: A (Naming convention): No technical enforcement—data scientists could name models 'prod-*'. C (Email approval): No technical enforcement—a workaround is trivially possible. D (Private GCS bucket): Model Registry stores model artifacts—controlling GCS access doesn't control Vertex AI endpoint deployment.",
+  "options": {
+   "A": "Use a naming convention—only models named 'prod-*' can be deployed",
+   "B": "Grant data scientists roles/aiplatform.user (allows training) but NOT roles/aiplatform.endpointUser/Admin (deployment); grant MLOps roles/aiplatform.admin for production endpoints",
+   "C": "Require data scientists to submit deployment requests via email",
+   "D": "Put the model in a private GCS bucket"
+  }
+ },
+ {
+  "id": "S3-214",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is the difference between a DLP 'inspect' operation and a 'deidentify' operation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP provides two primary operation types: (1) inspect—analyzes content and returns a list of findings (location, InfoType, likelihood) without modifying the original data. Used for discovery, compliance reporting, audit. (2) deidentify—applies transformation rules to content and returns the transformed version. Used in data processing pipelines to produce sanitized datasets. Note: deidentify can also include an inspection phase (to find what to transform) but the primary output is the transformed content, not a findings report.\n\nElimination: A (Copy vs in-place): Neither is exactly 'in-place'—inspect returns findings, deidentify returns transformed content. C (Different services): Both work with all storage types and streaming content. D (Identical): They have fundamentally different outputs and purposes.",
+  "options": {
+   "A": "Inspect creates a copy of the data; deidentify modifies in place",
+   "B": "Inspect finds and reports PII locations WITHOUT modifying data; deidentify transforms the data (masks, tokenizes, redacts) returning the modified version",
+   "C": "Inspect works on GCS only; deidentify works on BigQuery only",
+   "D": "They are identical operations with different names"
+  }
+ },
+ {
+  "id": "S3-215",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "An application needs to sign JWTs using a private key stored in Cloud KMS. How is this implemented?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Asymmetric signing with Cloud KMS: (1) Application generates the JWT header and payload, (2) Application computes the SHA-256 (or SHA-512) hash (digest) of the data to sign, (3) Application calls the Cloud KMS API: projects/.../cryptoKeyVersions/.../:asymmetricSign with the digest, (4) KMS performs the signing operation using the private key WITHIN KMS (key never leaves), (5) KMS returns the signature bytes, (6) Application constructs the complete signed JWT. The private key is never exposed to the application—only the signature operation result is returned. This is the non-exportable key security guarantee.\n\nElimination: A (Export private key): Cloud KMS keys (especially HSM keys) are designed to be non-exportable. Exporting defeats the security purpose. C (Public key for signing): Public keys verify signatures; private keys create them. Using a public key for signing is cryptographically meaningless. D (Secret Manager for signing): Secret Manager stores blobs—it cannot perform cryptographic operations. Signing requires KMS.",
+  "options": {
+   "A": "Export the private key from KMS and use it locally",
+   "B": "Call Cloud KMS AsymmetricSign API with the digest of the JWT payload; KMS returns the signature without exposing the private key",
+   "C": "Use the public key to sign the JWT",
+   "D": "Store the private key in Secret Manager and use it for signing"
+  }
+ },
+ {
+  "id": "S3-216",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A DLP Data Profile shows: Table A has sensitivity=HIGH, data_risk=LOW. Table B has sensitivity=LOW, data_risk=HIGH. Which table is the higher REMEDIATION priority?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Remediation priority uses the Data Risk Level (exposure/accessibility), not just sensitivity: (1) Table A (HIGH sensitivity, LOW data risk)—the highly sensitive data is well-protected (restrictive IAM, encrypted, low accessibility). Low urgency for additional remediation. (2) Table B (LOW sensitivity, HIGH data risk)—even though the data sensitivity is low, it's highly exposed (public access, over-broad IAM). High accessibility increases the risk of data leakage/misuse even for nominally 'low-sensitivity' data. The HIGH data risk requires immediate access control remediation. In practice, a table with HIGH sensitivity AND HIGH data risk would be the top priority—but between these two, Table B's accessibility issue is more actionable.\n\nElimination: A (Table A priority): Sensitivity only tells you what type of data—data risk tells you how urgently it needs protection. LOW data risk means HIGH sensitivity data IS protected. C (Equal): They have distinctly different risk profiles. D (No remediation needed): Table B's high data risk requires access control remediation.",
+  "options": {
+   "A": "Table A — high sensitivity data needs protection first",
+   "B": "Table B — high data risk means the low-sensitivity data is highly exposed, requiring immediate security remediation",
+   "C": "Both have equal priority",
+   "D": "Neither requires remediation"
+  }
+ },
+ {
+  "id": "S3-217",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "Vertex AI supports Reinforcement Learning from Human Feedback (RLHF) fine-tuning. Human raters view model outputs and provide feedback labels. What security concern does this introduce?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "LLMs can memorize and reproduce training data verbatim (a known ML privacy risk). During RLHF, human raters review model outputs and provide quality feedback. If the model has memorized PII from training data, it may reproduce this PII in outputs shown to raters who should not have access to that data. Mitigations: (1) Run model outputs through Cloud DLP before showing to raters to detect and redact any PII, (2) Use differential privacy during training to reduce memorization risk, (3) Vet raters with appropriate confidentiality agreements, (4) Implement output screening pipelines. This is an emerging AI privacy concern specific to human-feedback training pipelines.\n\nElimination: A (Compute costs): A resource concern, not a security concern. C (Internet connectivity): Network access is an infrastructure concern, not specific to RLHF. D (Raters modify weights): Raters provide labeled feedback data—they don't have direct access to model parameters.",
+  "options": {
+   "A": "RLHF increases compute costs",
+   "B": "Human raters may see model outputs that contain PII or confidential information from the training data (training data memorization leakage)",
+   "C": "RLHF requires internet connectivity from the notebook",
+   "D": "Human raters can modify the model weights directly"
+  }
+ },
+ {
+  "id": "S3-218",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "In a BigQuery table, you want to apply different DLP transformations to different columns: hash the email column, mask the phone column, tokenize the SSN column. Is this possible in a single DLP operation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP RecordTransformations allow per-field transformation rules in a single DeidentifyTemplate: {recordTransformations: {fieldTransformations: [{fields: [{name: 'email'}], primitiveTransformation: {cryptoHashConfig: {...}}}, {fields: [{name: 'phone'}], primitiveTransformation: {characterMaskConfig: {...}}}, {fields: [{name: 'ssn'}], primitiveTransformation: {cryptoDeterministicConfig: {...}}}]}}. Each field gets its own transformation independently. This is the appropriate BigQuery de-identification approach for tables with mixed PII column types.\n\nElimination: A (Separate jobs per column): Operationally complex and creates version consistency issues. One DeidentifyTemplate handles multiple columns. C (CLI only): API, CLI, and SDK all support fieldTransformations. D (Same InfoType): InfoType identity doesn't constrain the field transformation configuration.",
+  "options": {
+   "A": "No, you need separate DLP jobs per column",
+   "B": "Yes, use a RecordTransformations.fieldTransformations configuration with per-field transformation rules",
+   "C": "Yes, but only via the CLI",
+   "D": "Only if all columns have the same InfoType"
+  }
+ },
+ {
+  "id": "S3-219",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What security benefits does the Cloud SQL Auth Proxy provide?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud SQL Auth Proxy provides: (1) Automatic TLS—encrypts all connections regardless of whether 'Require SSL' is set on the instance. (2) IAM-based authentication—uses the caller's Google identity (service account or user) for authorization instead of managing database usernames/passwords in application code. (3) Automatic IAP integration—can tunnel through IAP for additional security. (4) Simplified certificate management—no need to manage SSL certificates manually. The Proxy authenticates to Cloud SQL on behalf of the application, so applications connect to a local proxy listener (127.0.0.1:5432) which handles the encrypted connection to the remote Cloud SQL instance.\n\nElimination: A (Replaces passwords): IAM authentication is an option, but traditional database passwords can still be used. Proxy enhances authentication. C (SQL injection prevention): SQL injection is an application-layer concern. D (Stores connection strings): The Proxy handles connections—it doesn't interact with Secret Manager.",
+  "options": {
+   "A": "It replaces the need for database passwords",
+   "B": "It provides encrypted TLS connections and handles IAM-based authentication to Cloud SQL, eliminating the need for database-level SSL management",
+   "C": "It prevents SQL injection attacks",
+   "D": "It stores database connection strings in Secret Manager automatically"
+  }
+ },
+ {
+  "id": "S3-220",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "You use BigQuery Data Transfer Service to import data from Google Ads. What security principal performs the actual data transfer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery Data Transfer Service uses a Google-managed service agent to authenticate and perform data transfers from source services (Google Ads, YouTube, Campaign Manager, etc.) to BigQuery. You authorize this service agent to access your BigQuery dataset. The actual credential exchange with the source service (Google Ads) is handled by Google's OAuth infrastructure. You don't need to provide or manage service account keys for these transfers. The service agent's identity is: service-PROJECT_NUMBER@gcp-sa-bigquerydatatransfer.iam.gserviceaccount.com.\n\nElimination: A (User credentials): User credentials are not used for automated, scheduled transfers. C (Compute Engine default SA): Not related to BigQuery Data Transfer Service. D (Anonymous): All transfers are authenticated and audited.",
+  "options": {
+   "A": "Your user account's credentials",
+   "B": "A Google-managed service agent for BigQuery Data Transfer Service",
+   "C": "The Compute Engine default service account",
+   "D": "An anonymous public account"
+  }
+ },
+ {
+  "id": "S3-221",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "An organization's policy requires that all encryption keys be replaced (not rotated) every year. What is the difference between key ROTATION and key REPLACEMENT in Cloud KMS?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Critical distinction: (1) Key Rotation—creates new CryptoKey Version within the same CryptoKey. The old version remains enabled. New data uses the new primary version. Old data stays encrypted with old version (still readable). IAM and key ring remain the same. (2) Key Replacement—creating a brand new CryptoKey (possibly in a new key ring, new IAM), re-encrypting ALL existing data with the new key, then destroying the old key. Replacement provides stronger assurance that old key material is completely retired. It requires an explicit data re-encryption operation (rewriting all objects/tables) which rotation doesn't.\n\nElimination: A (Same operation): Fundamentally different in scope and effort. C (Manual vs automatic): Both can be manual or automatic. D (CMEK restriction): Both apply to all Cloud KMS key types.",
+  "options": {
+   "A": "They are the same operation",
+   "B": "Rotation creates a new PRIMARY version in the same key—old versions remain enabled. Replacement creates an entirely new key object with new key ring assignment and re-encrypts all data with the new key",
+   "C": "Rotation is manual; replacement is automatic",
+   "D": "Rotation applies only to CMEK keys; replacement applies to all keys"
+  }
+ },
+ {
+  "id": "S3-222",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is the purpose of the includeQuote field in a Cloud DLP inspection configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When includeQuote: true is set in InspectConfig, Cloud DLP includes the actual sensitive value detected in the finding response. Example: finding for CREDIT_CARD_NUMBER with quote='4111111111111111'. This is useful for: (1) Human review workflows—reviewers need to see the actual value to confirm it's a true positive. (2) De-identification verification—confirm the correct value was transformed. SECURITY WARNING: Storing findings with quotes means your findings storage (BigQuery, GCS) now contains the sensitive data you were trying to protect. The findings themselves become sensitive data requiring proper access control and potentially CMEK.\n\nElimination: A (Copyright notice): Not related to DLP findings. C (Probability score): The likelihood field provides probability scores—separate from includeQuote. D (InfoType documentation): Findings include InfoType names—includeQuote is specifically about the detected data value.",
+  "options": {
+   "A": "It adds a copyright notice to findings",
+   "B": "It includes the actual detected value (the 'quote') in the finding result for review purposes—useful for human review workflows but increases the sensitivity of the findings data",
+   "C": "It adds a probability score to each finding",
+   "D": "It quotes the InfoType documentation in the response"
+  }
+ },
+ {
+  "id": "S3-223",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "A custom Vertex AI training job uses a Docker container you built. The container downloads additional Python packages from the internet during startup. Why is this a security risk and what is the better architecture?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Runtime package downloads during training introduce: (1) Supply chain attacks—malicious packages that appear legitimate (typosquatting, dependency confusion). (2) Reproducibility issues—training run might use a different package version than testing. (3) Non-determinism—a compromised PyPI package version affects training silently. Better architecture: (a) Install all required packages in the Dockerfile at build time (known versions), (b) Use Artifact Registry as a private PyPI proxy for internal vetting, (c) Scan the image with Container Analysis before training, (d) Use Binary Authorization to prevent deployment of unscanned images, (e) Optionally, use Cloud NAT egress controls to prevent training jobs from accessing external package servers.\n\nElimination: A (Normal practice): It's common but not secure. C (Performance only): The primary concern is security, not performance. D (Google scans PyPI): Google doesn't proactively scan all PyPI packages for malicious content.",
+  "options": {
+   "A": "No risk—internet access during training is normal",
+   "B": "Internet downloads during training introduce supply chain risk (malicious packages, version confusion attacks); better architecture: pre-bake all dependencies into the container image and scan with Container Analysis before training",
+   "C": "The risk is performance degradation only",
+   "D": "Download from PyPI is always safe as Google scans PyPI"
+  }
+ },
+ {
+  "id": "S3-224",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A web application makes browser-based requests to a GCS bucket. The browser blocks cross-origin requests. What configuration resolves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCS supports CORS configuration at the bucket level. CORS defines which web origins (domains) can make browser-based requests to the bucket. A CORS configuration example: {origin: ['https://app.example.com'], method: ['GET', 'PUT'], responseHeader: ['Content-Type'], maxAgeSeconds: 3600}. This allows browser JavaScript on app.example.com to directly access GCS objects. Without proper CORS, browser security blocks cross-origin requests even if the user has a Signed URL. CORS is a browser-side security control—server-to-server requests are not affected.\n\nElimination: A (UBLA): Uniform Bucket-Level Access affects IAM-based access control, not CORS headers. C (Public bucket): Making the bucket public is a separate concern—CORS is still needed for browser cross-origin requests even if the bucket is public. D (Cloud CDN proxy): CDN can serve content but introduces caching complexity; direct GCS CORS is cleaner for most use cases.",
+  "options": {
+   "A": "Enable UBLA on the bucket",
+   "B": "Configure CORS (Cross-Origin Resource Sharing) on the bucket to allow specific origins, methods, and headers",
+   "C": "Make the bucket public",
+   "D": "Use Cloud CDN as a proxy"
+  }
+ },
+ {
+  "id": "S3-225",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "When using Storage Transfer Service to copy data from AWS S3 to GCS, the data is encrypted at rest in GCS. What encryption applies to the DATA IN TRANSIT during the transfer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Storage Transfer Service orchestrates data movement between cloud providers. The transfer uses HTTPS (TLS) for both: (1) Reading from AWS S3—Storage Transfer Service connects to S3 endpoints via HTTPS, (2) Writing to GCS—Storage Transfer Service connects to GCS endpoints via HTTPS. All data in transit between cloud providers is protected by TLS. No VPN is established—the transfer goes over the public internet with TLS encryption, which is the standard secure transfer mechanism for cloud-to-cloud data migration.\n\nElimination: A (Plain HTTP): All GCP API interactions require HTTPS/TLS. C (IPsec VPN): No automatic VPN is established for Storage Transfer Service. D (MACsec): MACsec is for physical link encryption, not internet-based cloud API communications.",
+  "options": {
+   "A": "No encryption—Storage Transfer Service uses plain HTTP",
+   "B": "TLS encryption between Storage Transfer Service and both AWS S3 (HTTPS) and GCS (HTTPS)",
+   "C": "IPsec VPN automatically established between AWS and GCP",
+   "D": "MACsec Layer 2 encryption"
+  }
+ },
+ {
+  "id": "S3-226",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Cloud DLP Data Profile findings integrate with which other GCP security service for centralized visibility?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Data Profile findings are automatically published to Security Command Center (SCC) as findings. This integration provides: (1) Centralized security dashboard—sensitive data risk alongside vulnerability findings, network threats, and compliance posture. (2) Risk prioritization—SCC can prioritize DLP findings (e.g., critical sensitivity + publicly accessible = high-priority finding). (3) Alerting—SCC can trigger Cloud Monitoring alerts or Pub/Sub notifications when new critical DLP findings appear. (4) CSPM integration—Cloud Security Posture Management in SCC can use DLP findings to assess data protection compliance.\n\nElimination: A (Cloud Logging only): DLP findings CAN go to Cloud Logging but the primary integrated service for centralized visibility is SCC. C (Cloud Armor): WAF/DDoS protection—not a findings aggregation service. D (IAP): Application authentication proxy—not a findings aggregation service.",
+  "options": {
+   "A": "Cloud Logging only",
+   "B": "Security Command Center (SCC)",
+   "C": "Cloud Armor",
+   "D": "Identity-Aware Proxy"
+  }
+ }
+]

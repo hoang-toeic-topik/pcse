@@ -1,0 +1,146 @@
+{
+  "id": "M01-Q48",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy ứng dụng trên App Engine Standard. Ứng dụng xử lý các file người dùng tải lên Cloud Storage. Đội bảo mật muốn bảo đảm rằng: (1) Ứng dụng App Engine CHỈ có thể truy cập đúng bucket GCS dùng cho upload, (2) Không ứng dụng hay developer nào khác có thể truy cập bucket đó thông qua service account của App Engine. Những cấu hình IAM nào đạt được CẢ HAI yêu cầu? (Chọn 2)",
+  "questionAnalysisVi": {
+    "problem": "Thu hẹp quyền của App Engine default service account xuống đúng một bucket.",
+    "constraints": [
+      "Chỉ truy cập đúng bucket upload",
+      "Không còn quyền rộng ở cấp project",
+      "Dùng cấu hình IAM"
+    ],
+    "testedKnowledge": "Least privilege, cấp quyền ở cấp tài nguyên (bucket) và tính cộng dồn của IAM policy."
+  },
+  "keywords": [
+    {
+      "term": "ONLY access the specific GCS bucket",
+      "noteVi": "→ cấp quyền ở cấp bucket, không cấp project"
+    },
+    {
+      "term": "App Engine service account",
+      "noteVi": "→ default SA thường có roles/editor"
+    },
+    {
+      "term": "BOTH requirements",
+      "noteVi": "→ vừa cấp hẹp vừa thu hồi quyền rộng"
+    },
+    {
+      "term": "Choose 2",
+      "noteVi": "→ hai hành động bổ sung nhau"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Cấp `roles/storage.objectViewer` chỉ trên bucket upload giới hạn quyền đọc của SA đúng vào bucket đó, đáp ứng nguyên tắc least privilege. Nếu ứng dụng cần ghi/xoá file thì chọn role phù hợp (vd `roles/storage.objectUser`) nhưng vẫn ở cấp bucket.",
+      "whenToUse": "Khi một workload chỉ cần truy cập một hoặc vài bucket cụ thể."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "IAM là cộng dồn: nếu App Engine default SA vẫn có `roles/editor` (được cấp tự động trước đây) ở cấp project thì nó vẫn đọc được mọi bucket. Phải thu hồi các role rộng này để quyền ở cấp bucket ở đáp án A thực sự là giới hạn.",
+      "whenToUse": "Khi dọn dẹp quyền của default service account; tốt hơn nữa là dùng user-managed SA riêng và bật Org Policy `iam.automaticIamGrantsForDefaultServiceAccounts`."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cấp `roles/storage.admin` ở cấp project vi phạm least privilege; IAM Condition trên tên tài nguyên có thể thu hẹp, nhưng đây là mẫu cấu hình dễ sai và role admin vẫn quá rộng (có quyền đổi IAM của bucket).",
+      "whenToUse": "Khi cần cấp quyền cho nhiều bucket theo tiền tố tên, có thể dùng IAM Condition `resource.name.startsWith(...)` với role hẹp hơn admin."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls bảo vệ ranh giới dịch vụ chống exfiltration giữa các project/perimeter; nó không phân quyền theo từng bucket cho một SA trong cùng project.",
+      "whenToUse": "Khi cần ngăn dữ liệu bị sao chép ra ngoài perimeter của tổ chức."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM policy là cộng dồn (union) theo hierarchy; quyền ở cấp project áp dụng cho mọi bucket.",
+    "Default SA (App Engine, Compute) trước đây tự được cấp `roles/editor`; nên vô hiệu bằng Org Policy `iam.automaticIamGrantsForDefaultServiceAccounts`.",
+    "Bucket-level IAM cần uniform bucket-level access để quản lý nhất quán.",
+    "Best practice: dùng user-managed service account riêng cho mỗi ứng dụng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM bucket-level vs VPC Service Controls",
+      "differenceVi": "IAM quyết định AI được truy cập tài nguyên nào; VPC-SC quyết định truy cập từ ĐÂU, qua ranh giới nào."
+    },
+    {
+      "services": "IAM Condition vs IAM Deny policy",
+      "differenceVi": "Condition thu hẹp một grant; Deny policy chặn tường minh bất kể grant nào."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói 'ONLY specific resource' với default SA → cấp hẹp + thu hồi quyền rộng.",
+    "eliminationKeywords": [
+      "admin ở project → vi phạm least privilege",
+      "VPC-SC → không phân quyền theo bucket"
+    ],
+    "traps": [
+      "Chỉ chọn A mà quên rằng role editor ở project vẫn còn hiệu lực."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Thu hẹp quyền App Engine SA",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "App Engine default SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Thu hồi roles/editor project",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "objectViewer trên bucket upload",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Bucket upload",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Chỉ truy cập đúng bucket",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "truy cập"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Use IAM permissions (Cloud Storage)",
+      "url": "https://cloud.google.com/storage/docs/access-control/using-iam-permissions"
+    },
+    {
+      "title": "Best practices for using service accounts",
+      "url": "https://cloud.google.com/iam/docs/best-practices-service-accounts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

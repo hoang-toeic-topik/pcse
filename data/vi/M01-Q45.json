@@ -1,0 +1,136 @@
+{
+  "id": "M01-Q45",
+  "subdomain": "5.1",
+  "topic": "Shared responsibility model",
+  "difficulty": "medium",
+  "questionTranslationVi": "Theo mô hình Trách nhiệm chung (Shared Responsibility Model) của GCP cho một dịch vụ PaaS như Cloud Run, điều nào sau đây là trách nhiệm của khách hàng?",
+  "questionAnalysisVi": {
+    "problem": "Xác định phần trách nhiệm của khách hàng khi dùng dịch vụ serverless/PaaS Cloud Run.",
+    "constraints": [
+      "Dịch vụ là PaaS (Cloud Run)",
+      "Chỉ hỏi trách nhiệm của khách hàng"
+    ],
+    "testedKnowledge": "Ranh giới trách nhiệm giữa Google và khách hàng theo mô hình dịch vụ (IaaS/PaaS/SaaS)."
+  },
+  "keywords": [
+    {
+      "term": "Shared Responsibility Model",
+      "noteVi": "→ phân chia trách nhiệm Google/khách hàng"
+    },
+    {
+      "term": "PaaS service like Cloud Run",
+      "noteVi": "→ Google quản lý hạ tầng, runtime, scaling"
+    },
+    {
+      "term": "customer's responsibility",
+      "noteVi": "→ code, IAM, secret, dữ liệu"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Với Cloud Run, Google quản lý node, kernel và runtime container (sandbox gVisor/môi trường thực thi); khách hàng không có quyền truy cập node nên không thể vá.",
+      "whenToUse": "Đúng là trách nhiệm khách hàng khi dùng IaaS như Compute Engine, hoặc GKE Standard với node tự quản lý cấu hình nâng cấp."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Khách hàng luôn chịu trách nhiệm về code ứng dụng, quyền IAM của service account gắn với service (nên dùng SA riêng, least privilege) và cách quản lý secret (ví dụ Secret Manager). Đây là phần nằm trong quyền kiểm soát của khách hàng trên PaaS.",
+      "whenToUse": "Câu trả lời chuẩn cho mọi câu hỏi về trách nhiệm khách hàng trên serverless: identity, dữ liệu, code, cấu hình truy cập."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Bảo mật vật lý của data center luôn là trách nhiệm của Google ở mọi mô hình dịch vụ.",
+      "whenToUse": "Chỉ là trách nhiệm khách hàng khi họ tự vận hành data center on-premises."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tự động scale hạ tầng là tính năng được Google quản lý trong Cloud Run; khách hàng chỉ cấu hình tham số như min/max instances.",
+      "whenToUse": "Là trách nhiệm khách hàng khi tự vận hành hạ tầng (VM, managed instance group tự cấu hình autoscaler)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Càng lên cao (IaaS → PaaS → SaaS), Google càng đảm nhận nhiều lớp hạ tầng.",
+    "Khách hàng LUÔN chịu trách nhiệm: dữ liệu, identity/IAM, cấu hình truy cập, code ứng dụng.",
+    "Cloud Run: dùng service account riêng với quyền tối thiểu thay vì Compute default SA.",
+    "Secret nên lưu ở Secret Manager và mount/inject vào Cloud Run."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Run vs Compute Engine (trách nhiệm vá)",
+      "differenceVi": "Cloud Run: Google vá OS/runtime; Compute Engine: khách hàng vá guest OS (có thể dùng VM Manager)."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'customer's responsibility' với dịch vụ managed → chọn IAM, code, dữ liệu, secret.",
+    "eliminationKeywords": [
+      "physical security → luôn của Google",
+      "patch kernel trên PaaS → của Google",
+      "autoscaling infra → của Google"
+    ],
+    "traps": [
+      "Nghĩ rằng khách hàng vẫn phải vá runtime vì họ cung cấp container image (họ vá image/dependency, không vá node)."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Trách nhiệm trên Cloud Run",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Khách hàng",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Code, IAM SA, secrets",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Run service",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Google: runtime, node, scaling",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Ứng dụng an toàn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "quản lý"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "deploy"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "chạy trên"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Run security design overview",
+      "url": "https://cloud.google.com/run/docs/securing/security"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

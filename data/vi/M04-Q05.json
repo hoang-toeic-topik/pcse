@@ -1,0 +1,146 @@
+{
+  "id": "M04-Q05",
+  "subdomain": "1.3",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Terraform Cloud (không phải Google Cloud Build) để quản lý hạ tầng GCP. Terraform Cloud chạy trên hạ tầng của HashiCorp (bên ngoài GCP). Đội bảo mật muốn Terraform Cloud xác thực vào GCP bằng credential ngắn hạn mà không lưu bất kỳ service account key nào của GCP trong kho biến (variable store) của Terraform Cloud. Cách tiếp cận đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Workload bên ngoài GCP (Terraform Cloud) cần truy cập GCP bằng credential ngắn hạn, không dùng SA key.",
+    "constraints": [
+      "Chạy **ngoài** GCP",
+      "Chỉ dùng credential **ngắn hạn**",
+      "**Không** lưu SA key"
+    ],
+    "testedKnowledge": "Workload Identity Federation với OIDC provider bên ngoài."
+  },
+  "keywords": [
+    {
+      "term": "short-lived credentials",
+      "noteVi": "→ token tạm thời qua STS"
+    },
+    {
+      "term": "without storing any GCP service account keys",
+      "noteVi": "→ loại A"
+    },
+    {
+      "term": "external to GCP",
+      "noteVi": "→ không có metadata server, loại D"
+    },
+    {
+      "term": "Terraform Cloud",
+      "noteVi": "→ có OIDC token theo workspace/run"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tạo JSON key và lưu trong Terraform Cloud chính là điều đề cấm: key là credential dài hạn, có thể bị lộ và phải xoay vòng thủ công.",
+      "whenToUse": "Chỉ chấp nhận khi hệ thống bên ngoài hoàn toàn không hỗ trợ OIDC/SAML/AWS và không thể dùng federation, kèm rotation và giám sát key chặt chẽ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Terraform Cloud phát hành OIDC token cho mỗi run. Cấu hình workload identity pool + OIDC provider tin cậy issuer của Terraform Cloud, ánh xạ attribute (organization, workspace) và cho phép impersonate một SA. Provider Google dùng credential configuration file để đổi token lấy access token ngắn hạn qua STS, không có key nào được lưu.",
+      "whenToUse": "Phù hợp nhất cho mọi CI/CD hoặc workload ngoài GCP có OIDC (Terraform Cloud, GitHub Actions, GitLab) cần truy cập GCP an toàn."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Provider Google không tự sinh token OAuth2 nếu không có credential nguồn; nó vẫn cần ADC, key hoặc cấu hình federation. Không tồn tại 'tích hợp sẵn' bỏ qua bước xác thực.",
+      "whenToUse": "Dùng ADC mặc định phù hợp khi Terraform chạy trên máy đã `gcloud auth application-default login` hoặc trên tài nguyên GCP có service account gắn sẵn."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Terraform Cloud là SaaS của HashiCorp, không thể chạy nó như VM trong GCP. Chuyển sang tự host trên GCE là thay đổi kiến trúc, không phải cấu hình xác thực cho Terraform Cloud.",
+      "whenToUse": "Phù hợp nếu công ty dùng Terraform Enterprise/agent tự host trên GCE, khi đó dùng SA gắn với VM qua metadata server."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Workload Identity Federation cho phép workload ngoài GCP đổi token bên ngoài (OIDC, SAML, AWS) lấy access token GCP ngắn hạn.",
+    "Thành phần: workload identity pool, provider, attribute mapping/condition, và quyền `roles/iam.workloadIdentityUser` (hoặc cấp quyền trực tiếp cho principal).",
+    "Nên dùng attribute condition để giới hạn đúng organization/workspace được phép.",
+    "Tránh SA key; có thể dùng Org Policy `iam.disableServiceAccountKeyCreation`."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Workload Identity Federation vs Workforce Identity Federation",
+      "differenceVi": "Workload dành cho ứng dụng/pipeline; Workforce dành cho người dùng từ IdP ngoài."
+    },
+    {
+      "services": "Workload Identity Federation vs GKE Workload Identity",
+      "differenceVi": "Federation dùng cho workload ngoài GCP; GKE Workload Identity dành cho pod trong GKE."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Workload bên ngoài GCP + 'không lưu key' + 'short-lived' → Workload Identity Federation.",
+    "eliminationKeywords": [
+      "JSON key → loại",
+      "metadata credentials → chỉ đúng khi chạy trong GCP"
+    ],
+    "traps": [
+      "Chọn đáp án 'tích hợp sẵn tự động' nghe hợp lý nhưng không tồn tại",
+      "Nhầm sang Workforce Identity Federation"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Terraform Cloud xác thực vào GCP",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Terraform Cloud run",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "OIDC token",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Workload Identity Pool/Provider",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Google STS",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Access token ngắn hạn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "phát hành"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "trình"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "xác minh"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "đổi token"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workload Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workload-identity-federation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

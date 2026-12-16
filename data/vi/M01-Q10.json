@@ -1,0 +1,153 @@
+{
+ "id": "M01-Q10",
+ "subdomain": "1.4",
+ "topic": "Privileged Access Manager & Policy Intelligence",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty triển khai Privileged Access Manager (PAM) để cấp quyền nâng cao tạm thời vào tài nguyên GCP production. Một kỹ sư yêu cầu nâng quyền 4 giờ lên roles/bigquery.admin để điều tra sự cố. Đội bảo mật muốn đảm bảo quyền nâng cao chỉ được cấp sau khi được xem xét và tự động hết hạn. Những thành phần cấu hình PAM nào là bắt buộc? (Chọn 2)",
+ "questionAnalysisVi": {
+  "problem": "Cấu hình entitlement PAM để quyền tạm thời cần phê duyệt và tự hết hạn.",
+  "constraints": [
+   "Phải được xem xét (approval) trước khi cấp",
+   "Tự động hết hạn sau thời gian giới hạn",
+   "Quyền just-in-time cho production"
+  ],
+  "testedKnowledge": "Các thành phần của PAM entitlement: approval workflow và maximum grant duration."
+ },
+ "keywords": [
+  {
+   "term": "Privileged Access Manager",
+   "noteVi": "→ entitlement, grant, approver"
+  },
+  {
+   "term": "granted only after review",
+   "noteVi": "→ cần approver"
+  },
+  {
+   "term": "auto-expires",
+   "noteVi": "→ max grant duration"
+  },
+  {
+   "term": "4-hour elevation",
+   "noteVi": "→ thời lượng grant ≤ giới hạn của entitlement"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Entitlement của PAM có thể yêu cầu phê duyệt từ approver được chỉ định; grant chỉ được kích hoạt sau khi được duyệt, đáp ứng yêu cầu 'chỉ cấp sau khi review'.",
+   "whenToUse": "Dùng cho quyền nhạy cảm ở production cần nguyên tắc hai người; có thể bỏ approval cho quyền ít rủi ro để tự phục vụ nhanh."
+  },
+  "C": {
+   "isCorrect": true,
+   "explanation": "Entitlement có maximum grant duration; người yêu cầu chọn thời lượng không vượt quá giới hạn này và PAM tự gỡ role khi hết hạn. Đây là cơ chế time-bound cốt lõi của PAM.",
+   "whenToUse": "Luôn cần cho quyền just-in-time: đặt thời lượng tối đa đủ cho tác vụ (vd 4 giờ cho điều tra sự cố)."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Giới hạn khung giờ/thiết bị qua Access Context Manager không phải thành phần cấu hình chuẩn của entitlement PAM và không phải điều đề yêu cầu (review + tự hết hạn).",
+   "whenToUse": "IAM Conditions với thuộc tính thời gian hoặc access level phù hợp khi muốn binding IAM thường trực chỉ có hiệu lực trong giờ hành chính hoặc từ thiết bị được quản lý."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Deny policy dùng để CHẶN quyền, không cấp quyền tạm thời, và không có cơ chế tự hết hạn sau 4 giờ. Hoàn toàn ngược với mục đích nâng quyền.",
+   "whenToUse": "Deny policy phù hợp để chặn vĩnh viễn một số quyền nguy hiểm cho các nhóm, ví dụ cấm xoá project."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**PAM**: entitlement (role, phạm vi, ai được yêu cầu, approver, max duration) → grant (yêu cầu cụ thể).",
+  "Grant tự hết hạn; mọi hoạt động được ghi vào Cloud Audit Logs.",
+  "Có thể yêu cầu justification và phê duyệt nhiều cấp.",
+  "PAM thay thế việc cấp quyền thường trực bằng just-in-time access."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "PAM vs IAM Conditions (thời gian)",
+   "differenceVi": "PAM cấp quyền theo yêu cầu, có phê duyệt; IAM Condition với thời hạn là binding tĩnh có ngày hết hạn, không có quy trình duyệt."
+  },
+  {
+   "services": "PAM vs IAM Deny policy",
+   "differenceVi": "PAM tạm thời CẤP quyền; Deny policy CHẶN quyền."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "'temporary elevated access' + 'approval' + 'auto-expire' → PAM entitlement với approver và max duration.",
+  "eliminationKeywords": [
+   "Deny Policy → chặn, không cấp",
+   "Access Context Manager time window → không phải thành phần PAM"
+  ],
+  "traps": [
+   "Chọn phương án nghe phức tạp (ACM, conditions) thay vì hai tính năng cốt lõi."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Nâng quyền tạm thời với PAM",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Kỹ sư yêu cầu grant",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "PAM entitlement",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Approver duyệt?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "bigquery.admin trong 4 giờ",
+    "kind": "result"
+   },
+   {
+    "id": "n5",
+    "label": "Yêu cầu bị từ chối",
+    "kind": "threat"
+   },
+   {
+    "id": "n6",
+    "label": "Tự động thu hồi",
+    "kind": "control"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Duyệt"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "Từ chối"
+   },
+   {
+    "from": "n4",
+    "to": "n6",
+    "label": "hết hạn"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Privileged Access Manager overview",
+   "url": "https://cloud.google.com/iam/docs/pam-overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

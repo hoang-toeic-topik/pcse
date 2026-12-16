@@ -1,0 +1,155 @@
+{
+  "id": "M02-Q50",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang thực hiện đánh giá bảo mật cho organization GCP của họ. Người đánh giá phát hiện organization có 47 project mà không có Resource Hierarchy (không có folder) — tất cả project nằm trực tiếp dưới node Organization. CISO hỏi rủi ro bảo mật CHÍNH của hierarchy phẳng này là gì và cách khắc phục được khuyến nghị là gì.",
+  "questionAnalysisVi": {
+    "problem": "Xác định rủi ro chính khi không dùng folder và cách khắc phục.",
+    "constraints": [
+      "47 project nằm trực tiếp dưới org",
+      "Hỏi rủi ro CHÍNH và cách khắc phục khuyến nghị"
+    ],
+    "testedKnowledge": "Vai trò của folder trong kế thừa Org Policy và IAM, thiết kế resource hierarchy theo môi trường/BU."
+  },
+  "keywords": [
+    {
+      "term": "no folders",
+      "noteVi": "→ mất tầng trung gian để áp policy theo nhóm"
+    },
+    {
+      "term": "Resource Hierarchy",
+      "noteVi": "→ org → folder → project → resource, có kế thừa"
+    },
+    {
+      "term": "PRIMARY security risk",
+      "noteVi": "→ không thể áp policy khác biệt theo nhóm project"
+    },
+    {
+      "term": "recommended remediation",
+      "noteVi": "→ tạo folder theo môi trường/BU"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "IAM policy vẫn áp dụng được ở cấp org và project dù không có folder, và thiếu folder không làm tài nguyên trở thành public. Rủi ro được mô tả hoàn toàn sai.",
+      "whenToUse": "Không có tình huống nào đúng; tài nguyên chỉ public khi cấp quyền cho allUsers/allAuthenticatedUsers, việc này nên chặn bằng Org Policy như domain restricted sharing."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Không có folder, mọi control chỉ có thể đặt ở cấp org (áp cho tất cả) hoặc từng project (thủ công, dễ sai, khó mở rộng). Ví dụ không thể áp 'no external IP' cho prod mà miễn cho dev theo nhóm. Khắc phục: tạo folder theo BU/môi trường, chuyển project, áp Org Policy và IAM ở cấp folder.",
+      "whenToUse": "Đây là best practice thiết kế landing zone: dùng folder để nhóm project có cùng yêu cầu bảo mật và tận dụng kế thừa."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Theo dõi chi phí theo BU làm được bằng label và billing export, không cần folder, và đây là vấn đề tài chính chứ không phải rủi ro bảo mật chính.",
+      "whenToUse": "Tạo billing account riêng phù hợp khi các BU cần hoá đơn và phương thức thanh toán tách biệt hoàn toàn."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC Peering không tự động giữa các project; nó cần cấu hình rõ ràng ở cả hai phía. Folder cũng không phải công cụ phân đoạn mạng.",
+      "whenToUse": "Phân đoạn mạng giữa project nên dùng VPC riêng, Shared VPC với firewall policy hoặc VPC Service Controls."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Hierarchy: Organization → Folder → Project → Resource; IAM và Org Policy kế thừa từ trên xuống.",
+    "Folder cho phép áp policy khác nhau theo môi trường (prod/dev) hoặc BU.",
+    "Thiếu folder → policy chỉ ở org (quá rộng) hoặc từng project (khó quản lý, dễ drift).",
+    "Có thể chuyển project giữa các folder; cần kiểm tra policy kế thừa thay đổi khi di chuyển."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Folder vs Label",
+      "differenceVi": "Folder là cấu trúc kế thừa IAM/Org Policy; label là metadata để lọc và phân bổ chi phí, không kế thừa policy."
+    },
+    {
+      "services": "Folder vs Tag",
+      "differenceVi": "Tag có thể dùng trong điều kiện IAM và Org Policy; folder là nút trong hierarchy để gắn policy trực tiếp."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói hierarchy phẳng/không có folder → đáp án về không áp được policy khác biệt theo nhóm.",
+    "eliminationKeywords": [
+      "publicly accessible → loại",
+      "billing → loại vì không phải rủi ro bảo mật",
+      "VPC Peering by default → loại"
+    ],
+    "traps": [
+      "Nghĩ IAM cần folder mới áp được",
+      "Chọn đáp án billing vì folder thường gắn với tổ chức theo BU"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Áp policy khác biệt qua folder",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Organization",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Folder prod",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Folder dev",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Org Policy chặt (no external IP)",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Project prod kế thừa policy",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Project dev linh hoạt hơn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n3",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Resource hierarchy",
+      "url": "https://cloud.google.com/resource-manager/docs/cloud-platform-resource-hierarchy"
+    },
+    {
+      "title": "Creating and managing folders",
+      "url": "https://cloud.google.com/resource-manager/docs/creating-managing-folders"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án B đúng; chính xác hơn, không có folder vẫn có thể áp Org Policy khác nhau ở từng project, nhưng không thể áp theo nhóm một cách có quy mô."
+  }
+}

@@ -1,0 +1,139 @@
+{
+ "id": "M04-Q18",
+ "subdomain": "2.2",
+ "topic": "Cloud DNS security",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty dùng Cloud DNS cho phân giải tên nội bộ. Họ có một private zone Cloud DNS 'internal.company.com' chứa các bản ghi cho dịch vụ nội bộ. Người dùng bên ngoài KHÔNG được phép phân giải các hostname nội bộ này. Cloud DNS ngăn người dùng bên ngoài phân giải bản ghi của zone nội bộ bằng cách nào?",
+ "questionAnalysisVi": {
+  "problem": "Giải thích cơ chế khiến private zone không phân giải được từ bên ngoài.",
+  "constraints": [
+   "Zone là private",
+   "Người ngoài không được phân giải hostname nội bộ"
+  ],
+  "testedKnowledge": "Thuộc tính visibility (authorized VPC networks) của Cloud DNS private zone."
+ },
+ "keywords": [
+  {
+   "term": "private Cloud DNS zone",
+   "noteVi": "→ chỉ hiển thị cho VPC được uỷ quyền"
+  },
+  {
+   "term": "External users should NOT be able to resolve",
+   "noteVi": "→ cơ chế visibility"
+  },
+  {
+   "term": "internal name resolution",
+   "noteVi": "→ resolver nội bộ của VPC"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Private zone chỉ được phục vụ bởi resolver nội bộ (metadata server 169.254.169.254) của các VPC được liệt kê trong visibility; resolver Internet không hề thấy zone này.",
+   "whenToUse": "Đúng khi giải thích cách cô lập tên miền nội bộ, kể cả kiến trúc split-horizon với public zone cùng tên."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Private zone không được công khai ra Internet; không có cơ chế 'phân giải DNS bằng IAM'. IAM chỉ kiểm soát ai quản lý zone.",
+   "whenToUse": "IAM (roles/dns.admin, roles/dns.reader) phù hợp khi muốn giới hạn ai được tạo, sửa, xem cấu hình zone."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Cloud DNS là dịch vụ managed; không có rule firewall cổng 53 nào người dùng phải tạo để bảo vệ private zone.",
+   "whenToUse": "Firewall cổng 53 có ý nghĩa khi tự vận hành DNS server trên VM hoặc cho phép inbound forwarding từ on-premises."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Private zone không mã hoá bản ghi để gây 'phản hồi rác'; đơn giản là không trả lời ngoài VPC được uỷ quyền.",
+   "whenToUse": "Mã hoá/xác thực DNS liên quan tới DNSSEC (cho public zone) để chống giả mạo, không phải để giấu bản ghi."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Private zone có danh sách authorized VPC networks (visibility).",
+  "Resolver VPC ở 169.254.169.254 phân giải private zone, forwarding zone, peering zone.",
+  "On-premises muốn phân giải cần inbound server policy qua VPN/Interconnect.",
+  "DNSSEC áp dụng cho public zone."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Private zone vs public zone",
+   "differenceVi": "Private chỉ phân giải trong VPC được uỷ quyền; public phân giải từ Internet."
+  },
+  {
+   "services": "Forwarding zone vs peering zone",
+   "differenceVi": "Forwarding chuyển truy vấn tới DNS server khác; peering dùng thứ tự phân giải của VPC khác."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Hỏi 'cơ chế nào' cho private DNS → visibility theo VPC.",
+  "eliminationKeywords": [
+   "IAM để phân giải → loại B",
+   "mã hoá bản ghi → loại D"
+  ],
+  "traps": [
+   "Tưởng cần firewall cho dịch vụ managed"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Phân giải private zone",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Client trong VPC",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Resolver VPC 169.254.169.254",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "VPC có trong visibility?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "Trả về bản ghi nội bộ",
+    "kind": "result"
+   },
+   {
+    "id": "n5",
+    "label": "Resolver Internet",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "truy vấn"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Có"
+   },
+   {
+    "from": "n5",
+    "to": "n3",
+    "label": "không thấy zone"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Cloud DNS zones overview",
+   "url": "https://cloud.google.com/dns/docs/zones/zones-overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

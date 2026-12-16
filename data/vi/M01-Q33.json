@@ -1,0 +1,141 @@
+{
+ "id": "M01-Q33",
+ "subdomain": "4.2",
+ "topic": "Incident response & forensics",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một đội bảo mật nhận được finding từ Security Command Center cho biết một máy ảo GCE trong môi trường production có khả năng đã bị xâm nhập do có các tiến trình đào tiền mã hoá bất thường. VM chứa bằng chứng điều tra số (forensic) cần được bảo toàn. Trình tự ứng phó sự cố đúng là gì?",
+ "questionAnalysisVi": {
+  "problem": "Chọn trình tự ứng phó sự cố cho VM bị đào coin mà vẫn giữ bằng chứng.",
+  "constraints": [
+   "Phải bảo toàn bằng chứng forensic",
+   "Phải ngăn thiệt hại tiếp diễn",
+   "Môi trường production"
+  ],
+  "testedKnowledge": "Quy trình incident response trên Compute Engine: snapshot, cô lập, điều tra."
+ },
+ "keywords": [
+  {
+   "term": "potentially compromised",
+   "noteVi": "→ cần cô lập, chưa xoá ngay"
+  },
+  {
+   "term": "forensic evidence that must be preserved",
+   "noteVi": "→ loại đáp án xoá/terminate VM (A, D)"
+  },
+  {
+   "term": "incident response sequence",
+   "noteVi": "→ chú ý thứ tự các bước"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Xoá VM ngay lập tức phá huỷ bằng chứng (đĩa, bộ nhớ, tiến trình, log cục bộ), vi phạm yêu cầu bảo toàn forensic; cũng không giúp tìm ra nguyên nhân xâm nhập.",
+   "whenToUse": "Khi không cần điều tra (ví dụ VM thử nghiệm, không có dữ liệu nhạy cảm) và ưu tiên khôi phục dịch vụ nhanh từ image sạch."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Snapshot đĩa trước để giữ bằng chứng, sau đó cô lập VM (gỡ khỏi load balancer, chặn mạng bằng firewall rule theo network tag, gỡ khỏi MIG để auto-healing không tái tạo), rồi mới điều tra. Đáp ứng cả bảo toàn bằng chứng lẫn ngăn thiệt hại.",
+   "whenToUse": "Là trình tự chuẩn khi VM bị xâm nhập mà cần điều tra số: preserve → contain → investigate → eradicate/recover."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Live migration là cơ chế hạ tầng của Compute Engine để di chuyển VM giữa các host vật lý trong bảo trì, không phải cách chuyển VM sang project khác hay cô lập bảo mật.",
+   "whenToUse": "Live migration tự động phù hợp khi Google bảo trì host; muốn điều tra ở project riêng thì nên tạo đĩa từ snapshot trong project forensic."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Xoay vòng key service account là bước tốt nhưng terminate VM mà chưa snapshot sẽ làm mất bằng chứng, và chưa cô lập mạng trước đó.",
+   "whenToUse": "Khi có dấu hiệu credential của service account bị lộ (ví dụ key bị đẩy lên GitHub), xoay vòng/vô hiệu hoá key là bước cần làm ngay, song song với cô lập."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Thứ tự chuẩn: **bảo toàn bằng chứng (snapshot)** → **cô lập (containment)** → điều tra → loại bỏ → khôi phục.",
+  "Cô lập VM: firewall rule deny theo network tag, gỡ khỏi backend load balancer, gỡ khỏi managed instance group.",
+  "Điều tra nên làm trên đĩa tạo từ snapshot trong **project forensic riêng**, không trên VM gốc.",
+  "SCC Event Threat Detection / VM Threat Detection phát hiện cryptomining."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Live migration vs cô lập/di chuyển cho điều tra",
+   "differenceVi": "Live migration chỉ đổi host vật lý trong cùng zone, trong suốt với VM; điều tra cần snapshot và tạo đĩa ở project khác."
+  },
+  {
+   "services": "Snapshot vs Machine image",
+   "differenceVi": "Snapshot chụp một persistent disk; machine image chụp toàn bộ cấu hình VM và mọi đĩa. Cả hai đều không lưu bộ nhớ RAM."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề có cụm preserve forensic evidence → đáp án bắt đầu bằng snapshot, không xoá VM.",
+  "eliminationKeywords": [
+   "Immediately delete / terminate → loại",
+   "Live-migrate → loại vì sai khái niệm"
+  ],
+  "traps": [
+   "Chọn bước nghe hợp lý (rotate key) nhưng sai thứ tự"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Ứng phó VM bị đào coin",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "SCC finding: cryptomining",
+    "kind": "threat"
+   },
+   {
+    "id": "n2",
+    "label": "Snapshot đĩa VM",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Cô lập: firewall, gỡ LB/MIG",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Điều tra ở project forensic",
+    "kind": "service"
+   },
+   {
+    "id": "n5",
+    "label": "Khắc phục, khôi phục",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Security Command Center overview",
+   "url": "https://cloud.google.com/security-command-center/docs/security-command-center-overview"
+  },
+  {
+   "title": "Create and manage disk snapshots",
+   "url": "https://cloud.google.com/compute/docs/disks/create-snapshots"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

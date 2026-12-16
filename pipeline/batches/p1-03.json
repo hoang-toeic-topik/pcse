@@ -1,0 +1,192 @@
+[
+ {
+  "id": "M01-Q21",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "Your company operates a critical on-premises data center and a GCP VPC. You have both a Dedicated Interconnect (10 Gbps) and a site-to-site VPN as connectivity options. The security policy requires that all traffic between on-premises and GCP must be encrypted in transit. Which configuration satisfies this requirement?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D is correct: Dedicated Interconnect provides a private physical connection but traffic is NOT encrypted by default — it's a Layer 2 private circuit. To encrypt traffic over Interconnect, you can run an IPsec VPN tunnel OVER the Interconnect (using Cloud VPN's Interconnect attachment mode). This gives you Interconnect bandwidth with IPsec encryption. A is wrong: Dedicated Interconnect does NOT provide encryption. Physical privacy is not encryption. B is wrong: HA VPN does provide IPsec encryption and would satisfy the encryption requirement, but it's limited to 3 Gbps per VPN tunnel, less than the Dedicated Interconnect's 10 Gbps. C is wrong: MACsec is a valid Layer 2 encryption option for Dedicated Interconnect that Google supports, but it requires MACsec-capable hardware on the colocation router — not all customers can configure this. D (IPsec over Interconnect) is the more universally applicable software-based solution.",
+  "options": {
+   "A": "Use the Dedicated Interconnect alone; traffic on private physical connections is implicitly encrypted by the carrier.",
+   "B": "Use HA VPN only; VPN traffic is encrypted with IPsec by default, providing the required encryption in transit.",
+   "C": "Use Dedicated Interconnect for performance and configure MACsec encryption on the Interconnect circuits at the physical layer.",
+   "D": "Use Dedicated Interconnect with an IPsec VPN tunnel running over the Interconnect (using a Cloud VPN gateway over Interconnect attachment) to encrypt the traffic."
+  }
+ },
+ {
+  "id": "M01-Q22",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company processes credit card transactions and uses Cloud DLP to scan Cloud Storage buckets for PAN (Primary Account Numbers). They need to ensure PAN data is never stored in plaintext in GCS, even temporarily, while still allowing the payment processing service to recover the original PAN for authorized transaction reversals. Which DLP technique satisfies BOTH requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: DLP's Format-Preserving Encryption (FPE) / Deterministic Encryption uses AES-SIV or FF3-1 with a Cloud KMS-managed key to encrypt the PAN. The encrypted value: (1) looks like a card number (format-preserving), (2) cannot be reversed without the Cloud KMS key, and (3) CAN be reversed by authorized services with Cloud KMS key access. A is wrong: Redaction is irreversible — once a PAN is replaced with [REDACTED], the original cannot be recovered. This breaks transaction reversal functionality. C is wrong: SHA-256 hashing is a one-way function — it's irreversible. The payment system cannot recover the original PAN from its hash. D is wrong: Generalization replaces the PAN with a range — also irreversible and loses the specific card number.",
+  "options": {
+   "A": "DLP Redaction (replace PANs with [REDACTED]) — the payment system stores the redacted value and looks up the original from a separate encrypted vault.",
+   "B": "DLP Format-Preserving Encryption (FPE) / Deterministic Encryption with a Cloud KMS key — the encrypted PAN maintains the format of a card number and is reversible by authorized services with the key.",
+   "C": "DLP SHA-256 hashing of the PAN — the hash is stored, and the payment system re-hashes submitted PANs for comparison.",
+   "D": "DLP generalization (replace with a range like '4000-4999-xxxx-xxxx') to obscure but preserve the card type."
+  }
+ },
+ {
+  "id": "M01-Q23",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A healthcare company stores patient records in a BigQuery dataset. Some columns contain highly sensitive PHI (Protected Health Information). Analysts need to query the dataset for aggregate statistics (counts, averages by region) but must NEVER see individual PHI values. Data scientists working on ML models need to see pseudonymized versions of the PHI columns. How should you configure BigQuery to support BOTH use cases from the same dataset?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D is correct: BigQuery Dynamic Data Masking allows different users to see different versions of the same column based on their masking policy role. Analysts with the Fine-Grained Reader role see masked values (SHA256 hash or NULL). Data scientists with the Unmasked Reader role can see the original values. This serves both use cases from the same physical dataset without data duplication. A is wrong: Maintaining two separate dataset copies creates operational overhead, risks getting out of sync, and doubles storage costs. B is wrong: BigQuery Policy Tags combined with authorized views can achieve this, but the description mixes concepts. D's Dynamic Data Masking is the native solution. C is wrong: Policy Tags without Dynamic Data Masking show NULL for masked columns — analysts can't do useful aggregate queries on NULL values. Dynamic Data Masking allows masked columns to return SHA256-hashed values still useful for analytics.",
+  "options": {
+   "A": "Create two separate copies of the dataset: one with PHI redacted for analysts, one with pseudonymized data for data scientists. Use IAM to grant access to each copy.",
+   "B": "Use BigQuery Policy Tags with Data Catalog to classify PHI columns. Grant analysts the Fine-Grained Reader role (allowing access via authorized views that use aggregate functions only). Grant data scientists the Fine-Grained Reader role with access to a view that applies DLP pseudonymization.",
+   "C": "Use BigQuery Column-Level Security (Policy Tags) to mask the PHI columns. Grant analysts the Fine-Grained Reader role (masked values appear as NULL). Grant data scientists a custom role that bypasses masking.",
+   "D": "Enable BigQuery Dynamic Data Masking with a masking policy on PHI columns: analysts see hashed values (SHA256 masking), data scientists see the full column via the Unmasked Reader role."
+  }
+ },
+ {
+  "id": "M01-Q24",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company needs to store database connection strings and API keys for a legacy application running on Compute Engine. The security team requires that secrets be automatically rotated every 90 days, that all access to secrets be logged, and that the application always retrieves the current version of the secret without code changes. Which solution meets ALL requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Secret Manager is specifically designed for secrets management with automatic audit logging of all access. Automatic rotation via Cloud Scheduler + Cloud Function is the recommended pattern for programmatic rotation. Using the 'latest' alias in the API call means the application always gets the current secret version without any code changes. A is wrong: Storing secrets in instance metadata doesn't provide the automated access logging, version management, or 'latest' alias functionality of Secret Manager. C is wrong: Manual rotation every 90 days doesn't meet 'automatic rotation' — it relies on human operators. D is wrong: Storing secrets in Cloud Storage lacks Secret Manager's purpose-built features. Also, downloading at startup doesn't guarantee the application gets the latest secret if it's long-running.",
+  "options": {
+   "A": "Store secrets as environment variables in the VM instance metadata, encrypted with CMEK. Update metadata every 90 days via a Cloud Scheduler job.",
+   "B": "Store secrets in Secret Manager with automatic rotation configured. Use a Cloud Scheduler + Cloud Function to rotate and update the secret value every 90 days. Configure the application to call the Secret Manager API using 'latest' alias at startup.",
+   "C": "Store secrets in Secret Manager. Have a human operator manually update the secret value every 90 days. The application calls the API using the 'latest' alias.",
+   "D": "Store encrypted secrets in Cloud Storage, using CMEK. A Cloud Function rotates them every 90 days. The application downloads and decrypts the secret at startup."
+  }
+ },
+ {
+  "id": "M01-Q25",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team wants to use CMEK (Customer-Managed Encryption Keys) for all BigQuery datasets. The CIO asks which of the following statements about CMEK for BigQuery is NOT true.",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is NOT true (correct answer): With CMEK, the customer owns and controls the key in Cloud KMS. Google's systems cannot decrypt the data without calling the Cloud KMS API with the customer's key — and Cloud KMS maintains an audit log of all key usage. Google employees do NOT have access to the key material. A is true: Disabling or destroying the CMEK key makes encrypted data inaccessible — this is the known CMEK behavior and an explicit feature for data deletion compliance. B is true: CMEK for BigQuery encrypts data at rest, including query results in temporary storage. D is true: CMEK keys must be in Cloud KMS, and the key should be in the same or supported region as the dataset.",
+  "options": {
+   "A": "If the CMEK key is disabled or destroyed, data encrypted with that key becomes inaccessible.",
+   "B": "CMEK in BigQuery encrypts all data at rest, including query results stored in temporary tables.",
+   "C": "With CMEK, Google employees can decrypt BigQuery data using their internal administrative access, as Google manages the key material.",
+   "D": "CMEK keys for BigQuery must be created in Cloud KMS (either software or HSM), and the key must be in the same region as the BigQuery dataset."
+  }
+ },
+ {
+  "id": "M01-Q26",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is moving a financial modeling workload to Vertex AI. The models are trained on proprietary financial data that must never leave the company's VPC boundary. During training, the Vertex AI training jobs must access a private Cloud Storage bucket containing training data. The company uses VPC Service Controls. Which configuration ensures the training jobs stay within the VPC boundary?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Vertex AI custom training jobs support specifying a VPC network via the 'network' parameter. This runs the training job within your VPC (via VPC peering between the Vertex AI managed project and your VPC). Disabling internet access prevents data exfiltration. Private Google Access allows the VMs to reach Google APIs (GCS) without internet. Including this VPC in the VPC-SC perimeter ensures all resource accesses are controlled by the perimeter. A is partially correct but imprecise — the key distinction is that training job network isolation in Vertex AI is achieved via the VPC peering/network parameter. B is wrong: Accessing GCS via public IP defeats VPC-SC and allows traffic to leave the VPC. D is wrong: This is technically feasible but defeats the purpose of Vertex AI — you'd be manually recreating training infrastructure.",
+  "options": {
+   "A": "Configure the Vertex AI training job to use a private endpoint. Add Vertex AI to the VPC-SC perimeter, and grant the Vertex AI Service Agent access to the private GCS bucket within the perimeter.",
+   "B": "Allow the training job's container to access GCS via public IP by whitelisting the Vertex AI IP ranges in the GCS bucket's IAM policy.",
+   "C": "Use a Vertex AI custom training job with a VPC peered network, disable internet access on the training job, and ensure the peered VPC has Private Google Access enabled and is within the VPC-SC perimeter.",
+   "D": "Deploy the training job on a Compute Engine VM within the VPC, manually install Vertex AI libraries, and use Private Google Access for GCS access."
+  }
+ },
+ {
+  "id": "M01-Q27",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "An organization stores data in Cloud Storage and BigQuery, both protected by a VPC Service Controls perimeter. A new business requirement allows specific external partners (with GCP accounts) to read certain GCS objects. The partners are NOT inside the VPC-SC perimeter. How should you grant this access without dismantling the perimeter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: VPC-SC Ingress Rules allow you to define exceptions to perimeter enforcement for specific identities (e.g., the partner's service account or user accounts) accessing specific resources (the GCS bucket) with specific permissions (storage.objects.get). This enables fine-grained external access without removing the bucket from the perimeter. A is wrong: Adding partners to the perimeter's access policy is for network-based or attribute-based access — the correct mechanism for external identity-based exceptions is an ingress rule. C is wrong: Removing the bucket from the perimeter exposes it to potential exfiltration. D is wrong: A perimeter bridge links two projects within DIFFERENT perimeters so resources can communicate — it's not for granting external partner access to a protected resource.",
+  "options": {
+   "A": "Add the partners' GCP accounts as members to the VPC-SC perimeter's access policy, making them inside the perimeter.",
+   "B": "Create a VPC-SC ingress rule that allows the specific partner GCP identities to access the specific GCS bucket resource with the specific storage.objects.get permission.",
+   "C": "Remove the GCS bucket from the VPC-SC perimeter and protect it only with IAM instead.",
+   "D": "Create a VPC-SC perimeter bridge between the protected project and a new unprotected project where the partners can access the data."
+  }
+ },
+ {
+  "id": "M01-Q28",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company needs to implement encryption for a Cloud SQL for PostgreSQL instance. The compliance team requires that the company can verify they retain exclusive control over the encryption key, and that Google cannot decrypt the data even if compelled. Which encryption option achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: External Key Manager (EKM) keeps the key material outside Google's infrastructure entirely. When Google needs to encrypt/decrypt, it calls the customer's EKM via the EKM API — Google never holds the plaintext key. If the customer revokes EKM access or the EKM is unavailable, Google cannot decrypt the data even if compelled by a third party. This provides the strongest 'exclusive control' guarantee. A is wrong: Cloud HSM is Google-managed hardware — while it provides FIPS 140-2 Level 3 certification, the HSM is within Google's data center. Google manages the HSM infrastructure, even if they can't extract the key programmatically. C is wrong: Google-managed encryption means Google holds and manages all key material. D is wrong: CSEK for Cloud SQL wraps the key Google-side, and EKM is the explicit solution for 'Google cannot decrypt' requirements.",
+  "options": {
+   "A": "CMEK with Cloud KMS (HSM-backed key) — the key is stored in Cloud HSM managed by Google, so Google controls the hardware.",
+   "B": "CMEK with External Key Manager (EKM) — the key material is stored in a customer-managed external key management system, and Google calls the EKM to wrap/unwrap keys. Google cannot access plaintext key material.",
+   "C": "Google-managed default encryption — Google rotates keys automatically, and this satisfies most compliance requirements.",
+   "D": "CSEK (Customer-Supplied Encryption Keys) — the customer provides the raw key material directly to Google on each API call, and Google uses it for encryption."
+  }
+ },
+ {
+  "id": "M01-Q29",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company discovers that a Cloud Storage bucket contains files with Social Security Numbers (SSNs) and passport numbers. They want to automatically classify and redact this sensitive data across hundreds of buckets without writing custom code. Which approach should they use?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud DLP's job triggers natively support scanning GCS at scale on a schedule, using built-in infoTypes (no custom code needed), and applying de-identification transformations (redaction, masking, encryption). Writing redacted output to a new GCS location is the standard pattern. This is fully managed and requires minimal custom code. B is wrong: Writing a Cloud Function that calls DLP per file doesn't scale to hundreds of buckets without significant engineering effort, and doesn't leverage DLP's native job trigger/scheduling functionality. C is wrong: Copying to BigQuery just to use DLP is unnecessarily complex and changes the data format. D is wrong: Cloud Composer is an orchestration tool — using it to iterate files and call DLP is overly complex when DLP job triggers can do this natively.",
+  "options": {
+   "A": "Enable Cloud DLP API and create a DLP job trigger that scans GCS buckets on a schedule, using built-in infoTypes (US_SOCIAL_SECURITY_NUMBER, PASSPORT) and a de-identification transformation that replaces detected values with redaction characters. Write results to a new GCS location.",
+   "B": "Write a Cloud Function that reads each GCS file, calls the DLP inspectContent API to detect SSNs and passports, and overwrites the original file with redacted content.",
+   "C": "Use BigQuery Data Transfer Service to copy GCS files to BigQuery, then apply DLP inspection at the BigQuery table level.",
+   "D": "Create a Cloud Composer DAG that iterates through each bucket, calls the DLP API for each file, and sends findings to SCC."
+  }
+ },
+ {
+  "id": "M01-Q30",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's data team wants to train machine learning models using PII data but the models must NOT memorize or expose individual records. The data must be transformed before training so individual identities cannot be reconstructed, but aggregate statistical properties must be preserved. Which technique should be applied to the training data?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Differential privacy adds calibrated statistical noise to training data, making it mathematically impossible to determine whether any specific individual's data was included in the training set. K-anonymity ensures no record is unique across quasi-identifying attributes. Together, these preserve the statistical properties of the dataset for model training while preventing memorization of individual records. A is wrong: Tokenization with a reversible vault means the original PII can be recovered — this doesn't prevent re-identification. B is wrong: FPE/pseudonymization replaces PII with encrypted equivalents. The model could still memorize pseudonymized identifiers if they're consistent. D is wrong: SHA-256 hashing is irreversible, but consistent hashes mean a model could potentially correlate records via the hash, and the hash provides no noise.",
+  "options": {
+   "A": "Tokenization with a persistent token vault — each PII value maps to a unique token that can be reversed by looking up the vault.",
+   "B": "Data pseudonymization using DLP Crypto-based Transformation (FPE) — PII is replaced with format-consistent encrypted values.",
+   "C": "Application of differential privacy mechanisms (noise injection) to the training dataset, followed by k-anonymity checks to ensure no individual is uniquely identifiable.",
+   "D": "SHA-256 hashing of all PII fields — hashed values cannot be reversed but aggregate counts remain accurate."
+  }
+ }
+]

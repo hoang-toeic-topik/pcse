@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S5-327",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "hard",
+  "question": "EXAM-STYLE SCENARIO: You have Cloud EKM configured and working. Your external HSM is located in Amsterdam (EU). All GCP resources are in europe-west4 (Netherlands). From a latency perspective, what is a critical architectural consideration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "EKM latency architecture: Every data operation (read/write) requires GCP to call your external HSM: GCP resource (europe-west4) → network call → your HSM (Amsterdam) → response → GCP. Co-locating HSM with GCP region minimizes latency. Key concerns: (1) Per-operation overhead: Even 10ms HSM latency × 1000 operations/second = significant aggregate latency. (2) HSM throughput: HSMs have transaction rate limits; high-volume applications may overwhelm the HSM. (3) High availability: HSM cluster needed; single HSM = single point of failure. (4) Network reliability: Network between GCP and HSM must be highly reliable (Interconnect recommended).\n\nElimination: A is incorrect: EKM IS synchronous—GCP waits for the HSM response before completing the cryptographic operation. C is incorrect: Latency is present on EVERY operation, not just setup. D is incorrect: EKM does not cache responses; each operation requires a fresh HSM call.",
+  "options": {
+   "A": "No latency consideration—EKM is asynchronous.",
+   "B": "Each cryptographic operation (every read/write of EKM-protected data) requires a round-trip to the external HSM. If the GCP resources are in europe-west4 and the HSM is also in Amsterdam (same area), latency is minimized. However, the architectural concern is: HSM availability and latency on EVERY operation. For high-throughput workloads, this per-operation EKM call could be a significant performance bottleneck.",
+   "C": "Latency only matters for initial setup, not ongoing operations.",
+   "D": "EKM caches responses, so latency is only a concern on first access."
+  }
+ },
+ {
+  "id": "S5-328",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A compliance requirement states: 'Application secrets must be automatically invalidated when an employee leaves the company.' Which GCP implementation achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Automatic secret access revocation on departure: (1) Secret Manager IAM: Grant individual employees access to specific secrets via IAM bindings (e.g., roles/secretmanager.secretAccessor on specific secret names). (2) Account deprovisioning: When HR triggers the Google Workspace account deletion (via GCDS or Admin API), the user's Google account is suspended/deleted. (3) IAM propagation: IAM policy referencing the now-deleted/suspended account automatically stops granting access—the user's credentials no longer work. This is the elegance of tying access to identity: identity lifecycle management (deprovisioning) automatically revokes all associated access.\n\nElimination: A is incorrect: Manual deletion is not reliable—it requires someone to remember and act at the right time. C is incorrect: Rotating all secrets when anyone leaves is extremely disruptive and doesn't actually INVALIDATE access for the specific departing employee. D is incorrect: HMAC-signed URLs are for temporary access to specific resources, not for application secret management.",
+  "options": {
+   "A": "Manually delete secrets when employees leave.",
+   "B": "Store secrets in Secret Manager with IAM bindings to the employee's user account; when their Google Workspace account is deprovisioned (automatic with GCDS/LDAP sync), IAM access to the secrets is automatically revoked—they can no longer retrieve the secret values.",
+   "C": "Rotate all secrets every time anyone leaves the company.",
+   "D": "Use short-lived HMAC-signed URLs instead of secrets."
+  }
+ },
+ {
+  "id": "S5-329",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "hard",
+  "question": "EXAM-STYLE SCENARIO: A bank wants to ensure their private keys used for TLS certificates are protected in FIPS 140-2 Level 3 hardware. They host their web applications on GKE. Which Google Cloud service satisfies this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "FIPS 140-2 Level 3 protection for TLS private keys: (1) Certificate Authority Service (CAS): Google's managed CA service that can be backed by Cloud HSM for key storage. When CAS uses a Cloud HSM-backed key, the CA's private key is generated in and never leaves the FIPS L3 hardware. (2) Alternatively: Generate a key in Cloud HSM via Cloud KMS, use it to sign a CSR, and configure GKE ingress with the resulting certificate. The private key stays in HSM; only the certificate (public key) is used by the web server.\n\nElimination: A is incorrect: Secret Manager stores secrets as encrypted blobs but doesn't use FIPS L3 hardware for key operations. The private key in Secret Manager is a stored secret, not protected by hardware cryptographic operations. C is incorrect: Kubernetes secrets store sensitive data in etcd, which may be encrypted but not FIPS L3 hardware-protected. D is incorrect: Enabling HTTPS just uses whatever TLS configuration is provided; it doesn't specify key storage security.",
+  "options": {
+   "A": "Store TLS private keys in Secret Manager.",
+   "B": "Use Certificate Authority Service (CAS) with a Cloud HSM-backed private key for the CA, or import TLS certificates whose private keys were generated in and never left a Cloud HSM key ring.",
+   "C": "Use self-signed certificates stored in Kubernetes secrets.",
+   "D": "Enable HTTPS on the GKE ingress controller."
+  }
+ },
+ {
+  "id": "S5-330",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company must demonstrate to their SOC 2 auditor that 'access to production systems is reviewed and revoked in a timely manner for terminated employees.' Which GCP evidence satisfies this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SOC 2 access termination evidence requires operational proof (not documentation of intent): (1) Cloud Identity logs: Deprovisioning event shows exact timestamp when account was suspended—evidence of timeliness. (2) Cloud Audit Logs: After suspension, no Admin Activity or Data Access logs under that account—evidence of effective revocation. (3) IAM Recommender: Evidence that unused permissions were identified and removed. (4) PAM logs: All temporary grants expired on schedule. This combination provides comprehensive evidence of timely, effective access revocation.\n\nElimination: A is incorrect: Meeting minutes document discussion, not technical evidence of revocation. C is incorrect: A spreadsheet shows intent but not proof that systems were actually updated—auditors need evidence of the actual system changes. D is incorrect: The handbook documents policy; SOC 2 requires evidence that the policy was actually followed.",
+  "options": {
+   "A": "Monthly IT policy meeting minutes.",
+   "B": "Cloud Identity deprovisioning logs (showing account suspension timestamp on departure date), Cloud Audit Logs showing no access by the deprovisioned account after suspension, IAM Recommender reports showing removed permissions, and PAM audit logs showing expiration of any temporary elevated access.",
+   "C": "A spreadsheet listing all terminated employees.",
+   "D": "The employee handbook's access revocation policy."
+  }
+ },
+ {
+  "id": "S5-331",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "An organization discovers that their Cloud SQL instance has a publicly accessible IP (0.0.0.0/0 in authorized networks). Security Command Center flags this as a HIGH severity finding. Beyond fixing this immediate issue, which preventive control ensures this doesn't happen again?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Preventive controls for Cloud SQL public access: (1) constraints/sql.restrictPublicIp: Prevents Cloud SQL instances from being created or modified to have a public IP address. Enforces private IP only—instances must be accessed via Cloud SQL Auth Proxy or VPC. (2) constraints/sql.restrictAuthorizedNetworks: Prevents adding broad CIDR ranges (0.0.0.0/0 or very broad ranges) to authorized networks even if public IP is somehow configured. These Org Policies eliminate the root cause by making the misconfiguration impossible, not just detectable.\n\nElimination: A is incorrect: Cloud SQL backups protect against data loss; they don't prevent public access configuration. C is incorrect: VPC Service Controls restricts API-level access to GCP services; it doesn't prevent the Cloud SQL public IP configuration setting. D is incorrect: Maintenance windows schedule when Cloud SQL updates occur; they have no relation to access control configuration.",
+  "options": {
+   "A": "Enable Cloud SQL backups.",
+   "B": "Apply Organization Policy constraints/sql.restrictPublicIp (prevents assigning public IP to Cloud SQL instances) and constraints/sql.restrictAuthorizedNetworks (prevents adding overly broad CIDR ranges like 0.0.0.0/0 to authorized networks).",
+   "C": "Move Cloud SQL to a VPC Service Controls perimeter.",
+   "D": "Enable Cloud SQL maintenance windows."
+  }
+ },
+ {
+  "id": "S5-332",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "EXAM-STYLE SCENARIO: A company processes cardholder data. Their QSA asks: 'Do you regularly test your security systems and processes?' (PCI DSS Requirement 11). Which GCP capabilities support this requirement?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCI DSS Req 11 covers: 11.3 - External/internal vulnerability scans; 11.4 - Intrusion detection/prevention systems; 11.5 - File integrity monitoring; 11.6 - Penetration testing. GCP mappings: (1) Web Security Scanner: Automated DAST (dynamic application security testing) for web applications—Req 11.3. (2) Container Analysis: Continuous CVE detection for container images in Artifact Registry—Req 11.3. (3) Cloud IDS: Continuous network intrusion detection—Req 11.4. (4) VM Manager: OS vulnerability scanning—Req 11.3. (5) Penetration testing: Must supplement automated tools with manual testing.\n\nElimination: A is incorrect: Billing audits are financial, not security testing. C is incorrect: CDN performance testing is not security testing. D is incorrect: Load tests measure performance; they don't test security controls.",
+  "options": {
+   "A": "Run monthly billing audits.",
+   "B": "Security Command Center Web Security Scanner (automated vulnerability scanning of web applications); Container Analysis (continuous CVE scanning of container images); Cloud IDS (continuous network intrusion detection); VM Manager vulnerability reports; and supplemental manual penetration testing.",
+   "C": "Enable Cloud CDN for performance testing.",
+   "D": "Run Cloud Monitoring load tests monthly."
+  }
+ },
+ {
+  "id": "S5-333",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A multinational company wants to prevent data from being sent from their GCP environment to competitor companies. They identify competitor domains (competitor.com, rival.com). Which control can enforce this at the network level?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Blocking egress to specific domains: (1) Secure Web Proxy with FQDN/URL deny rules: Configure SWP with explicit DENY rules for competitor.com and rival.com. VMs route outbound HTTP/HTTPS through SWP, which enforces URL-based filtering. (2) Force all traffic through SWP: VPC Firewall egress rules deny direct internet access (except to SWP); all internet traffic must go through SWP. This creates a complete URL-based egress filter. SWP provides Layer 7 (URL/domain) filtering that VPC Firewall (Layer 3/4) cannot.\n\nElimination: A is incorrect: IAM Conditions restrict GCP API actions; they don't control network egress to external websites. C is incorrect: Cloud Armor is for INBOUND traffic protection; it doesn't control outbound traffic from VMs to external domains. D is incorrect: VPC Service Controls restricts GCP API calls between projects; it doesn't filter outbound HTTP traffic to arbitrary external websites.",
+  "options": {
+   "A": "IAM Conditions denying access to competitor domains.",
+   "B": "Secure Web Proxy (SWP) with URL filtering rules that deny egress traffic to specific FQDNs (competitor.com, rival.com) for all VMs routing through SWP; combined with VPC Firewall egress rules limiting direct internet access.",
+   "C": "Cloud Armor blocking requests to competitor IPs.",
+   "D": "VPC Service Controls perimeter denying competitor access."
+  }
+ },
+ {
+  "id": "S5-334",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "expert",
+  "question": "A compliance requirement states: 'Cryptographic operations must use only FIPS 140-2 validated algorithms (AES-256, SHA-256, RSA-2048+).' A developer asks if this applies to the TLS connections between their microservices on GKE. How do you ensure FIPS algorithm compliance for these connections?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "FIPS cipher compliance for inter-service TLS: (1) Anthos Service Mesh (Istio): When configured for FIPS, uses only FIPS-approved cipher suites for mTLS between services. Anthos supports FIPS 140-2 compliant builds. (2) Application TLS: Go applications can use BoringCrypto (FIPS-validated version of Go's crypto library)—enables FIPS mode when deployed on GKE. (3) Non-FIPS default: Standard GKE and standard Istio support non-FIPS cipher suites; explicit FIPS configuration is needed. Simply using TLS doesn't guarantee FIPS-approved algorithms unless the cipher suite is explicitly configured.\n\nElimination: A is incorrect: Default GKE does not enforce FIPS algorithm constraints; explicit FIPS configuration is required. C is incorrect: VPC Firewall operates at Layer 3/4 (IP/port); it cannot inspect or control which cipher suites are used in TLS handshakes. D is incorrect: Cloud Armor is an edge WAF; it doesn't control internal service mesh TLS cipher suites.",
+  "options": {
+   "A": "FIPS algorithms are automatically used in GKE—no configuration needed.",
+   "B": "For FIPS-compliant TLS between GKE services: use Anthos Service Mesh (Istio) configured to use FIPS-approved cipher suites (AES-256-GCM-SHA384, ECDHE-RSA-AES256-GCM-SHA384). Alternatively, use application-level TLS with Go's crypto/tls library built with FIPS-validated BoringCrypto module.",
+   "C": "VPC Firewall rules enforce FIPS cipher suites.",
+   "D": "Cloud Armor enforces FIPS cipher suites automatically."
+  }
+ },
+ {
+  "id": "S5-335",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "EXAM-STYLE SCENARIO: A company is moving to Google Cloud and wants to maintain their on-premises PKI (Public Key Infrastructure) as the root of trust. How do they integrate their existing PKI with Google Cloud services?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Extending on-premises PKI to GCP: Certificate Authority Service (CAS) allows creating a subordinate CA whose certificate is signed by the customer's on-premises root CA. The process: (1) Customer generates a CA signing request (CSR) in CAS. (2) Customer's on-premises root CA signs the CSR, issuing the subordinate CA certificate. (3) CAS uses this subordinate CA to issue certificates for GCP resources. (4) All GCP-issued certificates chain up to the customer's trusted root CA. This maintains the existing PKI hierarchy while extending it to cloud-issued certificates.\n\nElimination: A is incorrect: CAS explicitly supports subordinate CA scenarios that integrate with existing PKI hierarchies. C is incorrect: Importing the root CA private key into Cloud HSM would transfer control of the root CA to Google's infrastructure—typically not desired; the root CA should remain on-premises. D is incorrect: Cloud DNS publishes DNS records; it's not relevant to PKI hierarchy integration.",
+  "options": {
+   "A": "They must abandon their on-premises PKI and use Google-managed certificates only.",
+   "B": "Certificate Authority Service (CAS) supports creating a subordinate CA signed by the customer's on-premises root CA. This extends the customer's PKI hierarchy into Google Cloud—GCP-issued certificates chain up to the customer's trusted root CA.",
+   "C": "Import the root CA private key into Cloud HSM.",
+   "D": "Use Cloud DNS to publish their root CA certificate."
+  }
+ },
+ {
+  "id": "S5-336",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "An auditor asks about 'configuration drift' in your GCP environment. Which service detects when your GCP resources deviate from their intended configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Configuration drift detection in GCP: Security Command Center Security Health Analytics performs continuous scanning of all GCP resource configurations against security best practices. When a configuration changes to a non-compliant state (a firewall rule is opened, a bucket becomes public, a service account gets overprivileged), SCC generates a security finding. This represents drift from the desired security configuration. Additionally, Assured Workloads has its own drift detection for compliance policy changes. Cloud Asset Inventory tracks all configuration changes over time for forensic drift analysis.\n\nElimination: A is incorrect: Billing reports compare spending; they don't detect configuration changes. C is incorrect: Cloud Monitoring uptime checks verify whether an endpoint is responding; they don't detect resource configuration drift. D is incorrect: BigQuery storage metrics show data volume; they don't detect configuration changes.",
+  "options": {
+   "A": "Cloud Billing comparison reports.",
+   "B": "Security Command Center Security Health Analytics continuously scans all GCP resources and generates findings when configurations deviate from security best practices (which represents the 'intended' security baseline).",
+   "C": "Cloud Monitoring uptime checks.",
+   "D": "BigQuery storage metrics."
+  }
+ },
+ {
+  "id": "S5-337",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company is preparing for an ISO 27001 audit. The auditor asks about control A.12.3.1 (Information Backup). What GCP capabilities demonstrate compliance with this control?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ISO 27001 A.12.3.1 requires regular backups of data and the ability to restore. GCP backup capabilities: (1) Cloud Storage: Object versioning enables recovery from accidental deletion/overwrite. (2) Cloud SQL: Automated daily backups + point-in-time recovery (PITR) for last 7 days. (3) Cloud Spanner: Managed backups with configurable retention. (4) BigQuery: Table snapshots and dataset-level backups. (5) Compute Engine: VM disk snapshots with defined RPO/RTO. (6) Documented procedures: ISO 27001 requires documented backup policy, not just technical capabilities. (7) Restore testing: Regularly test backup restoration—documented evidence required.\n\nElimination: A is incorrect: CDN caching is for content delivery performance; it's not a data backup system. C is incorrect: Billing alerts monitor costs; they don't implement or evidence data backup. D is incorrect: VPC Flow Logs capture network traffic; they don't back up application data.",
+  "options": {
+   "A": "Cloud CDN caches data globally—this counts as backup.",
+   "B": "Cloud Storage object versioning (protects against accidental deletion/overwrite), Cloud SQL automated backups with point-in-time recovery, Cloud Spanner database backups, BigQuery table snapshots, and documented backup and restore procedures with regular restore testing.",
+   "C": "Enable billing alerts for backup services.",
+   "D": "VPC Flow Logs capture all data access as backup evidence."
+  }
+ },
+ {
+  "id": "S5-338",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "A company needs to restrict Google Cloud operations to only specific approved organizations (e.g., prevent all APIs from being called by identities outside their organization domain). Which control implements this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Restricting access to organizational identities: (1) constraints/iam.allowedPolicyMemberDomains: Prevents IAM policies from granting access to external Google accounts (gmail.com, other-corp.com). Only approved domains can receive IAM grants. This is a preventive control at IAM policy creation time. (2) VPC Service Controls with Access Level: Access Level conditions can specify that only identities from specific domains or specific identity providers can access protected services. (3) Together: No external identity can be granted IAM access (Org Policy) AND no access to protected services even with inadvertent grants (VPC-SC).\n\nElimination: A is incorrect: VPC-SC can restrict access based on various conditions, but it doesn't prevent external identities from being granted IAM roles in the first place. C is incorrect: Cloud Armor IP-based restrictions control web application access, not GCP management API identity requirements. D is incorrect: Disabling identity federation removes a useful capability; the correct approach is to restrict which domains can be granted access.",
+  "options": {
+   "A": "VPC Service Controls with all external identities blocked.",
+   "B": "Organization Policy constraint constraints/iam.allowedPolicyMemberDomains restricts which domains can be granted IAM access in the organization; combined with VPC Service Controls Access Levels to restrict API access to corporate-managed identities.",
+   "C": "Cloud Armor IP-based access control.",
+   "D": "Disable external identity federation."
+  }
+ },
+ {
+  "id": "S5-339",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "EXAM-STYLE SCENARIO: A security team wants to alert when ANY IAM policy is modified in production projects. However, they want to EXCLUDE changes made by Terraform service accounts (legitimate automated changes). How do you implement this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Conditional log-based alerting using log exclusion in metrics: Log-based metrics support advanced filter syntax using the log filter language. The filter: resource.type='audited_resource' AND protoPayload.methodName:'SetIamPolicy' AND NOT protoPayload.authenticationInfo.principalEmail='terraform@...' This matches ALL SetIamPolicy events EXCEPT those by the Terraform SA. The metric counts only these filtered events. A Cloud Monitoring alert triggers when the count > 0. This provides targeted alerting on unexpected IAM changes while suppressing expected automated changes.\n\nElimination: A is incorrect: Disabling audit logs for the Terraform SA eliminates critical audit trail for automated operations—the logs should remain; only the ALERT should be selective. C is incorrect: Log-based metric filters absolutely support excluding specific principals using NOT conditions. D is incorrect: Cloud Armor filters HTTP web traffic; it doesn't influence which log events trigger monitoring alerts.",
+  "options": {
+   "A": "Disable Cloud Audit Logs for Terraform service accounts.",
+   "B": "Create a log-based metric filtering Cloud Audit Logs Admin Activity for methodName='SetIamPolicy' AND NOT protoPayload.authenticationInfo.principalEmail='terraform@prod-project.iam.gserviceaccount.com'; configure a Cloud Monitoring alert on this metric.",
+   "C": "This is not possible—you cannot exclude specific principals from log alerts.",
+   "D": "Use Cloud Armor to block Terraform API calls from triggering alerts."
+  }
+ },
+ {
+  "id": "S5-340",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company has a compliance finding: 'Service account keys were created for service accounts that are still active.' The auditor requires this to be fixed within 24 hours and prevented going forward. What is the correct response?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Correct remediation for service account key compliance finding: (1) Immediate (within 24 hours): gcloud iam service-accounts keys list + gcloud iam service-accounts keys delete for each key. This deletes the key credentials without disrupting the service accounts themselves. (2) Prevention: constraints/iam.disableServiceAccountKeyCreation Org Policy prevents ANY new service account key from being created in the organization. (3) Migration: Applications currently using keys must be migrated to keyless authentication: Workload Identity (for GKE), Workload Identity Federation (for external), Application Default Credentials (for GCP VMs).\n\nElimination: A is incorrect: Deleting the service accounts themselves would break all workloads using them—delete the KEYS, not the accounts. C is incorrect: Rotating keys creates new keys—the finding is about having keys at all, not about their age. D is incorrect: Service account keys don't support MFA; the goal is to eliminate keys entirely.",
+  "options": {
+   "A": "Delete all service accounts that have keys.",
+   "B": "Immediate: Delete all service account keys (keys can be deleted without deleting the SA). Prevention: Apply constraints/iam.disableServiceAccountKeyCreation Org Policy. Migration: Convert all affected workloads to Workload Identity, Workload Identity Federation, or Application Default Credentials within the GCP environment.",
+   "C": "Rotate all service account keys immediately.",
+   "D": "Add MFA to all service account keys."
+  }
+ },
+ {
+  "id": "S5-341",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "EXAM-STYLE SCENARIO: A company is expanding globally and will have data in us-central1, europe-west3, and asia-east1. For GDPR compliance, EU citizen data must stay in europe-west3 ONLY. How do you enforce this while allowing the other regions for non-EU data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-regional data residency with different requirements per region: The Folder-based policy hierarchy solves this: (1) Organization level: No restrictive resourceLocations policy (allowing all regions generally). (2) EU-Folder: Restrictive resourceLocations—only europe-west3. EU projects live here; EU citizen data stays in Frankfurt. (3) US-Folder: Restrictive resourceLocations—only us-central1. (4) APAC-Folder: asia-east1 only. Each folder enforces the appropriate regional restriction for its workloads. Projects inherit the folder's policy.\n\nElimination: A is incorrect: Allowing all three regions would permit EU data to be stored in US or APAC regions—violating GDPR. C is incorrect: VPC Service Controls restricts API-level data movement, not the geographic location of resource creation. D is incorrect: Tags and trust are not technical controls; they're easily bypassed.",
+  "options": {
+   "A": "Create one Organization Policy allowing all three regions.",
+   "B": "Create three separate Folders in the resource hierarchy: (1) EU-Folder with resourceLocations Org Policy restricting to europe-west3 only—all EU projects go here. (2) US-Folder with resourceLocations Org Policy restricting to us-central1. (3) APAC-Folder for asia-east1. Deploy EU citizen data workloads in the EU-Folder.",
+   "C": "Use VPC Service Controls to restrict EU data to europe-west3.",
+   "D": "Tag all EU data buckets with 'EU' and trust developers to comply."
+  }
+ },
+ {
+  "id": "S5-342",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "medium",
+  "question": "An organization has been using the same Cloud KMS key for 3 years without rotation. A compliance auditor flags this as a risk. What is the business justification for key rotation, and how does Cloud KMS rotation work?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key rotation security rationale and mechanics: (1) Why rotate: Limits 'cryptographic exposure period'—if the current key is compromised, only data encrypted with that key version is at risk. The more frequently you rotate, the smaller the exposure window. (2) Cloud KMS rotation mechanics: New primary version is created and becomes the default for new encryptions. Old versions remain ACTIVE (can still decrypt data encrypted with them). Old versions are NOT automatically destroyed—they continue to decrypt existing data. Rotation does NOT re-encrypt existing data (that would require re-encryption of all storage). (3) Automatic rotation: Set rotation_period in key configuration—Cloud KMS creates new versions automatically.\n\nElimination: A is incorrect: Key rotation has genuine security benefits—it limits exposure from key compromise and is required by many frameworks. C is incorrect: Rotation does NOT re-encrypt existing data—old versions remain active to decrypt existing ciphertext. D is incorrect: Old key versions remain active for decryption; rotating doesn't invalidate existing data.",
+  "options": {
+   "A": "Key rotation has no security benefit; it's purely a compliance checkbox.",
+   "B": "Key rotation limits the cryptographic exposure period: if a key is compromised, the damage is limited to data encrypted with that specific key version. New data uses the new key version; old key versions remain active for decryption of previously encrypted data but are no longer used for new encryptions. Cloud KMS supports automatic rotation with configurable periods.",
+   "C": "Key rotation re-encrypts all existing data with the new key.",
+   "D": "Rotating a key invalidates all data encrypted with the old key version."
+  }
+ },
+ {
+  "id": "S5-343",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company wants to ensure that 'all sensitive data discovery results from Cloud DLP are centralized and visible to the security team.' Which architecture implements this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Centralizing DLP findings: (1) SCC integration: Cloud DLP can be configured to send findings directly to Security Command Center. SCC becomes the single pane of glass where DLP findings appear alongside other security findings (misconfigurations, threats). Security team sees all findings in one place. (2) Cloud Logging: DLP findings published to Cloud Logging enable log-based alerting and searching. (3) BigQuery: Export DLP findings to BigQuery for trend analysis and reporting. This creates a centralized, searchable, alertable repository for all sensitive data findings.\n\nElimination: A is incorrect: Manual email is not scalable and doesn't provide the centralized visibility required. C is incorrect: Per-project CSV exports create fragmented visibility; no centralized dashboard. D is incorrect: CDN is for content delivery performance; it's not relevant to security findings distribution.",
+  "options": {
+   "A": "Email DLP findings to the security team manually.",
+   "B": "Configure Cloud DLP discovery jobs to publish findings to Security Command Center (SCC)—DLP findings appear as SCC findings in the asset context; security team uses SCC as a unified visibility dashboard. Also configure DLP to publish findings to Cloud Logging and optionally to BigQuery for analysis.",
+   "C": "Store DLP findings in individual project-level CSV exports.",
+   "D": "Use Cloud CDN to distribute DLP findings to the security team."
+  }
+ },
+ {
+  "id": "S5-344",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "EXAM-STYLE SCENARIO: A financial institution asks: 'We need to demonstrate to regulators that we can recover all transaction data from a point 3 hours ago.' Which GCP service specifically supports this for Cloud Spanner?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Spanner PITR capabilities: (1) Stale reads: Cloud Spanner supports stale reads for up to the version_retention_period (configurable up to 7 days). A query with read_timestamp set to 3 hours ago returns the exact database state at that point. (2) Managed backups: Cloud Spanner supports backup/restore operations for longer-term recovery. (3) For compliance: The combination of stale reads (immediate PITR queries) and managed backups (full snapshot recovery) provides comprehensive recovery point capability. This is a native Spanner capability without additional configuration for short-term recovery.\n\nElimination: A is incorrect: There's no specific 'versioned snapshots' feature in Spanner by that name—stale reads and backups are the actual PITR mechanisms. C is incorrect: BigQuery federated queries can access current Spanner data; they don't access historical transaction states. D is incorrect: VPC Flow Logs capture network traffic; they cannot be used to reconstruct database transaction states.",
+  "options": {
+   "A": "Enable Cloud Spanner versioned snapshots.",
+   "B": "Cloud Spanner managed backups combined with PITR (Point-In-Time Recovery)—Cloud Spanner retains stale reads data for a configurable retention period (up to 7 days), enabling exact point-in-time queries to recover transaction state from 3 hours ago. Also, Cloud Spanner managed backups can be used for longer-term recovery.",
+   "C": "Use BigQuery federated query to access historical Spanner data.",
+   "D": "VPC Flow Logs capture transaction data for replay."
+  }
+ },
+ {
+  "id": "S5-345",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "medium",
+  "question": "A company says: 'We want to use Google Cloud's default security—no additional configuration needed.' An independent security assessor reviews this policy. What is their most likely finding?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key GCP default configuration gaps: (1) Data Access Audit Logs: OFF by default for all services—this is the most critical compliance gap. (2) Default service accounts: Compute Engine default SA has editor role on the project—massive over-permission. (3) Default VPC firewall: Has implicit allow-ssh and allow-rdp rules (for internal ranges) and default-allow-internal. (4) Service account key creation: Enabled by default—should be disabled via Org Policy (iam.disableServiceAccountKeyCreation). (5) Public bucket access: Without publicAccessPrevention policy, buckets can be made public. 'No additional configuration' is a security anti-pattern.\n\nElimination: A is incorrect: Multiple critical default configurations are insufficient for production security. C is incorrect: GCP defaults are often more permissive than needed, not over-configured. D is incorrect: Default configurations do not satisfy FedRAMP requirements—significant additional configuration is required.",
+  "options": {
+   "A": "Google Cloud defaults are sufficient for all security requirements.",
+   "B": "Several critical default configurations are insufficient for most organizations: (1) Data Access Audit Logs are disabled by default for most services—must be enabled. (2) Service accounts often have default roles that violate least privilege. (3) Default VPC has overly permissive firewall rules. (4) Service account keys can be created by default—should be disabled via Org Policy. (5) Cloud Storage buckets can have public access by default without publicAccessPrevention policy.",
+   "C": "Google defaults are over-configured and should be simplified.",
+   "D": "Google defaults automatically satisfy FedRAMP requirements."
+  }
+ },
+ {
+  "id": "S5-346",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "A company uses multiple GCP projects across different departments. A security audit finds that several projects have no security monitoring configured. What is the most efficient way to ensure ALL projects are monitored?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Organization-level monitoring for all projects: (1) SCC at org level: When enabled at the organization level, SCC discovers and continuously monitors ALL current and FUTURE projects automatically. No need to configure each project individually. (2) Aggregated log sinks: A log sink at the organization level captures matching logs from all projects. One configuration → all project logs centralized. (3) This is the scalable, 'infrastructure as policy' approach: configure once at the top level, everything underneath inherits.\n\nElimination: A is incorrect: Per-project configuration is not scalable and will miss new projects. C is incorrect: Moving all resources to a shared project would disrupt the organizational structure and defeat project isolation. D is incorrect: Manual monthly reviews are not scalable, not real-time, and will miss issues between review cycles.",
+  "options": {
+   "A": "Configure monitoring individually for each project.",
+   "B": "Enable Security Command Center at the Organization level—SCC automatically discovers and monitors ALL projects in the organization. Configure aggregated log sinks at the organization level to capture all audit logs from all projects centrally. No per-project configuration needed.",
+   "C": "Create a shared project and move all resources there.",
+   "D": "Hire a person to manually review each project monthly."
+  }
+ },
+ {
+  "id": "S5-347",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "expert",
+  "question": "An organization is subject to the EU Cloud Act and German CLOUD Act discussions. They want to ensure that German law governs any data access requests. How does the combination of GCP controls support this legal goal?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Legal jurisdiction strategy using GCP controls: (1) Data residency: europe-west3 (Frankfurt) ensures data is physically in Germany—German data protection law applies. (2) EU support: German/EU personnel handle support—no non-EU personnel involved in access. (3) EKM in German HSM: Decryption requires calling the German HSM. If Google receives a US legal order, they cannot decrypt without German HSM cooperation. This creates a technical 'detour' through German legal jurisdiction—any data access attempt (even by non-German authorities through Google) requires German HSM authorization. This is the cloud sovereignty architecture goal.\n\nElimination: A is incorrect: Data location helps establish jurisdiction, but technical controls (EKM) are needed to make legal jurisdiction effective against cross-border legal demands. C is incorrect: GCP with proper configuration can achieve the required legal framework—a blanket prohibition on US providers isn't necessary. D is incorrect: A DPA is a legal instrument; the question asks about the technical/service architecture.",
+  "options": {
+   "A": "Simply store data in Germany—German law automatically applies.",
+   "B": "Assured Workloads (EU Regions & Support, with data in europe-west3) establishes EU/German data location and EU-staffed support. Cloud EKM with keys in a German HSM means even if Google receives a US or EU legal order for data access, the decryption requires calling the German HSM. German courts would govern the HSM access separately. This creates a legal and technical framework for German legal jurisdiction.",
+   "C": "Use German cloud providers only—not Google Cloud.",
+   "D": "Sign a bilateral data processing agreement."
+  }
+ },
+ {
+  "id": "S5-348",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "EXAM-STYLE SCENARIO: A company's SRE team receives an alert: 'Unrecognized service account (sa-unknown@external-project.iam.gserviceaccount.com) has been granted the Storage Object Viewer role on our production bucket.' This is an unexpected IAM change. What steps should they take immediately?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Incident response for unexpected IAM grant: (1) Contain: Remove the unexpected IAM binding immediately—limits ongoing access. (2) Investigate who granted it: Cloud Audit Logs Admin Activity → filter for SetIamPolicy events on the bucket → find the principal who made the grant. (3) Assess impact: Data Access Audit Logs → query for the external SA's access—determine what was read/downloaded. (4) Report: Create security incident ticket. (5) Scope check: Cloud Asset Inventory or Policy Analyzer—check for similar unexpected grants elsewhere. This follows the NIST incident response lifecycle: Contain → Eradicate → Recover → Post-incident.\n\nElimination: A is incorrect: Email delays containment—the rogue SA can continue accessing data while waiting. C is incorrect: Deleting the bucket destroys legitimate data; only the IAM binding needs removal. D is incorrect: VPC-SC blocks API calls from unauthorized identities/networks; it's a useful additional control but doesn't revoke the existing IAM binding.",
+  "options": {
+   "A": "Email the security team and wait for their response.",
+   "B": "Immediately revoke the IAM binding (gcloud storage buckets remove-iam-policy-binding); investigate Cloud Audit Logs Admin Activity for the SetIamPolicy event to find who granted this (attacker or mistake); assess what data was accessed (Data Access logs for the bucket during the window); report as a potential security incident; review all IAM policies for similar unexpected bindings.",
+   "C": "Delete the entire bucket.",
+   "D": "Block the service account's project using VPC Service Controls."
+  }
+ },
+ {
+  "id": "S5-349",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "expert",
+  "question": "A company processes sensitive financial data. A compliance officer asks: 'How do we ensure that even if a GCP data center is physically seized by an authority, our data remains protected?' Which technical approach addresses this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Physical seizure protection through cryptographic sovereignty: When data is encrypted with EKM (keys stored externally): The physical servers contain only encrypted ciphertext. The data center contains no decryption keys. Even if an authority physically seizes the servers and disassembles them, they have encrypted data + no keys = unreadable data. Cloud HSM (option C) does NOT protect against this—if the data center is seized, the HSM hardware (which is in the same data center) is also seized. EKM's value: keys are in a DIFFERENT location (your own facility, different country). Data seizure without key seizure = no data access.\n\nElimination: A is incorrect: EKM+external HSM specifically addresses this scenario cryptographically. C is incorrect: Cloud HSM is in the same Google data center—if the DC is seized, the HSM hardware is also seized. D is incorrect: Backups in a different region addresses geographic redundancy/availability; it doesn't protect data from seizure of the primary location.",
+  "options": {
+   "A": "Physical seizure cannot be protected against—it's force majeure.",
+   "B": "Cloud EKM with keys stored in an HSM outside the jurisdictional reach of the authority (different country): if a data center is physically seized, the hardware contains only encrypted blobs. Without the encryption keys (which are in your external HSM, outside the jurisdiction), the data is unreadable ciphertext. Physical possession of the hardware provides no data access.",
+   "C": "Use CMEK with Cloud HSM—the hardware will protect the keys.",
+   "D": "Store backups in a different region."
+  }
+ },
+ {
+  "id": "S5-350",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "Which of the following BEST describes Google's Cloud Data Processing Addendum (DPA) and its relevance to GDPR compliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GDPR Article 28 requires that when a Data Controller uses a Data Processor (Google Cloud), a legally binding contract must be in place specifying: Google's data processing instructions, security measures (Article 32), sub-processor approval process, notification of personal data breaches, assistance with data subject rights, data deletion/return, and audit cooperation. Google's Cloud DPA fulfills all these Article 28 requirements. Standard Contractual Clauses (SCCs) within the DPA authorize data transfers from EU to non-EU countries. Customers must accept this DPA—it's automatically incorporated when accepting Google Cloud ToS but may need explicit execution for some enterprise agreements.\n\nElimination: A is incorrect: The DPA has direct legal significance under GDPR Article 28—processing without it is unlawful. C is incorrect: The DPA and SCCs apply to all customers processing EU personal data regardless of their own location. D is incorrect: The DPA establishes Google's obligations; customers still have extensive technical controls responsibilities.",
+  "options": {
+   "A": "The DPA is optional and has no legal significance.",
+   "B": "Google's Cloud Data Processing Addendum is the legal contract (incorporated by reference into Google Cloud Terms of Service) that governs how Google processes customer data as a Data Processor under GDPR Article 28. It includes: SCCs (Standard Contractual Clauses) for data transfers, commitment to security measures, sub-processor list, data deletion procedures, and customer audit rights. Executing/accepting the DPA is a mandatory GDPR prerequisite.",
+   "C": "The DPA covers only EU-based customers.",
+   "D": "The DPA replaces the need for customers to implement any security controls."
+  }
+ },
+ {
+  "id": "S5-351",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "NIST SP 800-171 requirement 3.13.10 states: 'Establish and manage cryptographic keys for required cryptography employed in organizational systems.' Which GCP implementation satisfies this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NIST 800-171 3.13.10 requires the ORGANIZATION to establish and manage cryptographic keys. CMEK with Cloud KMS provides: key creation under customer control, rotation management (automated or manual), IAM-based access policy for who can use the key, audit logging of all key operations, and key revocation/destruction capability. Default Google-managed keys (GMEK) are managed by Google—fails the 'organizational management' requirement.\n\nElimination: A is incorrect: GMEK keys are managed by Google, not the organization—fails NIST 3.13.10. C is incorrect: Delegating to Google means the organization doesn't manage keys. D is incorrect: CSEK lacks the lifecycle management (rotation scheduling, version management) that 3.13.10 requires.",
+  "options": {
+   "A": "Use default Google-managed encryption (GMEK).",
+   "B": "CMEK with Cloud KMS: customer creates and manages keys with rotation schedule, IAM access policy, and key destruction capability; Cloud HSM backing provides FIPS 140-2 Level 3 hardware protection.",
+   "C": "Delegate key management entirely to Google.",
+   "D": "Use CSEK only when specifically requested by auditors."
+  }
+ }
+]

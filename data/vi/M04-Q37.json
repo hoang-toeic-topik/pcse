@@ -1,0 +1,131 @@
+{
+  "id": "M04-Q37",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một cluster GKE production đang chạy một ứng dụng container hoá. Một kỹ sư bảo mật rà soát cấu hình cluster và nhận thấy một số pod đang chạy với 'hostPID: true' trong pod spec. Phát biểu nào mô tả đúng rủi ro và cách khắc phục?",
+  "questionAnalysisVi": {
+    "problem": "Đánh giá rủi ro của hostPID: true và cách khắc phục/ngăn chặn.",
+    "constraints": [
+      "Pod production đang dùng hostPID: true",
+      "Cần mô tả đúng rủi ro và biện pháp"
+    ],
+    "testedKnowledge": "Cô lập namespace Linux trong container và Pod Security Standards."
+  },
+  "keywords": [
+    {
+      "term": "hostPID: true",
+      "noteVi": "→ pod dùng chung PID namespace với node"
+    },
+    {
+      "term": "risk and remediation",
+      "noteVi": "→ xoá cấu hình + admission control chặn"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "hostPID cho phép thấy MỌI tiến trình trên node (kể cả kubelet), không chỉ tiến trình pod khác; đây là rủi ro cao. Thêm comment không phải biện pháp khắc phục.",
+      "whenToUse": "Không có tình huống mà thêm comment là đủ; ngoại lệ phải được kiểm soát bằng policy exemption có phê duyệt."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "hostPID gỡ bỏ cô lập PID namespace: container thấy và có thể tương tác với mọi tiến trình trên node (ptrace, kill, đọc `/proc/<pid>/environ` chứa secret). Khắc phục: bỏ hostPID và dùng Pod Security Admission (mức baseline/restricted) hoặc Policy Controller/Gatekeeper để chặn pod mới có hostPID.",
+      "whenToUse": "Khi rà soát cấu hình pod đặc quyền (hostPID, hostNetwork, privileged) trong GKE."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Mạng Kubernetes không cần hostPID; mạng liên quan tới CNI và network namespace, không phải PID namespace.",
+      "whenToUse": "Không có; chỉ một số agent giám sát/debug hệ thống cần hostPID, và nên được cô lập, giới hạn chặt."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Rủi ro không phụ thuộc số pod trên node; chỉ một container bị chiếm với hostPID đã đủ để tấn công node.",
+      "whenToUse": "Không có tình huống nào kích thước cluster làm hostPID trở nên an toàn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "hostPID, hostIPC, hostNetwork, privileged đều bị cấm ở Pod Security Standard **baseline**.",
+    "Pod Security Admission được tích hợp trong Kubernetes, gán qua label namespace.",
+    "Policy Controller (Gatekeeper) cho phép constraint tuỳ biến và audit trên nhiều cluster.",
+    "GKE Autopilot mặc định chặn hầu hết cấu hình đặc quyền này."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "hostPID vs hostNetwork",
+      "differenceVi": "hostPID chia sẻ không gian tiến trình; hostNetwork chia sẻ network stack của node."
+    },
+    {
+      "services": "Pod Security Admission vs Policy Controller",
+      "differenceVi": "PSA áp các mức chuẩn có sẵn; Policy Controller cho rule tuỳ biến và báo cáo audit."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nêu một trường cấu hình pod nguy hiểm và hỏi rủi ro.",
+    "eliminationKeywords": [
+      "low-risk → sai",
+      "required for networking → sai"
+    ],
+    "traps": [
+      "Đánh giá thấp mức nguy hiểm của escape qua PID namespace"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Rủi ro và chặn hostPID",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod hostPID: true",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Kẻ tấn công trong container",
+        "kind": "threat"
+      },
+      {
+        "id": "n3",
+        "label": "Tiến trình node/kubelet",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Pod Security Admission",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Pod mới bị từ chối",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n2",
+        "to": "n1",
+        "label": "chiếm"
+      },
+      {
+        "from": "n1",
+        "to": "n3",
+        "label": "ptrace/kill"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "chặn hostPID"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Harden your cluster's security",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/hardening-your-cluster"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

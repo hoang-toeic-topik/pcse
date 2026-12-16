@@ -1,0 +1,143 @@
+{
+ "id": "M01-Q07",
+ "subdomain": "1.2",
+ "topic": "Cloud Run / serverless security",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty triển khai một Cloud Run service cần gọi Cloud Translation API. Đội bảo mật yêu cầu service phải dùng credential ngắn hạn thay vì service account key dài hạn. Cloud Run service phải tự xác thực mà không nhúng credential vào container image. Bạn nên dùng cách nào?",
+ "questionAnalysisVi": {
+  "problem": "Cấp danh tính cho Cloud Run để gọi Google API mà không dùng key.",
+  "constraints": [
+   "Chỉ dùng credential ngắn hạn",
+   "Không dùng SA key dài hạn",
+   "Không nhúng credential vào image"
+  ],
+  "testedKnowledge": "Service identity của Cloud Run, metadata server và Application Default Credentials (ADC)."
+ },
+ "keywords": [
+  {
+   "term": "short-lived credentials",
+   "noteVi": "→ token từ metadata server"
+  },
+  {
+   "term": "long-lived service account key",
+   "noteVi": "→ loại mọi phương án tạo key"
+  },
+  {
+   "term": "authenticate automatically",
+   "noteVi": "→ ADC + service identity"
+  },
+  {
+   "term": "without embedding credentials",
+   "noteVi": "→ không file key"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Lưu JSON key trong Secret Manager tránh nhúng vào image, nhưng bản chất vẫn là SA key dài hạn, vi phạm yêu cầu credential ngắn hạn.",
+   "whenToUse": "Chỉ hợp lý khi workload chạy ngoài Google Cloud và không thể dùng Workload Identity Federation, buộc phải dùng key."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Gắn một user-managed service account làm service identity cho Cloud Run; client library dùng ADC lấy access token ngắn hạn từ metadata server tự động. Không có file key nào, token tự làm mới. Đây là mô hình được Google khuyến nghị.",
+   "whenToUse": "Mặc định cho mọi workload chạy trên Google Cloud (Cloud Run, GKE với Workload Identity, Compute Engine): dùng SA gắn sẵn, một SA riêng cho mỗi service."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Workload Identity Federation dành cho workload chạy NGOÀI Google Cloud (AWS, Azure, GitHub Actions, on-prem). Cloud Run đã có metadata server nên không cần federation.",
+   "whenToUse": "Dùng WIF khi pipeline GitHub Actions hoặc ứng dụng trên AWS cần gọi Google Cloud API mà không dùng key."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "GOOGLE_APPLICATION_CREDENTIALS trỏ tới file key là SA key dài hạn và phải đưa file vào container, vi phạm cả hai ràng buộc.",
+   "whenToUse": "Dùng cho môi trường phát triển cục bộ cũ; hiện nay nên dùng `gcloud auth application-default login` thay vì key."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Mỗi Cloud Run service có một **service identity** (service account); nên dùng SA riêng thay cho default compute SA.",
+  "**ADC** tự tìm credential: biến môi trường → gcloud ADC → metadata server.",
+  "Metadata server cấp access token ngắn hạn, tự rotate.",
+  "Org Policy `iam.disableServiceAccountKeyCreation` giúp cấm tạo key."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Service identity vs Workload Identity Federation",
+   "differenceVi": "Service identity dùng cho workload chạy trên Google Cloud; WIF dùng cho workload bên ngoài đổi token ngoài lấy token Google."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Workload chạy TRÊN Google Cloud + 'không dùng key' → gắn service account, dùng metadata server.",
+  "eliminationKeywords": [
+   "JSON key / generate a key → dài hạn",
+   "Workload Identity Federation → chỉ cho workload ngoài GCP"
+  ],
+  "traps": [
+   "Nghĩ Secret Manager biến key thành an toàn/ngắn hạn."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Cloud Run gọi Translation API không cần key",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Cloud Run service",
+    "kind": "service"
+   },
+   {
+    "id": "n2",
+    "label": "Service account gắn vào",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Metadata server",
+    "kind": "service"
+   },
+   {
+    "id": "n4",
+    "label": "Access token ngắn hạn",
+    "kind": "resource"
+   },
+   {
+    "id": "n5",
+    "label": "Cloud Translation API",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "ADC"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "gọi API"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Introduction to service identity (Cloud Run)",
+   "url": "https://cloud.google.com/run/docs/securing/service-identity"
+  },
+  {
+   "title": "How Application Default Credentials works",
+   "url": "https://cloud.google.com/docs/authentication/application-default-credentials"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

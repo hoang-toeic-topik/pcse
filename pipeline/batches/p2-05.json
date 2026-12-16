@@ -1,0 +1,478 @@
+[
+ {
+  "id": "M04-Q02",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GCP environment has a complex identity setup: Google Workspace for HR users, Cloud Identity for technical users, and a separate SAML IdP (Okta) for contractors. They want all three identity types to be usable in GCP IAM policies using their existing identities, without creating duplicate accounts. Which approach achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Google Workspace and Cloud Identity accounts natively work in GCP IAM. For contractors using Okta SAML, Workforce Identity Federation allows Okta-authenticated users to access GCP resources using their Okta identities. All three types coexist without requiring duplicate accounts. A is wrong: Creating Cloud Identity accounts for everyone creates duplicate identities for Google Workspace users and Okta contractors who already have managed identities. C is wrong: A master Google Group can't contain users from an external IdP like Okta who don't have Google accounts. D is wrong: SA impersonation is for service-to-service scenarios, not for giving contractors user-level access.",
+  "options": {
+   "A": "Create Cloud Identity accounts for everyone (Google Workspace users, contractors) so all identities are in one place.",
+   "B": "Use Google Workspace accounts for HR/management, Cloud Identity accounts for technical users, and configure Workforce Identity Federation for Okta-based contractor accounts. All three types can be used in GCP IAM bindings.",
+   "C": "Create a master Google Group containing all users from all three systems, using the group for all IAM bindings.",
+   "D": "Use Service Account impersonation so contractors impersonate technical users' service accounts."
+  }
+ },
+ {
+  "id": "M04-Q03",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A GCP organization has hundreds of projects. An audit reveals that many projects still have the App Engine default service account (PROJECT_ID@appspot.gserviceaccount.com) with roles/editor. The security team wants to identify these across the entire organization. Which approach scales?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Asset Inventory can export all IAM policies across the entire organization in a single operation. The resulting dataset can be queried to filter for IAM bindings where the member contains '@appspot.gserviceaccount.com' AND role = 'roles/editor'. A is wrong: Manual console review of hundreds of projects is not scalable. C is also a valid approach (IAM Recommender analyzes SA usage), but B provides the direct AUDIT capability showing current state. D is wrong: SCC Security Health Analytics doesn't specifically flag 'App Engine default SA with editor role' as a built-in finding.",
+  "options": {
+   "A": "Open each project in the Cloud Console, navigate to IAM, filter for @appspot.gserviceaccount.com accounts, and review their roles.",
+   "B": "Use Cloud Asset Inventory to export all IAM policies across the organization, then query the export to find bindings where the member matches '@appspot.gserviceaccount.com' and the role is 'roles/editor'.",
+   "C": "Use IAM Recommender to automatically identify and reduce over-privileged service accounts across the organization.",
+   "D": "Enable SCC Security Health Analytics, which automatically flags App Engine default SA with editor permissions as a finding."
+  }
+ },
+ {
+  "id": "M04-Q04",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to prevent any service account from being assigned the roles/owner or roles/editor primitive roles in any project in their organization. They want BOTH a preventive control (blocking the assignment) AND a detective control (alerting when an assignment is attempted). Which TWO controls achieve this?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: IAM Deny Policies deny specific permissions and are evaluated BEFORE grant policies. Denying 'resourcemanager.projects.setIamPolicy' when the binding includes primitive roles for service accounts creates a preventive control — the API call to grant the role fails. B is correct: Cloud Asset Inventory real-time feeds push notifications when IAM policies change. A Cloud Function subscribed to the Pub/Sub topic sends alerts in near-real-time. Together: A prevents, B detects. C is wrong: SCC Security Health Analytics runs on a schedule — not real-time — and is detective only. D is wrong: There is no standard Organization Policy constraint that prevents primitive role assignments to service accounts specifically.",
+  "options": {
+   "A": "Create an IAM Deny Policy at the organization level that denies 'resourcemanager.projects.setIamPolicy' for any principal attempting to assign primitive roles to service accounts.",
+   "B": "Create a Cloud Asset Inventory real-time feed for IAM policy changes filtered for service accounts receiving roles/owner or roles/editor. Route to Pub/Sub and subscribe a Cloud Function for alerting.",
+   "C": "Enable Security Command Center Security Health Analytics, which generates a finding when a service account is assigned a primitive role.",
+   "D": "Use an Organization Policy with a custom constraint preventing IAM bindings for service accounts with primitive roles."
+  }
+ },
+ {
+  "id": "M04-Q05",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Terraform Cloud (not Google Cloud Build) to manage GCP infrastructure. Terraform Cloud runs on HashiCorp's infrastructure (external to GCP). The security team wants Terraform Cloud to authenticate to GCP using short-lived credentials without storing any GCP service account keys in Terraform Cloud's variable store. What is the correct approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Terraform Cloud natively supports OIDC token issuance per workspace. Workload Identity Federation on the GCP side can be configured to trust Terraform Cloud's OIDC provider and map its tokens to a GCP service account. The Terraform Google provider is configured with a credential configuration file pointing to the WIF endpoint. No long-lived keys are stored anywhere. A is wrong: Storing a JSON key in Terraform Cloud's variable store is exactly what the question asks to avoid. C is wrong: The Terraform Google provider does not have a built-in GCP integration that generates tokens automatically when running outside GCP. D is wrong: Terraform Cloud runs on HashiCorp's managed infrastructure — you cannot run it as a GCE VM inside GCP.",
+  "options": {
+   "A": "Create a GCP service account, generate a JSON key, and store it in Terraform Cloud as a sensitive environment variable.",
+   "B": "Configure Workload Identity Federation in GCP to trust Terraform Cloud's OIDC tokens. Map these tokens to a GCP service account. Configure the Terraform Google provider to use the WIF configuration file.",
+   "C": "Use the Terraform Google provider's built-in GCP integration, which automatically generates short-lived tokens via OAuth2.",
+   "D": "Run Terraform Cloud as a GCE VM inside GCP's infrastructure so it can use instance metadata credentials."
+  }
+ },
+ {
+  "id": "M04-Q06",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's GCP environment uses the Org Policy 'iam.automaticIamGrantsForDefaultServiceAccounts' set to enforce (disabled). An engineer reports that a new App Engine default service account was NOT automatically granted editor access. For migration purposes they need to re-enable this legacy behavior for JUST one project. How?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Organization Policies support child resource override. The 'iam.automaticIamGrantsForDefaultServiceAccounts' boolean constraint can be set to 'NOT ENFORCED' (off) at the project level, overriding the org-level enforcement for just that project. B is wrong: Manually granting roles/editor achieves the same end result but doesn't restore the automatic behavior. C is wrong: Recreating the project would encounter the same Org Policy unless the project-level override is applied. D is wrong: GCP Support cannot override Org Policies — only the organization admin can change policies.",
+  "options": {
+   "A": "Override the org-level Org Policy at the project level: set 'iam.automaticIamGrantsForDefaultServiceAccounts' to NOT ENFORCED for this specific project. This allows the project to use the legacy automatic grant behavior.",
+   "B": "Manually grant the App Engine default SA roles/editor at the project level after the project is created.",
+   "C": "Delete and recreate the project without the Org Policy applied.",
+   "D": "Contact Google Cloud Support to temporarily disable the Org Policy for the project."
+  }
+ },
+ {
+  "id": "M04-Q07",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a multi-tenant application on GCP where each tenant's data lives in separate Cloud Storage buckets. A SaaS application service account needs to READ from ALL tenant buckets to generate aggregate reports. However, each tenant SA should ONLY be able to read their own bucket. They want to manage all access through IAM without per-bucket manual configuration for new tenants. Which IAM feature allows scalable bucket-level access control based on tenant resource attributes?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: IAM Conditions support resource name matching using CEL expressions like resource.name.startsWith('projects/_/buckets/tenant-a-bucket'). Granting a tenant SA roles/storage.objectViewer at the project level with this condition means the SA can only access objects in the specified bucket. Future buckets don't require new IAM grants — the condition restricts to the matching bucket name. A is valid but requires manual per-bucket configuration for new tenants — B scales better. C is wrong: Uniform bucket-level access DISABLES ACLs and relies on IAM. D is wrong: Separate projects per tenant is operationally excessive.",
+  "options": {
+   "A": "Grant the SaaS application SA roles/storage.objectViewer at the project level. Grant each tenant SA roles/storage.objectViewer only on their specific bucket.",
+   "B": "Use IAM Conditions with resource attribute matching: grant each tenant SA roles/storage.objectViewer on the project with an IAM Condition restricting access to resource names matching the tenant's bucket path prefix.",
+   "C": "Use GCS uniform bucket-level access with ACL entries per bucket to restrict tenant SA access without IAM.",
+   "D": "Create a separate GCP project per tenant, grant each tenant SA full storage access in their project, and use VPC peering for the SaaS app to access all buckets."
+  }
+ },
+ {
+  "id": "M04-Q08",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has a GCP project shared by multiple teams. Each team uses a separate namespace in a GKE cluster. Team A's pods should only authenticate to GCP APIs using Team A's GCP service account, and Team B's pods using Team B's SA. With GKE Workload Identity enabled at the cluster level, which configuration correctly isolates SA usage per Kubernetes namespace?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: GKE Workload Identity isolation works at the Kubernetes namespace + Service Account level. By creating a separate GCP SA per team, creating a separate KSA per namespace, annotating each KSA with its team's GSA email, and configuring the GSA's IAM policy to allow impersonation ONLY from the specific namespace and KSA (using the member 'serviceAccount:PROJECT.svc.id.goog[NAMESPACE/KSA-NAME]'), the binding is scoped correctly. B is wrong: A shared GSA for all namespaces eliminates isolation — all pods across all namespaces would authenticate as the same GCP identity. C is wrong: Using mounted SA key secrets is a security anti-pattern (long-lived keys in secrets). D is wrong: IAM Conditions cannot check the calling pod's namespace label.",
+  "options": {
+   "A": "Create one GCP SA per team (team-a-gsa, team-b-gsa). Annotate the Kubernetes Service Accounts (KSAs) in each namespace with their team's GSA email. Configure the Workload Identity bindings to only allow the specific KSA in the specific namespace to impersonate each GSA.",
+   "B": "Create one shared GCP SA for the entire cluster. Annotate all KSAs across all namespaces with the same GSA email. Use Kubernetes RBAC to prevent cross-namespace pod scheduling.",
+   "C": "Disable Workload Identity and use a single mounted SA key secret in each namespace.",
+   "D": "Use a single GCP SA but add IAM Conditions that restrict which APIs can be called based on the calling pod's namespace label."
+  }
+ },
+ {
+  "id": "M04-Q09",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A startup is launching a public API on Cloud Run that allows third-party developers to call their service without Google authentication. The Cloud Run service itself needs to authenticate to downstream GCP services (BigQuery, Firestore). How should the Cloud Run service's identity be configured?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: These are two SEPARATE concerns: (1) WHO can call the Cloud Run service (public API → allUsers gets invoker role, no Google auth required for incoming requests) and (2) WHAT the Cloud Run service can do in GCP (controlled by the SA assigned to the Cloud Run service, which has only the needed permissions on BigQuery/Firestore). B is wrong: Requiring Google auth makes the API require OAuth tokens from third-party developers, which the question says to avoid. D is wrong: API Gateway is a valid pattern but more complex than needed here.",
+  "options": {
+   "A": "Set the Cloud Run service to allow unauthenticated invocations (allUsers gets roles/run.invoker). Assign a custom service account to the Cloud Run service with only the necessary permissions on BigQuery and Firestore.",
+   "B": "Set the Cloud Run service to require authentication for invocations. Issue API keys to third-party developers and validate them in the application code.",
+   "C": "Use the default compute service account for Cloud Run with no IAM bindings, and configure BigQuery and Firestore to allow allUsers access.",
+   "D": "Deploy the API behind an API Gateway with API key authentication, and run Cloud Run internally with allUsers removed."
+  }
+ },
+ {
+  "id": "M04-Q10",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is implementing a Data Mesh architecture on GCP. Each domain team owns their BigQuery datasets and controls access to them. However, the central data governance team needs read access to ALL domain datasets for compliance auditing without requiring each domain team to manually add the governance team. How can this be achieved without breaking domain team ownership?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: IAM bindings at higher levels in the resource hierarchy are inherited by child resources. Granting the governance team roles/bigquery.dataViewer at the ORGANIZATION level means they inherit read access to ALL BigQuery datasets across ALL projects, including newly created ones by any domain team. Domain teams retain their dataset-level IAM control. B is wrong: Pub/Sub + Cloud Function is a reactive approach that requires each domain team to publish notifications. C is wrong: Authorized views require domain teams to create and maintain views. D is wrong: Copying datasets creates stale copies and doubles storage costs.",
+  "options": {
+   "A": "Grant the governance team roles/bigquery.dataViewer at the organization level. This provides read access to all BigQuery datasets across all projects without requiring domain teams to update their dataset IAM policies.",
+   "B": "Create a Pub/Sub topic that domain teams must publish to when they create new datasets, and have a Cloud Function grant the governance team access to newly detected datasets.",
+   "C": "Use BigQuery authorized views: each domain team creates an authorized view that the governance team can query.",
+   "D": "The governance team creates copies of each dataset in a central project, with domain teams granting sync permissions."
+  }
+ },
+ {
+  "id": "M04-Q11",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team is reviewing a Cloud Composer (Apache Airflow) environment. The Composer environment runs DAGs that access BigQuery, Cloud Storage, and other GCP services. The Composer environment uses the default Composer service account, which the security team identifies as over-privileged. Which remediation follows least privilege?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud Composer environments can be configured with a custom service account instead of the default Composer SA. Creating a custom SA with only the specific roles needed by the DAGs follows the principle of least privilege. B is wrong: Deleting and recreating the SA results in the same default permissions being re-applied. C is wrong: Using IAM Deny Policies to block specific permissions starts from a broad grant and restricts — creating a custom role with only needed permissions (A) is cleaner and more auditable. D is wrong: Migrating DAGs from Composer to Cloud Functions changes the architecture significantly.",
+  "options": {
+   "A": "Create a custom service account for the Composer environment with only the specific permissions needed for the DAGs that run in it. Update the Composer environment to use this custom SA instead of the default.",
+   "B": "Delete the default Composer service account and let the Composer environment recreate it with default permissions.",
+   "C": "Add IAM Deny Policies to the Composer SA to block the specific permissions it doesn't need.",
+   "D": "Move all DAGs to Cloud Functions, which have individual service accounts per function."
+  }
+ },
+ {
+  "id": "M04-Q12",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to allow their data science team to create and delete BigQuery datasets in the 'analytics' project, but NOT be able to view or export data from datasets containing PII (tagged with a specific Policy Tag). The data science team should NOT have org-level admin roles. Which IAM configuration achieves this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: roles/bigquery.dataOwner allows creating and deleting BigQuery datasets. BigQuery Policy Tags (column-level security) using the Data Catalog Fine-Grained Reader role restriction ensures that even with dataOwner at the project level, the team cannot read columns tagged as PII unless explicitly granted the Fine-Grained Reader role on those tags. B is wrong: roles/bigquery.user allows job creation and querying, but doesn't allow CREATING or DELETING datasets. D is wrong: roles/bigquery.admin is too broad. Row-level security restricts row access — it doesn't restrict column access for PII fields.",
+  "options": {
+   "A": "Grant the data science team roles/bigquery.dataOwner at the project level. Create BigQuery Policy Tags for PII columns and grant them only the 'Fine-Grained Reader' role, which restricts what data they can see regardless of project-level role.",
+   "B": "Grant the data science team roles/bigquery.user at the project level (allows running jobs and creating datasets). Restrict PII dataset access by NOT granting the data science team roles/bigquery.dataViewer on PII datasets.",
+   "C": "Grant the data science team roles/bigquery.dataOwner at the project level. Use Data Catalog Policy Tags with column-level security to prevent PII data from being read by those without the Fine-Grained Reader role.",
+   "D": "Grant the data science team roles/bigquery.admin at the project level but use BigQuery row-level security to restrict access to PII rows."
+  }
+ },
+ {
+  "id": "M04-Q13",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team discovers that a Cloud Run service has been making unexpected API calls to Cloud KMS — specifically calling 'cryptoKeys.decrypt' on a key that the service shouldn't need. The team wants to DETECT future unexpected KMS calls from the service. Which detection mechanism is appropriate?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud KMS Data Access Audit Logs (DATA_READ operations) record every cryptographic operation, including 'cloudkms.cryptoKeyVersions.useToDecrypt'. By filtering Cloud Logging for this method name called by the specific Cloud Run SA on keys it shouldn't be using, the team gets real-time detection of unexpected KMS usage. Log-based alerts can fire within minutes. B is wrong: VPC Flow Logs capture network connection metadata but can't distinguish KMS calls from other HTTPS traffic to Google APIs. C is wrong: IAM Recommender analyzes usage patterns over time — it's a periodic recommendation tool, not a real-time detection mechanism. D is wrong: Cloud Monitoring KMS metrics show aggregate operation counts — they can detect high-volume anomalies but not specific unauthorized operations on specific keys by specific principals.",
+  "options": {
+   "A": "Enable Cloud KMS Data Access Audit Logs (DATA_READ) on the KMS key ring. Create a log-based alert filtering for 'cloudkms.cryptoKeyVersions.useToDecrypt' events by the Cloud Run SA on keys it shouldn't be using.",
+   "B": "Enable VPC Flow Logs to detect unexpected outbound connections from the Cloud Run service to KMS endpoints.",
+   "C": "Use IAM Recommender to analyze KMS usage and flag unused key permissions.",
+   "D": "Monitor Cloud Monitoring KMS metrics for decryption operation counts and alert on anomalies."
+  }
+ },
+ {
+  "id": "M04-Q14",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is deploying an application in an Anthos multi-cloud environment that runs across GKE on GCP and GKE on AWS. The application pods on AWS need to call GCP APIs (Cloud Spanner). The AWS pods have AWS IAM roles. How should GCP authentication be configured WITHOUT storing GCP SA keys in AWS?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Workload Identity Federation supports AWS IAM roles as external identities. By configuring GCP WIF to trust AWS STS and mapping the specific AWS IAM role ARN to a GCP service account, AWS pods can authenticate to GCP without any long-lived credentials. The flow: AWS pod gets AWS STS token → exchanges via GCP STS API → receives short-lived GCP access token → calls Cloud Spanner. No GCP SA keys are stored in AWS. A is wrong: Storing GCP SA keys in AWS Secrets Manager uses long-lived credentials. C is wrong: GKE Connect provides cluster management connectivity — it doesn't enable application pods to call GCP APIs without authentication. D is wrong: Cloud Spanner requires IAM authentication — allUsers access is not supported for Spanner.",
+  "options": {
+   "A": "Create GCP service account keys and store them in AWS Secrets Manager, injected as environment variables into AWS pods.",
+   "B": "Configure Workload Identity Federation in GCP to trust AWS STS (Security Token Service) as an identity provider. Map the AWS IAM role ARN to a GCP service account. AWS pods exchange their AWS STS tokens for short-lived GCP access tokens via the GCP STS API.",
+   "C": "Use GKE Connect to bridge the AWS cluster to GCP, enabling pods to access GCP APIs via the Connect tunnel.",
+   "D": "Grant the AWS pods public internet access to GCP APIs and use anonymous access for Cloud Spanner (allUsers)."
+  }
+ },
+ {
+  "id": "M04-Q15",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company runs a Cloud Run service that needs to access a Memorystore (Redis) instance in the same GCP project. Memorystore uses private IP and is accessible only within the VPC network. By default, Cloud Run services cannot access VPC resources. Which configuration allows the Cloud Run service to access Memorystore?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Serverless VPC Access Connectors are the standard mechanism for allowing fully managed serverless services (Cloud Run, Cloud Functions, App Engine) to access VPC resources. A VPC connector creates a private connection between the serverless environment and your VPC. Configuring the Cloud Run service to send egress traffic through the VPC connector allows it to reach the Memorystore Redis instance's private IP. B is wrong: Private Google Access allows VMs WITHOUT external IPs to reach Google APIs — it doesn't connect serverless services to VPC resources. C is wrong: A static outbound IP for Cloud Run is for controlling EGRESS to external internet destinations, not for reaching internal VPC services. D is wrong: Cloud Run is a serverless platform — it doesn't support deploying service instances 'in a subnet' in the traditional VM sense.",
+  "options": {
+   "A": "Create a VPC connector for Serverless VPC Access in the same region as the Memorystore instance. Configure the Cloud Run service to use this VPC connector for egress traffic.",
+   "B": "Enable Private Google Access on the Memorystore instance so Cloud Run can access it without VPC connectivity.",
+   "C": "Configure Cloud Run with a static outbound IP by attaching an external IP to the VPC connector, then add this IP to the Memorystore allowed IPs list.",
+   "D": "Deploy the Cloud Run service in the same subnet as the Memorystore instance using the Cloud Run VPC hosting option."
+  }
+ },
+ {
+  "id": "M04-Q16",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company needs to expose an internal application (running on GKE) to external internet users ONLY through HTTPS. The application must support gRPC and HTTP/2. End-to-end TLS is required — TLS must NOT be terminated at the load balancer but only at the application pods. Which load balancer configuration achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP's Global External HTTPS Load Balancer supports SSL passthrough mode. In passthrough mode, encrypted HTTPS traffic is passed directly to the backends without the LB decrypting it. The GKE pods terminate TLS themselves. This achieves end-to-end TLS and supports HTTP/2 and gRPC. A is wrong: Standard HTTPS LB with SSL offloading terminates TLS at the LB, which violates the end-to-end TLS requirement. C is wrong: A Network Load Balancer is a Layer 4 TCP load balancer. While it passes-through TCP without termination, it doesn't support HTTP/2, gRPC, or path-based routing. D is wrong: An Internal TCP LB is for internal VPC traffic, not for external internet users.",
+  "options": {
+   "A": "Use a Global External HTTPS Load Balancer with SSL offloading. The LB terminates TLS and forwards plain HTTP/2 to backend pods.",
+   "B": "Use a Global External HTTPS Load Balancer configured for SSL passthrough: the LB passes encrypted traffic through to the GKE pods without terminating TLS. Configure the backend service to use HTTPS protocol.",
+   "C": "Use a Network Load Balancer (TCP LB) with no SSL termination, forwarding raw TCP to GKE pods. Configure the GKE pods' application to terminate TLS.",
+   "D": "Use an Internal TCP Load Balancer inside the VPC, accessible via Cloud Interconnect from external users, with TLS passthrough."
+  }
+ },
+ {
+  "id": "M04-Q17",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is designing network security for a production GKE cluster. They want to ensure: (1) Pods cannot make arbitrary outbound internet connections, (2) External traffic can only reach designated service pods, (3) Pod-to-pod communication within the cluster follows an explicit allow model. Which layered approach satisfies all three?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: (1) VPC firewall EGRESS deny-all with specific allow rules is the correct GCP-level control for restricting what destinations pods can reach — it operates at the hypervisor level, outside pod control. (2) A GKE Ingress with a Global HTTPS Load Balancer provides the external entry point that only routes traffic to backend services explicitly configured. (3) Kubernetes NetworkPolicies with explicit allow rules implement the deny-by-default pod communication model. B is partially correct but incomplete — removing Cloud NAT controls internet egress for VMs without external IPs, but GKE pods with node external IPs can still reach the internet. C is wrong: Cloud Armor protects external-facing LBs, not pod egress. D is wrong: Kubernetes RBAC controls API access, not networking.",
+  "options": {
+   "A": "(1) Configure VPC firewall egress deny-all rule with specific allows for approved destinations; (2) Use a GKE Ingress (HTTPS LB) that routes to designated services only; (3) Use Kubernetes NetworkPolicies with explicit allow rules between pods.",
+   "B": "(1) Remove all VMs from subnets with Cloud NAT; (2) Use a Kubernetes Ingress controller with ClusterIP services for internal-only services; (3) Enable GKE Dataplane V2 (eBPF) for pod identity enforcement.",
+   "C": "(1) Use Cloud Armor on all egress paths; (2) Use Kubernetes NodePort services exposed via firewall rules; (3) Use pod security contexts to restrict network capabilities.",
+   "D": "(1) Use Secure Web Proxy for all pod egress; (2) Expose services via Google Cloud Load Balancer; (3) Use Kubernetes RBAC to restrict pod networking."
+  }
+ },
+ {
+  "id": "M04-Q18",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud DNS for internal name resolution. They have a private Cloud DNS zone 'internal.company.com' with records for internal services. External users should NOT be able to resolve these internal hostnames. How does Cloud DNS prevent external users from resolving internal zone records?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud DNS private zones have a 'visibility' parameter that specifies which VPC networks can resolve records in the zone. Private zones are only serviced by Cloud DNS resolvers within the specified VPCs. External DNS servers on the internet cannot resolve records in private zones. B is wrong: Private Cloud DNS zones are NOT accessible externally at all — they're not a public DNS service with authentication. C is wrong: Cloud DNS is a managed Google service — there's no 'firewall rule on port 53' to the Cloud DNS service endpoint. D is wrong: Cloud DNS private zones don't encrypt records; they simply aren't accessible from outside authorized VPC networks.",
+  "options": {
+   "A": "Private Cloud DNS zones are only visible and resolvable from within the VPC networks specified in the zone's 'visibility' configuration. External DNS resolvers cannot query private zones — only resolvers using the VPC's internal DNS server can resolve them.",
+   "B": "Private Cloud DNS zones are accessible externally but require IAM authentication to resolve records, so external users without GCP accounts cannot query them.",
+   "C": "A firewall rule on port 53 (DNS) blocks external access to Cloud DNS's resolver IP, preventing external queries to private zones.",
+   "D": "Private Cloud DNS zones encrypt records in transit, so external resolvers receive garbled responses they cannot use."
+  }
+ },
+ {
+  "id": "M04-Q19",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a microservices application where Service A needs to call an external API at https://api.external-partner.com. All outbound calls from GKE pods must go through their Secure Web Proxy for URL filtering. When the developer configures the pod to use the SWP as an HTTP proxy (http://swp-ip:8080), calls to the external API work. However, calls to internal GKE services (e.g., http://service-b.namespace.svc.cluster.local) also go through the proxy, causing failures. How should the proxy configuration be corrected?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: HTTP proxy configurations include a 'no_proxy' (or 'NO_PROXY') setting that specifies domains that should bypass the proxy and be reached directly. Adding '.cluster.local', '.svc', and local namespace suffixes to the no_proxy list ensures that pod-to-pod traffic within the cluster goes directly without passing through the SWP, while external traffic correctly routes through the SWP. A is wrong: Adding internal cluster domains to the SWP allow list wouldn't help because the SWP would forward those internal hostnames to an external DNS resolver that can't resolve cluster-internal names. C is wrong: Deploying SWP inside the cluster creates network complexity. D is wrong: NetworkPolicies control network traffic flows but can't selectively exempt certain destinations from proxy routing.",
+  "options": {
+   "A": "Add the internal service domain 'cluster.local' to the proxy's allow list so calls to internal services are forwarded to the internet by the SWP.",
+   "B": "Configure the pod's proxy settings to use the SWP for external traffic but BYPASS the proxy for internal cluster domains by setting 'no_proxy=.cluster.local,.svc,.namespace.svc.cluster.local'.",
+   "C": "Deploy the Secure Web Proxy inside the GKE cluster so it can handle both internal and external traffic.",
+   "D": "Use Kubernetes NetworkPolicies to block pod-to-SWP traffic for internal service calls."
+  }
+ },
+ {
+  "id": "M04-Q20",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's multi-region application has GKE clusters in us-central1 and europe-west1. A Global HTTPS Load Balancer routes users to the nearest healthy cluster. The security team wants to ensure that if one region is fully unavailable, traffic automatically failovers to the other region within 30 seconds. Which load balancer configuration achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Global HTTPS Load Balancers are designed with global redundancy built-in. Health checks continuously monitor backend services in each region. When backends in a region fail health checks (typically detected within 10-15 seconds), the global LB's anycast infrastructure automatically redirects traffic to healthy backends in other regions — typically within 30 seconds end-to-end. A is wrong: DNS-based failover via TTL changes takes minutes (DNS propagation) and the 30-second SLA cannot be reliably met. C is wrong: Adding a third cluster doesn't improve failover speed — the global LB (B) already handles 2-region failover automatically. D is wrong: Cloud Spanner is a database service — it has nothing to do with GKE cluster failover.",
+  "options": {
+   "A": "Configure separate load balancers in each region with DNS-based failover using Cloud DNS health checks.",
+   "B": "Use a single Global HTTPS Load Balancer with backend services in both regions. Configure health checks on the backend services. The global LB automatically routes traffic to healthy backends if one region fails health checks.",
+   "C": "Deploy a third GKE cluster in a third region as an active-active-active configuration to ensure quorum.",
+   "D": "Use Cloud Spanner's multi-region configuration to synchronize GKE cluster state, enabling automatic failover."
+  }
+ },
+ {
+  "id": "M04-Q21",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is evaluating options for protecting their Cloud SQL database from SQL injection attacks. The database is accessed by a web application via a Cloud SQL Auth Proxy running alongside the application. The web application is exposed to the internet via a Global HTTPS Load Balancer. Where in the architecture can SQL injection protection be MOST effectively implemented?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: SQL injection attacks originate in HTTP request parameters (form fields, URL parameters, headers) sent by an attacker to the web application. Cloud Armor WAF with OWASP CRS rules can inspect HTTP request bodies and parameters for SQL injection patterns and block malicious requests BEFORE they reach the web application. This is the most effective layer because it blocks the attack at the entry point — the attacker's HTTP request. A is wrong: Cloud SQL does NOT have a built-in SQL injection detection feature. B is wrong: Cloud SQL Auth Proxy handles authentication and encryption of connections — it doesn't inspect or modify the SQL queries passing through. D is wrong: VPC firewall rules operate at Layer 3/4 — they cannot inspect application-layer SQL query content.",
+  "options": {
+   "A": "At the Cloud SQL database level — enable Cloud SQL's built-in SQL injection detection feature.",
+   "B": "At the Cloud SQL Auth Proxy level — configure the proxy to inspect and sanitize SQL queries before forwarding them to Cloud SQL.",
+   "C": "At the Global HTTPS Load Balancer with Cloud Armor — deploy a WAF policy with OWASP CRS rules (especially rules targeting SQL injection patterns like rule group SQLI) to detect and block SQL injection payloads in HTTP requests before they reach the application.",
+   "D": "At the VPC firewall level — create firewall rules that inspect TCP traffic for SQL injection patterns on port 3306."
+  }
+ },
+ {
+  "id": "M04-Q22",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a Dataflow batch pipeline that reads sensitive data from Cloud Storage, processes it, and writes to BigQuery. The data includes Social Security Numbers. The security team requires that SSNs are never written to BigQuery in plaintext — they must be replaced with consistent pseudonyms (format-preserving tokens). The pipeline runs daily and must process new data without re-pseudonymizing existing records (existing tokens must be reused for the same SSN). Which approach achieves consistent pseudonymization across daily runs?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: DLP CryptoDeterministicConfig (AES-SIV deterministic encryption) uses a KMS-wrapped key to produce a CONSISTENT, REVERSIBLE token for each input value. Using the same Cloud KMS key across daily runs ensures the same SSN always maps to the same token. This is format-preserving and deterministic (consistent across runs). A is wrong: REPLACE with [REDACTED] is not format-preserving and not consistent. B is wrong: SHA-256 produces a consistent hash, but it's a 256-bit hex string — not format-preserving for an SSN. Also SHA-256 is irreversible. D is wrong: A custom token lookup table requires maintaining a growing lookup table and has concurrency issues for parallel Dataflow workers.",
+  "options": {
+   "A": "Use Cloud DLP's deidentifyContent API with a REPLACE transformation (replace with [REDACTED]) in the Dataflow pipeline.",
+   "B": "Use Cloud DLP's deidentifyContent API with a CryptoHashTransformation (SHA-256 of SSN). The same SSN always produces the same hash.",
+   "C": "Use Cloud DLP's deidentifyContent API with a CryptoDeterministicConfig transformation using a Cloud KMS-wrapped encryption key. The same SSN always maps to the same encrypted token (deterministic), and the token is format-preserving. New daily runs use the same KMS key, producing the same tokens for the same SSNs.",
+   "D": "Use a Cloud Dataflow side input from a BigQuery 'token lookup table' to replace each SSN with a pre-generated token, updating the lookup table for new SSNs."
+  }
+ },
+ {
+  "id": "M04-Q23",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company stores research data in BigQuery. The data scientists need to analyze patient data for a study but cannot be allowed to identify individual patients. The data must be anonymized such that re-identification is computationally infeasible, while still preserving statistical utility for aggregate analysis. Which DLP transformation provides the strongest anonymization for this use case?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: k-Anonymity is a formal statistical anonymization guarantee. By analyzing quasi-identifiers and applying generalization (replacing specific ages with ranges) and suppression (removing outlier records), each record becomes indistinguishable from at least k-1 others. With k=50, even combined with external data, re-identification probability is extremely low. Statistical utility is preserved because aggregate distributions remain meaningful. A is wrong: DLP Redaction removes values entirely — it destroys analytical utility for the affected fields. B is wrong: Date shifting preserves date-related statistics but doesn't address other quasi-identifiers. D is wrong: HMAC-SHA256 transforms identifiers to hashes — these preserve no statistical properties, making aggregate analysis impossible.",
+  "options": {
+   "A": "DLP Redaction (replace with [REDACTED]) — provides strong anonymization but eliminates analytical utility.",
+   "B": "DLP Date Shift transformation — randomly shifts dates within a configurable range, preserving relative date relationships while obfuscating exact dates.",
+   "C": "DLP k-Anonymity analysis via the DLP Risk Analysis API: identify quasi-identifiers, apply appropriate generalizations (e.g., age ranges) and suppression to ensure each record is indistinguishable from at least k-1 other records. Apply transformations achieving k=50 to make re-identification computationally infeasible.",
+   "D": "DLP Crypto-based transformation with HMAC-SHA256 — transforms identifiers to hash values that preserve no statistical properties."
+  }
+ },
+ {
+  "id": "M04-Q24",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's data team receives a requirement: all data stored in Cloud Firestore must be encrypted with customer-managed keys. They currently use Cloud Firestore in Native mode. The CISO asks which statement about CMEK for Firestore is correct.",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud Firestore supports Customer-Managed Encryption Keys (CMEK) using Cloud KMS. CMEK can be configured when creating a Firestore database, specifying a Cloud KMS key. All data at rest in the Firestore database, including indexes, is encrypted with the specified key. This is supported in Native mode. B is wrong: Cloud Firestore DOES support CMEK — this statement is factually incorrect. C is wrong: Firestore CMEK support is available for Native mode databases. D is wrong: Firestore CMEK is available in multiple locations, not just US multi-region.",
+  "options": {
+   "A": "Cloud Firestore natively supports CMEK using Cloud KMS keys specified at database creation time. The key encrypts all data at rest including indexes.",
+   "B": "Cloud Firestore does not support CMEK — all Firestore data is encrypted with Google-managed keys only. To use CMEK, data must be moved to Cloud Bigtable or Cloud Spanner.",
+   "C": "Cloud Firestore supports CMEK only in Datastore mode (not Native mode). Native mode always uses Google-managed encryption.",
+   "D": "Cloud Firestore supports CMEK only for the US multi-region location and cannot be enabled for regional Firestore databases."
+  }
+ },
+ {
+  "id": "M04-Q25",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A healthcare organization uses a BigQuery dataset containing patient medication records with PII. A data engineer needs to build a test dataset for development that contains realistic-looking data but with no real patient information. The test data must preserve statistical properties for realistic testing. Which approach achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: DLP de-identification with multiple transformations is the appropriate approach for generating realistic test data from production data. By applying (1) custom dictionary substitution for names, (2) date shifting for dates (preserving relative date relationships), (3) generalization for ages (preserving the age distribution), and (4) FPE for MRN numbers (preserving format), the resulting dataset has realistic statistical properties and formats while containing no real patient information. A is wrong: Copying the production dataset gives developers access to REAL patient data — this violates HIPAA. C is wrong: Providing developers with a decryption key to encrypted production data still exposes real patient information. D is wrong: Completely synthetic data doesn't preserve statistical properties of the real dataset.",
+  "options": {
+   "A": "Copy the production BigQuery dataset to a dev project and grant developers access only to the dev copy.",
+   "B": "Use Cloud DLP to de-identify the production dataset using a combination of transformations: replace real patient names with synthetic names from a custom dictionary, apply date shifting to dates, apply generalization to age ranges, and FPE to MRN numbers. Write the de-identified data to a dev BigQuery dataset.",
+   "C": "Export the production dataset to Cloud Storage, encrypt the files with a developer-accessible key, and provide developers with the decryption key.",
+   "D": "Generate completely synthetic data using a random data generator that produces fake patients with no statistical connection to real data."
+  }
+ },
+ {
+  "id": "M04-Q26",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to use Cloud Storage Transfer Service to move data from an AWS S3 bucket to a GCS bucket. The security team requires: (1) data encrypted in transit, (2) AWS credentials used for S3 access must not be stored in GCP long-term, (3) all transfer operations must be logged. Which configuration satisfies all three requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Storage Transfer Service supports AWS IAM role-based authentication (not just access key/secret). By configuring a trust relationship between AWS IAM and GCP's Storage Transfer Service, the Transfer Service can assume the AWS role and obtain short-lived AWS STS tokens for each transfer operation — no long-lived AWS credentials are stored in GCP. Data transfer over HTTPS satisfies requirement 1. Cloud Audit Logs for Storage Transfer Service record all transfer operations for audit. A is wrong: Storing AWS access keys in Secret Manager is better than plain text, but it's still a long-lived credential stored in GCP. C is wrong: Storing credentials in GCS object metadata is not a secure credential management pattern. D is wrong: Using Dataflow with AWS credentials as environment variables stores long-lived credentials in Dataflow job configuration.",
+  "options": {
+   "A": "Create a GCP service account for the Transfer Service, generate an AWS access key/secret, store them in Secret Manager, and inject them into the transfer job configuration. Enable Cloud Audit Logs for Transfer Service.",
+   "B": "Use AWS IAM roles with Web Identity Federation: configure the Transfer Service to use a short-lived AWS token obtained from GCP's WIF-trusted AWS role (role assumption via STS). The Transfer Service authenticates to AWS using these short-lived tokens. All data is transferred over HTTPS (encrypted in transit). Enable Cloud Audit Logs for the Storage Transfer Service operations.",
+   "C": "Store the AWS access key and secret as GCS object metadata attached to the transfer configuration file, which is encrypted with CMEK.",
+   "D": "Use a Dataflow pipeline to read from AWS S3 (via Dataflow's S3 connector with AWS credentials as environment variables) and write to GCS."
+  }
+ }
+]

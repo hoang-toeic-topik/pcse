@@ -1,0 +1,146 @@
+{
+  "id": "M02-Q02",
+  "subdomain": "1.4",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty có một GCP organization với hàng trăm project. Đội bảo mật phát hiện nhiều developer đã cấp roles/owner cho các tài khoản Gmail cá nhân trên từng project. Đội bảo mật muốn tự động PHÁT HIỆN (ngăn chặn) các trường hợp mới từ nay về sau VÀ khắc phục các trường hợp đang tồn tại. Cách tiếp cận nào giải quyết CẢ HAI mối quan tâm?",
+  "questionAnalysisVi": {
+    "problem": "Cần vừa ngăn việc cấp quyền cho tài khoản ngoài domain trong tương lai, vừa tìm ra các binding gmail.com đang có để gỡ bỏ.",
+    "constraints": [
+      "Áp dụng cho hàng trăm project",
+      "Phải xử lý cả trường hợp MỚI lẫn trường hợp ĐÃ TỒN TẠI",
+      "Tự động, không thủ công"
+    ],
+    "testedKnowledge": "Org Policy Domain Restricted Sharing (iam.allowedPolicyMemberDomains) và Policy Analyzer."
+  },
+  "keywords": [
+    {
+      "term": "personal Gmail accounts",
+      "noteVi": "→ identity ngoài domain công ty"
+    },
+    {
+      "term": "going forward",
+      "noteVi": "→ cần control phòng ngừa"
+    },
+    {
+      "term": "remediate existing ones",
+      "noteVi": "→ cần công cụ tìm binding hiện có"
+    },
+    {
+      "term": "BOTH concerns",
+      "noteVi": "→ đáp án phải có 2 thành phần"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Constraint `iam.allowedPolicyMemberDomains` ở cấp organization chặn mọi binding IAM MỚI cho identity ngoài các customer ID được phép, áp dụng cho mọi project. Policy Analyzer truy vấn toàn bộ IAM policy để liệt kê các binding gmail.com hiện có cần gỡ. Lưu ý: Org Policy không tự xoá binding cũ, nên cần Policy Analyzer cho phần khắc phục.",
+      "whenToUse": "Khi cần chặn chia sẻ ra ngoài domain trên toàn tổ chức một cách phòng ngừa, kèm việc kiểm kê quyền hiện có."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Cloud Function quét mỗi giờ là giải pháp tự chế, mang tính phản ứng: vẫn có cửa sổ tối đa 60 phút tài khoản ngoài có quyền owner, khó bảo trì trên hàng trăm project và không ngăn được binding mới.",
+      "whenToUse": "Khi không thể dùng Org Policy (vd: cần logic tuỳ biến phức tạp mà constraint không hỗ trợ) và chấp nhận độ trễ phát hiện."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "SHA custom module chỉ PHÁT HIỆN sau khi binding đã tồn tại và tạo ticket – không ngăn được việc cấp mới. SHA cũng đã có detector sẵn (vd: NON_ORG_IAM_MEMBER) nên không cần custom.",
+      "whenToUse": "Khi tổ chức chỉ cần giám sát/báo cáo tuân thủ và quy trình xử lý ticket, không thể bật control phòng ngừa."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Đào tạo và audit thủ công hàng quý không tự động, không phòng ngừa và để lộ quyền owner tới 3 tháng – vi phạm yêu cầu 'automatically'.",
+      "whenToUse": "Là biện pháp bổ trợ về con người/quy trình, không bao giờ là control chính trong đề thi."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`constraints/iam.allowedPolicyMemberDomains` giới hạn principal có thể được thêm vào IAM policy theo Cloud Identity customer ID.",
+    "Org Policy chỉ áp dụng cho thao tác MỚI; không tự động gỡ binding đã có.",
+    "Policy Analyzer (Cloud Asset Inventory) trả lời câu hỏi 'ai có quyền gì trên tài nguyên nào' trên toàn hierarchy.",
+    "Preventive control (Org Policy) > detective control (SCC) khi đề yêu cầu chặn."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs SCC Security Health Analytics",
+      "differenceVi": "Org Policy chặn trước khi cấu hình sai xảy ra; SHA phát hiện sau khi đã xảy ra."
+    },
+    {
+      "services": "Policy Analyzer vs get-iam-policy",
+      "differenceVi": "Policy Analyzer phân tích quyền hiệu lực trên toàn hierarchy; get-iam-policy chỉ đọc policy tại một node."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói tài khoản Gmail/ngoài domain được cấp quyền và yêu cầu ngăn chặn.",
+    "eliminationKeywords": [
+      "polls every hour → loại, có cửa sổ phơi nhiễm",
+      "manual quarterly → loại, không tự động",
+      "finding/ticket → chỉ phát hiện"
+    ],
+    "traps": [
+      "Tưởng Org Policy tự xoá binding cũ",
+      "Chọn SCC vì nghe 'detect' mà quên yêu cầu ngăn chặn"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn & dọn binding ngoài domain",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer cấp owner cho Gmail",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Org Policy allowedPolicyMemberDomains",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Binding mới bị chặn",
+        "kind": "threat"
+      },
+      {
+        "id": "n4",
+        "label": "Policy Analyzer",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Gỡ binding cũ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "setIamPolicy"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "ngoài domain"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "tìm gmail.com"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Restricting identities by domain",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/restricting-domains"
+    },
+    {
+      "title": "Policy Analyzer overview",
+      "url": "https://cloud.google.com/policy-intelligence/docs/policy-analyzer-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

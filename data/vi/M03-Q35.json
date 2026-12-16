@@ -1,0 +1,144 @@
+{
+  "id": "M03-Q35",
+  "subdomain": "4.2",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty chạy workload trên GCP và dùng Security Command Center Premium. CISO nhận báo cáo tổng hợp SCC hàng tuần và nhận thấy cùng một finding 'Publicly accessible Cloud SQL instance' liên tục xuất hiện, được đánh dấu đã xử lý, rồi lại xuất hiện vào tuần sau. Đội bảo mật nên điều tra và ngăn chặn việc tái diễn này như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Tìm ra ai liên tục cấu hình lại Cloud SQL thành công khai và áp dụng kiểm soát phòng ngừa để ngăn tái diễn.",
+    "constraints": [
+      "Finding lặp lại sau mỗi lần khắc phục",
+      "Cần tìm nguyên nhân gốc (ai thay đổi)",
+      "Cần ngăn tái diễn lâu dài"
+    ],
+    "testedKnowledge": "Dùng Admin Activity Audit Logs để truy vết thay đổi cấu hình và Organization Policy để phòng ngừa."
+  },
+  "keywords": [
+    {
+      "term": "keeps appearing and being marked as resolved",
+      "noteVi": "→ có người/quy trình cấu hình lại sau mỗi lần sửa"
+    },
+    {
+      "term": "Publicly accessible Cloud SQL instance",
+      "noteVi": "→ authorized networks chứa 0.0.0.0/0 hoặc IP công khai"
+    },
+    {
+      "term": "investigate and prevent this recurrence",
+      "noteVi": "→ cần cả điều tra (audit logs) và phòng ngừa (Org Policy)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai vì mute finding chỉ ẩn vấn đề khỏi báo cáo, instance vẫn công khai và nguyên nhân gốc không được xử lý.",
+      "whenToUse": "Mute phù hợp với finding đã được chấp nhận rủi ro hoặc là false positive có lý do rõ ràng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Admin Activity Audit Logs (`cloudsql.instances.update`) cho biết chính xác ai bật lại public access; sau đó áp dụng Org Policy như `sql.restrictAuthorizedNetworks`/`sql.restrictPublicIp` (hoặc deny policy) để chặn ngay tại API, giải quyết tận gốc.",
+      "whenToUse": "Khi một cấu hình sai tái diễn: điều tra nguồn thay đổi rồi thêm guardrail phòng ngừa."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì tạo lại instance không ngăn người/quy trình kia tiếp tục cấu hình lại, còn gây gián đoạn dịch vụ.",
+      "whenToUse": "Chỉ phù hợp khi instance đã bị xâm phạm và cần khôi phục từ trạng thái sạch."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì audit thủ công hàng tuần kém hiệu quả hơn SHA và không xử lý nguyên nhân gốc.",
+      "whenToUse": "Không có tình huống thực tế nào nên thay giám sát tự động bằng kiểm tra thủ công."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Admin Activity Audit Logs luôn bật, ghi mọi thay đổi cấu hình kèm danh tính người gọi.",
+    "Org Policy `sql.restrictAuthorizedNetworks` và `sql.restrictPublicIp` chặn Cloud SQL công khai.",
+    "Finding tái diễn → tìm nguyên nhân gốc (người, script, IaC drift).",
+    "Mute finding không phải là khắc phục."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Detective vs Preventive",
+      "differenceVi": "SHA phát hiện sau khi sai; Org Policy chặn trước khi thay đổi được áp dụng."
+    },
+    {
+      "services": "Mute vs Resolve",
+      "differenceVi": "Mute ẩn finding; resolve cần sửa tài nguyên thật sự."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Finding lặp đi lặp lại sau khi đã khắc phục.",
+    "eliminationKeywords": [
+      "mute → ẩn vấn đề",
+      "manual audits → thụt lùi"
+    ],
+    "traps": [
+      "Chọn biện pháp làm đẹp báo cáo thay vì sửa nguyên nhân gốc"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ngăn Cloud SQL bị mở công khai lại",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng/script",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Org Policy Cloud SQL",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Thêm IP công khai?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Bị chặn tại API",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Admin Activity Logs",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "update instance"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n1",
+        "to": "n5",
+        "label": "ghi log"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    },
+    {
+      "title": "Organization Policy Service overview",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

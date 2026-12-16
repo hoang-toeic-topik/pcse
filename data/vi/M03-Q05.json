@@ -1,0 +1,146 @@
+{
+  "id": "M03-Q05",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng nhiều folder GCP để tổ chức project theo môi trường (prod, staging, dev). Họ muốn triển khai mô hình truy cập Just-In-Time (JIT) cho production: kỹ sư không được có quyền truy cập thường trực vào tài nguyên prod nhưng có thể yêu cầu quyền nâng cao tạm thời cho các tác vụ cụ thể. Quyền truy cập phải có giới hạn thời gian và có thể kiểm toán. HAI khả năng nào kết hợp với nhau để triển khai điều này?",
+  "questionAnalysisVi": {
+    "problem": "Triển khai JIT access cho prod: không quyền thường trực, xin quyền tạm thời, hết hạn tự động và có audit trail.",
+    "constraints": [
+      "Không có quyền thường trực",
+      "Quyền tạm thời theo yêu cầu, có thời hạn",
+      "Phải kiểm toán được",
+      "Chọn đúng HAI đáp án"
+    ],
+    "testedKnowledge": "Privileged Access Manager (PAM) và Cloud Audit Logs."
+  },
+  "keywords": [
+    {
+      "term": "Just-In-Time (JIT) access",
+      "noteVi": "→ Privileged Access Manager"
+    },
+    {
+      "term": "cannot have permanent access",
+      "noteVi": "→ loại binding thường trực có điều kiện giờ"
+    },
+    {
+      "term": "time-limited and auditable",
+      "noteVi": "→ PAM (thời hạn) + Audit Logs (kiểm toán)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "PAM entitlement cho phép kỹ sư đủ điều kiện yêu cầu cấp role tạm thời, có quy trình phê duyệt, thời hạn tối đa và tự thu hồi khi hết hạn; đúng bản chất JIT và không có quyền thường trực.",
+      "whenToUse": "Khi cần nâng quyền tạm thời, có phê duyệt cho tài nguyên nhạy cảm như production hoặc break-glass."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "IAM Condition theo giờ hành chính vẫn là quyền THƯỜNG TRỰC trong khung giờ đó, không cần yêu cầu từng lần, nên vi phạm yêu cầu 'không có quyền thường trực'.",
+      "whenToUse": "Khi chính sách chỉ cần giới hạn truy cập theo khung giờ cố định, ví dụ nhân viên ca ngày chỉ truy cập trong giờ làm."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Cloud Audit Logs (Admin Activity) ghi lại mọi thao tác cấp/thu hồi IAM, bao gồm grant do PAM tạo và lúc hết hạn, cung cấp audit trail đáp ứng yêu cầu kiểm toán.",
+      "whenToUse": "Luôn là nền tảng cho yêu cầu kiểm toán; Admin Activity logs bật mặc định và không tắt được."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls với access level kiểm soát bối cảnh truy cập API (thiết bị, IP) nhưng không cấp quyền tạm thời hay hết hạn; không phải cơ chế JIT.",
+      "whenToUse": "Khi cần chống rò rỉ dữ liệu và yêu cầu truy cập dịch vụ Google từ thiết bị/mạng tin cậy."
+    }
+  },
+  "coreKnowledgeVi": [
+    "PAM: entitlement định nghĩa role, phạm vi, người đủ điều kiện, người phê duyệt và thời lượng tối đa.",
+    "Grant của PAM tự động hết hạn; mọi sự kiện được ghi vào Cloud Audit Logs.",
+    "IAM Conditions theo thời gian (request.time) phù hợp cho quyền hết hạn cố định, không phải yêu cầu theo từng lần.",
+    "Admin Activity audit logs luôn bật, miễn phí."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PAM vs IAM Conditions (thời gian)",
+      "differenceVi": "PAM: cấp theo yêu cầu, có phê duyệt, tự hết hạn; IAM Condition: binding tĩnh có điều kiện, không có quy trình yêu cầu."
+    },
+    {
+      "services": "PAM vs VPC-SC access level",
+      "differenceVi": "PAM quản lý AI có role khi nào; VPC-SC quản lý truy cập API từ bối cảnh nào."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Thấy 'JIT', 'temporary elevated access', 'request' → Privileged Access Manager; 'auditable' → Cloud Audit Logs.",
+    "eliminationKeywords": [
+      "office hours → quyền thường trực, loại",
+      "VPC-SC → không phải cơ chế cấp quyền"
+    ],
+    "traps": [
+      "Nhầm quyền theo khung giờ với JIT",
+      "Quên chọn đáp án kiểm toán vì nghĩ PAM tự đủ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Luồng JIT access với PAM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "PAM entitlement (prod folder)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Người phê duyệt",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Role tạm thời, tự hết hạn",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Cloud Audit Logs",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "yêu cầu"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "duyệt"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "ghi log"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Privileged Access Manager overview",
+      "url": "https://cloud.google.com/iam/docs/pam-overview"
+    },
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

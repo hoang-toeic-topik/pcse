@@ -1,0 +1,152 @@
+{
+  "id": "M02-Q39",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Build cho pipeline CI/CD production. Một cuộc kiểm toán bảo mật phát hiện service account của Cloud Build được cấp roles/editor ở cấp project vì 'nó cần triển khai lên nhiều dịch vụ GCP'. Đội bảo mật muốn thay bằng quyền tối thiểu. Pipeline cần: triển khai dịch vụ Cloud Run, đẩy image lên Artifact Registry và cập nhật user Cloud SQL. Cách nào triển khai least privilege đúng?",
+  "questionAnalysisVi": {
+    "problem": "Thay roles/editor của Cloud Build SA bằng tập quyền tối thiểu cho ba tác vụ cụ thể.",
+    "constraints": [
+      "Thay thế roles/editor",
+      "Triển khai Cloud Run, push Artifact Registry, cập nhật user Cloud SQL"
+    ],
+    "testedKnowledge": "Chọn predefined role phù hợp thay cho basic role; so sánh với custom role và deny policy."
+  },
+  "keywords": [
+    {
+      "term": "roles/editor",
+      "noteVi": "→ basic role quá rộng, cần thay"
+    },
+    {
+      "term": "least-privilege",
+      "noteVi": "→ chỉ quyền cần cho nhiệm vụ"
+    },
+    {
+      "term": "deploy Cloud Run services",
+      "noteVi": "→ roles/run.admin hoặc run.developer + iam.serviceAccountUser"
+    },
+    {
+      "term": "push images to Artifact Registry",
+      "noteVi": "→ roles/artifactregistry.writer"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai. Giữ editor rồi chặn vài quyền vẫn để lại rất nhiều quyền thừa; deny policy là lớp bảo vệ bổ sung, không thay thế việc cấp đúng quyền.",
+      "whenToUse": "Phù hợp khi muốn đặt guardrail tuyệt đối (ví dụ không ai được xoá project) trên toàn tổ chức."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai (theo đáp án gốc). Danh sách quyền thiếu (ví dụ run.services.get, iam.serviceAccounts.actAs, artifactregistry.repositories.downloadArtifacts), dễ làm pipeline lỗi, và custom role phải tự bảo trì khi API thay đổi.",
+      "whenToUse": "Phù hợp khi predefined role thừa quá nhiều quyền và đội có năng lực duy trì custom role (dùng IAM Recommender để tinh chỉnh)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Tách project giảm phạm vi ảnh hưởng nhưng SA vẫn có editor — không phải least privilege.",
+      "whenToUse": "Phù hợp như biện pháp bổ sung: tách project CI/CD khỏi workload."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "Đúng (theo đáp án gốc). Ba predefined role run.admin, artifactregistry.writer, cloudsql.admin thay editor bằng quyền đúng phạm vi dịch vụ, do Google duy trì. Tuy vậy roles/cloudsql.admin khá rộng; cũng cần thêm roles/iam.serviceAccountUser trên runtime SA của Cloud Run.",
+      "whenToUse": "Phù hợp khi muốn quyền gọn, dễ quản lý, Google cập nhật tự động; có thể tinh chỉnh sau bằng IAM Recommender."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Basic roles (Owner/Editor/Viewer) không nên dùng cho production.",
+    "Ưu tiên predefined role; custom role khi predefined quá rộng.",
+    "Triển khai Cloud Run cần actAs (roles/iam.serviceAccountUser) trên runtime service account.",
+    "IAM Recommender đề xuất thu hẹp quyền dựa trên mức sử dụng thực tế.",
+    "Deny policy là guardrail, không thay cho cấp quyền đúng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Predefined role vs custom role",
+      "differenceVi": "Predefined: Google duy trì; custom: chính xác hơn nhưng phải tự bảo trì."
+    },
+    {
+      "services": "IAM allow vs deny policy",
+      "differenceVi": "Allow cấp quyền; deny chặn quyền bất kể allow."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Thay basic role bằng least privilege → chọn predefined role phù hợp từng dịch vụ.",
+    "eliminationKeywords": [
+      "Keep roles/editor → loại A, C"
+    ],
+    "traps": [
+      "Nghĩ custom role luôn là đáp án least privilege"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Least privilege cho Cloud Build SA",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Build SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "roles/run.admin",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "roles/artifactregistry.writer",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "roles/cloudsql.admin",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Pipeline chạy với quyền thu hẹp",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n1",
+        "to": "n4"
+      },
+      {
+        "from": "n2",
+        "to": "n5"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Build service account",
+      "url": "https://cloud.google.com/build/docs/cloud-build-service-account"
+    },
+    {
+      "title": "Understanding IAM roles",
+      "url": "https://cloud.google.com/iam/docs/understanding-roles"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án D chấp nhận được nhưng roles/cloudsql.admin rất rộng (có thể xoá instance), và thiếu roles/iam.serviceAccountUser cần cho triển khai Cloud Run. Thực tế nên dùng run.admin/run.developer + iam.serviceAccountUser, artifactregistry.writer, và custom role hẹp hoặc roles/cloudsql.editor cho quản lý user. Vẫn giữ D là đáp án tốt nhất trong các lựa chọn."
+  }
+}

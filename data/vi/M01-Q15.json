@@ -1,0 +1,156 @@
+{
+ "id": "M01-Q15",
+ "subdomain": "2.2",
+ "topic": "Cloud NGFW / VPC firewall rules & policies",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty đang thiết kế kiến trúc VPC cho ứng dụng web ba tầng. Họ cần đảm bảo: (1) VM tầng web nhận được traffic từ internet thông qua load balancer, (2) VM tầng app chỉ nhận traffic từ VM tầng web, (3) VM tầng DB chỉ nhận traffic từ VM tầng app, và (4) Không tầng nào được khởi tạo kết nối ra internet. Kiến trúc cần dùng ít firewall rule nhất. Thiết kế nào đáp ứng cả bốn yêu cầu?",
+ "questionAnalysisVi": {
+  "problem": "Phân đoạn mạng cho ứng dụng 3 tầng với ít firewall rule nhất.",
+  "constraints": [
+   "Web chỉ nhận từ load balancer",
+   "App chỉ nhận từ web; DB chỉ nhận từ app",
+   "Không tầng nào ra internet",
+   "Số firewall rule tối thiểu"
+  ],
+  "testedKnowledge": "VPC firewall rule với network tag/service account làm source/target, egress deny, phân đoạn trong một VPC."
+ },
+ "keywords": [
+  {
+   "term": "three-tier web application",
+   "noteVi": "→ phân đoạn theo tầng bằng tag/service account"
+  },
+  {
+   "term": "can only receive traffic from web tier VMs",
+   "noteVi": "→ ingress rule với source tag"
+  },
+  {
+   "term": "No tier should be able to initiate connections to the internet",
+   "noteVi": "→ egress deny 0.0.0.0/0"
+  },
+  {
+   "term": "minimal firewall rules",
+   "noteVi": "→ một VPC + tag, loại nhiều VPC/peering"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Một VPC với subnet riêng, firewall rule dùng network tag làm source/target cho phép đúng luồng LB→web→app→DB; rule egress deny-all chặn ra internet. Firewall áp dụng ở tầng hạ tầng, không phụ thuộc VM. Lưu ý thực tế cần thêm rule egress allow nội bộ (ưu tiên cao hơn) cho luồng web→app→DB và dải health check của LB.",
+   "whenToUse": "Đây là mẫu chuẩn cho kiến trúc n-tier trong một VPC: ít rule, dễ quản lý. Trong production nên dùng service account thay tag để chặt chẽ hơn."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Nhiều VPC + VPC Peering làm tăng độ phức tạp và số rule (mỗi VPC cần firewall riêng); peering không mặc định chặn traffic giữa hai VPC đã peer, nên 'implicit deny' không tự phân đoạn được như mô tả.",
+   "whenToUse": "Phù hợp khi các tầng thuộc các team/đơn vị quản trị khác nhau cần cô lập mạnh về quản trị, chấp nhận nhiều cấu hình hơn."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Dựa vào iptables trong VM là sai: người có quyền trên VM có thể tắt, không được quản lý tập trung, và không có firewall rule VPC phân đoạn giữa các tầng.",
+   "whenToUse": "Chỉ dùng như lớp defense-in-depth bổ sung trên host, không thay thế firewall VPC."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Shared VPC dùng để chia sẻ mạng giữa project, không phân đoạn traffic. IAM ở cấp subnet kiểm soát AI được tạo tài nguyên trong subnet, không kiểm soát kết nối mạng.",
+   "whenToUse": "Phù hợp khi cần quản trị mạng tập trung cho nhiều project/team (network admin ở host project, team ứng dụng ở service project)."
+  }
+ },
+ "coreKnowledgeVi": [
+  "VPC firewall rule là **stateful**, được thực thi ở hạ tầng, ngoài tầm kiểm soát của VM.",
+  "Có thể dùng **network tag** hoặc **service account** làm source/target; service account an toàn hơn tag.",
+  "Mặc định có implied allow egress và implied deny ingress; muốn chặn internet phải tạo **egress deny** 0.0.0.0/0.",
+  "Load balancer cần cho phép dải health check `35.191.0.0/16` và `130.211.0.0/22`."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Firewall rule vs Shared VPC subnet IAM",
+   "differenceVi": "Firewall kiểm soát luồng mạng; subnet IAM (`compute.networkUser`) kiểm soát ai được dùng subnet để tạo tài nguyên."
+  },
+  {
+   "services": "VPC firewall vs iptables trên VM",
+   "differenceVi": "VPC firewall do Google thực thi tập trung; iptables do OS trong VM quản lý, có thể bị vô hiệu hoá."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "N-tier + 'chỉ nhận từ tầng X' + 'ít rule nhất' → một VPC, firewall theo tag/service account.",
+  "eliminationKeywords": [
+   "iptables → loại",
+   "subnet-level IAM → không kiểm soát traffic, loại",
+   "VPC Peering cho mỗi tầng → phức tạp, loại"
+  ],
+  "traps": [
+   "Nhầm Shared VPC là công cụ phân đoạn traffic."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Phân đoạn 3 tầng bằng firewall tag",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Người dùng internet",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "HTTPS Load Balancer",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Web tier (tag web)",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "App tier (tag app)",
+    "kind": "resource"
+   },
+   {
+    "id": "n5",
+    "label": "DB tier (tag db)",
+    "kind": "resource"
+   },
+   {
+    "id": "n6",
+    "label": "Egress deny 0.0.0.0/0",
+    "kind": "control"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "allow từ LB"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "allow src tag web"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "allow src tag app"
+   },
+   {
+    "from": "n5",
+    "to": "n6",
+    "label": "ra internet bị chặn"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "VPC firewall rules",
+   "url": "https://cloud.google.com/firewall/docs/firewalls"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Đáp án A đúng về ý tưởng; khi triển khai thật cần thêm rule egress allow nội bộ có priority cao hơn rule deny-all để web→app→DB hoạt động."
+ }
+}

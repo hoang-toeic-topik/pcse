@@ -1,0 +1,139 @@
+{
+  "id": "M02-Q36",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội SRE của một công ty phát hiện nhiều lần chạy DAG Cloud Composer đã thất bại âm thầm — các task kết thúc với trạng thái success nhưng ghi dữ liệu hỏng vào BigQuery. Đội bảo mật nghi ngờ có thay đổi code trái phép trên các file DAG, được lưu trong một bucket Cloud Storage. Đội bảo mật nên điều tra và ngăn chặn tái diễn như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần điều tra ai đã sửa file DAG trong bucket và ngăn sửa đổi trái phép sau này.",
+    "constraints": [
+      "Điều tra ai đã sửa file",
+      "Ngăn chặn tái diễn",
+      "DAG lưu trong Cloud Storage"
+    ],
+    "testedKnowledge": "Data Access audit logs cho Cloud Storage và least privilege IAM trên bucket."
+  },
+  "keywords": [
+    {
+      "term": "unauthorized code modification",
+      "noteVi": "→ cần log ghi ai đã ghi object"
+    },
+    {
+      "term": "stored in a Cloud Storage bucket",
+      "noteVi": "→ audit log GCS + IAM bucket"
+    },
+    {
+      "term": "investigate and prevent",
+      "noteVi": "→ một phần điều tra, một phần phòng ngừa"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng. Data Access audit logs cho GCS ghi việc đọc/ghi object kèm principal và thời gian, giúp tìm người sửa DAG. Giới hạn quyền ghi bucket chỉ cho service account CI/CD ngăn thay đổi trái phép sau này. Lưu ý: log chỉ có từ lúc bật, nên cần bật càng sớm càng tốt.",
+      "whenToUse": "Mẫu chuẩn: audit log để điều tra + IAM least privilege để phòng ngừa cho dữ liệu/code lưu trên GCS."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai (theo đáp án gốc). Versioning giúp so sánh nội dung nhưng không cho biết AI sửa; kiểm tra hash bằng Cloud Function là cơ chế tự xây và phát hiện sau khi file đã bị ghi, không ngăn được.",
+      "whenToUse": "Phù hợp như lớp bổ sung để khôi phục phiên bản DAG tốt và phát hiện thay đổi nội dung."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Cloud Composer không có tính năng 'DAG integrity verification' tích hợp như mô tả.",
+      "whenToUse": "Không có tình huống thực tế; nếu muốn đảm bảo toàn vẹn thì dùng CI/CD và IAM."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Git + code review là thực hành tốt nhưng không giúp điều tra sự cố hiện tại, và nếu IAM bucket vẫn mở thì kẻ xấu vẫn ghi trực tiếp vào bucket.",
+      "whenToUse": "Phù hợp như cải tiến quy trình dài hạn, kết hợp với hạn chế IAM bucket."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Composer đọc DAG từ thư mục dags/ trong bucket Cloud Storage của môi trường.",
+    "Data Access logs (DATA_WRITE) cho GCS phải được bật thủ công.",
+    "Chỉ cho service account CI/CD quyền ghi DAG là least privilege.",
+    "Admin Activity logs không ghi việc ghi object; cần Data Access logs."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Data Access logs vs Object Versioning",
+      "differenceVi": "Logs cho biết ai/khi nào; Versioning giữ nội dung cũ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Who modified' + Cloud Storage → Data Access audit logs; 'prevent' → IAM.",
+    "eliminationKeywords": [
+      "built-in DAG integrity verification → loại C"
+    ],
+    "traps": [
+      "Quên rằng Data Access logs không có hồi tố"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Điều tra & bảo vệ DAG bucket",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người sửa DAG trái phép",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Bucket DAG Cloud Storage",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Data Access audit logs",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "IAM: chỉ SA CI/CD được ghi",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "DAG chỉ đổi qua CI/CD",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "ghi object"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "ghi log"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "khắc phục"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Storage audit logging",
+      "url": "https://cloud.google.com/storage/docs/audit-logging"
+    },
+    {
+      "title": "Cloud Composer access control",
+      "url": "https://cloud.google.com/composer/docs/composer-2/access-control"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

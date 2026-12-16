@@ -1,0 +1,142 @@
+{
+  "id": "M02-Q12",
+  "subdomain": "1.1",
+  "topic": "Cloud Identity & Directory Sync",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty cần liên kết Active Directory on-premises với GCP sao cho các security group trong AD tự động kiểm soát quyền truy cập tài nguyên GCP. Khi một nhân viên được thêm vào hoặc xoá khỏi một group AD, quyền GCP của họ phải được cập nhật trong vòng 15 phút. Kết hợp công nghệ nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Đồng bộ thành viên group AD sang Google Cloud định kỳ để IAM theo group phản ánh thay đổi trong 15 phút.",
+    "constraints": [
+      "AD on-premises là nguồn sự thật",
+      "Thay đổi group lan truyền trong 15 phút",
+      "Quyền GCP điều khiển bằng group AD"
+    ],
+    "testedKnowledge": "GCDS đồng bộ users/groups + SAML SSO + IAM trên Cloud Identity groups."
+  },
+  "keywords": [
+    {
+      "term": "on-premises Active Directory",
+      "noteVi": "→ GCDS là công cụ đồng bộ chuẩn"
+    },
+    {
+      "term": "AD security groups",
+      "noteVi": "→ đồng bộ group sang Cloud Identity"
+    },
+    {
+      "term": "within 15 minutes",
+      "noteVi": "→ lịch sync định kỳ"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "GCDS đồng bộ users VÀ groups từ AD sang Cloud Identity theo lịch (có thể đặt mỗi 15 phút). IAM được cấp cho Cloud Identity group nên quyền tự thay đổi khi membership thay đổi. AD FS làm SAML IdP để người dùng đăng nhập bằng mật khẩu AD.",
+      "whenToUse": "Mẫu chuẩn khi AD on-prem là nguồn danh tính và cần dùng group AD cho IAM GCP."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "AD FS không phải nguồn SCIM provisioning cho Cloud Identity, và việc 'đồng bộ khi đăng nhập' không đảm bảo cập nhật trong 15 phút; người bị xoá khỏi group vẫn giữ quyền tới lần đăng nhập sau.",
+      "whenToUse": "SCIM/auto-provisioning phù hợp khi dùng IdP cloud như Microsoft Entra ID hoặc Okta."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Managed Microsoft AD dùng cho workload cần AD trong GCP (Windows, LDAP); trust domain không đồng bộ group vào Cloud Identity và không ảnh hưởng IAM GCP.",
+      "whenToUse": "Khi ứng dụng Windows/.NET chạy trên GCP cần domain join hoặc xác thực Kerberos."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "AD on-prem không phải OIDC provider (AD FS mới hỗ trợ OIDC/SAML), và group claims không 'cập nhật IAM' – chúng được ánh xạ thành attribute khi đổi token. Ngoài ra phương án này không đúng với mô tả 'tự động cập nhật IAM'.",
+      "whenToUse": "Workforce Identity Federation phù hợp khi muốn không đồng bộ tài khoản, dùng IdP hỗ trợ OIDC/SAML với group claim."
+    }
+  },
+  "coreKnowledgeVi": [
+    "GCDS: đồng bộ một chiều AD/LDAP → Cloud Identity, chạy theo lịch.",
+    "SAML SSO với AD FS để xác thực bằng mật khẩu AD.",
+    "Cấp IAM cho group thay vì user để quản lý tập trung.",
+    "Workforce Identity Federation là lựa chọn thay thế không cần đồng bộ tài khoản."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "GCDS vs Managed Microsoft AD",
+      "differenceVi": "GCDS đồng bộ danh tính vào Cloud Identity; Managed AD là dịch vụ AD cho workload."
+    },
+    {
+      "services": "GCDS vs Workforce Identity Federation",
+      "differenceVi": "GCDS tạo tài khoản Cloud Identity; Workforce federation không tạo."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có AD on-prem + group sync + thời gian lan truyền.",
+    "eliminationKeywords": [
+      "Managed Microsoft AD → cho workload, loại",
+      "syncs when users log in → không đảm bảo thời gian"
+    ],
+    "traps": [
+      "Nhầm Managed AD trust với đồng bộ danh tính"
+    ]
+  },
+  "flowDiagram": {
+    "title": "AD group điều khiển IAM GCP",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "AD on-prem group",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "GCDS sync mỗi 15 phút",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Identity group",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "IAM binding cho group",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Quyền GCP cập nhật",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "đồng bộ"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Google Cloud Directory Sync",
+      "url": "https://support.google.com/a/answer/106368"
+    },
+    {
+      "title": "Federating Google Cloud with Active Directory",
+      "url": "https://cloud.google.com/architecture/identity/federating-gcp-with-active-directory-introduction"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

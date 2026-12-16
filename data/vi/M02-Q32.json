@@ -1,0 +1,145 @@
+{
+  "id": "M02-Q32",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "medium",
+  "questionTranslationVi": "Đội tuân thủ của một công ty muốn tạo báo cáo cho thấy mọi API call tới tài nguyên GCP trong 90 ngày qua, bao gồm cả call thành công và thất bại, do cả người dùng LẪN service account thực hiện. Báo cáo dùng để phát hiện mẫu sử dụng API trái phép. Cấu hình Cloud Logging nào cung cấp dữ liệu này đầy đủ nhất?",
+  "questionAnalysisVi": {
+    "problem": "Cần ghi lại toàn bộ API call (thành công và thất bại) của mọi principal trong 90 ngày.",
+    "constraints": [
+      "Mọi API call, cả đọc lẫn ghi",
+      "Cả thành công và thất bại",
+      "Cả user và service account",
+      "90 ngày"
+    ],
+    "testedKnowledge": "Các loại Cloud Audit Logs và loại nào mặc định bật/tắt."
+  },
+  "keywords": [
+    {
+      "term": "every API call",
+      "noteVi": "→ cần Data Access logs ngoài Admin Activity"
+    },
+    {
+      "term": "successful and failed calls",
+      "noteVi": "→ audit log ghi cả status/permission denied"
+    },
+    {
+      "term": "users AND service accounts",
+      "noteVi": "→ principalEmail trong audit log"
+    },
+    {
+      "term": "past 90 days",
+      "noteVi": "→ nằm trong thời hạn lưu mặc định _Required/_Default"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng. Admin Activity mặc định bật; bổ sung Data Access (DATA_READ, DATA_WRITE, ADMIN_READ) cho mọi dịch vụ sẽ ghi gần như mọi API call kèm danh tính và kết quả, truy vấn được trong Logs Explorer cho 90 ngày.",
+      "whenToUse": "Dùng khi cần audit trail toàn diện về ai gọi API gì; cân nhắc chi phí log khi bật cho mọi dịch vụ."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai. VPC Flow Logs ghi metadata luồng mạng (IP, port, byte), không ghi API method hay danh tính principal.",
+      "whenToUse": "Phù hợp khi phân tích lưu lượng mạng, điều tra exfiltration ở tầng mạng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Event Threat Detection phân tích log để sinh finding về mối đe doạ, không phải nguồn ghi mọi API call.",
+      "whenToUse": "Phù hợp khi muốn phát hiện mối đe doạ tự động từ log."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Metric chỉ có số lượng, không có chi tiết từng call (ai, khi nào, kết quả) — chính đáp án đã tự nêu điểm yếu.",
+      "whenToUse": "Phù hợp cho giám sát dung lượng/quota và độ trễ API."
+    }
+  },
+  "coreKnowledgeVi": [
+    "4 loại audit log: Admin Activity, Data Access, System Event, Policy Denied.",
+    "Admin Activity & System Event luôn bật, miễn phí; Data Access phải bật (trừ BigQuery).",
+    "Data Access gồm ADMIN_READ, DATA_READ, DATA_WRITE.",
+    "Log audit ghi protoPayload.authenticationInfo.principalEmail và status."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Audit Logs vs VPC Flow Logs",
+      "differenceVi": "Audit: ai gọi API gì; Flow Logs: luồng mạng IP/port."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi 'mọi API call', 'ai làm gì' → Audit Logs, nhớ bật Data Access.",
+    "eliminationKeywords": [
+      "VPC Flow Logs → loại B",
+      "metrics ... call counts → loại D"
+    ],
+    "traps": [
+      "Quên Data Access mặc định tắt",
+      "Nhầm Flow Logs ghi được API call"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Thu thập audit trail đầy đủ",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "User / Service account",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Google Cloud API",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Admin Activity + Data Access logs",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Logging (truy vấn 90 ngày)",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Báo cáo API trái phép",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "API call"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "ghi log"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    },
+    {
+      "title": "Configure Data Access audit logs",
+      "url": "https://cloud.google.com/logging/docs/audit/configure-data-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

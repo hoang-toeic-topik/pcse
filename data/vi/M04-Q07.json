@@ -1,0 +1,145 @@
+{
+  "id": "M04-Q07",
+  "subdomain": "1.4",
+  "topic": "IAM Conditions & Deny policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy ứng dụng multi-tenant trên GCP, trong đó dữ liệu của mỗi tenant nằm trong các bucket Cloud Storage riêng. Service account của ứng dụng SaaS cần ĐỌC từ TẤT CẢ bucket của tenant để tạo báo cáo tổng hợp. Tuy nhiên, mỗi SA của tenant CHỈ được đọc bucket của chính mình. Họ muốn quản lý mọi quyền truy cập qua IAM mà không phải cấu hình thủ công từng bucket cho tenant mới. Tính năng IAM nào cho phép kiểm soát truy cập ở cấp bucket một cách mở rộng được dựa trên thuộc tính tài nguyên của tenant?",
+  "questionAnalysisVi": {
+    "problem": "Cấp quyền đọc cho từng SA tenant chỉ trên bucket của mình, nhưng quản lý tập trung và mở rộng được.",
+    "constraints": [
+      "Mỗi tenant SA chỉ đọc bucket của mình",
+      "Không cấu hình thủ công từng bucket",
+      "Quản lý hoàn toàn bằng IAM"
+    ],
+    "testedKnowledge": "IAM Conditions với thuộc tính `resource.name` (CEL) cho Cloud Storage."
+  },
+  "keywords": [
+    {
+      "term": "without per-bucket manual configuration",
+      "noteVi": "→ tránh gán IAM trên từng bucket"
+    },
+    {
+      "term": "resource attributes",
+      "noteVi": "→ IAM Conditions"
+    },
+    {
+      "term": "ONLY be able to read their own bucket",
+      "noteVi": "→ cần giới hạn theo tên bucket"
+    },
+    {
+      "term": "manage all access through IAM",
+      "noteVi": "→ loại ACL"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A cho quyền đúng nhưng mỗi tenant mới phải gán IAM trực tiếp lên bucket của họ, tức là cấu hình thủ công từng bucket, vi phạm yêu cầu mở rộng. Phần SA SaaS ở cấp project thì hợp lý.",
+      "whenToUse": "Phù hợp khi số tenant ít, ổn định, hoặc việc tạo bucket đã được tự động hoá bằng IaC kèm binding cấp bucket."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Gán `roles/storage.objectViewer` ở cấp project cho SA tenant kèm IAM Condition như `resource.name.startsWith('projects/_/buckets/tenant-a-')` giới hạn quyền vào đúng bucket (theo quy ước đặt tên). Binding được quản lý tập trung ở project, dựa trên thuộc tính tài nguyên.",
+      "whenToUse": "Phù hợp khi tài nguyên có quy ước đặt tên/tiền tố rõ ràng và muốn chính sách tập trung; có thể kết hợp resource tags để điều kiện hoá linh hoạt hơn."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Uniform bucket-level access **vô hiệu hoá** ACL; 'UBLA với ACL' là mâu thuẫn. Ngoài ra đề muốn quản lý bằng IAM, không phải ACL.",
+      "whenToUse": "ACL (fine-grained) chỉ hợp lý khi cần quyền theo từng object, ví dụ tương thích ứng dụng cũ kiểu S3; khuyến nghị chung vẫn là bật UBLA."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC peering không liên quan tới truy cập Cloud Storage (API được kiểm soát bởi IAM, không phải mạng VPC). Tách project mỗi tenant tăng gánh nặng vận hành và vẫn cần IAM cho SA SaaS.",
+      "whenToUse": "Project riêng cho mỗi tenant phù hợp khi cần cô lập mạnh (billing, quota, compliance) cho tenant lớn; truy cập chéo vẫn dùng IAM."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM Conditions dùng biểu thức CEL trên thuộc tính request (thời gian, IP qua Access Levels) và tài nguyên (`resource.name`, `resource.type`, tags).",
+    "Với Cloud Storage, tên object có dạng `projects/_/buckets/BUCKET/objects/OBJECT`.",
+    "IAM Conditions yêu cầu bật uniform bucket-level access trên bucket.",
+    "Basic roles (owner/editor/viewer) không dùng được với IAM Conditions."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM Conditions vs ACL",
+      "differenceVi": "Conditions là IAM có điều kiện, quản lý tập trung; ACL là quyền cấp object, bị vô hiệu khi bật UBLA."
+    },
+    {
+      "services": "IAM Conditions vs Deny policy",
+      "differenceVi": "Conditions thu hẹp quyền được cấp; Deny policy chặn quyền bất kể được cấp ở đâu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói 'dựa trên thuộc tính tài nguyên' + 'không cấu hình từng tài nguyên' → IAM Conditions.",
+    "eliminationKeywords": [
+      "ACL/UBLA → loại vì mâu thuẫn",
+      "VPC peering → không liên quan IAM Storage"
+    ],
+    "traps": [
+      "Chọn A vì quyền đúng nhưng bỏ qua yêu cầu mở rộng",
+      "Quên rằng Conditions cần UBLA"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quyền theo tenant bằng IAM Conditions",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Tenant A SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Binding cấp project + Condition",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Tên bucket khớp tiền tố?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Đọc bucket tenant A",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "đọc object"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Overview of IAM Conditions",
+      "url": "https://cloud.google.com/iam/docs/conditions-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

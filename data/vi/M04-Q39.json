@@ -1,0 +1,149 @@
+{
+  "id": "M04-Q39",
+  "subdomain": "4.2",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn bật phát hiện bất thường theo thời gian thực cho các workload GCP bằng một dịch vụ được quản lý. Họ muốn tự động phát hiện: vị trí đăng nhập bất thường, tấn công brute force, bất thường API và cryptomining trong môi trường GCP. Họ muốn thiết lập tối thiểu. Năng lực nào của SCC cung cấp điều này ngay khi bật?",
+  "questionAnalysisVi": {
+    "problem": "Chọn dịch vụ SCC phát hiện mối đe doạ runtime từ log, được quản lý, ít cấu hình.",
+    "constraints": [
+      "Phát hiện hành vi đe doạ (không phải cấu hình sai)",
+      "Gần thời gian thực",
+      "Thiết lập tối thiểu"
+    ],
+    "testedKnowledge": "Phân biệt các dịch vụ tích hợp trong SCC: ETD, SHA, WSS, Compliance."
+  },
+  "keywords": [
+    {
+      "term": "real-time anomaly detection",
+      "noteVi": "→ phát hiện đe doạ, không phải posture"
+    },
+    {
+      "term": "brute force attacks",
+      "noteVi": "→ ETD (SSH brute force)"
+    },
+    {
+      "term": "cryptomining",
+      "noteVi": "→ ETD/VMTD"
+    },
+    {
+      "term": "minimal setup",
+      "noteVi": "→ dịch vụ dựng sẵn của SCC"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Security Health Analytics quét cấu hình sai (bucket public, disk không mã hoá), không phát hiện hành vi tấn công runtime như brute force hay cryptomining.",
+      "whenToUse": "Khi cần đánh giá posture và phát hiện cấu hình sai trên tài nguyên."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Event Threat Detection là dịch vụ được quản lý của SCC Premium/Enterprise, phân tích Cloud Audit Logs và log khác bằng threat intelligence của Google, có detector dựng sẵn cho brute force SSH, cryptomining, bất thường IAM/API, truy cập bất thường. Chỉ cần bật trong SCC.",
+      "whenToUse": "Khi cần phát hiện đe doạ dựa trên log với cấu hình tối thiểu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Web Security Scanner quét ứng dụng web tìm lỗ hổng (XSS, mixed content...), không phát hiện hành vi tấn công trong môi trường.",
+      "whenToUse": "Khi cần quét ứng dụng App Engine/GKE/Compute public để tìm lỗ hổng OWASP."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Compliance dashboard ánh xạ finding sang các framework (CIS, PCI) để báo cáo; nó không phát hiện mối đe doạ.",
+      "whenToUse": "Khi cần báo cáo mức tuân thủ theo chuẩn cho kiểm toán viên."
+    }
+  },
+  "coreKnowledgeVi": [
+    "ETD = phát hiện đe doạ từ log; SHA = cấu hình sai; WSS = lỗ hổng web; VMTD = phát hiện malware/cryptomining trong bộ nhớ VM.",
+    "ETD cần SCC Premium hoặc Enterprise.",
+    "Một số detector ETD cần bật log bổ sung (vd: Data Access logs, SSH logs).",
+    "Finding có thể được xuất qua notification sang Pub/Sub để tự động hoá."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "ETD vs Security Health Analytics",
+      "differenceVi": "ETD phát hiện hoạt động độc hại đang diễn ra; SHA phát hiện cấu hình sai tĩnh."
+    },
+    {
+      "services": "ETD vs Container Threat Detection",
+      "differenceVi": "ETD dựa trên log; CTD quan sát runtime bên trong container của GKE."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề liệt kê các loại tấn công runtime.",
+    "eliminationKeywords": [
+      "misconfigurations → SHA",
+      "OWASP → WSS"
+    ],
+    "traps": [
+      "Chọn SHA vì nghe như \"security\" tổng quát"
+    ]
+  },
+  "flowDiagram": {
+    "title": "ETD phát hiện đe doạ runtime",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Hoạt động trong GCP",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Audit Logs & log khác",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Event Threat Detection",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Threat intelligence Google",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Finding trong SCC",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "ghi log"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "stream"
+      },
+      {
+        "from": "n4",
+        "to": "n3",
+        "label": "rule"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "phát hiện"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Event Threat Detection overview",
+      "url": "https://cloud.google.com/security-command-center/docs/concepts-event-threat-detection-overview"
+    },
+    {
+      "title": "Security Command Center overview",
+      "url": "https://cloud.google.com/security-command-center/docs/security-command-center-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-052",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "How is data encrypted by default in Google Cloud Storage?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google Cloud encrypts ALL data at rest by default using AES-256 (for data) and AES-128 for metadata at certain layers, with Google-managed keys. This is transparent and requires no configuration. All GCS objects, BigQuery data, Persistent Disks, and other storage services are encrypted at rest. The encryption key hierarchy uses: Data Encryption Keys (DEK, per-chunk) wrapped by Key Encryption Keys (KEK), with root keys in Google's KMS. Users don't need to do anything for basic encryption.\n\nElimination: A (Not encrypted unless enabled): Incorrect—encryption is the default, not opt-in. C (Only >1MB): All data is encrypted regardless of size. D (Google account password): Account passwords are for authentication, not encryption keys. Encryption keys are managed by Google's KMS infrastructure.",
+  "options": {
+   "A": "Data is not encrypted unless you explicitly enable it",
+   "B": "Google encrypts all data at rest using AES-256 with Google-managed keys automatically",
+   "C": "Google encrypts only data larger than 1MB",
+   "D": "Data is encrypted with your Google account password"
+  }
+ },
+ {
+  "id": "S3-053",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What is the primary advantage of using Customer-Managed Encryption Keys (CMEK) over Google's default encryption?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The primary value proposition of CMEK is key control. You manage the encryption key in Cloud KMS. Critical capabilities this unlocks: (1) Instant crypto-shredding—disable or destroy the key version and the data becomes mathematically inaccessible, even if GCS/BigQuery objects still exist, (2) Key usage auditing—Cloud Audit Logs show every time Google services use your key to encrypt/decrypt, (3) Key rotation control—you choose the rotation schedule, (4) Granular key management—different resources can use different keys. Default encryption gives you none of this control.\n\nElimination: A (Stronger encryption): Both default and CMEK use AES-256. The encryption algorithm is the same; the key control model differs. C (Eliminates IAM): CMEK is complementary to IAM, not a replacement. You need IAM to control who can USE the CMEK key. D (Cheaper): CMEK costs more (Cloud KMS operations incur charges per cryptographic operation).",
+  "options": {
+   "A": "CMEK provides stronger encryption (AES-512 vs AES-256)",
+   "B": "CMEK allows you to revoke access to your data instantly by disabling the key in Cloud KMS",
+   "C": "CMEK eliminates the need for IAM access controls",
+   "D": "CMEK is cheaper than default encryption"
+  }
+ },
+ {
+  "id": "S3-054",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A GCS bucket is encrypted with CMEK. The Cloud KMS key version used is disabled. What happens to requests to read objects from the bucket?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is 'crypto-shredding in practice.' When the KMS key version used to encrypt a GCS object is disabled, Google cannot decrypt the data. Every read request requires using the key for decryption. With the key disabled, GCS returns an error and the data becomes inaccessible—this is the instant revocation capability. Importantly, if you re-enable the key, the data becomes accessible again (unlike key DELETION/DESTRUCTION which is irreversible). This is the compliance use case for tenant offboarding in multi-tenant systems.\n\nElimination: A (Cached data): Google does not cache decrypted user data. Each access requires a live key for decryption. C (Auto re-encryption): GCS cannot re-encrypt with a different key autonomously—it would need to read and rewrite every object, which requires the original key. D (Only new objects): The key protects ALL encrypted objects. Both existing and new object reads require the key.",
+  "options": {
+   "A": "Objects can still be read because Google caches the decrypted data",
+   "B": "Requests fail with a permission error—objects are inaccessible until the key is re-enabled",
+   "C": "Objects are automatically re-encrypted with the default key",
+   "D": "Only new objects become inaccessible; existing objects remain readable"
+  }
+ },
+ {
+  "id": "S3-055",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What happens to data encrypted with Customer-Supplied Encryption Keys (CSEK) if the key is lost?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CSEK's defining characteristic is that Google NEVER stores the key—not in KMS, not in any backup. The key is provided by the customer only during API operations (upload, download, copy) and Google uses it ephemerally in memory. If you lose a CSEK, there is no recovery mechanism—not Google Support, not any GCP tool. The data is cryptographically locked forever. This is the fundamental trade-off: maximum key sovereignty (Google can never access your data) at the cost of maximum recovery risk.\n\nElimination: A (Google backup): Google explicitly never stores CSEK keys. This is the core design principle. B (Google Support): Even Google Support cannot help—they don't have the key. D (Reverts to default): Keys cannot be changed without decrypting and re-encrypting the data with the new key, which requires the original key. Without the original key, nothing can be done.",
+  "options": {
+   "A": "Google can recover the data using a backup of the key",
+   "B": "Data can be recovered by contacting Google Support",
+   "C": "The data is permanently unrecoverable",
+   "D": "The data reverts to default Google-managed encryption"
+  }
+ },
+ {
+  "id": "S3-056",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A European company requires that their encryption keys NEVER leave their on-premises Thales HSM—Google must never be able to independently access or persist the keys. Which encryption option satisfies this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud EKM allows encryption keys to reside in an external Key Management System (KMS) outside of Google Cloud—such as a company's on-premises Thales HSM. When GCP needs to encrypt or decrypt, it makes an API call to the external KMS. Critically: Google never persists the key material; the key never leaves the external HSM. The company maintains complete key sovereignty. EKM satisfies 'data sovereignty' and EU residency requirements where keys must be under exclusive customer control.\n\nElimination: A (CMEK with software keys): Cloud KMS stores the key material within Google's infrastructure—the company cannot guarantee Google has no access. B (Cloud HSM): Cloud HSM is Google's managed hardware—still within Google's infrastructure and control. D (CSEK): CSEK sends the raw key to Google's API endpoint—while Google claims not to store it, the key is transmitted to Google's network, violating the 'keys never leave on-premises' requirement.",
+  "options": {
+   "A": "CMEK with Cloud KMS software keys",
+   "B": "Cloud HSM",
+   "C": "Cloud External Key Manager (EKM)",
+   "D": "CSEK"
+  }
+ },
+ {
+  "id": "S3-057",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A compliance requirement specifies that encryption keys must be stored in FIPS 140-2 Level 3 validated hardware. What GCP service satisfies this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud HSM is Google's managed Hardware Security Module service that uses FIPS 140-2 Level 3 validated hardware to protect cryptographic keys. When you create a key in Cloud KMS with the protection level set to 'HSM' (as opposed to 'SOFTWARE'), the key operations are performed within certified HSM hardware. Level 3 requirements include physical tamper resistance, identity authentication, and secure key management procedures. Software keys are FIPS 140-2 Level 1 (software implementation only).\n\nElimination: A (Software keys / Level 1): Cloud KMS software keys use software-based cryptography—FIPS 140-2 Level 1 at best. Not Level 3. C (Cloud EKM): Cloud EKM uses your external HSM—the FIPS certification is for YOUR HSM, not a GCP service. The question asks for the GCP service that provides this. D (Secret Manager): Secret Manager is for storing secrets/credentials, not for cryptographic key management with HSM hardware.",
+  "options": {
+   "A": "Cloud KMS with software keys (protection level: SOFTWARE)",
+   "B": "Cloud HSM (Cloud KMS with HSM protection level)",
+   "C": "Cloud EKM",
+   "D": "Secret Manager"
+  }
+ },
+ {
+  "id": "S3-058",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "In the Cloud KMS key hierarchy, what is the correct order from container to key?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Cloud KMS resource hierarchy is: Project (the GCP project containing KMS) → Key Ring (a container grouping related keys; bound to a location) → Key (a named cryptographic key with its type/purpose defined) → Key Version (the actual cryptographic key material; a key can have multiple versions for rotation purposes). Each level is nested within the one above. IAM can be applied at any level (Key Ring or Key). The Key Ring location (e.g., us-east1) determines where key operations occur.\n\nElimination: A (Wrong order): Reverses the hierarchy from specific to general instead of general to specific. C (Wrong order): Key Ring cannot contain a Project; the Project contains the Key Ring. D (Wrong order): Organization is above Project in GCP hierarchy but Organization is not a KMS-specific construct; the KMS hierarchy starts at Project.",
+  "options": {
+   "A": "Key Version → Key → Key Ring → Project",
+   "B": "Project → Key Ring → Key → Key Version",
+   "C": "Key Ring → Key → Project → Version",
+   "D": "Organization → Key → Key Ring → Version"
+  }
+ },
+ {
+  "id": "S3-059",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A Cloud Storage bucket is located in us-east1. You want to encrypt it with CMEK. What location constraint applies to the Cloud KMS key ring?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK has a strict co-location requirement: the Cloud KMS key ring and key must be in the EXACT SAME location as the resource it protects. If your GCS bucket is in us-east1, your KMS key ring must be in us-east1. If your BigQuery dataset is in US (multi-region), your key ring must be in the US multi-region key ring. This ensures that encryption/decryption operations don't introduce cross-region latency and that data residency requirements are maintained—the key stays in the same region as the data.\n\nElimination: A (Any region): Cross-region CMEK is not supported for most GCP services. The co-location requirement exists for both performance and compliance. C (Global location): A 'global' Cloud KMS key ring is for global resources. For regional resources like a us-east1 bucket, a regional key ring is required. D (us-central1): This would be a different region from us-east1. Cross-region CMEK is not supported.",
+  "options": {
+   "A": "The key ring can be in any region",
+   "B": "The key ring must be in the same location (us-east1) as the resource",
+   "C": "The key ring must be in a global location",
+   "D": "The key ring must be in us-central1 for redundancy"
+  }
+ },
+ {
+  "id": "S3-060",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A Cloud KMS key used for BigQuery CMEK is rotated (a new primary version is created). What happens to BigQuery data that was encrypted with the previous key version?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key rotation in Cloud KMS creates a new 'primary' key version while the old version remains 'Enabled' (not disabled/destroyed). Existing data encrypted with the old version can still be read because the old key version is still active. New data writes use the new primary version. To re-encrypt old data with the new version, you must rewrite the data explicitly (e.g., using a BigQuery export-reimport or GCS rewrite operation). This is an important exam point: rotation doesn't automatically re-encrypt existing data.\n\nElimination: A (Immediately re-encrypted): This would require Google to read and rewrite every data block, which is a massive operation not triggered automatically. B (Data inaccessible): Data would only become inaccessible if the old key version is explicitly DISABLED or DESTROYED—rotation alone keeps the old version enabled. D (Background re-encryption): BigQuery does not have an automatic re-encryption mechanism triggered by key rotation.",
+  "options": {
+   "A": "It is immediately re-encrypted with the new key version",
+   "B": "It becomes inaccessible until manually re-encrypted",
+   "C": "It remains encrypted with the old key version, which stays enabled for decryption; only new data uses the new version",
+   "D": "BigQuery automatically detects the rotation and schedules a background re-encryption"
+  }
+ },
+ {
+  "id": "S3-061",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What are the key version states in Cloud KMS, from creation to permanent destruction?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS key version lifecycle: (1) Pending Generation—key material is being created (rare, mainly for HSM keys), (2) Enabled—active state; can be used for encrypt/decrypt operations, (3) Disabled—cannot be used for any operations; data encrypted with this version becomes inaccessible (crypto-shredding); can be re-enabled, (4) Scheduled for Destruction—irreversible path to destruction; 24-hour waiting period (configurable from 24h to 120 days) to prevent accidents, (5) Destroyed—key material is permanently deleted; data encrypted with this version is permanently inaccessible.\n\nElimination: A (Created/Active/Archived/Deleted): Not the KMS terminology. 'Archived' is not a KMS key state. C (Draft/Published/Revoked/Expired): OAuth/JWT token lifecycle, not KMS key states. D (New/Primary/Rotated/Expired): Informal descriptions, not KMS API states.",
+  "options": {
+   "A": "Created → Active → Archived → Deleted",
+   "B": "Pending Generation → Enabled → Disabled → Scheduled for Destruction → Destroyed",
+   "C": "Draft → Published → Revoked → Expired",
+   "D": "New → Primary → Rotated → Expired"
+  }
+ },
+ {
+  "id": "S3-062",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A Cloud KMS key version enters the 'Scheduled for Destruction' state. What happens during the waiting period before destruction?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When you schedule a key version for destruction in Cloud KMS, it enters a 'Scheduled for Destruction' state with a configured waiting period (minimum 24 hours, maximum 120 days, default varies). During this period, the key is disabled (cannot be used for operations) but the destruction can be cancelled and the key re-enabled. After the waiting period expires, the key material is permanently and irreversibly destroyed. This safety mechanism prevents accidental permanent data loss due to mistaken key deletion.\n\nElimination: A (Immediately destroyed): The waiting period exists specifically to prevent immediate irreversible destruction. B (Google escrow vault): Google does not maintain key material escrow—once destroyed, it's gone. D (Still usable for decryption): During 'Scheduled for Destruction,' the key is disabled and cannot be used for any cryptographic operations.",
+  "options": {
+   "A": "The key is immediately and permanently destroyed",
+   "B": "The key material is moved to a Google escrow vault",
+   "C": "There is a configurable waiting period (24 hours to 120 days) during which the destruction can be cancelled",
+   "D": "The key is locked but still usable for decryption"
+  }
+ },
+ {
+  "id": "S3-063",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "How does Google encrypt data in transit between its internal services and data centers?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ALTS is Google's proprietary mutual authentication and encryption protocol for internal service-to-service communication. It provides: (1) Mutual authentication—both parties prove their identity using certificates, (2) Encryption—communication is encrypted using AEAD ciphers, (3) Efficiency—designed for Google's scale with minimal overhead. ALTS is used for communication between Google's own infrastructure (data center to data center, service to service within GCP). External-facing communication uses TLS.\n\nElimination: A (TLS 1.3): Used for client-to-server communication on the internet (HTTPS). Not for Google's internal infrastructure. B (IPsec VPN): A network-layer encryption tunneling protocol. Not Google's primary internal protocol. D (MACsec): IEEE 802.1AE Layer 2 encryption, used for physical network link encryption (including as an option for Dedicated Interconnect). Not Google's internal service protocol.",
+  "options": {
+   "A": "TLS 1.3",
+   "B": "IPsec VPN tunnels",
+   "C": "ALTS (Application Layer Transport Security)",
+   "D": "MACsec"
+  }
+ },
+ {
+  "id": "S3-064",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "By default, is traffic over Google Cloud Dedicated Interconnect encrypted?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Dedicated Interconnect is a physical network connection between your on-premises network and Google's network. Unlike the internet (which uses TLS for security), Interconnect is a raw Layer 1/2 physical link—no encryption is applied by default. To add encryption, you must explicitly layer on: (1) MACsec—Layer 2 encryption, encrypts the entire Ethernet frame, transparent to upper layers, or (2) IPsec VPN—Layer 3, creates encrypted tunnels over the Interconnect. Organizations handling sensitive data over Interconnect must add one of these explicitly.\n\nElimination: A (TLS automatically): TLS is an application-layer protocol applied by applications. The Interconnect itself has no application layer encryption. B (ALTS): ALTS is for Google internal services. It doesn't apply to customer Interconnect connections. D (IPsec automatically): IPsec must be explicitly configured—it is not automatic.",
+  "options": {
+   "A": "Yes, automatically using TLS",
+   "B": "Yes, using ALTS",
+   "C": "No, Dedicated Interconnect is an unencrypted physical link by default",
+   "D": "Yes, using IPsec automatically"
+  }
+ },
+ {
+  "id": "S3-065",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Which state of data does Confidential Computing (Confidential VMs) primarily protect?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Confidential Computing addresses the historically unprotected third state of data: in use/in processing. Traditional encryption protects data at rest (AES-256 on disk) and in transit (TLS over the network), but data had to be decrypted to process it in CPU/RAM—potentially exposing it to a malicious hypervisor, other VMs on the same host, or privileged access. Confidential VMs use AMD SEV (Secure Encrypted Virtualization) or Intel TDX hardware to encrypt VM memory, ensuring the hypervisor cannot read the VM's memory contents.\n\nElimination: A (Data at rest): Standard disk encryption (managed by Google or CMEK) protects at rest. Confidential VMs add memory encryption. B (Data in transit): TLS and ALTS handle data in transit. C is correct. D (Archive): Archive is a subset of 'at rest'—no specific 'archive' encryption state.",
+  "options": {
+   "A": "Data at rest (stored on disk)",
+   "B": "Data in transit (moving over the network)",
+   "C": "Data in use (being processed in CPU/RAM memory)",
+   "D": "Data in archive (long-term storage)"
+  }
+ },
+ {
+  "id": "S3-066",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A financial institution needs to process proprietary trading algorithms on GCP. Their primary concern is that GCP operators or a malicious hypervisor admin could dump VM memory and steal the algorithm. What technology addresses this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Confidential VMs use hardware-based memory encryption (AMD SEV = Secure Encrypted Virtualization, Intel TDX = Trust Domain Extensions). Each VM's memory is encrypted with a unique, hardware-managed key known only to the CPU. Even a GCP operator with physical server access or a compromised hypervisor cannot read the VM's memory. The proprietary algorithm lives in encrypted memory. This is the specific threat model Confidential Computing was designed for: protecting the confidentiality of data and code during processing from privileged infrastructure access.\n\nElimination: A (Shielded VMs): Shielded VMs protect boot integrity (prevents rootkits at boot time) but do NOT encrypt runtime memory. A hypervisor can still read a Shielded VM's memory. B (CMEK for persistent disk): Disk encryption protects data at rest. Once loaded into RAM for processing, it's decrypted—a hypervisor could still dump the RAM. D (VPC Service Controls): VPC-SC controls API access from network perimeters, not memory confidentiality.",
+  "options": {
+   "A": "Shielded VMs with Secure Boot",
+   "B": "Cloud KMS CMEK for the VM's persistent disk",
+   "C": "Confidential VMs (using AMD SEV or Intel TDX)",
+   "D": "VPC Service Controls on the Compute Engine API"
+  }
+ },
+ {
+  "id": "S3-067",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What does Shielded VM's Secure Boot feature protect against?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shielded VMs use a three-part boot integrity mechanism: (1) Secure Boot—verifies that the bootloader, kernel, and drivers are digitally signed and trusted (prevents unsigned/malicious code from running at boot), (2) vTPM (virtual TPM)—records the boot sequence as a series of measurements (PCR values), providing proof of the boot chain integrity, (3) Integrity Monitoring—compares current boot measurements against a known-good baseline, alerting on deviations. Secure Boot prevents rootkits that traditionally persist by infecting the bootloader before the OS anti-malware loads.\n\nElimination: A (Memory eavesdropping): That's Confidential Computing's domain. Shielded VMs protect boot integrity, not runtime memory. C (DDoS): Network DDoS is addressed by Cloud Armor. D (Metadata server): Workload Identity (for GKE) or not storing secrets in metadata (for VMs) addresses metadata security.",
+  "options": {
+   "A": "Memory eavesdropping by the hypervisor",
+   "B": "Boot-time rootkits and malicious kernel modules that compromise the OS before security tools load",
+   "C": "Network-level DDoS attacks",
+   "D": "Data exfiltration via the metadata server"
+  }
+ },
+ {
+  "id": "S3-068",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Cloud KMS supports both symmetric and asymmetric key types. For which use case is an asymmetric key in Cloud KMS appropriate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Asymmetric keys in Cloud KMS (RSA or EC) have two primary use cases: (1) Asymmetric signing—use the private key to sign data (JWTs, code artifacts, container images); public keys are distributed for verification. (2) Asymmetric encryption—encrypt with public key; decrypt with private key in KMS. Symmetric keys (AES-256) are more efficient for encrypting large data volumes. For CMEK of GCS/BigQuery, symmetric AES-256 keys are used. Asymmetric keys excel at non-repudiation and digital signatures.\n\nElimination: A (Large GCS objects): Large volume data encryption uses symmetric AES-256 keys—asymmetric operations are computationally expensive for large data. C (BigQuery CMEK): BigQuery CMEK uses symmetric keys (wrapping the DEK). D (Random passwords): Cloud KMS doesn't generate passwords; that's a Secret Manager / application-level concern.",
+  "options": {
+   "A": "Encrypting large data objects stored in GCS",
+   "B": "Signing JWTs or code artifacts to prove origin/authenticity",
+   "C": "Encrypting BigQuery column data with CMEK",
+   "D": "Generating random passwords"
+  }
+ },
+ {
+  "id": "S3-069",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A Cloud SQL instance is configured to allow both SSL and non-SSL connections. A security audit finds this is non-compliant. What is the fix?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud SQL supports SSL/TLS connections but allows non-SSL connections by default for legacy compatibility. The 'Require SSL' setting forces all incoming connections to use SSL, rejecting unencrypted connection attempts. This is the direct, targeted fix. Note: Cloud SQL Auth Proxy also encrypts connections, but it works alongside Require SSL, not as a replacement—Require SSL should still be enabled to prevent any direct non-proxy connections.\n\nElimination: A (CMEK): CMEK encrypts data at rest—it does nothing for connections in transit. C (Cloud SQL Auth Proxy): The Auth Proxy provides connection management and TLS, but if someone connects directly to the Cloud SQL IP without using the proxy, they could still use unencrypted connections unless 'Require SSL' is also set. D (Cloud Spanner): Migrating databases to fix a configuration issue is disproportionate.",
+  "options": {
+   "A": "Enable CMEK for the Cloud SQL instance",
+   "B": "Enable 'Require SSL' on the Cloud SQL instance to reject all non-TLS connections",
+   "C": "Use the Cloud SQL Auth Proxy to manage connections",
+   "D": "Migrate to Cloud Spanner which enforces TLS by default"
+  }
+ },
+ {
+  "id": "S3-070",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "GKE etcd already encrypts data at the storage layer. What additional protection does Application-Layer Secrets Encryption provide?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE's etcd is encrypted at the storage level with Google-managed keys (standard disk encryption). Application-Layer Secrets Encryption (ALSE) adds a SECOND encryption layer: Kubernetes Secret data is encrypted with your Cloud KMS key BEFORE being written to etcd. This means: (1) Even if the etcd storage encryption were broken, your KMS key adds another barrier, (2) You have control over the key (rotate, disable, audit usage), (3) Defense-in-depth for highly sensitive Kubernetes Secrets (database credentials, TLS keys). This is separate from and additive to the base etcd storage encryption.\n\nElimination: A (Encrypts in transit between pods): Kubernetes pod-to-pod encryption is handled by mTLS (e.g., Istio/Anthos Service Mesh) or Kubernetes Network Policy. Not ALSE. C (RBAC approval): RBAC (Role-Based Access Control) in Kubernetes controls who can access Secrets. ALSE is about encryption, not access control. D (Auto-rotation): ALSE doesn't rotate Secret values—it encrypts them. Rotation is a separate concern.",
+  "options": {
+   "A": "It encrypts Kubernetes Secrets in transit between pods",
+   "B": "It encrypts Kubernetes Secret data using a Cloud KMS key before it is written to etcd, adding a second encryption layer",
+   "C": "It prevents pods from reading Kubernetes Secrets without RBAC approval",
+   "D": "It rotates Kubernetes Secret values automatically"
+  }
+ },
+ {
+  "id": "S3-071",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "In Google Cloud's encryption hierarchy, what is the relationship between Data Encryption Keys (DEK) and Key Encryption Keys (KEK)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google Cloud uses 'envelope encryption': (1) A Data Encryption Key (DEK) is generated per-data-chunk and encrypts the actual data (AES-256 GCM). (2) The DEK is then wrapped (encrypted) by a Key Encryption Key (KEK). (3) The encrypted DEK is stored alongside the encrypted data. (4) The KEK is what you manage in Cloud KMS for CMEK. To decrypt data: KMS uses the KEK to decrypt the DEK, then the DEK decrypts the data. This design means: (a) rotating the KEK is fast (only rewraps the small DEK, not the entire dataset), (b) different datasets can have different DEKs, all protected by one KEK.\n\nElimination: A (DEKs encrypt KEKs): Reversed relationship. KEKs are the 'higher' key that wraps the lower DEK. C (Same type different names): They serve distinctly different roles in the hierarchy. D (Cloud Armor stores KEKs): Cloud Armor is a WAF/DDoS service with no key storage function. KEKs are in Cloud KMS.",
+  "options": {
+   "A": "DEKs encrypt KEKs—DEKs are the master keys",
+   "B": "DEKs encrypt data; KEKs encrypt DEKs (envelope encryption)",
+   "C": "DEKs and KEKs are the same type of key with different names",
+   "D": "KEKs are stored in Cloud Armor; DEKs are stored in Cloud KMS"
+  }
+ },
+ {
+  "id": "S3-072",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A company uses Cloud EKM to store their encryption keys externally. Their external HSM provider has a 2-minute planned maintenance window. What is the impact on GCP data access during this window?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is the critical trade-off of Cloud EKM: availability depends on the external key management system. For every encryption/decryption operation, GCP makes an API call to the external KMS. If that system is unavailable, the operation fails. GCP may cache key material for a very short period (to reduce latency), but a planned maintenance window would exhaust any cache. Both reading and writing encrypted data fail. Organizations using EKM must ensure their external HSM has very high availability (99.999%+) and build their GCP architecture to tolerate brief key availability gaps.\n\nElimination: A (GCP caches keys): GCP does not indefinitely cache external keys. Any extended outage will cause failures. B (Only new writes): Reads also require decryption using the external key. C is comprehensive. D (Falls back to Google encryption): There is no automatic fallback—the data is encrypted with a specific key that's not in Google's possession.",
+  "options": {
+   "A": "No impact—GCP caches the keys and continues operating",
+   "B": "Only new data writes are affected; reads continue normally",
+   "C": "All GCP operations requiring that key (reads and writes) will fail until the external HSM is back online",
+   "D": "GCP falls back to default Google-managed encryption automatically"
+  }
+ },
+ {
+  "id": "S3-073",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A GCE VM is using a Persistent Disk with CMEK encryption. The VM is terminated and the disk is deleted. The Cloud KMS key still exists and is enabled. Can the data from the disk be recovered?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Deleting a Persistent Disk permanently destroys the disk's data—there is no 30-day backup or recovery from Google. The KMS key is used for encrypting/decrypting the data ON the disk. Once the disk is deleted, the encrypted data blocks are gone. The KMS key still exists but has nothing left to decrypt. Data recovery from a deleted Persistent Disk is not possible through any GCP mechanism. This is why snapshots (Persistent Disk snapshots or Cloud Backup) are critical before disk deletion.\n\nElimination: A (Google backup): Google does not automatically backup Persistent Disk data. You must create snapshots. C (KMS copy): Cloud KMS manages keys, not data. It has no copy of disk data. D (Object Versioning): Object Versioning is a Cloud Storage feature for GCS objects, not Persistent Disk.",
+  "options": {
+   "A": "Yes, the data can be recovered from Google's backup",
+   "B": "No, deleting the disk permanently removes the data—the KMS key no longer matters",
+   "C": "Yes, Cloud KMS maintains a copy of encrypted data for 30 days",
+   "D": "Yes, if the disk had Object Versioning enabled"
+  }
+ },
+ {
+  "id": "S3-074",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "COMPARE the four GCP storage encryption options: Default Encryption, CMEK, CSEK, and Cloud EKM. Which is MOST appropriate for a bank required to use keys stored in their own on-premises HSM (purchased before their GCP migration)?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud EKM is the correct choice when the key must physically reside outside Google in the customer's own infrastructure. The bank's on-premises HSM becomes the external key management system. GCP makes API calls to this HSM for encryption/decryption operations. The key material never leaves the on-premises HSM. This satisfies: (a) existing investment in HSM infrastructure, (b) regulatory requirements for key sovereignty, (c) potential data residency requirements. CSEK is a simpler approach but sends the raw key to Google's API (not truly 'in your HSM').\n\nElimination: A (Default Encryption): Google manages the keys—violates the requirement. B (CMEK software keys): Keys are stored in Google's Cloud KMS—violates 'in our own on-premises HSM.' C (CSEK): CSEK sends the raw key bytes to Google's API endpoint. While Google claims not to persist it, the key leaves the on-premises HSM and travels over the network to Google, violating HSM custody requirements.",
+  "options": {
+   "A": "Default Encryption",
+   "B": "CMEK with Cloud KMS software keys",
+   "C": "CSEK (Customer-Supplied Encryption Keys)",
+   "D": "Cloud EKM with the on-premises HSM as the external KMS"
+  }
+ },
+ {
+  "id": "S3-075",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Who must have the 'Cloud KMS CryptoKey Encrypter/Decrypter' role for CMEK to work when a GCS service agent encrypts data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When you configure CMEK for a GCS bucket, the actual encryption/decryption is performed by the GCS service itself, using the GCS service agent (a Google-managed service account). This service agent must be granted the 'Cloud KMS CryptoKey Encrypter/Decrypter' role on the specific KMS key. Without this, GCS cannot use the KMS key and object uploads will fail with a permission error. The end user uploading objects needs GCS permissions, not KMS permissions directly.\n\nElimination: A (User uploading): End users upload to GCS—GCS handles the encryption using the service agent. Users need GCS write permission, not KMS permission. C (Cloud KMS service account): Cloud KMS is a service, not an actor that performs operations itself. D (Organization Admin): Org Admin doesn't need cryptographic key access for data operations.",
+  "options": {
+   "A": "The user uploading the object to GCS",
+   "B": "The GCS service agent (Google-managed service account: service-PROJECT_NUMBER@gs-project-accounts.iam.gserviceaccount.com)",
+   "C": "The Cloud KMS service account",
+   "D": "The Organization Admin"
+  }
+ },
+ {
+  "id": "S3-076",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What is 'crypto-shredding' and how is it achieved in Google Cloud?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Crypto-shredding is the practice of rendering data permanently inaccessible by destroying its encryption key, rather than explicitly overwriting or deleting the data itself. In Google Cloud with CMEK: you permanently delete (destroy) the Cloud KMS key version. All data encrypted with that key version is now mathematically unreadable—the ciphertext still exists on disk, but without the key, it cannot be decrypted. This is useful for tenant offboarding in multi-tenant systems, immediate GDPR compliance (data no longer processable = effectively deleted), and regulated data disposal.\n\nElimination: A (Physical destruction): While physical destruction is one way to destroy data, it's not the definition of crypto-shredding and not how it's done in GCP. B (Overwriting with zeros): Data overwriting is traditional data destruction but requires writing to every data block. Crypto-shredding is faster and doesn't require touching the data. D (DLP redaction): DLP redaction modifies data content—not crypto-shredding.",
+  "options": {
+   "A": "Physically destroying the storage hardware containing encrypted data",
+   "B": "Overwriting all data blocks with zeros",
+   "C": "Destroying or permanently deleting the encryption key (KMS key version), rendering encrypted data mathematically inaccessible",
+   "D": "Using Cloud DLP to redact all sensitive fields before deletion"
+  }
+ }
+]

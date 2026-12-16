@@ -1,0 +1,154 @@
+[
+ {
+  "id": "M10-Q43",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's Cloud Spanner database experienced unexpected query performance degradation. The SRE team suspects a security-related issue: either unauthorized users are running expensive queries or a legitimate user is running a reconnaissance query scanning the entire database. How can Cloud Spanner query activity be analyzed to identify expensive or suspicious queries?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Spanner provides multiple visibility layers for query analysis: (1) QUERY INSIGHTS (Cloud Console): shows top SQL queries by resource consumption over configurable time windows. The SQL text reveals if a full-table-scan reconnaissance query (SELECT * FROM sensitive_table without WHERE clause) is running. Shows execution count, average latency, and CPU usage per query fingerprint. New top consumers appearing suddenly are suspicious. (2) DATA ACCESS AUDIT LOGS: when enabled, record every query with the principalEmail. Filtering by the performance degradation time window and sorting by query complexity reveals unauthorized principals. Combining principal identity with query text identifies reconnaissance patterns (full-table scans by an account that shouldn't have that access). (3) CLOUD MONITORING METRICS: spanner.googleapis.com/api/request_count and cpu/utilization metrics show when the spike started — correlating with audit logs identifies the triggering event. A is wrong: Cloud Spanner is a fully managed distributed database — there are no underlying server nodes that can be SSH'd into. C is wrong: Cloud Spanner does NOT automatically block expensive queries — it serves them while consuming resources. Query insights help identify them after the fact. D is wrong: Query statistics ARE available to customers via Query Insights, audit logs, and Cloud Monitoring — Google Support is not required.",
+  "options": {
+   "A": "SSH into Cloud Spanner nodes and run SHOW PROCESSLIST — this shows active queries.",
+   "B": "Use Cloud Spanner Query Insights and Data Boost (read-only execution in isolated compute): (1) CLOUD SPANNER QUERY INSIGHTS: in the Cloud Console, navigate to Cloud Spanner → Insights. Query Insights shows: top queries by CPU consumption, average latency, execution count, and the actual SQL text of top consumers. Suspicious patterns: a new query scanning all rows (no WHERE clause on indexed columns), queries from unexpected principals. (2) CLOUD SPANNER DATA ACCESS AUDIT LOGS: filter for the specific database and time window showing all queries executed with their principal and resource. Identify principals executing expensive queries. (3) CLOUD MONITORING SPANNER METRICS: query CPU utilization and read operation metrics correlated with the performance degradation timeline to identify when the expensive queries started.",
+   "C": "Cloud Spanner automatically blocks queries that exceed CPU limits — no investigation is needed.",
+   "D": "Only Google Cloud Support can access Cloud Spanner query statistics — file a support ticket."
+  }
+ },
+ {
+  "id": "M10-Q44",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Logging and wants to implement a SOC dashboard showing: real-time security event counts by category (IAM changes, firewall modifications, public bucket detections, failed authentications) across all 200 GCP projects, updated every minute. Which architecture provides this real-time SOC dashboard?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Logging log-based metrics + Cloud Monitoring is the GCP-native solution for real-time security event dashboards: (1) ORGANIZATION SCOPE: log-based metrics can be created at the organization level (or via aggregated log sinks routing org-wide logs to a monitoring project), automatically covering all 200 projects without per-project configuration. (2) LOG-BASED METRICS: filter specific log patterns (IAM changes, firewall mods, etc.) into counter metrics that increment in real-time as matching log entries arrive. Sub-minute latency from log ingestion to metric data point. (3) CLOUD MONITORING DASHBOARD: time-series charts showing event counts per category, refreshable to 1-minute windows. Supports threshold alerting on any metric that spikes above baseline. (4) NO EXTRA INFRASTRUCTURE: fully managed, no additional services to maintain. A is wrong: BigQuery streaming insert latency (typically 3-10 minutes) doesn't meet the 1-minute refresh requirement. Also, BigQuery dashboard solutions (Looker Studio) have higher query latency than Cloud Monitoring. C is wrong: Elasticsearch/Kibana requires deploying and managing additional infrastructure — the question asks for a GCP-native solution. D is wrong: Cloud Trace is for distributed tracing of application requests — it doesn't aggregate security event counts from Cloud Logging.",
+  "options": {
+   "A": "Export all logs to BigQuery and build a Looker Studio dashboard — BigQuery queries provide the counts, but latency is 5-10 minutes due to streaming insert delays.",
+   "B": "Create Cloud Logging log-based metrics for each security event category at the ORGANIZATION level: (1) IAM changes metric: filter for Admin Activity logs with methodName matching setIamPolicy. (2) Firewall modification metric: filter for compute.firewalls.insert/patch/delete. (3) Public bucket detection: filter for storage.setIamPolicy where allUsers is present. (4) Failed auth metric: filter for authentication failures across auth logs. Create a Cloud Monitoring dashboard with time-series charts of these metrics. Log-based metrics aggregate in near real-time (minute-level granularity). Set the dashboard refresh to 1 minute. Organization-level log-based metrics cover all 200 projects automatically.",
+   "C": "Deploy a Elasticsearch SIEM with a Logstash pipeline ingesting Cloud Logging via Pub/Sub — build a Kibana dashboard.",
+   "D": "Use Cloud Trace to track security event latency — Trace provides the real-time event count data."
+  }
+ },
+ {
+  "id": "M10-Q45",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is subject to the Sarbanes-Oxley Act (SOX) for their GCP-hosted financial reporting systems. The external auditor requires evidence of IT General Controls (ITGCs) for the financial system's GCP infrastructure. Which GCP controls map to the three primary ITGC domains: Change Management, Logical Access Controls, and Operations/Availability?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: SOX ITGCs (IT General Controls) assess the reliability of IT systems supporting financial reporting. Three ITGC domains with GCP evidence: (1) CHANGE MANAGEMENT (controls ensuring only authorized, tested changes reach production): GitOps workflow with PR approval history (Git log), Cloud Audit Logs showing the CI/CD pipeline SA applying changes (not individuals directly), deployment approval records. Evidence: Git repository audit trail, Cloud Audit Logs for infrastructure changes. (2) LOGICAL ACCESS CONTROLS (controls ensuring only authorized individuals access systems): IAM policy exports showing role bindings, Cloud Audit Log Admin Activity for all IAM changes, PAM entitlement history for privileged access, Cloud Identity MFA enforcement, access reviews (IAM Recommender history). Evidence: IAM exports, Admin Activity logs, PAM audit logs. (3) OPERATIONS (controls ensuring system availability and operational stability): Cloud Monitoring SLA/uptime dashboards, scheduled job completion logs (Cloud Scheduler, Cloud Composer), incident response records (SCC finding timelines), backup and restore test records (Cloud SQL backup history). Evidence: Monitoring data, backup history. A is wrong: SOX ITGCs absolutely apply to cloud-hosted financial systems — the location (cloud vs on-premises) doesn't exempt systems. C is wrong: Google's SOC 2 covers Google's own controls — customers must provide evidence of THEIR controls running on GCP. D is wrong: A contract signing is not ITGC evidence — auditors require technical evidence of implemented controls.",
+  "options": {
+   "A": "SOX ITGCs only apply to on-premises systems — cloud-hosted financial systems are exempt.",
+   "B": "SOX ITGC mapping for GCP: (1) CHANGE MANAGEMENT: Infrastructure-as-Code (Terraform) in a Git repository with mandatory PR approval (branch protection) serves as the change management control — every infrastructure change has: a requestor (Git commit author), an approver (PR reviewer), a description (commit message), and timestamp. Cloud Audit Logs capture the CI/CD pipeline SA applying changes. (2) LOGICAL ACCESS CONTROLS: IAM policy export demonstrating principle of least privilege; Cloud Audit Logs showing privileged access events; PAM entitlement history showing just-in-time access grants; Cloud Identity 2SV enforcement records. (3) OPERATIONS/AVAILABILITY: Cloud Monitoring uptime/availability records for financial system services; Cloud Logging showing scheduled maintenance completion; GKE/Cloud SQL availability metrics; SCC finding remediation timelines demonstrating operational security response. Together these provide ITGC evidence for SOX auditors.",
+   "C": "Google's SOC 2 Type II report covers all SOX ITGC requirements — customers only need to reference Google's report.",
+   "D": "SOX ITGCs for cloud systems are satisfied by signing Google's Cloud Master Agreement — the contract itself is the evidence."
+  }
+ },
+ {
+  "id": "M10-Q46",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses GCP and is pursuing FedRAMP High authorization (as opposed to Moderate). The security team asks: what are the KEY DIFFERENCES between FedRAMP Moderate and FedRAMP High authorization requirements that affect their GCP architecture?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: FedRAMP High is significantly more rigorous than Moderate: (1) IMPACT LEVEL: FedRAMP Moderate covers systems where data breach would have SERIOUS adverse effects on organizational operations. FedRAMP High covers systems where breach would have SEVERE or CATASTROPHIC effects (critical infrastructure, emergency services, law enforcement). (2) CONTROL BASELINE: FedRAMP High's 420 controls include many controls marked 'Not Applicable' at Moderate — particularly in access control strictness, audit depth, and incident response time requirements. (3) CRYPTOGRAPHY: FedRAMP High Requirement MP-8 and SC-28 require FIPS 140-2 Level 2+ cryptographic modules. Cloud KMS HSM keys meet FIPS 140-2 Level 3 (exceeds High requirement); Cloud KMS software keys may not meet High's stricter requirement in all contexts. (4) GCP SERVICES: the FedRAMP Marketplace lists which GCP services are authorized for which impact level — fewer services are authorized for High vs Moderate. (5) MULTI-REGION: FedRAMP High's availability requirements (AC-20, CP-7) often necessitate multi-region GCP deployments for RPO/RTO compliance. A is wrong: The control count, control rigor, and data sensitivity requirements differ significantly between High and Moderate. C is wrong: FedRAMP High does NOT allow classified data — it allows data with higher impact if breached (critical infrastructure data, law enforcement data) — classified data requires different (DoD Impact Level 5/6, NSS) frameworks. D is wrong: FedRAMP High workloads CAN run on commercial GCP regions — specific GCP regions and services are FedRAMP High authorized as documented in the FedRAMP Marketplace.",
+  "options": {
+   "A": "FedRAMP High and Moderate are identical — the difference is only in the annual audit frequency.",
+   "B": "FedRAMP High vs Moderate key differences for GCP: (1) CONTROL COUNT: FedRAMP Moderate requires ~325 controls; FedRAMP High requires ~420 controls — additional controls in FedRAMP High focus on greater rigor in access control (AC), audit (AU), incident response (IR), and configuration management (CM). (2) AVAILABILITY REQUIREMENTS: FedRAMP High requires RPO/RTO demonstrating higher resilience — multi-region architectures, near-zero RPO for critical systems. (3) PERSONNEL SECURITY: FedRAMP High requires more stringent background checks for personnel with system access — relevant for cloud provider personnel and customer admins. (4) CRYPTOGRAPHIC STANDARDS: FedRAMP High requires FIPS 140-2 Level 2+ for ALL cryptographic modules — Cloud KMS HSM keys (FIPS 140-2 Level 3) satisfy this; software KMS keys may not satisfy FedRAMP High's stricter requirements. (5) GCP INFRASTRUCTURE: only specific GCP regions and services are approved for FedRAMP High (via the FedRAMP Marketplace) — fewer services qualify vs Moderate. Assured Workloads 'DoD IL4' or 'IL5' packages may overlap with FedRAMP High requirements.",
+   "C": "FedRAMP High only differs in the type of data allowed — Moderate allows CUI, High allows classified data.",
+   "D": "FedRAMP High requires using Google's Government Cloud (a separate GCP deployment) — the commercial GCP regions cannot be used for FedRAMP High workloads."
+  }
+ },
+ {
+  "id": "M10-Q47",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is undergoing a SOC 2 Type II audit. The auditor tests control CC6.3: 'Prior to issuing system credentials and granting system access, the entity registers and authorizes new internal and external users whose access is administered by the entity.' A new employee was given GCP project access without going through the formal onboarding process. The auditor identifies this as a control deficiency. What is the correct remediation and GCP technical control to prevent recurrence?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: CC6.3 requires a FORMAL AUTHORIZATION PROCESS before access is granted. The audit finding (access without authorization) requires: (1) IMMEDIATE REMEDIATION: revoke the unauthorized access and re-provision through proper channels — the access must be covered by an authorization record. (2) ROOT CAUSE: using Cloud Audit Logs to identify WHO granted the unauthorized access (the granting principal is in Admin Activity logs) — they may need training or their own access adjusted. (3) TECHNICAL CONTROL: the most effective control is removing direct IAM change permissions from individuals and requiring all IAM changes to flow through an automated pipeline that enforces the authorization gate. The pipeline only applies IAM changes that are linked to approved access requests (JIRA ticket, ServiceNow change request). (4) SOC 2 EVIDENCE: for Type II, the auditor reviews controls over the audit period — showing that all access grants after the remediation have authorization records (tickets/approvals) demonstrates the control is operating effectively. A is wrong: Retroactively adding to a group doesn't address the authorization process deficiency — the grant still happened without authorization documentation. C is wrong: Google Group management is better than individual IAM bindings, but doesn't enforce the authorization gate — group managers can still add members without a formal process. D is wrong: Cloud Identity lifecycle management handles account provisioning/deprovisioning — it doesn't have a built-in GCP IAM access authorization workflow.",
+  "options": {
+   "A": "Add the employee to the correct Google Group after the fact — retroactive group addition satisfies the access authorization requirement.",
+   "B": "Remediation: (1) IMMEDIATE: remove the unauthorized IAM bindings and re-grant through the formal process (access request + manager approval + documented provisioning). (2) ROOT CAUSE: identify who granted unauthorized access — Cloud Audit Logs Admin Activity shows the setIamPolicy call with the granting principal's email and timestamp. (3) PROCESS FIX: implement a technical control enforcing the authorization gate — all IAM changes must go through the approved workflow: only the access provisioning CI/CD pipeline SA can modify IAM (remove direct permissions from everyone else). The pipeline requires a ticket number/approval record before applying changes. (4) EVIDENCE: the ticket system integration provides the 'authorization evidence' the SOC 2 auditor requires — proving each access grant was approved before provisioning.",
+   "C": "Change all GCP project IAM from individual bindings to Google Group memberships — group management provides sufficient access control evidence.",
+   "D": "Enable Cloud Identity lifecycle management — it automatically requires manager approval for all GCP access grants."
+  }
+ },
+ {
+  "id": "M10-Q48",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company operates in multiple countries and wants to deploy GCP workloads that comply with localized data protection regulations: Germany (GDPR + BDSG), Japan (Act on Protection of Personal Information - APPI), and Brazil (Lei Geral de Proteção de Dados - LGPD). All three regulations require similar but distinct controls. What GCP architectural principle helps manage multi-jurisdiction compliance most efficiently?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: A unified policy-as-code approach with jurisdiction-specific overlays is the efficient multi-jurisdiction compliance strategy: (1) A common baseline (encryption, audit logging, access control, breach response) satisfies shared requirements across GDPR, APPI, and LGPD. (2) Jurisdiction-specific controls are applied as OVERLAYS — not separate complete implementations. Examples: GDPR requires DPA with Google (completed via Cloud DPA), specific data subject rights workflows, EU data residency for German operations. APPI requires third-party data transfer restrictions and data handler registration in Japan. LGPD requires RIPD (Data Protection Impact Report) equivalent and DPO appointment. (3) GCP resource hierarchy separates jurisdictions at the folder level — Org Policy and Assured Workloads can be applied per-folder for region restrictions and service limitations. (4) Single GCP organization: share security tooling (SCC, Chronicle, Cloud Logging), billing, and IAM infrastructure while maintaining jurisdictional separation via the hierarchy. A is wrong: Separate GCP organizations multiply management overhead, tool costs, and operational complexity without meaningful compliance benefit. C is wrong: GDPR satisfying APPI/LGPD is a simplification — each regulation has unique requirements (APPI's strict cross-border transfer rules differ from GDPR's adequacy decision approach; LGPD's legal bases differ subtly). D is wrong: GCP's global infrastructure and compliance tooling supports simultaneous multi-jurisdiction compliance within a single GCP organization.",
+  "options": {
+   "A": "Deploy separate GCP organizations per country — one for Germany, one for Japan, one for Brazil — with completely separate configurations.",
+   "B": "Implement a unified compliance framework using GCP's policy-as-code approach: (1) COMMON BASELINE: deploy a set of universal controls satisfying the strictest requirements across all three regulations (GDPR's comprehensive requirements often satisfy APPI and LGPD as well) — data minimization, breach notification readiness, encryption, audit logging. (2) JURISDICTION-SPECIFIC OVERLAYS: use Org Policy, Assured Workloads, and IAM Conditions with resource location tags to apply regulation-specific controls to the relevant workloads (e.g., 'gcp.resourceLocations' restricting German data to EU regions, Japan data to asia-northeast1, Brazil data to southamerica-east1). (3) COMPLIANCE POSTURE MANAGEMENT: SCC Security Posture with compliance mappings for each regulation helps track compliance across all jurisdictions from a single pane. (4) SINGLE ORGANIZATION, MULTIPLE FOLDERS: use the GCP resource hierarchy (one org → folders per jurisdiction → projects) for clean separation while sharing central IAM, billing, and security tooling.",
+   "C": "Since GDPR is the strictest regulation globally, satisfying GDPR automatically satisfies APPI and LGPD — deploy one GCP region compliant with GDPR only.",
+   "D": "Multi-jurisdiction compliance requires a separate cloud provider per country — GCP alone cannot satisfy all three regulations simultaneously."
+  }
+ },
+ {
+  "id": "M10-Q49",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's security operations team uses Security Command Center. They receive a 'Persistence: IAM Anomalous Grant' finding from SCC Event Threat Detection. The finding indicates that a rarely-used service account was suddenly granted 'roles/owner' by a principal outside the expected admin group. What does this finding indicate and what is the recommended response?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: SCC ETD's 'Persistence: IAM Anomalous Grant' finding uses ML to detect IAM role grants that are anomalous — considering: the granting principal's historical IAM grant behavior, the role being granted (roles/owner is highly anomalous to grant), the target SA (rarely used SA suddenly getting owner), and the timing (grants at unusual hours or from unusual locations). This finding maps to MITRE ATT&CK T1098 (Account Manipulation) — attackers who compromise an account often try to create persistence by elevating another account's privileges. The response priority is HIGH because: the granting principal may be compromised, and the SA with new owner access can now perform any action in the project. Response follows a clear IR playbook: immediate revocation → investigation → containment → scope assessment. A is wrong: 'Persistence: IAM Anomalous Grant' is NOT informational — it's a HIGH/CRITICAL severity finding requiring immediate response. ETD ML specifically identifies this as anomalous based on baseline behavior. C is wrong: ETD findings of this severity should NEVER be ignored for 24 hours — waiting allows the attacker time to further compromise the environment. D is wrong: ETD detects anomalous BEHAVIOR regardless of whether the granting principal is internal or external — an internal employee account could be compromised (credential theft, insider threat).",
+  "options": {
+   "A": "This is an informational finding — IAM grants are common and roles/owner grants are logged for reference.",
+   "B": "'Persistence: IAM Anomalous Grant' is a HIGH/CRITICAL severity SCC ETD finding indicating a potential attack technique: an actor who has gained some access is attempting to establish persistence by granting a broad role (roles/owner) to a service account they control. This follows MITRE ATT&CK T1098 (Account Manipulation) in the cloud context. Recommended response: (1) IMMEDIATE: revoke the anomalous roles/owner binding using 'gcloud projects remove-iam-policy-binding'. (2) INVESTIGATE: Cloud Audit Logs Admin Activity to identify: who made the grant (protoPayload.authenticationInfo.principalEmail), from which IP (requestMetadata.callerIp), what SA was granted owner, what other actions this principal took before and after the grant. (3) CONTAIN: disable the granting principal's account if compromised. (4) ASSESS: determine what the SA with new owner role may have done during the exposure window.",
+   "C": "Wait 24 hours to see if the grant was legitimate — ETD findings often have false positives that resolve automatically.",
+   "D": "The finding only appears for external attackers — if the granting principal is an internal employee, the finding is a false positive."
+  }
+ },
+ {
+  "id": "M10-Q50",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has completed security hardening of their GCP environment based on the CIS Google Cloud Platform Foundation Benchmark v2.0. The CISO asks: 'Which GCP service can automatically assess our environment against the CIS benchmark and provide a current compliance score and remediation guidance, without us manually checking each CIS control?' Which GCP service provides this automated CIS benchmark assessment?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: SCC Premium's Security Health Analytics is the GCP-native CIS benchmark assessment solution. It provides: (1) AUTOMATED ASSESSMENT: SCC continuously evaluates resource configurations against CIS GCP Foundation Benchmark controls — no manual checks or scripts required. (2) COMPLIANCE VIEW: the SCC console's Compliance section maps findings to CIS controls, providing an overall score and per-control status. (3) SPECIFIC CONTROLS COVERED: CIS GCP v2.0 covers 50+ controls including: audit logging configuration, IAM not-allowed accounts, VM serial port disabled, GCS bucket public access, Cloud SQL no public IP, KMS key rotation, etc. SCC SHA findings directly map to these controls. (4) REMEDIATION GUIDANCE: each failing control finding includes specific remediation steps. (5) TREND TRACKING: compliance score history shows improvement over time — useful for demonstrating continuous improvement to auditors. A is wrong: Cloud Asset Inventory exports resource state but does NOT have built-in CIS benchmark evaluation logic — manual comparison is required. C is wrong: Cloud Security Scanner (now called Web Security Scanner) scans web APPLICATIONS for OWASP vulnerabilities — not infrastructure configurations against CIS benchmark. D is wrong: Forseti Security is a legacy open-source tool that is largely superseded by SCC's native Security Health Analytics — Google now recommends SCC, not Forseti, for CIS benchmark compliance.",
+  "options": {
+   "A": "Cloud Asset Inventory — export all resource configurations and manually compare against CIS benchmark controls.",
+   "B": "Security Command Center Premium with Security Health Analytics: SCC's Security Health Analytics automatically and continuously evaluates GCP resource configurations against the CIS Google Cloud Platform Foundation Benchmark (and other frameworks). SCC provides: (1) COMPLIANCE DASHBOARD: navigate to SCC → Compliance → select 'CIS GCP Foundation Benchmark v2.0'. The dashboard shows: overall compliance score (percentage of controls passing), per-control status (PASS/FAIL/NOT_APPLICABLE), number of failing resources per control. (2) FINDING DETAILS: each failing control generates an SCC finding with: the specific resource failing, the control description, and remediation steps. (3) CONTINUOUS MONITORING: SCC re-evaluates controls as resources change — new non-compliant resources generate new findings immediately. No manual checking required — SCC automates the entire assessment.",
+   "C": "Cloud Security Scanner — it scans web applications for CIS benchmark compliance.",
+   "D": "Forseti Security (open-source) — it's Google's recommended tool for CIS benchmark compliance assessment in GCP."
+  }
+ }
+]

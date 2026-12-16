@@ -1,0 +1,148 @@
+{
+  "id": "M02-Q03",
+  "subdomain": "1.1",
+  "topic": "SSO, SAML & Workforce Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tổ chức muốn cho phép các chuyên gia tư vấn bên ngoài truy cập tài nguyên GCP trong một hợp đồng kéo dài 3 tháng bằng thông tin đăng nhập IdP doanh nghiệp hiện có của họ (sử dụng OIDC), MÀ KHÔNG tạo tài khoản Cloud Identity cho họ. Các chuyên gia tư vấn cần truy cập một số BigQuery dataset và Cloud Storage bucket cụ thể. Nên dùng cơ chế danh tính nào?",
+  "questionAnalysisVi": {
+    "problem": "Cho người dùng bên ngoài (con người) đăng nhập GCP bằng IdP OIDC của họ mà không cần tài khoản Cloud Identity.",
+    "constraints": [
+      "KHÔNG tạo tài khoản Cloud Identity",
+      "Người dùng là CON NGƯỜI, không phải workload",
+      "IdP dùng OIDC",
+      "Chỉ truy cập dataset/bucket cụ thể"
+    ],
+    "testedKnowledge": "Phân biệt Workforce Identity Federation và Workload Identity Federation."
+  },
+  "keywords": [
+    {
+      "term": "WITHOUT creating Cloud Identity accounts",
+      "noteVi": "→ federation, không đồng bộ tài khoản"
+    },
+    {
+      "term": "existing corporate IdP credentials",
+      "noteVi": "→ IdP bên ngoài"
+    },
+    {
+      "term": "OIDC",
+      "noteVi": "→ Workforce Identity Federation hỗ trợ OIDC và SAML"
+    },
+    {
+      "term": "external consultants",
+      "noteVi": "→ người dùng là con người → Workforce"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tạo tài khoản Cloud Identity tạm vi phạm trực tiếp ràng buộc 'WITHOUT creating Cloud Identity accounts' và thêm gánh nặng provisioning/deprovisioning.",
+      "whenToUse": "Khi người ngoài cần dùng cả các dịch vụ Google Workspace hoặc tổ chức không có/không tin cậy IdP của đối tác."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Workforce Identity Federation cho phép NGƯỜI DÙNG đăng nhập bằng IdP OIDC/SAML bên ngoài, không cần tài khoản Cloud Identity. Cấu hình workforce pool + provider ở cấp organization, rồi cấp IAM trên dataset/bucket cho `principalSet://` hoặc `principal://iam.googleapis.com/locations/global/workforcePools/...`. Khi hết hợp đồng chỉ cần gỡ binding hoặc tắt provider.",
+      "whenToUse": "Khi người dùng con người (nhân viên, đối tác) cần truy cập Google Cloud bằng IdP riêng mà không đồng bộ tài khoản vào Cloud Identity."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Workload Identity Federation dành cho WORKLOAD (máy, pipeline CI/CD, ứng dụng ở AWS/Azure), không dành cho con người. Để người dùng mạo danh service account chung còn làm mất tính quy trách nhiệm cá nhân.",
+      "whenToUse": "Khi một ứng dụng/pipeline chạy ngoài GCP (GitHub Actions, AWS) cần gọi API GCP mà không dùng service account key."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Dùng Gmail cá nhân bỏ qua IdP doanh nghiệp của đối tác, không kiểm soát được vòng đời tài khoản, và thường bị chặn bởi Domain Restricted Sharing.",
+      "whenToUse": "Gần như không bao giờ là best practice; chỉ thấy trong dự án cá nhân/thử nghiệm không có tổ chức."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Workforce Identity Federation: con người, IdP bên ngoài (OIDC/SAML), cấu hình ở cấp organization, không cần Cloud Identity account.",
+    "Workload Identity Federation: workload ngoài GCP đổi token bên ngoài lấy credential ngắn hạn.",
+    "Principal federated dùng cú pháp `principal://` (một người) và `principalSet://` (nhóm/thuộc tính).",
+    "Workforce Identity Federation hỗ trợ nhiều dịch vụ nhưng không phải tất cả; Workspace không hỗ trợ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Workforce vs Workload Identity Federation",
+      "differenceVi": "Workforce cho người dùng; Workload cho ứng dụng/máy."
+    },
+    {
+      "services": "Workforce Identity Federation vs GCDS + SSO",
+      "differenceVi": "GCDS đồng bộ tài khoản vào Cloud Identity; Workforce federation không tạo tài khoản."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có cụm 'without creating Cloud Identity accounts' + người dùng bên ngoài + IdP riêng.",
+    "eliminationKeywords": [
+      "Workload → loại khi đối tượng là con người",
+      "temporary accounts → vi phạm yêu cầu",
+      "Gmail → loại"
+    ],
+    "traps": [
+      "Nhầm Workload với Workforce vì tên gần giống",
+      "Nghĩ OIDC chỉ dùng cho workload"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Consultant truy cập qua Workforce federation",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Consultant",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IdP OIDC của đối tác",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Workforce pool + provider",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "IAM trên dataset/bucket",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "BigQuery / GCS",
+        "kind": "resource"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "đăng nhập"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "token OIDC"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "principal://"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "truy cập"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workforce Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workforce-identity-federation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

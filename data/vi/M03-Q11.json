@@ -1,0 +1,144 @@
+{
+  "id": "M03-Q11",
+  "subdomain": "2.1",
+  "topic": "VPC Service Controls",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang lên kế hoạch dùng VPC Service Controls của GCP cho môi trường production. Trước khi triển khai, kiến trúc sư bảo mật cần hiểu hành vi của VPC-SC. HAI phát biểu nào sau đây về VPC Service Controls là ĐÚNG?",
+  "questionAnalysisVi": {
+    "problem": "Chọn hai phát biểu đúng về phạm vi và giới hạn của VPC Service Controls.",
+    "constraints": [
+      "Chọn đúng HAI phát biểu đúng"
+    ],
+    "testedKnowledge": "Bản chất VPC-SC: kiểm soát ở tầng API, bổ sung cho IAM, giảm (không loại bỏ hoàn toàn) rủi ro rò rỉ dữ liệu."
+  },
+  "keywords": [
+    {
+      "term": "VPC Service Controls",
+      "noteVi": "→ perimeter quanh Google API"
+    },
+    {
+      "term": "behavior of VPC-SC",
+      "noteVi": "→ hiểu giới hạn và quan hệ với IAM"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: perimeter giới hạn truy cập dịch vụ Google (BigQuery, Cloud Storage...) dựa trên nguồn mạng (VPC trong perimeter, IP) và danh tính/bối cảnh qua access level, ingress/egress rule.",
+      "whenToUse": "Khi mô tả khả năng cốt lõi của VPC-SC: cho phép/chặn gọi API dựa trên nguồn và danh tính."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: VPC-SC giảm mạnh rủi ro rò rỉ qua Google API nhưng không chặn MỌI đường rò rỉ (ví dụ copy dữ liệu qua internet từ VM, chụp màn hình, dịch vụ không hỗ trợ VPC-SC).",
+      "whenToUse": "Nó chỉ đúng nếu thu hẹp thành: VPC-SC chặn copy dữ liệu giữa các dịch vụ được bảo vệ sang project ngoài perimeter qua Google API."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng: VPC-SC hoạt động ở tầng API của Google Cloud, quyết định identity và bối cảnh mạng nào được gọi API; nó không mã hoá dữ liệu và không bảo vệ trước truy cập ở tầng hệ điều hành trong VM.",
+      "whenToUse": "Khi phân biệt VPC-SC với các lớp khác như CMEK (mã hoá) và hardening VM."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: VPC-SC bổ sung chứ không thay IAM; request phải vượt qua cả IAM lẫn VPC-SC.",
+      "whenToUse": "Không có tình huống nào VPC-SC thay thế IAM; luôn dùng cả hai (defense in depth)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "VPC-SC tạo perimeter quanh project và dịch vụ được hỗ trợ để giảm rò rỉ dữ liệu.",
+    "Access level (Access Context Manager) và ingress/egress rule cho phép truy cập có điều kiện qua perimeter.",
+    "IAM và VPC-SC được đánh giá độc lập; cả hai đều phải cho phép.",
+    "Dry-run mode giúp thử perimeter trước khi enforce."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VPC-SC vs IAM",
+      "differenceVi": "IAM: AI được làm gì; VPC-SC: request đến từ đâu/bối cảnh nào và dữ liệu đi đâu."
+    },
+    {
+      "services": "VPC-SC vs VPC firewall",
+      "differenceVi": "Firewall lọc gói tin mạng giữa VM; VPC-SC lọc lời gọi Google API."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'statement TRUE' về VPC-SC → loại các phát biểu tuyệt đối ('all', 'replace IAM').",
+    "eliminationKeywords": [
+      "prevent all data exfiltration → tuyệt đối, sai",
+      "replace the need for IAM → sai"
+    ],
+    "traps": [
+      "Tin rằng VPC-SC chặn mọi đường rò rỉ",
+      "Nghĩ trong perimeter không cần IAM"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đánh giá request tới Google API",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client / VM",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAM kiểm tra quyền",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "VPC-SC perimeter",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Nguồn/identity hợp lệ?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Truy cập BigQuery/GCS",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Bị chặn",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "API call"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "VPC Service Controls overview",
+      "url": "https://cloud.google.com/vpc-service-controls/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-352",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "Does Cloud Workflows (Google Cloud's workflow orchestration service) support CMEK?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Workflows CMEK: workflow definitions and execution state (variables, step outputs, wait states) can contain sensitive data from the business processes they orchestrate. Cloud Workflows supports CMEK via Cloud KMS so execution data at rest is encrypted with a customer-managed key. The Cloud Workflows service agent requires Encrypter/Decrypter on the specified key. This satisfies compliance requirements for organizations where workflow execution state may contain PII or financial data.\n\nElimination: A (No support): Cloud Workflows does support CMEK. C (Only 10+ steps): CMEK applies regardless of workflow size. D (Manual key injection): CMEK is configured at the service level, not manually injected.",
+  "options": {
+   "A": "No",
+   "B": "Yes, Cloud Workflows supports CMEK to encrypt workflow execution data and state stored at rest",
+   "C": "Only for workflows with more than 10 steps",
+   "D": "Only via manual key injection"
+  }
+ },
+ {
+  "id": "S3-353",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "Vertex Explainable AI supports multiple explanation methods. Which is recommended for TABULAR models?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex Explainable AI methods by data type: TABULAR MODELS: Sampled Shapley (approximates SHAP values, shows per-feature contribution) and Integrated Gradients (computes gradients with respect to a baseline, efficient for deep networks). IMAGE MODELS: XRAI and Integrated Gradients (produce pixel-level saliency maps). TEXT MODELS: Integrated Gradients (token-level attribution). For credit scoring or fraud detection (tabular), Sampled Shapley provides the clearest feature attribution for regulatory explainability (e.g., which features drove an adverse credit decision).\n\nElimination: A (XRAI for tabular): XRAI is designed for image models, not tabular. C (LIME only): LIME is a third-party method; Vertex XAI uses Shapley and IG natively. D (Saliency maps for tabular): Saliency maps are for image/text; tabular uses feature importance scores.",
+  "options": {
+   "A": "XRAI (eXplanation with Ranked Area Integrals) — recommended for images",
+   "B": "Sampled Shapley or Integrated Gradients for tabular models; these compute feature importance scores showing which input features most influenced each prediction",
+   "C": "LIME only",
+   "D": "Gradient-based saliency maps for tabular data"
+  }
+ },
+ {
+  "id": "S3-354",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A DLP job uses includeQuote: true and finds 200 credit card numbers in a GCS bucket. The job writes findings to BigQuery. Who should have access to the findings BigQuery table?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security implications of DLP findings with includeQuote enabled: when includeQuote: true is set, the findings BigQuery table contains the actual sensitive values detected (e.g., the actual 16-digit credit card number). This means: (1) The findings table IS a PCI-DSS cardholder data environment (CDE). (2) It requires the same controls as the original PCI data: restricted IAM (only authorized compliance team members), CMEK encryption, Data Access Audit Logs, and potentially network access controls. (3) The count of people with access should be minimized. Many organizations set includeQuote: false specifically to avoid creating a second high-value PII repository in findings.\n\nElimination: A (All project members): The table contains raw credit card numbers — not appropriate for broad access. C (Only DLP SA): Human review of findings is necessary for compliance work. D (Auto-encrypted, accessible to all): Encryption does not substitute for IAM access control.",
+  "options": {
+   "A": "All project members for transparency",
+   "B": "Only authorized security/compliance personnel; the findings table contains actual credit card numbers (quotes) and is now a PCI-DSS scoped dataset requiring the same controls as the source data",
+   "C": "Only the DLP service account",
+   "D": "Findings tables are automatically encrypted and accessible to everyone"
+  }
+ },
+ {
+  "id": "S3-355",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "Identity-Aware Proxy (IAP) protects web applications. Does IAP store customer data that would require CMEK?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IAP data storage and encryption: IAP operates as a transparent proxy: it reads request metadata (headers, URL) to perform authentication and authorization decisions, then forwards authenticated requests to the backend. IAP does NOT persistently store request or response body content. IAP configuration (which resources are protected, which IAM bindings exist) is stored by Google using standard Google-managed encryption. There is no customer data in IAP that would require CMEK. IAP's security value is in access control (authentication + authorization), not data encryption.\n\nElimination: A (Stores all request/response): IAP is a stateless proxy; it does not store body content. C (Required for protected apps): CMEK for the protected app's backend is independent of IAP. D (Stores session tokens with CMEK): Session management is transient; not a persistent CMEK use case.",
+  "options": {
+   "A": "Yes, IAP stores all request and response bodies",
+   "B": "IAP is a proxy that authenticates and authorizes requests but does not persistently store request body content. IAP configuration data (policies, resources) uses Google-managed encryption.",
+   "C": "IAP requires CMEK for all protected applications",
+   "D": "IAP stores session tokens with CMEK"
+  }
+ },
+ {
+  "id": "S3-356",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "An organization just enabled Cloud DLP Organization Discovery for the first time. When will the first Data Profiles appear?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Discovery initial scan timeline: When Organization Discovery is first enabled: (1) DLP begins scanning all in-scope BigQuery tables and GCS objects across all projects simultaneously. (2) First profiles start appearing in the dashboard within hours as early tables/buckets complete scanning. (3) Large organizations with thousands of tables may take 1-3 days for full initial coverage. (4) Ongoing re-profiling is continuous after the initial scan. Factors affecting speed: number of projects, number of tables, size of tables (BigQuery sampling helps), file count in GCS buckets.\n\nElimination: A (Immediately): Initial scan requires time to process all resources. C (Exactly 24 hours): Timeline depends on organization size, not a fixed 24-hour interval. D (Manual trigger per project): Organization Discovery automatically scans all projects without per-project triggers.",
+  "options": {
+   "A": "Immediately upon enabling",
+   "B": "The initial full scan takes hours to days depending on the number of BigQuery tables and GCS buckets across all projects. First profiles appear within hours for projects already scanned.",
+   "C": "Exactly 24 hours after enabling",
+   "D": "Only after manually triggering each project scan"
+  }
+ },
+ {
+  "id": "S3-357",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A bank uses Vertex AI for credit scoring. The model rejects a loan application. Under Fair Lending law, what must the bank provide to the applicant?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Fair Lending adverse action requirements: ECOA (Equal Credit Opportunity Act) and FCRA require lenders to provide applicants with specific reasons for adverse credit decisions. For AI models: (1) Vertex Explainable AI generates feature attribution scores for each prediction (e.g., income_ratio: -0.4, payment_history: -0.3, debt_to_income: -0.2). (2) These scores are mapped to regulatory reason codes (e.g., 'Insufficient income relative to requested amount'). (3) The adverse action notice lists the top 4-5 factors that most contributed to the denial. (4) Regulators can audit that the reasons are consistent with the model's actual decision factors.\n\nElimination: A (Model source code): Proprietary model code is not required to be disclosed to applicants. C (Accuracy metrics): Model performance metrics do not fulfill the adverse action notice requirement. D (All training records): Training data disclosure is not required for adverse action.",
+  "options": {
+   "A": "The model source code",
+   "B": "Adverse action notice with specific reasons for denial, derived from Vertex Explainable AI feature attributions translated into human-readable reason codes",
+   "C": "The model accuracy metrics",
+   "D": "A list of all training data records"
+  }
+ },
+ {
+  "id": "S3-358",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A production GCS bucket has default Google-managed encryption. You change the default to a CMEK key. What happens to objects written BEFORE the key change?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCS default key change behavior: Changing the bucket's default KMS key affects only FUTURE writes. Existing objects: remain encrypted with their original key (Google-managed or previous CMEK). Still accessible using the original decryption method. NOT automatically re-encrypted. To migrate existing objects to CMEK: run the gsutil rewrite command (gsutil rewrite -k -r gs://bucket-name) which rewrites every object in place using the current default key. For large buckets this is a significant operation requiring careful planning (bandwidth, time, cost of egress).\n\nElimination: A (Auto re-encrypted): GCS never auto re-encrypts existing objects on key change. C (Existing objects inaccessible): Existing objects remain accessible with their original keys. D (Re-encrypted in 24 hours): No automatic re-encryption occurs.",
+  "options": {
+   "A": "All objects are automatically re-encrypted with CMEK",
+   "B": "Objects written before the key change retain their original Google-managed encryption. Only NEW objects uploaded after the key change use CMEK. Existing objects must be explicitly rewritten to use CMEK.",
+   "C": "Existing objects become inaccessible",
+   "D": "Existing objects are re-encrypted within 24 hours"
+  }
+ },
+ {
+  "id": "S3-359",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Cloud DLP Organization Discovery is configured. A new BigQuery dataset is created in a new project added to the organization. Is this dataset automatically in scope for Discovery?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Organization Discovery scoping: When configured at the organization level with include/exclude rules, new projects added to the organization are automatically picked up based on those rules. Default behavior: all projects are included unless explicitly excluded. Exclusion rules can be based on project IDs, folder IDs, or resource labels. New BigQuery datasets in new projects will be discovered and profiled without manual configuration updates. This automatic coverage is a key benefit of organization-level vs project-level Discovery.\n\nElimination: A (Manual addition): New projects are automatically included. C (Only labeled projects): Inclusion is not label-gated by default. D (Only after 30 days): New projects are picked up based on DLP's regular discovery schedule, not after 30 days.",
+  "options": {
+   "A": "No, new projects must be manually added to DLP Discovery scope",
+   "B": "Yes, Organization Discovery automatically includes new projects added to the organization according to the configured include/exclude rules",
+   "C": "Only if the project has a specific label",
+   "D": "Only after 30 days"
+  }
+ },
+ {
+  "id": "S3-360",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A developer wants to use CSEK for a GCS object. What format must the key be provided in?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Storage CSEK key format requirements: (1) Algorithm: AES-256 (Advanced Encryption Standard with 256-bit key). (2) Size: exactly 256 bits = 32 bytes. (3) Format: base64 encoding of the 32 raw key bytes. Example: a 32-byte random key encoded as base64 is typically 44 characters (32 bytes * 4/3 = ~43.3 chars + padding). (4) In the API call, provide: encryption_key (the base64-encoded key) and encryption_key_sha256 (the SHA-256 hash of the raw key bytes, also base64-encoded, for key verification). The SHA-256 hash allows Google to verify the key was transmitted correctly without storing it.\n\nElimination: A (KMS resource name): CSEK uses raw key bytes, not KMS references. C (PEM RSA private key): RSA keys are for asymmetric operations. CSEK uses symmetric AES-256. D (JSON service account key): SA keys are for identity/authentication, not data encryption.",
+  "options": {
+   "A": "A Cloud KMS key resource name",
+   "B": "A base64-encoded string representing the raw 256-bit (32-byte) AES key material",
+   "C": "A PEM-encoded RSA private key",
+   "D": "A JSON service account key"
+  }
+ },
+ {
+  "id": "S3-361",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "Cloud DLP Data Profiles in SCC show that 3 GCS buckets have HIGH sensitivity and HIGH data risk. The buckets are publicly readable. You need to remediate. Which action directly fixes the data exposure?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Remediating publicly accessible sensitive GCS buckets: (1) REMOVE allUsers: in the GCS IAM, remove the binding granting allUsers or allAuthenticatedUsers Storage Object Viewer or higher. This immediately stops public access. (2) ENABLE UBLA (Uniform Bucket-Level Access): prevents future ACL misconfigurations by disabling object-level ACLs. All access controlled by IAM only. (3) VERIFY: re-run DLP Data Profile to confirm data risk score drops to LOW after removing public access. (4) ROOT CAUSE: investigate how the public binding was added and implement Org Policy (constraints/storage.publicAccessPrevention) to prevent future occurrences.\n\nElimination: A (Change CMEK): Encryption key changes do not affect who can access the data (IAM is unchanged). C (Delete contents): Destructive; the data may be needed. D (Different region): Geographic location does not affect public accessibility.",
+  "options": {
+   "A": "Change the CMEK key",
+   "B": "Remove the allUsers IAM binding from each bucket (making them private) and enable UBLA to prevent future ACL misconfigurations",
+   "C": "Delete the bucket contents",
+   "D": "Move the buckets to a different region"
+  }
+ },
+ {
+  "id": "S3-362",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "Can you change a Cloud KMS CryptoKey purpose after creation (e.g., from ENCRYPT_DECRYPT to MAC)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS CryptoKey purpose immutability: The purpose attribute (ENCRYPT_DECRYPT, MAC, ASYMMETRIC_SIGN, ASYMMETRIC_DECRYPT) is set when the CryptoKey is created and is permanently fixed. You cannot change an ENCRYPT_DECRYPT key to a MAC key or vice versa. Reason: the key material and underlying cryptographic algorithms are tightly coupled to the purpose. To use a different purpose, create a new CryptoKey in the same or a new key ring. This immutability is a feature — it prevents accidentally using an encryption key for signing, which would be a key misuse vulnerability.\n\nElimination: A (Can be changed anytime): Purpose is immutable. C (After destroying versions): Even with all versions destroyed, the key purpose cannot be changed. D (Only software keys): Both software and HSM keys have immutable purposes.",
+  "options": {
+   "A": "Yes, the purpose can be changed at any time",
+   "B": "No, a CryptoKey purpose is immutable — it is set at creation and cannot be changed. You must create a new key with the desired purpose.",
+   "C": "Only if all existing key versions are destroyed first",
+   "D": "Yes, but only for software keys not HSM keys"
+  }
+ },
+ {
+  "id": "S3-363",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A contractor needs temporary Vertex AI endpoint access for 2 weeks to validate model outputs. How do you implement time-limited access without manual cleanup?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Time-limited Vertex AI access using IAM Conditions: (1) Grant roles/aiplatform.user (or a custom role with aiplatform.endpoints.predict) to the contractor service account. (2) Add an IAM Condition: request.time >= timestamp('2024-02-01T00:00:00Z') AND request.time < timestamp('2024-02-15T00:00:00Z'). (3) The condition automatically evaluates to false after February 15th. (4) No manual cleanup required; the binding becomes inactive. (5) This is audit-friendly: the IAM binding remains visible for compliance purposes but the condition prevents active use after expiry.\n\nElimination: A (Calendar reminder): Manual cleanup is error-prone; the access may persist beyond the 2 weeks. C (Temporary project): Creating a project adds overhead; IAM Conditions are simpler. D (Shared password): No password mechanism exists for GCP API authentication; sharing credentials is a security anti-pattern.",
+  "options": {
+   "A": "Grant permanent access and set a calendar reminder to revoke",
+   "B": "Use an IAM Condition with a time-based expression binding roles/aiplatform.user to the contractor service account with request.time >= START AND request.time < END",
+   "C": "Create a temporary project for the contractor",
+   "D": "Use a shared password for the 2-week period"
+  }
+ },
+ {
+  "id": "S3-364",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "When is it more appropriate to use DLP content.deidentify vs DLP Storage De-identify action?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP de-identification mode selection: CONTENT.DEIDENTIFY (synchronous API): send data in the request body, receive transformed data in the response. Use for: Dataflow pipeline processing records in flight, validating and transforming form submissions before storage, real-time de-identification in microservices. Scale: limited by API call size (~1 MB) and rate limits. STORAGE DE-IDENTIFY ACTION (asynchronous job): configure a DLP job with DeidentifyStorage action that reads from GCS or BigQuery, applies transformations, writes to a new output location. Use for: one-time historical dataset de-identification, periodic de-identification of accumulated data. Scale: handles petabytes asynchronously.\n\nElimination: A (Interchangeable): Different scale, latency, and integration patterns. C (Only JSON): content.deidentify handles all content types. D (Only BigQuery): Storage De-identify supports both GCS and BigQuery.",
+  "options": {
+   "A": "They are interchangeable",
+   "B": "content.deidentify is for real-time in-flight data transformation in pipelines (small batches, synchronous). Storage De-identify action is for batch processing existing data in GCS or BigQuery (large scale, asynchronous).",
+   "C": "content.deidentify only works on JSON",
+   "D": "Storage De-identify only works on BigQuery"
+  }
+ },
+ {
+  "id": "S3-365",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Google AlloyDB (PostgreSQL-compatible) needs CMEK for a financial application. Is CMEK supported?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "AlloyDB CMEK support: Google AlloyDB for PostgreSQL supports Customer-Managed Encryption Keys configured at the cluster level. All data stored by the AlloyDB cluster (user data, metadata, logs) is encrypted with the specified Cloud KMS key. The AlloyDB service agent must have Cloud KMS CryptoKey Encrypter/Decrypter on the key. CMEK is configured at cluster creation; it cannot be changed after cluster creation (similar to Cloud Spanner). Financial applications requiring key control over their PostgreSQL workloads can use AlloyDB CMEK to meet compliance requirements.\n\nElimination: A (Default only): AlloyDB does support CMEK. C (Only Omni): CMEK is available for managed AlloyDB (Cloud-hosted), not just Omni. D (Manual disk encryption): Cloud-managed encryption is supported natively.",
+  "options": {
+   "A": "No, AlloyDB only supports default encryption",
+   "B": "Yes, AlloyDB supports CMEK at the cluster level via Cloud KMS, encrypting all database data with a customer-managed key",
+   "C": "Only for AlloyDB Omni (self-managed)",
+   "D": "Only via manual disk encryption"
+  }
+ },
+ {
+  "id": "S3-366",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A holding company has an organization with 5 sub-organizations (folders) for different subsidiaries. Each subsidiary has different data residency requirements. How should DLP Discovery be scoped?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-subsidiary DLP Discovery architecture: Cloud DLP Discovery supports FOLDER-LEVEL configuration: (1) EU subsidiary: Discovery scoped to EU folder, DLP processing region set to EU, findings output to EU BigQuery project. (2) US subsidiary: Discovery scoped to US folder, DLP processing region set to US, US-specific InfoTypes (US_SSN, US_BANK_ROUTING). (3) APAC subsidiary: Discovery scoped to APAC folder, APAC-specific InfoTypes (JP_MY_NUMBER, SG_NRIC). (4) Each subsidiary's compliance team sees only their own findings. (5) Central security team gets aggregated view via SCC cross-org findings aggregation.\n\nElimination: A (One global scan): Different data residency requirements cannot be met with a single global scan. C (Parent org only): Parent org scan would mix subsidiary data without proper segmentation. D (Separate licenses): DLP is API-based; separate licenses are not required for folder-level scoping.",
+  "options": {
+   "A": "One global DLP Discovery scan with the same settings for all",
+   "B": "Configure separate DLP Discovery scans per folder (subsidiary) with subsidiary-specific settings: different InfoType lists, different output BigQuery projects, different DLP processing regions",
+   "C": "Run DLP only on the parent organization",
+   "D": "Each subsidiary must purchase separate DLP licenses"
+  }
+ },
+ {
+  "id": "S3-367",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "What is the minimum set of metadata that should be documented for a Vertex AI training dataset to satisfy data governance requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Training dataset governance metadata: (1) DATA SOURCE: where did the data come from (production database, third-party vendor, public dataset)? URI and access log. (2) COLLECTION DATE: when was the data collected/extracted? (3) PROCESSING STEPS: what transformations were applied (de-identification, sampling, normalization, augmentation)? (4) KNOWN BIASES: demographic gaps, temporal skew, selection bias. (5) DATA OWNER: who is responsible for this dataset? Contact info. (6) APPLICABLE REGULATIONS: HIPAA, GDPR, CCPA — what rules govern this data? (7) INTEGRITY HASH: SHA-256 hash of the dataset file/table snapshot for tamper detection. Vertex AI ML Metadata can store all of this as artifact metadata.\n\nElimination: A (Just filename): Minimal metadata — insufficient for compliance or reproducibility. C (Row/column count): Quantitative metrics only — misses provenance, ownership, and regulatory context. D (Schema only): Structure without provenance.",
+  "options": {
+   "A": "Just the dataset file name",
+   "B": "Data source (origin), collection date, data processing steps applied (de-identification, sampling), known biases or limitations, data owner, applicable regulations, and version/hash for integrity verification",
+   "C": "Only the number of rows and columns",
+   "D": "The BigQuery table schema"
+  }
+ },
+ {
+  "id": "S3-368",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Google Cloud Certificate Authority Service (Private CA) issues TLS certificates. Does it support CMEK for the CA private keys?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Certificate Authority Service and CMEK: (1) CMEK for CA keys: when creating a CA, you can specify that the CA's private signing key is stored in Cloud HSM via Cloud KMS. The CA key is generated within the HSM and never leaves the hardware. (2) HSM-BACKED: FIPS 140-2 Level 3 protection for the CA private key. (3) CUSTOMER CONTROL: you manage the KMS key rotation policy and access. Disabling the KMS key would prevent the CA from signing new certificates. (4) This is critical for regulated industries where the CA key protecting an internal PKI must meet the highest security standards.\n\nElimination: A (CA keys cannot use CMEK): Cloud Private CA explicitly supports CMEK/HSM for CA signing keys. C (Only root CAs): Both root and subordinate CAs can use CMEK/HSM-backed keys. D (Google manages automatically): With CMEK, the customer manages the key.",
+  "options": {
+   "A": "No, CA private keys cannot use CMEK",
+   "B": "Yes, Cloud Certificate Authority Service supports CMEK: the CA's signing key can be stored in Cloud HSM (FIPS 140-2 Level 3) via Cloud KMS, ensuring the CA private key is hardware-protected under customer management",
+   "C": "Only for root CAs, not subordinate CAs",
+   "D": "CA keys are automatically managed by Google"
+  }
+ },
+ {
+  "id": "S3-369",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "In a BigQuery table with 50 columns, you want to redact column employee_email but leave all other columns unchanged. Which DLP configuration is most efficient?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Targeted column transformation: Cloud DLP RecordTransformations fieldTransformations allows specifying EXACTLY which fields to transform and which to leave alone: { fieldTransformations: [{ fields: [{ name: 'employee_email' }], primitiveTransformation: { redactConfig: {} } }] }. All other 49 columns pass through unchanged. The deidentified output table has all columns with employee_email values replaced by empty string. This is the correct pattern for surgical column-level de-identification without modifying the rest of the data.\n\nElimination: A (Separate job per column): Operationally infeasible and inefficient. C (Export/re-import via GCS): Unnecessary round-trip; BigQuery source/dest is directly supported. D (BigQuery column masking instead): Column masking hides values at query time but leaves them in storage. DLP fieldTransformation removes/transforms the actual stored values.",
+  "options": {
+   "A": "Create a separate DLP job for every column",
+   "B": "Use a RecordTransformation with a single fieldTransformation targeting the employee_email field only with a redactConfig transformation. All other columns are untouched.",
+   "C": "Export to GCS, run text DLP, re-import",
+   "D": "Use BigQuery column masking policy instead of DLP"
+  }
+ },
+ {
+  "id": "S3-370",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "expert",
+  "question": "Your Cloud KMS CMEK key used for a production BigQuery dataset is suspected to be compromised (private key material may have been exposed). What is the incident response sequence?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK key compromise incident response: (1) IMMEDIATE CONTAINMENT: disable the compromised key version in Cloud KMS. This prevents any further encryption/decryption using the compromised key. (2) EXPOSURE ASSESSMENT: check Cloud Audit Logs for decrypt operations using the compromised key version — who accessed data, when, from where? This determines if data was actually exfiltrated or just the key was exposed. (3) RE-KEY: create a new primary version (if compromised version was primary) and re-encrypt all data (gsutil rewrite for GCS, re-export/import for BigQuery) using the new clean key. (4) FORENSICS: how was the key material compromised? Was it a leaked service account? Cloud HSM keys cannot be exported, so true HSM key compromise is extremely rare. (5) BREACH NOTIFICATION: if data was actually accessed, notify per GDPR/HIPAA/state breach laws.\n\nElimination: A (Rotate and hope): Rotation alone does not address data already decrypted with the compromised key. C (Delete dataset): Destroys data and evidence; response should be containment not destruction. D (Change user passwords): Unrelated to cryptographic key compromise.",
+  "options": {
+   "A": "Rotate the key and hope for the best",
+   "B": "(1) Disable the suspected key version immediately, (2) Assess what data was encrypted with this key version, (3) Create a new CMEK key version, (4) Re-encrypt all affected data with the new key, (5) Investigate how the compromise occurred, (6) Report per breach notification requirements if data was accessed",
+   "C": "Delete the BigQuery dataset and recreate",
+   "D": "Change all user passwords in the project"
+  }
+ },
+ {
+  "id": "S3-371",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "An organization has data in us-central1, europe-west1, and asia-east1. Cloud DLP Data Profiles are configured at org level. Does DLP Discovery cover all three regions?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Organization Discovery multi-region coverage: Organization-level Discovery scans BigQuery tables and GCS buckets across ALL regions where your organization has data. A single Discovery configuration at the org level produces findings for resources in us-central1, europe-west1, asia-east1, and any other region. The findings are aggregated in a single view in SCC. Note on PROCESSING LOCATION: even if the data is in europe-west1, the default DLP processing may occur in a different region unless you explicitly set the DLP job processing region. For GDPR data residency, you may need to specify eu as the processing location to ensure DLP analysis stays in the EU.\n\nElimination: A (Region-specific): Organization Discovery covers all regions automatically. C (Where DLP is installed): DLP is a cloud API, not installed in a region. D (Only US): DLP covers global GCP regions.",
+  "options": {
+   "A": "No, DLP Discovery is region-specific and must be configured per region",
+   "B": "Yes, Organization-level DLP Discovery automatically covers resources across ALL regions in the organization regardless of where the data resides",
+   "C": "Only the region where DLP is 'installed'",
+   "D": "Only US regions"
+  }
+ },
+ {
+  "id": "S3-372",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "For Cloud Bigtable CMEK, what is the service agent that requires CryptoKey Encrypter/Decrypter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Bigtable CMEK service agent: The Bigtable service agent identity is service-PROJECT_NUMBER@gcp-sa-bigtable.iam.gserviceaccount.com. This agent must be granted roles/cloudkms.cryptoKeyEncrypterDecrypter on the Cloud KMS key specified for the Bigtable instance CMEK. The service agent is automatically created by Google when the Bigtable API is enabled in a project. Grant the role BEFORE creating the CMEK-encrypted Bigtable instance to ensure the encryption configuration succeeds.\n\nElimination: A (bigtable.iam): The correct domain is gcp-sa-bigtable.iam, not bigtable.iam. C (Compute Engine default): Not the Bigtable service agent. D (Project owner): Human/SA project owner is not the service agent.",
+  "options": {
+   "A": "service-PROJECT_NUMBER@bigtable.iam.gserviceaccount.com",
+   "B": "service-PROJECT_NUMBER@gcp-sa-bigtable.iam.gserviceaccount.com",
+   "C": "The Compute Engine default service account",
+   "D": "The project owner service account"
+  }
+ },
+ {
+  "id": "S3-373",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A DLP InspectTemplate is updated at 10:00 AM to add IBAN_CODE InfoType. A scheduled DLP storage job that referenced this template ran at 9:55 AM (before the update). Does the 9:55 AM run include IBAN_CODE findings?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP template version at job execution: A DLP storage job loads the referenced InspectTemplate at JOB CREATION/START time. The template configuration is captured at that moment. Changes to the template after the job started do not affect the current run. The 9:55 AM run: loaded template → no IBAN_CODE → completed findings contain no IBAN_CODE. The NEXT run (say 10:05 AM): loads updated template → IBAN_CODE included → new findings may include IBAN_CODE matches. This is the expected behavior — jobs should be deterministic based on the template state at their start time.\n\nElimination: A (Real-time updates): Template updates take effect on the next job run, not mid-run. C (Job fails): The job completed successfully; no failure occurs due to template updates. D (Retroactive): Completed jobs are not retroactively updated with new template configurations.",
+  "options": {
+   "A": "Yes, all runs pick up template changes in real-time",
+   "B": "No, the 9:55 AM run loaded the template at job start. IBAN_CODE was not in the template at that time, so the completed job does not include IBAN_CODE findings. The NEXT scheduled run picks up the updated template.",
+   "C": "The 9:55 AM run fails and must be re-run",
+   "D": "DLP applies template updates retroactively to completed jobs"
+  }
+ },
+ {
+  "id": "S3-374",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Is there a difference in CMEK configuration between Cloud Run Services and Cloud Run Jobs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run CMEK coverage: Both Cloud Run Services (for HTTP-triggered, continuously running deployments) and Cloud Run Jobs (for batch or scheduled tasks) support CMEK. Configuration: specify the encryption_key (Cloud KMS key resource name) in the Service or Job definition. The Cloud Run service agent must have Encrypter/Decrypter on the specified key. CMEK encrypts the Cloud Run execution environment artifacts. The configuration is conceptually identical for both; the difference is in what the CMEK protects: Service deployments vs Job execution data.\n\nElimination: A (Only Services): Both Services and Jobs support CMEK. C (Only Jobs): Services also support CMEK. D (Different key types): Both use the same Cloud KMS symmetric ENCRYPT_DECRYPT key type.",
+  "options": {
+   "A": "Only Cloud Run Services support CMEK",
+   "B": "Both Cloud Run Services and Cloud Run Jobs support CMEK. The CMEK key is specified per Service or Job definition and encrypts the deployment artifacts and execution metadata associated with each.",
+   "C": "Only Cloud Run Jobs support CMEK",
+   "D": "CMEK applies to both but requires different KMS key types"
+  }
+ },
+ {
+  "id": "S3-375",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A Cloud DLP scan finds the string '078-05-1120' with US_SOCIAL_SECURITY_NUMBER InfoType at VERY_LIKELY. This SSN is actually known to be invalid (a famous fake SSN used in advertising since 1938). Does DLP know this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP detection limitations — known fake values: Cloud DLP detects SSNs based on: (1) Format pattern: NNN-NN-NNNN. (2) Range validation: area numbers (first 3 digits) cannot be 000, 666, or 900-999. (3) Group/serial validation: cannot be 00 or 0000. (4) Context: surrounding text suggesting SSN context. '078-05-1120' passes these technical validations. DLP does NOT maintain a database of historically used real/fake SSNs. The Woolworth SSN (078-05-1120) is widely circulated but DLP would report it as a likely SSN based on format validity. Organizations should maintain exclusion lists for known test/demo values.\n\nElimination: A (Deny list of fake SSNs): DLP does not maintain such a deny list. C (Always POSSIBLE for 078-prefix): DLP does not have special handling for this prefix. D (UNLIKELY for this number): The format is valid; DLP would report it as likely.",
+  "options": {
+   "A": "Yes, DLP has a deny list of known fake SSNs",
+   "B": "No, DLP detects based on format pattern, checksum validation (if any), and context — it does not maintain a deny list of historically used fake SSNs. Post-processing is needed to filter known test values.",
+   "C": "DLP always returns POSSIBLE for SSNs starting with 078",
+   "D": "DLP would return UNLIKELY for this number"
+  }
+ },
+ {
+  "id": "S3-376",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "Describe the Zero Trust principles applied to a Vertex AI prediction endpoint serving internal microservices.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Zero Trust for Vertex AI endpoint: (1) NEVER TRUST NETWORK: even internal microservices must authenticate to the endpoint. Mutual TLS ensures both caller and endpoint are authenticated. (2) VERIFY IDENTITY: each calling microservice uses Workload Identity (its own Google Service Account via Kubernetes Workload Identity or GCE metadata). No shared credentials. (3) LEAST PRIVILEGE: each microservice's SA gets only aiplatform.endpoints.predict on the specific endpoint it needs — not all Vertex AI resources. (4) MICRO-SEGMENTATION: VPC-SC restricts which projects can call the AI Platform API, even from within the VPC. (5) ASSUME BREACH: continuous audit logging; alert on unusual prediction volumes or unexpected callers. (6) EXPLICIT VERIFICATION: every prediction request requires a valid, non-expired OAuth2 token.\n\nElimination: A (No authentication): Zero Trust requires MORE authentication, not less. C (External-facing only): Zero Trust explicitly applies to internal services — the network perimeter is not trusted. D (CMEK is Zero Trust): CMEK is a data encryption control; Zero Trust is a broader security model.",
+  "options": {
+   "A": "Zero Trust means no authentication is needed",
+   "B": "Never trust, always verify: (1) Mutual TLS between services, (2) Service identity via Workload Identity, (3) Least privilege service accounts per calling service, (4) VPC-SC perimeter restricting which services can call the endpoint, (5) Continuous monitoring and audit logging of all prediction requests",
+   "C": "Zero Trust is only for external-facing services",
+   "D": "Zero Trust means using CMEK for all data"
+  }
+ }
+]

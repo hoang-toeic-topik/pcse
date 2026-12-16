@@ -1,0 +1,144 @@
+{
+  "id": "M04-Q12",
+  "subdomain": "3.1",
+  "topic": "BigQuery security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn cho phép đội data science tạo và xoá dataset BigQuery trong project 'analytics', nhưng KHÔNG được xem hoặc export dữ liệu từ các dataset chứa PII (được gắn một Policy Tag cụ thể). Đội data science KHÔNG được có role quản trị cấp tổ chức. Cấu hình IAM nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cho phép quản lý dataset (tạo/xoá) nhưng chặn đọc cột PII được gắn policy tag.",
+    "constraints": [
+      "Được tạo và xoá dataset",
+      "Không đọc/export dữ liệu PII",
+      "Không có role admin cấp org"
+    ],
+    "testedKnowledge": "Column-level security bằng policy tag và role Fine-Grained Reader."
+  },
+  "keywords": [
+    {
+      "term": "create and delete BigQuery datasets",
+      "noteVi": "→ cần roles/bigquery.dataOwner"
+    },
+    {
+      "term": "Policy Tag",
+      "noteVi": "→ column-level security"
+    },
+    {
+      "term": "NOT be able to view or export data",
+      "noteVi": "→ không cấp Fine-Grained Reader"
+    },
+    {
+      "term": "NOT have org-level admin roles",
+      "noteVi": "→ chỉ cấp ở project"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A tự mâu thuẫn: nói 'grant them only Fine-Grained Reader', nhưng Fine-Grained Reader chính là role CHO PHÉP đọc cột được gắn tag. Cấp nó cho đội data science sẽ để họ xem PII.",
+      "whenToUse": "Cấp Fine-Grained Reader trên policy tag là đúng cho nhóm được phép xem PII, ví dụ đội compliance."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "`roles/bigquery.user` cho phép tạo dataset và quản lý dataset do mình tạo, nhưng không đảm bảo xoá được mọi dataset trong project; và việc 'không cấp dataViewer' không bảo vệ được cột PII nằm trong dataset họ có quyền. Đề yêu cầu kiểm soát theo Policy Tag.",
+      "whenToUse": "Phù hợp khi người dùng chỉ cần chạy query và tạo dataset riêng, còn dữ liệu nhạy cảm được tách ở dataset khác không cấp quyền."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "`roles/bigquery.dataOwner` cấp project cho phép tạo/xoá dataset. Column-level security bằng policy tag chặn đọc cột PII với bất kỳ ai không có `roles/datacatalog.categoryFineGrainedReader` trên tag, kể cả dataOwner, nên đội không xem/export được PII.",
+      "whenToUse": "Phù hợp khi người dùng cần quyền quản lý rộng nhưng một số cột nhạy cảm phải được bảo vệ độc lập với quyền dataset/bảng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "`roles/bigquery.admin` quá rộng (vi phạm least privilege) và row-level security lọc theo **hàng**, trong khi PII được gắn tag ở **cột**.",
+      "whenToUse": "Row-level security phù hợp khi người dùng chỉ được xem các hàng thuộc phạm vi của mình, ví dụ theo khu vực hoặc chi nhánh."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Policy tag (taxonomy) gắn vào cột BigQuery để bật column-level access control.",
+    "Chỉ principal có `roles/datacatalog.categoryFineGrainedReader` trên tag mới đọc được cột đó; quyền dataset/bảng không vượt qua được.",
+    "Có thể dùng dynamic data masking với `Masked Reader` để trả dữ liệu đã che thay vì chặn.",
+    "Taxonomy/policy tag hiện được quản lý trong Dataplex Universal Catalog (trước là Data Catalog)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Column-level security vs Row-level security",
+      "differenceVi": "Column-level chặn theo cột qua policy tag; row-level lọc hàng qua row access policy."
+    },
+    {
+      "services": "dataOwner vs Fine-Grained Reader",
+      "differenceVi": "dataOwner quản lý dataset/bảng; Fine-Grained Reader quyết định ai đọc được cột có tag."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Có 'Policy Tag' + 'không xem PII' → column-level security; người không có Fine-Grained Reader không đọc được.",
+    "eliminationKeywords": [
+      "row-level → loại khi đề nói cột/tag",
+      "bigquery.admin → loại vì quá rộng"
+    ],
+    "traps": [
+      "Đọc lướt A và tưởng Fine-Grained Reader là role giới hạn",
+      "Nghĩ dataOwner tự động đọc được mọi cột"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Column-level security với policy tag",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Đội data science (dataOwner)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Truy vấn bảng có cột PII",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Policy tag: có Fine-Grained Reader?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Đọc cột thường",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Cột PII bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "cột không tag"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Introduction to column-level access control",
+      "url": "https://cloud.google.com/bigquery/docs/column-level-security-intro"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án C vẫn đúng, nhưng tên gọi đã thay đổi: Data Catalog đã được hợp nhất vào Dataplex Universal Catalog; policy tag/taxonomy hiện quản lý ở đó, dù role vẫn là `roles/datacatalog.categoryFineGrainedReader`."
+  }
+}

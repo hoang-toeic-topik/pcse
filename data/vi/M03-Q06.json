@@ -1,0 +1,142 @@
+{
+  "id": "M03-Q06",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một đội bảo mật đang rà soát IAM policy và phát hiện identity (service account) của một dịch vụ Cloud Run được cấp roles/cloudsql.client ở cấp project. Dịch vụ chỉ cần truy cập MỘT Cloud SQL instance cụ thể. Nên giới hạn điều này như thế nào để tuân theo least privilege?",
+  "questionAnalysisVi": {
+    "problem": "Thu hẹp quyền roles/cloudsql.client từ cấp project xuống đúng một Cloud SQL instance.",
+    "constraints": [
+      "Dịch vụ vẫn phải kết nối được tới instance",
+      "Chỉ được truy cập MỘT instance"
+    ],
+    "testedKnowledge": "Phạm vi cấp role (resource-level vs project-level) và least privilege."
+  },
+  "keywords": [
+    {
+      "term": "roles/cloudsql.client at the project level",
+      "noteVi": "→ phạm vi quá rộng"
+    },
+    {
+      "term": "ONE specific Cloud SQL instance",
+      "noteVi": "→ thu hẹp phạm vi về đúng tài nguyên"
+    },
+    {
+      "term": "least privilege",
+      "noteVi": "→ chọn cấu hình hẹp nhất mà vẫn hoạt động"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "roles/cloudsql.viewer chỉ đọc metadata, không có quyền `cloudsql.instances.connect`, nên dịch vụ sẽ không kết nối được database; đồng thời vẫn ở cấp project.",
+      "whenToUse": "Khi một người/dịch vụ chỉ cần xem cấu hình instance (giám sát, kiểm kê) mà không kết nối dữ liệu."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "IAM Condition theo `resource.name` trên binding cấp project cũng có thể giới hạn về một instance và được Cloud SQL hỗ trợ, nhưng phức tạp hơn và dễ sai cú pháp; đáp án gốc ưu tiên cấp role trực tiếp trên tài nguyên (C).",
+      "whenToUse": "Khi tài nguyên không hỗ trợ IAM policy riêng, hoặc cần giới hạn theo tiền tố tên nhiều tài nguyên trong một binding."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Gỡ binding cấp project và cấp roles/cloudsql.client đúng trên instance cần dùng: SA vẫn kết nối được, nhưng chỉ với instance đó. Đây là cách đơn giản, rõ ràng nhất để đạt least privilege.",
+      "whenToUse": "Khi tài nguyên hỗ trợ IAM ở mức resource và workload chỉ cần một/vài tài nguyên cụ thể."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls giới hạn API nào được gọi trong/ngoài perimeter, không giới hạn SA được truy cập instance nào; còn IP riêng là kiểm soát mạng, không thay IAM.",
+      "whenToUse": "Khi cần chống rò rỉ dữ liệu qua Google API bằng perimeter quanh các project nhạy cảm."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cấp role ở mức thấp nhất trong resource hierarchy có thể (resource > project > folder > org).",
+    "roles/cloudsql.client chứa `cloudsql.instances.connect` và `cloudsql.instances.get`, cần cho Cloud SQL Auth Proxy/connector.",
+    "IAM Conditions có thể giới hạn theo `resource.name`, nhưng cấp trực tiếp trên tài nguyên dễ kiểm soát hơn.",
+    "VPC-SC bổ sung cho IAM, không thay thế IAM."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "cloudsql.client vs cloudsql.viewer",
+      "differenceVi": "client cho phép kết nối; viewer chỉ đọc metadata."
+    },
+    {
+      "services": "IAM Condition vs resource-level binding",
+      "differenceVi": "Cả hai đều thu hẹp phạm vi; binding trên resource đơn giản và dễ audit hơn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói 'chỉ cần một tài nguyên cụ thể' → cấp role trực tiếp trên tài nguyên đó.",
+    "eliminationKeywords": [
+      "viewer → không kết nối được",
+      "VPC-SC → không phải kiểm soát theo identity"
+    ],
+    "traps": [
+      "Nghĩ role 'viewer' luôn là đáp án least privilege mà quên chức năng cần thiết"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cloud Run truy cập đúng một Cloud SQL instance",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Run (SA riêng)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAM binding trên instance",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Instance được cấp?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Kết nối Cloud SQL A",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Instance khác bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud SQL IAM roles",
+      "url": "https://cloud.google.com/sql/docs/mysql/iam-roles"
+    },
+    {
+      "title": "IAM overview",
+      "url": "https://cloud.google.com/iam/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "B cũng khả thi về kỹ thuật (IAM Condition theo resource.name), nhưng C là cách chuẩn và đơn giản nhất."
+  }
+}

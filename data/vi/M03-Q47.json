@@ -1,0 +1,147 @@
+{
+  "id": "M03-Q47",
+  "subdomain": "2.1",
+  "topic": "Identity-Aware Proxy (IAP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai Zero Trust Network Access (ZTNA) để developer truy cập các workload GCP nội bộ (VM, dịch vụ GKE, web app nội bộ) mà không dùng VPN. Quyền truy cập phải dựa trên danh tính người dùng và tình trạng thiết bị (device posture). Dịch vụ GCP nào cung cấp khả năng này?",
+  "questionAnalysisVi": {
+    "problem": "Chọn dịch vụ ZTNA cho phép developer truy cập ứng dụng/VM nội bộ dựa trên danh tính và thiết bị, không qua VPN.",
+    "constraints": [
+      "Không dùng VPN",
+      "Dựa trên danh tính người dùng",
+      "Dựa trên device posture",
+      "Áp dụng cho VM, GKE, web app nội bộ"
+    ],
+    "testedKnowledge": "Identity-Aware Proxy kết hợp Access Context Manager (BeyondCorp / Chrome Enterprise Premium)."
+  },
+  "keywords": [
+    {
+      "term": "Zero Trust Network Access",
+      "noteVi": "→ IAP / BeyondCorp"
+    },
+    {
+      "term": "without using a VPN",
+      "noteVi": "→ loại Cloud VPN"
+    },
+    {
+      "term": "device posture",
+      "noteVi": "→ access level của Access Context Manager + Endpoint Verification"
+    },
+    {
+      "term": "internal web apps",
+      "noteVi": "→ IAP cho HTTPS; IAP TCP forwarding cho SSH/RDP tới VM"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud VPN là VPN site-to-site cấp mạng, trái với yêu cầu 'không dùng VPN', và không đánh giá danh tính người dùng hay device posture cho từng ứng dụng.",
+      "whenToUse": "Phù hợp khi cần kết nối mạng giữa datacenter on-premises và VPC qua Internet có mã hoá IPsec."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "IAP xác thực người dùng bằng danh tính Google, kiểm tra IAM và access level của Access Context Manager (thiết bị được quản lý, phiên bản OS, chứng chỉ doanh nghiệp qua Endpoint Verification) cho từng yêu cầu, rồi proxy truy cập tới web app (HTTPS) hoặc VM (TCP forwarding) mà không cần VPN.",
+      "whenToUse": "Đúng nhất cho mô hình Zero Trust/BeyondCorp: truy cập theo ứng dụng, dựa trên danh tính và ngữ cảnh."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls bảo vệ truy cập tới **Google API** (Cloud Storage, BigQuery...) chứ không proxy truy cập của developer tới VM hay web app nội bộ.",
+      "whenToUse": "Phù hợp khi cần ngăn rò rỉ dữ liệu khỏi dịch vụ managed và giới hạn API chỉ cho thiết bị/mạng tin cậy."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Endpoints quản lý API và API key chỉ định danh project gọi API, không xác thực người dùng hay thiết bị; không phải giải pháp ZTNA.",
+      "whenToUse": "Phù hợp khi cần quản lý, giám sát và hạn mức cho API do bạn phát triển và công bố."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAP là thành phần cốt lõi của mô hình **BeyondCorp** (Zero Trust) của Google.",
+    "IAP hỗ trợ ứng dụng HTTPS sau load balancer, App Engine, Cloud Run và **IAP TCP forwarding** cho SSH/RDP tới VM không có IP public.",
+    "Access level của Access Context Manager + Endpoint Verification cho phép kiểm tra device posture.",
+    "Người dùng cần role `roles/iap.httpsResourceAccessor` hoặc `roles/iap.tunnelResourceAccessor`."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAP vs VPC Service Controls",
+      "differenceVi": "IAP kiểm soát người dùng truy cập ứng dụng/VM của bạn; VPC-SC kiểm soát truy cập tới Google API và chống exfiltration."
+    },
+    {
+      "services": "IAP vs Cloud VPN",
+      "differenceVi": "IAP cấp quyền theo từng ứng dụng dựa trên danh tính; VPN mở truy cập cấp mạng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Zero Trust', 'no VPN', 'user identity and device' → IAP + Access Context Manager.",
+    "eliminationKeywords": [
+      "VPN → loại A",
+      "API key → loại D",
+      "VPC-SC → chỉ Google API, loại C"
+    ],
+    "traps": [
+      "Chọn VPC-SC vì cũng có access level",
+      "Nghĩ VPN với chứng chỉ là Zero Trust"
+    ]
+  },
+  "flowDiagram": {
+    "title": "ZTNA với IAP",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAP xác thực danh tính",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Access level: thiết bị hợp lệ?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "VM / GKE / web app nội bộ",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "HTTPS/TCP"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Đạt"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không đạt"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Identity-Aware Proxy overview",
+      "url": "https://cloud.google.com/iap/docs/concepts-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án đúng; BeyondCorp Enterprise hiện được đổi tên thành Chrome Enterprise Premium nhưng IAP + Access Context Manager vẫn là giải pháp."
+  }
+}

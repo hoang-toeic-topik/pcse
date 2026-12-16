@@ -1,0 +1,478 @@
+[
+ {
+  "id": "M02-Q01",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Identity to manage user accounts. An employee leaves the organization and their account must be deprovisioned. The security team requires that: (1) the user cannot log in immediately, (2) their Google Drive files and Gmail data are transferred to their manager, (3) the account is fully deleted after a 30-day hold period. What is the correct sequence of actions in the Admin Console?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The Google-recommended deprovisioning workflow is: (1) Suspend the account first — this immediately blocks login while preserving data and licenses, (2) Transfer data using the Data Transfer tool in Admin Console (which works on both active and suspended accounts), (3) After the required hold period, permanently delete the account. A is wrong: Immediate deletion risks data loss before the manager receives the files. C is wrong: Resetting the password doesn't prevent login if the user has active sessions or uses SSO/SAML — suspension is the correct mechanism. Also, the sequence is wrong: you should suspend first, not last. D is wrong: Suspension before data transfer IS possible and is actually the correct order.",
+  "options": {
+   "A": "Delete the account immediately. Google retains the data for 20 days before permanent deletion, during which the manager can request a data export.",
+   "B": "Suspend the user account immediately (blocking login). Use the data transfer tool to transfer Drive/Gmail data to the manager. After the 30-day hold period, permanently delete the account.",
+   "C": "Reset the user's password and remove all group memberships. After 30 days, suspend the account, then delete it.",
+   "D": "Transfer data to the manager first (Drive/Gmail). Then suspend the account. Then delete the account 30 days later. Suspending before transfer is not possible."
+  }
+ },
+ {
+  "id": "M02-Q02",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company has a GCP organization with hundreds of projects. The security team discovers that several developers have been granting roles/owner to personal Gmail accounts on individual projects. The security team wants to DETECT new occurrences of this automatically going forward AND remediate existing ones. Which approach addresses BOTH concerns?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: The 'Domain Restricted Sharing' (iam.allowedPolicyMemberDomains) Org Policy is specifically designed to prevent new IAM bindings for identities outside specified domains — enabling it blocks all future gmail.com grants. Policy Analyzer can then be used to query the existing IAM policy landscape for bindings containing gmail.com members, identifying existing violations for remediation. This addresses both detection (prevention of future) and existing occurrence remediation. B is wrong: Polling every hour means up to 60 minutes of exposure. The Org Policy (A) prevents new occurrences at creation time. C is wrong: The Domain Restricted Sharing Org Policy is a simpler, preventive control than creating a custom SCC detector. D is wrong: Manual quarterly audits don't detect new occurrences promptly and rely on human effort.",
+  "options": {
+   "A": "Enable the 'Domain Restricted Sharing' Organization Policy constraint on the organization, which blocks new IAM bindings for accounts outside the corporate domain. Use Policy Analyzer to find existing bindings for gmail.com accounts.",
+   "B": "Write a Cloud Function triggered by Pub/Sub that polls IAM policies every hour and removes gmail.com bindings.",
+   "C": "Create an SCC Security Health Analytics custom detector for gmail.com bindings and use the SCC finding export to Jira for remediation tickets.",
+   "D": "Train developers on IAM policy and implement a manual quarterly audit of all project IAM policies."
+  }
+ },
+ {
+  "id": "M02-Q03",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "An organization wants to enable external consultants to access GCP resources for a 3-month engagement using their existing corporate IdP credentials (which uses OIDC), WITHOUT creating Cloud Identity accounts for them. The consultants will need access to specific BigQuery datasets and Cloud Storage buckets. Which identity mechanism should be used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Workforce Identity Federation allows HUMAN users (not just workloads) to use external IdPs (SAML or OIDC) to access Google Cloud resources without creating Cloud Identity accounts. Workforce pools and providers are configured at the org level, and IAM bindings on resources can reference federated principals. Perfect for a time-limited external engagement. A is wrong: Creating temporary Cloud Identity accounts requires provisioning and deprovisioning effort — exactly what the question is trying to avoid. C is wrong: Workload Identity Federation is for non-human WORKLOADS running outside GCP that need to call GCP APIs. It's not designed for human user access. D is wrong: Using personal Gmail accounts bypasses the corporate IdP requirement and doesn't use the consultants' existing corporate credentials.",
+  "options": {
+   "A": "Create temporary Cloud Identity accounts for all consultants, delete them after 3 months.",
+   "B": "Use Workforce Identity Federation to map the consultants' corporate IdP (OIDC) to Google Cloud. Grant IAM permissions to the federated workforce pool or specific principals using principal://iam.googleapis.com/... syntax on the BigQuery datasets and GCS buckets.",
+   "C": "Use Workload Identity Federation with the corporate OIDC provider. Map workload identity to service accounts, and have consultants authenticate as those service accounts.",
+   "D": "Create a Google Groups group for consultants, add their personal Gmail accounts, and grant IAM permissions to the group."
+  }
+ },
+ {
+  "id": "M02-Q04",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has the following requirement: No single engineer should be able to deploy code to production AND approve the deployment. The pipeline runs in Cloud Build. Engineers submit code via GitHub PRs. Which IAM and process controls enforce this separation? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: GitHub branch protection rules can require approvals from people other than the PR author. This enforces that the person who wrote the code cannot self-approve and merge it to the production branch. B is correct: By using a dedicated Cloud Build SA for production deployments (and removing deploy permissions from individual engineer roles), engineers cannot bypass the pipeline and deploy directly. Together: engineers can't self-approve merges (A) AND can't deploy manually bypassing the pipeline (B). C is wrong: Granting roles/cloudbuild.builds.editor to all engineers gives them control over Cloud Build builds, including the ability to trigger or modify production deployments — this undermines separation of duties. D is wrong: VPC Service Controls are not an approval workflow for deployments.",
+  "options": {
+   "A": "Configure GitHub branch protection rules so that the PR author cannot be a required reviewer on their own PR before merge to the production branch.",
+   "B": "Configure the Cloud Build trigger for the production branch to use a dedicated Cloud Build SA with deployment permissions. Remove deployment permissions from individual engineer IAM roles.",
+   "C": "Grant all engineers the roles/cloudbuild.builds.editor role so they can manage their own builds in Cloud Build.",
+   "D": "Use a separate Google Cloud project for production deployments and require VPC Service Controls perimeter approval before any deployment."
+  }
+ },
+ {
+  "id": "M02-Q05",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A startup has just received a penetration testing report showing that their GCP environment has several IAM policies with wildcard conditions and overly broad role assignments. The CISO wants an automated report showing ALL effective permissions that any principal has on any GCP resource, accounting for IAM inheritance from org/folder/project levels. Which tool produces this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Asset Inventory's Policy Analyzer is specifically designed to answer 'who has access to what' across the entire resource hierarchy. It resolves IAM inheritance (org → folder → project → resource), expands group memberships, and accounts for IAM Conditions to provide effective permissions. A is wrong: 'gcloud iam list-grantable-roles' lists which roles CAN be granted on a resource type — it doesn't analyze who HAS been granted roles. C is wrong: 'gcloud projects get-iam-policy' retrieves only the IAM policy directly set at the project level — it does NOT include bindings inherited from parent folders or the organization. D is wrong: SCC Security Health Analytics generates discrete findings for known issues but doesn't produce a comprehensive effective-permissions report.",
+  "options": {
+   "A": "gcloud iam list-grantable-roles — lists all roles that can be granted on a resource.",
+   "B": "Cloud Asset Inventory Policy Analyzer — analyzes effective IAM policies across the resource hierarchy for a given principal or resource, accounting for inheritance.",
+   "C": "gcloud projects get-iam-policy — retrieves project-level IAM policy without accounting for folder or org-level inheritance.",
+   "D": "SCC Security Health Analytics — generates findings for known over-permissive IAM configurations like public access and owner roles."
+  }
+ },
+ {
+  "id": "M02-Q06",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "Your company's HR application runs on a GKE cluster and uses a Kubernetes Service Account (KSA) named 'hr-app-ksa' in the 'hr' namespace. It needs read access to a specific Secret Manager secret containing database credentials. You are configuring Workload Identity to link the KSA to a GCP Service Account (GSA). After completing the Workload Identity binding, the application still gets permission denied errors when calling Secret Manager. Which is the MOST likely cause?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Workload Identity establishes the IDENTITY link (the KSA can act as the GSA), but the GSA still needs explicit IAM permissions to access the resources it calls. If the GSA doesn't have roles/secretmanager.secretAccessor on the secret or project, requests will fail with permission denied. The Workload Identity binding only allows impersonation — it doesn't grant resource access permissions. A is wrong: If Workload Identity wasn't enabled at the cluster level, the pod would receive the node's default SA credentials, not the GSA credentials — the question says the binding was completed, implying cluster-level WI is enabled. C is wrong: A missing or wrong annotation would mean the pod doesn't get the GSA identity at all — the question specifies the binding is complete. D is wrong: While cross-project access requires explicit IAM grants, this is the same solution as B. The MOST likely cause for a configured Workload Identity that still fails is missing resource-level IAM permissions (B).",
+  "options": {
+   "A": "The GKE cluster does not have Workload Identity enabled at the cluster level.",
+   "B": "The GCP Service Account (GSA) has not been granted the roles/secretmanager.secretAccessor role on the specific secret (or project), so it lacks permission to access Secret Manager.",
+   "C": "The Kubernetes Service Account annotation 'iam.gke.io/gcp-service-account' is missing or points to the wrong GSA email.",
+   "D": "The Secret Manager secret is in a different GCP project than the GKE cluster, requiring cross-project IAM grants."
+  }
+ },
+ {
+  "id": "M02-Q07",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security policy states that all GCP resources must be tagged with a 'cost-center' label before provisioning. The policy must BLOCK resource creation if the label is missing — not just detect the violation after the fact. Service teams use Terraform. Which mechanism enforces this preventively?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Custom Organization Policy constraints with CEL can evaluate resource attributes at creation time — if the 'cost-center' tag/label is absent, the policy engine BLOCKS the resource creation with a policy violation error. This is a preventive control that works regardless of what tool created the resource. B is wrong: SCC Security Health Analytics is a DETECTIVE control — it finds violations after the resource exists. C is wrong: A Terraform precondition only enforces the label when using that specific Terraform module. Developers using gcloud CLI, Cloud Console, or other tools bypass this check entirely. D is wrong: Detecting and deleting non-compliant resources is a reactive remediation approach — the resource is created, then deleted. This causes disruption and doesn't prevent the creation.",
+  "options": {
+   "A": "Create a custom Organization Policy constraint using CEL that checks for the presence of a 'cost-center' resource tag on any resource being created. Set enforcement to ENFORCE.",
+   "B": "Use SCC Security Health Analytics to generate a CRITICAL finding for any resource missing the 'cost-center' label within 5 minutes of creation.",
+   "C": "Add a Terraform 'precondition' block in all resource modules that validates the cost-center variable is set before applying.",
+   "D": "Use Cloud Asset Inventory feeds to detect resources without the label and trigger a Cloud Function to delete non-compliant resources."
+  }
+ },
+ {
+  "id": "M02-Q08",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "An organization manages a large team of administrators with varying levels of access. The CTO wants to ensure that actions taken by administrators with broad permissions are always reviewable and attributable to specific individuals — NOT to shared accounts. Which Cloud Identity feature enforces individual accountability for admin actions?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Individual accountability requires that each admin action in Cloud Audit Logs is attributed to a unique identity. Each administrator must have their own unique Cloud Identity account. Enforcing hardware security key 2SV (FIDO2) prevents credential sharing and phishing — ensuring the logged-in identity is genuinely the individual. Audit logs then record the specific admin's email for every action. A is wrong: Recovery email is for account recovery, not action attribution. C is wrong: A shared admin account is explicitly the opposite of individual accountability — multiple people share one identity. D is wrong: IAM actions taken by a user are logged under the USER's identity — the issue isn't the IAM grant mechanism but whether each admin has a unique identity.",
+  "options": {
+   "A": "Enable Cloud Identity's super admin recovery email so actions can be attributed to the recovery contact.",
+   "B": "Enforce 2-Step Verification (2SV) for all admin accounts using hardware security keys (FIDO2). Each admin has a unique account and unique hardware key, making actions in Cloud Audit Logs attributable to specific individuals.",
+   "C": "Create a shared 'admin@company.com' account with 2SV enabled, and log who uses it via a sign-in sheet.",
+   "D": "Use Cloud Identity Groups to place all admins in a 'gcp-admins' group, and grant IAM roles to the group. Admin actions will be attributed to the group in audit logs."
+  }
+ },
+ {
+  "id": "M02-Q09",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to allow a specific GCP service account to assume the identity of another service account (SA impersonation) to access Cloud SQL. The target SA has Cloud SQL Client role. However, the security team wants to ensure this impersonation only happens WITHIN the same project and cannot be used to access resources in other projects. Which configuration enables impersonation with this constraint?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: SA impersonation is configured by granting roles/iam.serviceAccountTokenCreator on the TARGET service account as a resource-level IAM binding. The source SA can then generate tokens for the target SA. The constraint 'only within the same project' is automatically enforced because the TARGET SA only has Cloud SQL Client in that same project — when the source SA impersonates the target SA, it inherits ONLY the target SA's existing IAM permissions. B is wrong: roles/iam.serviceAccountUser doesn't 'automatically restrict to same project' — the restriction comes from the target SA's own IAM permissions, not the impersonation role. Also, roles/iam.serviceAccountTokenCreator is the correct role for generating tokens programmatically. C is wrong: roles/iam.serviceAccountAdmin grants management rights over ALL SAs in the project — far broader than impersonation of a specific SA. D is wrong: Workload Identity Federation is for external identities, not for GCP-to-GCP SA impersonation.",
+  "options": {
+   "A": "Grant the source SA the roles/iam.serviceAccountTokenCreator role on the TARGET service account (resource-level binding on the target SA). The target SA has Cloud SQL Client only in the same project — it inherits no cross-project permissions.",
+   "B": "Grant the source SA the roles/iam.serviceAccountUser role on the target SA. This allows impersonation AND restricts it to the same project automatically.",
+   "C": "Grant the source SA the roles/iam.serviceAccountAdmin role at the project level so it can manage and impersonate all SAs in the project.",
+   "D": "Use Workload Identity Federation to allow the source SA to impersonate the target SA across projects."
+  }
+ },
+ {
+  "id": "M02-Q10",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A financial services company is rolling out Privileged Access Manager (PAM) for all production GCP access. An SRE needs recurring access to Compute Engine Admin for the first week of every month for scheduled maintenance. Instead of requiring repeated PAM requests, the team wants to configure a schedule. Which PAM feature handles this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: IAM Conditions support date/time-based expressions in CEL. A condition restricts a role binding to specific time windows without requiring repeated PAM requests. This implements recurring scheduled access natively. A is wrong: Self-activation in PAM is still request-based — each request is for a specific duration. The SRE would still need to manually initiate PAM requests each month. C is wrong: Auto-approval with 7-day max duration still requires the SRE to submit a new PAM request each month. D is wrong: Using Cloud Scheduler to programmatically add/remove IAM bindings is a valid approach but creates a service account with IAM Admin permissions that must be carefully secured — more complex and higher-risk than an IAM Condition.",
+  "options": {
+   "A": "Configure a PAM entitlement with no approver required, allowing the SRE to self-activate during the first week of each month.",
+   "B": "Create a recurring IAM Condition on the Compute Engine Admin role binding that restricts access to the first 7 days of each month using a date-based CEL expression.",
+   "C": "Configure a PAM entitlement with the SRE as an eligible principal, set auto-approval for requests from this SRE, and set the maximum grant duration to 7 days.",
+   "D": "Create a Cloud Scheduler job that automatically grants Compute Engine Admin to the SRE at the start of each month and revokes it after 7 days using the IAM API."
+  }
+ },
+ {
+  "id": "M02-Q11",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "An organization uses a resource hierarchy with an Organization node, several Folders, and hundreds of Projects. A new organizational policy is needed: BigQuery tables in the 'Regulated' folder must ALWAYS have delete protection enabled. However, the 'Sandbox' project inside the 'Regulated' folder should be EXEMPT from this policy for testing purposes. How should this be configured?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Organization Policies support child resource override — a policy set at a child node (project or folder) can override (relax or tighten) a policy set at a parent node. Setting the constraint to 'Not enforced' at the Sandbox project level overrides the folder-level enforcement. This is the standard exception pattern for Org Policies. B is wrong: Granting roles/orgpolicy.policyAdmin to a service account is an overly privileged approach. Policy exemptions should be applied directly by an authorized administrator. C is wrong: Org Policies do not have an 'exclude list by project name' option in the policy itself — exceptions are handled via child-node override (as in A). D is wrong: Policy Analyzer is a read-only analysis tool — it doesn't have an 'exception workflow' for applying policy changes.",
+  "options": {
+   "A": "Apply the BigQuery delete protection Org Policy to the 'Regulated' folder. Apply a second policy to the 'Sandbox' project that sets the constraint to 'Not enforced' (off), overriding the parent.",
+   "B": "Apply the Org Policy to the 'Regulated' folder. Then grant the 'Sandbox' project's Cloud Build SA the roles/orgpolicy.policyAdmin role to override it programmatically.",
+   "C": "Apply the Org Policy at the Organization level for maximum coverage, then exclude the 'Sandbox' project by name in the policy's exclude list.",
+   "D": "Apply the Org Policy to the 'Regulated' folder. For the 'Sandbox' project, create an exception using the Policy Analyzer exception workflow."
+  }
+ },
+ {
+  "id": "M02-Q12",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company needs to federate their on-premises Active Directory with GCP so that AD security groups automatically control access to GCP resources. When an employee is added to or removed from an AD group, their GCP permissions should update within 15 minutes. What combination of technologies achieves this?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: GCDS (Google Cloud Directory Sync) synchronizes users AND groups from Active Directory to Cloud Identity on a configurable schedule. Setting the sync frequency to 15 minutes ensures group membership changes in AD propagate to Cloud Identity groups within 15 minutes. Since IAM roles are bound to Cloud Identity groups, permission updates follow automatically. SAML SSO with AD FS handles authentication. B is wrong: AD FS supports SAML (not primarily SCIM), and 'syncs when users log in' means changes only propagate at login time, not within 15 minutes. C is wrong: Managed Microsoft AD creates a new AD domain on GCP — it doesn't automatically mirror on-premises AD group membership to Cloud Identity. D is wrong: Workforce Identity Federation with OIDC group claims allows claiming group membership in individual authentication requests, but it doesn't maintain persistent Cloud Identity group memberships that IAM bindings can reference.",
+  "options": {
+   "A": "GCDS (syncs AD groups to Cloud Identity groups) + SAML SSO (AD FS as IdP) + IAM bindings on Cloud Identity groups. GCDS sync frequency set to 15 minutes.",
+   "B": "Cloud Identity SCIM provisioning from AD FS, combined with OAuth 2.0 SSO. Group membership syncs when users log in.",
+   "C": "Managed Microsoft AD with domain trust to on-premises AD. Group membership in Managed AD automatically mirrors on-premises AD groups.",
+   "D": "Workforce Identity Federation with AD as OIDC provider. OIDC group claims in the JWT automatically update GCP IAM on each token exchange."
+  }
+ },
+ {
+  "id": "M02-Q13",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses an external secrets manager (HashiCorp Vault) deployed on-premises. They want to continue using Vault as the authoritative source for encryption keys while using those keys for CMEK encryption of Cloud Storage objects in GCP. Which GCP service enables this integration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud External Key Manager (EKM) is specifically designed for this use case. It allows GCP services (like Cloud Storage via CMEK) to use encryption keys that are stored and managed in external key management systems. The key material never leaves the external KMS — GCP calls the EKM to perform key wrapping/unwrapping operations. A is wrong: Key Import brings the key INTO Cloud KMS — the key material leaves Vault and enters Google's infrastructure. C is wrong: CSEK requires the customer to provide raw key bytes in EVERY API call — it's operationally complex, doesn't scale well, and the key material is transmitted over the network in each API call. D is wrong: Cloud HSM stores keys INSIDE Google's infrastructure. Keys in Cloud HSM cannot simultaneously be in Vault.",
+  "options": {
+   "A": "Cloud KMS Key Import — import the Vault-managed key into Cloud KMS as a software key, losing the external control.",
+   "B": "Cloud External Key Manager (EKM) — integrates with supported external key management systems including HashiCorp Vault (via EKMS protocol) so GCP encryption operations call Vault for key material without importing the key into Google's infrastructure.",
+   "C": "CSEK (Customer-Supplied Encryption Keys) — supply the Vault key directly in each GCS API call, keeping key material in Vault.",
+   "D": "Cloud HSM — store the key in Google Cloud HSM, which provides FIPS 140-2 Level 3 security comparable to on-premises Vault."
+  }
+ },
+ {
+  "id": "M02-Q14",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "An organization has multiple GCP projects for different environments (dev, staging, prod). They want to enforce that NO user in the organization can disable VPC Flow Logs on any subnet in the prod environment, not even project owners. Which mechanism uniquely achieves this 'above-owner' enforcement?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Organization Policy constraints are enforced by the GCP resource manager at a level ABOVE individual project IAM — even project owners and organization administrators cannot bypass Org Policy constraints when enforcing resources. The managed constraint 'compute.requireVpcFlowLogs' (or similar enforced constraints) ensures VPC Flow Logs remain enabled regardless of individual IAM permissions. A is wrong: Restricting roles/compute.networkAdmin to the security team only controls who can modify VPC configs — a project owner still has broader permissions including the ability to grant themselves compute.networkAdmin or use the owner-level compute permissions directly. B is wrong: IAM Deny Policies can block specific permissions for specific principals and DO apply above normal IAM grants, but C using Org Policy is the canonical 'above-owner' enforcement mechanism for resource configuration compliance. D is wrong: SCC findings are detective controls — they detect after the fact but cannot prevent the action.",
+  "options": {
+   "A": "Grant only the security team roles/compute.networkAdmin in the prod project so only they can modify VPC configurations.",
+   "B": "Create an IAM Deny Policy at the organization level that denies the compute.subnetworks.update permission to all principals (including owners) in the prod folder, except the security team's service account.",
+   "C": "Apply an Organization Policy constraint that enforces VPC Flow Logs on all subnets and cannot be overridden by project owners, using a managed constraint like compute.requireVpcFlowLogs.",
+   "D": "Enable Security Command Center to generate CRITICAL findings when VPC Flow Logs are disabled and notify the security team via email."
+  }
+ },
+ {
+  "id": "M02-Q15",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is deploying a new GKE cluster that will process sensitive financial data. The cluster needs to communicate with an on-premises database using private connectivity (no internet traffic). The on-premises environment is connected to GCP via Cloud Interconnect. The GKE pods need to reach the on-premises DB at 192.168.1.50:5432. Which network configuration is required?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: With Cloud Interconnect, on-premises routes are advertised to GCP via BGP on the Cloud Router. The GKE VPC will have a route for the 192.168.1.0/24 subnet via the Cloud Router/VLAN attachment. VPC-native GKE clusters use Pod IPs from a secondary subnet range that are routable within the VPC — these pod IPs are also advertised back to on-premises via BGP, so the on-premises DB can establish return connections. A is wrong: Cloud NAT provides EGRESS translation for VMs/pods that lack external IPs to reach the INTERNET. It doesn't route to on-premises networks over Interconnect. C is wrong: If Cloud Interconnect is already in place, adding a VPN tunnel is redundant and adds cost and complexity. D is wrong: Private Service Connect cannot connect to arbitrary on-premises resources like a database at 192.168.1.50 — it requires a PSC Service Attachment on the producer side.",
+  "options": {
+   "A": "Configure Cloud NAT on the GKE cluster's subnet to translate pod IPs for traffic to 192.168.1.50. Cloud NAT provides the routing path over Interconnect.",
+   "B": "Ensure the VPC has a route for 192.168.1.0/24 pointing to the Cloud Router (which propagates on-premises routes via BGP over the Interconnect VLAN attachment). Configure GKE cluster with VPC-native networking so pod IPs are routable, and ensure the on-premises firewall allows 192.168.1.50:5432 from GKE pod CIDR ranges.",
+   "C": "Deploy a Cloud VPN gateway in the same VPC as the GKE cluster and create a site-to-site VPN tunnel to the on-premises network in addition to the existing Interconnect.",
+   "D": "Create a Private Service Connect endpoint in the GKE VPC pointing to the on-premises DB service. PSC abstracts the routing complexity."
+  }
+ },
+ {
+  "id": "M02-Q16",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company needs to allow partner organizations to publish messages to their Cloud Pub/Sub topics over the internet, but the partner systems cannot use Google IAM credentials (they use certificate-based authentication). The messages must be received securely without exposing the Pub/Sub topic's internal URL. Which GCP solution enables this?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D is correct: Cloud Load Balancer supports mTLS (mutual TLS) for authenticating external clients using certificates. Certificate Authority Service (CAS) is GCP's managed private CA that issues certificates to partners. The mTLS handshake at the load balancer authenticates the partner. Cloud Run (behind the LB) processes the validated request and publishes to Pub/Sub using its own IAM service account. The internal Pub/Sub URL is never exposed externally. A is wrong: Making a Pub/Sub topic publicly accessible exposes it to abuse. B is wrong: API Gateway and Cloud Endpoints don't natively support client certificate authentication for external partners. C is wrong: Pub/Sub's OIDC support is for PULL subscribers authenticating to push subscriptions — partners cannot exchange certificates for OIDC tokens via Pub/Sub's API.",
+  "options": {
+   "A": "Make the Pub/Sub topic publicly accessible and rely on message-level encryption with a shared symmetric key.",
+   "B": "Deploy an API Gateway or Cloud Endpoints service that accepts partner requests with client certificate authentication, validates the certificate against a private CA, and then forwards the message to Pub/Sub using the service's own IAM credentials.",
+   "C": "Use Pub/Sub's native OIDC token support — partners generate OIDC tokens from their certificate and exchange them for access tokens.",
+   "D": "Configure a Cloud Load Balancer with mutual TLS (mTLS) termination, issue client certificates to partners via Certificate Authority Service (CAS), and have the load balancer forward validated requests to a Cloud Run service that publishes to Pub/Sub."
+  }
+ },
+ {
+  "id": "M02-Q17",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is deploying a new microservices architecture where Service A calls Service B, both running on GKE. Service B is internal and should ONLY accept requests from Service A — no other service or external client should be able to call Service B directly, even if they're in the same VPC. Service B does not have an external IP. Which approach enforces this service-to-service authentication?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Anthos Service Mesh (or Cloud Service Mesh) implements mutual TLS (mTLS) at the sidecar proxy level, cryptographically authenticating service identities using SPIFFE/X.509 certificates derived from Kubernetes service accounts. An AuthorizationPolicy can then restrict Service B to only accept requests from Service A's specific service account identity. This is identity-based, not IP-based, making it robust to pod scheduling changes. A is wrong: Kubernetes NetworkPolicy restricts traffic based on pod labels and namespaces (effectively IP-based). A compromised pod that's in the allowed label group could still call Service B. It doesn't authenticate the IDENTITY of the calling service. C is wrong: ClusterIP prevents external access but does NOT restrict which internal services can call Service B. Kubernetes RBAC controls Kubernetes API access, not which services can call each other over the network. D is wrong: Cloud Armor is a WAF/DDoS protection service for external-facing Load Balancers. It cannot be applied to ClusterIP services or internal GKE traffic.",
+  "options": {
+   "A": "Configure a Kubernetes NetworkPolicy that restricts ingress to Service B's pods to only allow traffic from Service A's pod CIDR range.",
+   "B": "Use Anthos Service Mesh (ASM) / Cloud Service Mesh to implement mutual TLS (mTLS) between services and apply an AuthorizationPolicy that restricts access to Service B to only Service A's service account identity.",
+   "C": "Deploy Service B with a ClusterIP service (no external IP) and rely on Kubernetes RBAC to ensure only Service A can call it.",
+   "D": "Configure a GKE Ingress resource for Service B with a Cloud Armor security policy that allowlists Service A's pod IP range."
+  }
+ },
+ {
+  "id": "M02-Q18",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Armor on their Global HTTPS Load Balancer. They want to block requests from the Tor network exit nodes and known malicious IP ranges that change frequently, without manually maintaining the list. Which Cloud Armor feature handles this dynamically?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Armor Threat Intelligence is a feature available in Cloud Armor Managed Protection Plus (Enterprise tier) that provides pre-built, automatically-updated IP reputation lists including Tor exit nodes, known malicious actors, and other threat feeds. Security policies can reference these lists using the evaluateThreatIntelligence() CEL function, and Google continuously maintains the underlying IP sets. A is wrong: Manually maintaining Tor exit node lists is operationally burdensome — Tor exit nodes change frequently (daily), and a weekly update script leaves windows of exposure. C is wrong: Cloud DNS Response Policy affects DNS resolution — it can't block TCP/IP connections from Tor exit nodes to your load balancer. D is wrong: Cloud Armor Adaptive Protection detects and responds to ATTACK PATTERNS (like L7 floods) using behavioral analysis. It does NOT specifically detect Tor exit nodes — that's Threat Intelligence (B).",
+  "options": {
+   "A": "Create a Cloud Armor security policy with a custom rule that specifies the Tor exit node IP ranges in a CIDR match condition, and update the rule weekly via a script.",
+   "B": "Enable Cloud Armor Threat Intelligence (part of Cloud Armor Managed Protection Plus) and add rules using 'evaluateThreatIntelligence()' expressions for Tor exit nodes and known malicious IPs — Google maintains and updates these lists automatically.",
+   "C": "Use Cloud DNS Response Policy to sinkhole DNS queries from Tor exit nodes, preventing them from resolving your domain.",
+   "D": "Enable Cloud Armor Adaptive Protection, which automatically detects and blocks Tor exit nodes and known bad IPs using ML."
+  }
+ },
+ {
+  "id": "M02-Q19",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has a Cloud SQL for PostgreSQL database in a VPC. Internal applications connect via private IP. The security team wants to ALSO allow a specific on-premises reporting tool to connect to Cloud SQL without exposing Cloud SQL to the internet. The on-premises network is connected via HA VPN. The reporting tool uses the standard PostgreSQL protocol (port 5432). Which is the CORRECT configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud SQL with a private IP is assigned an IP in a Service Networking VPC that is peered with your VPC. With HA VPN, on-premises routes are exchanged via BGP — the on-premises routing table can include the private IP range of Cloud SQL. With a firewall rule allowing TCP:5432 from the reporting tool's IP, the connection flows: reporting tool → HA VPN tunnel → GCP VPC → Service Networking peer → Cloud SQL. This is all-private, no internet exposure. A is wrong: Cloud SQL 'Authorized Networks' is only relevant for PUBLIC IP connections. If Cloud SQL uses a private IP only, authorized networks don't apply and would require enabling a public IP. C is wrong: The Cloud SQL Auth Proxy is a good security option, but it's not REQUIRED if you already have private IP + VPN. It adds another hop and VM to maintain. D is wrong: Cloud SQL does not have a built-in VPN server — this capability doesn't exist in GCP.",
+  "options": {
+   "A": "Add the on-premises reporting tool's IP to the Cloud SQL authorized networks list, which allows connections from any network including VPN-connected networks.",
+   "B": "Configure Cloud SQL to use a private IP in the VPC. Ensure the HA VPN routes the 10.x.x.0/24 subnet (containing Cloud SQL's private IP) to the on-premises network. Add a firewall rule allowing TCP:5432 from the reporting tool's IP range. The reporting tool connects to Cloud SQL's private IP over the VPN tunnel.",
+   "C": "Deploy a Cloud SQL Auth Proxy on a VM in the VPC. Allow the reporting tool to connect to the proxy VM's IP over VPN (port 5432). The proxy authenticates to Cloud SQL and forwards connections.",
+   "D": "Create a VPN tunnel directly from the on-premises reporting server to the Cloud SQL instance using Cloud SQL's built-in VPN server."
+  }
+ },
+ {
+  "id": "M02-Q20",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's network architecture uses Shared VPC. The host project contains all network resources. Service projects contain workloads. The security team needs to ensure that firewall rules protecting the entire environment are managed ONLY by the host project's network admin team — NOT by individual service project teams. Which is NOT true about Shared VPC firewall management?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is NOT true (correct answer): In Shared VPC, firewall rules are created in the HOST project's VPC network. Service project teams do NOT have the ability to create firewall rules in the host VPC — only principals with the appropriate network admin permissions in the host project can do this. This is one of the key security benefits of Shared VPC — centralized network policy control. A is true: Host project firewall rules apply to all VMs across all service projects using subnets from that Shared VPC. C is true: The Compute Security Admin role (or Compute Network Admin) in the host project is how the network admin team manages firewall rules. D is true: Hierarchical firewall policies take precedence over VPC-level firewall rules and apply to all VMs in the hierarchy.",
+  "options": {
+   "A": "Firewall rules created in the host project's VPC apply to all resources (VMs) in all service projects that use subnets from that Shared VPC.",
+   "B": "Service project teams can create their own firewall rules that override the host project's firewall rules for their VMs.",
+   "C": "The host project's network admin team should be granted the Compute Security Admin role in the host project to manage firewall rules centrally.",
+   "D": "VMs in service projects can be controlled by both host-project firewall rules and hierarchical firewall policies applied at the folder or organization level."
+  }
+ },
+ {
+  "id": "M02-Q21",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to build a secure web proxy for outbound internet access from VMs in their GCP VPC. All outbound HTTP/HTTPS traffic from VMs must go through the proxy for URL filtering and inspection. VMs should NOT be able to access the internet directly. Which GCP-native service provides this capability?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Secure Web Proxy (SWP) is GCP's managed proxy service designed exactly for this use case. It provides URL filtering, malware detection, and TLS inspection for outbound web traffic. By removing direct internet routes and only allowing egress to the SWP, all web traffic is forced through the proxy for inspection. A is wrong: Cloud NAT allows VMs without external IPs to reach the internet — it doesn't perform URL filtering or inspection. C is wrong: Cloud Armor is a WAF for INBOUND traffic to load balancers — it protects your services from attackers. It cannot be applied to outbound traffic from VMs. D is wrong: VPC firewall rules can block egress by IP address but NOT by domain name. Domains resolve to dynamic, shared IP ranges that change frequently. Firewall rules cannot perform URL-based filtering.",
+  "options": {
+   "A": "Cloud NAT — configure it to only allow traffic to approved destination IP ranges.",
+   "B": "Secure Web Proxy (SWP) — deploy a Secure Web Proxy in the VPC. Configure VMs to use the proxy (explicit proxy mode or Proxy Auto-Config). Configure URL filtering policies. Remove direct internet routes from VMs and block egress except to the SWP.",
+   "C": "Cloud Armor with a WAF security policy attached to an internal load balancer, which filters outbound traffic.",
+   "D": "VPC firewall egress rules — create allow rules for only approved domains and block all other egress."
+  }
+ },
+ {
+  "id": "M02-Q22",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A financial company stores sensitive customer financial records in a Cloud Storage bucket. The records must be encrypted such that: (1) if an employee leaves and might know the encryption key, the data can be made permanently inaccessible without deleting the files, and (2) the company can prove to auditors they have sole control of the key material (no Google access). Which encryption solution satisfies BOTH requirements?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: EKM stores key material in the customer's external KMS (outside Google's infrastructure entirely). (1) If an employee leaves, the EKM key can be revoked or destroyed, making GCS objects permanently inaccessible without deleting them. (2) Since the key material never entered Google's systems, the customer can prove sole control to auditors. B is partially correct for requirement (1) — destroying a Cloud KMS key achieves crypto-shredding. But for requirement (2) — 'no Google access' — Cloud KMS software keys are stored in Google's infrastructure, so Google technically has proximity to the key material. EKM provides stronger 'sole control' assurance. A is wrong: Google-managed keys are completely in Google's control. D is wrong: CSEK requires the raw key bytes in every API call. More critically, GCS doesn't store the CSEK anywhere after the operation, but you cannot 'revoke' a CSEK to make existing data inaccessible since GCS already used it to encrypt.",
+  "options": {
+   "A": "Google-managed default encryption — Google can revoke its own key access, and auditors trust Google's security certifications.",
+   "B": "CMEK with Cloud KMS software key — the customer can destroy the key (crypto-shredding), and Cloud KMS key access logs prove the customer manages the key.",
+   "C": "CMEK with External Key Manager (EKM) — the key material is stored externally (customer-controlled infrastructure). Destroying or revoking the EKM key makes data permanently inaccessible, and the customer can prove sole control since the key never entered Google's infrastructure.",
+   "D": "CSEK (Customer-Supplied Encryption Keys) for GCS — the customer provides the key on each request. Stopping provision of the key makes data inaccessible."
+  }
+ },
+ {
+  "id": "M02-Q23",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company processes real-time financial transactions in Pub/Sub and stores final records in BigQuery. The data team discovers that some Pub/Sub messages contain full credit card numbers in the message payload. The security team wants to redact card numbers from Pub/Sub messages in real-time BEFORE they're written to BigQuery, without modifying the upstream publishers. Which architecture achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: A Dataflow pipeline acts as a real-time stream processing layer between Pub/Sub and BigQuery. By calling Cloud DLP's deidentifyContent API within the Dataflow pipeline (using the CREDIT_CARD_NUMBER built-in infoType), card numbers are redacted from message payloads before the pipeline writes to BigQuery. This is the canonical GCP architecture for real-time PII scrubbing in streaming pipelines. A is wrong: BigQuery Data Transfer Service does not have a built-in DLP transformation capability during transfer. C is wrong: Cloud DLP can scan BigQuery tables and generate findings, but it does NOT automatically modify or redact data in BigQuery tables in place. D is wrong: Pub/Sub message filters evaluate message ATTRIBUTES (metadata key-value pairs), not the message body/payload content.",
+  "options": {
+   "A": "Configure a BigQuery Data Transfer from Pub/Sub and apply DLP transformation during the transfer job.",
+   "B": "Create a Dataflow pipeline that reads from Pub/Sub, applies Cloud DLP's deidentifyContent API to redact card numbers from each message using the CREDIT_CARD_NUMBER infoType, and writes the sanitized messages to BigQuery.",
+   "C": "Enable Cloud DLP scanning on the BigQuery destination table and set an auto-redact policy that modifies data at rest after ingestion.",
+   "D": "Add a Pub/Sub message filter that drops any message containing a pattern matching a credit card number format."
+  }
+ },
+ {
+  "id": "M02-Q24",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Spanner to store globally-distributed user profile data. Some profile fields contain PII (phone numbers, national ID numbers). The privacy team requires that: (1) PII cannot be read by application developers querying Spanner directly, (2) The data must be searchable by the application (can query on encrypted phone number), (3) The transformation must be reversible for legitimate business operations. Which approach satisfies all three requirements?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: DLP Format-Preserving Encryption (using FF3-1 or AES-SIV with a Cloud KMS-managed key) is the only approach that satisfies all three requirements: (1) Developers querying Spanner see ciphertext, not plaintext PII. (2) FPE is deterministic — the same plaintext encrypted with the same key always produces the same ciphertext. The application can search Spanner by FPE-encrypting the search value and comparing against stored ciphertext. (3) FPE is reversible by authorized services with Cloud KMS key access. A is wrong: AES-256-GCM is probabilistic — the same plaintext encrypted twice produces different ciphertext (due to random IV). This means you cannot search by encrypting the query value, as the stored ciphertext won't match a freshly encrypted version. Requirement (2) fails. B is wrong: SHA-256 is irreversible. Requirement (3) explicitly requires reversibility. D is wrong: BigQuery Policy Tags are BigQuery-specific features — they cannot be applied to Cloud Spanner.",
+  "options": {
+   "A": "Encrypt PII fields with AES-256-GCM using an application-layer key stored in Secret Manager. Developers cannot read without the key. Application can search by encrypting the query value and comparing ciphertext.",
+   "B": "Hash PII fields with SHA-256 at the application layer. Store the hash. Application searches by hashing the query value. Requirement (3) fails since hashing is irreversible.",
+   "C": "Use DLP Format-Preserving Encryption (FPE) via the Cloud DLP API at write time. Store the FPE-encrypted value. Application can query by FPE-encrypting the search value (same key = same ciphertext, enabling equality search). Authorized services decrypt using the Cloud KMS key for reversibility.",
+   "D": "Apply BigQuery column-level security (Policy Tags) to restrict developer access to PII columns in Spanner."
+  }
+ },
+ {
+  "id": "M02-Q25",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement Customer-Managed Encryption Keys (CMEK) for a new Pub/Sub topic. The security team asks which of the following is NOT true about CMEK for Pub/Sub.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is NOT true (correct answer): CMEK for Pub/Sub encrypts message data AT REST in Pub/Sub's storage infrastructure — it does NOT encrypt messages in transit between publishers and Pub/Sub. Transit encryption is handled separately by TLS (always enforced by GCP APIs). CMEK is specifically about what happens to data when stored, not during transmission. A is true: CMEK for Pub/Sub does encrypt message data at rest — this is the fundamental purpose of CMEK. C is true: When the Cloud KMS key is disabled, Pub/Sub cannot perform encryption/decryption operations. Existing messages become inaccessible to subscribers and new publish requests fail. D is true: For regional Pub/Sub topics, the CMEK key should be in the same region to ensure low-latency key operations and meet data residency requirements.",
+  "options": {
+   "A": "CMEK for Pub/Sub encrypts message data at rest in Pub/Sub storage.",
+   "B": "CMEK for Pub/Sub encrypts messages in transit between publishers and Pub/Sub — if the CMEK key is disabled, publishers cannot send new messages.",
+   "C": "If the Cloud KMS key used for Pub/Sub CMEK is disabled, existing messages in the topic become unreadable and new messages cannot be published.",
+   "D": "The Cloud KMS key used for Pub/Sub CMEK must be in the same region as the Pub/Sub topic (for regional topics) or in a multi-region KMS key ring."
+  }
+ }
+]

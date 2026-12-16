@@ -1,0 +1,159 @@
+{
+  "id": "M03-Q02",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Chính sách bảo mật của một tổ chức yêu cầu mọi service account (SA) GCP dùng cho workload production phải được xoay vòng (rotate) key sau mỗi 30 ngày. Đội bảo mật muốn tự động phát hiện bất kỳ SA key nào cũ hơn 30 ngày và kích hoạt cảnh báo. Có hơn 200 service account production trải trên 50 project. Cách tiếp cận nào mở rộng (scale) được cho yêu cầu này?",
+  "questionAnalysisVi": {
+    "problem": "Cần phát hiện tự động các SA key quá 30 ngày tuổi trên toàn tổ chức (200+ SA, 50 project) và cảnh báo.",
+    "constraints": [
+      "Ngưỡng là 30 ngày, không phải 90 ngày",
+      "Phải tự động và mở rộng được trên nhiều project",
+      "Chỉ cần phát hiện + cảnh báo, không yêu cầu tự xoay key"
+    ],
+    "testedKnowledge": "Cloud Asset Inventory (export sang BigQuery) để kiểm kê tài nguyên IAM toàn tổ chức; giới hạn của detector có sẵn trong SCC."
+  },
+  "keywords": [
+    {
+      "term": "rotated every 30 days",
+      "noteVi": "→ ngưỡng tuỳ chỉnh 30 ngày, loại detector SHA mặc định 90 ngày"
+    },
+    {
+      "term": "automatically detect",
+      "noteVi": "→ cần cơ chế tự động, có lịch chạy"
+    },
+    {
+      "term": "across 50 projects",
+      "noteVi": "→ cần công cụ cấp organization như Cloud Asset Inventory"
+    },
+    {
+      "term": "scales",
+      "noteVi": "→ loại cách gọi API từng project"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Function gọi IAM API lần lượt cho từng project/SA có thể chạy được, nhưng phải tự quản lý vòng lặp, phân trang, quota/rate limit và quyền trên 50 project; khó mở rộng khi số project tăng. Cloud Asset Inventory đã gom sẵn dữ liệu này ở cấp organization.",
+      "whenToUse": "Phù hợp khi chỉ có vài project và vài SA, hoặc khi cần hành động trên từng key (ví dụ tự vô hiệu hoá key) ngay sau khi phát hiện."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Detector **Service account key not rotated** của Security Health Analytics dùng ngưỡng cố định 90 ngày, không đáp ứng yêu cầu 30 ngày của đề. Muốn ngưỡng 30 ngày phải viết SHA custom module, không phải detector có sẵn.",
+      "whenToUse": "Khi chính sách xoay key là 90 ngày (theo CIS Benchmark) và tổ chức đã có SCC, đây là cách nhanh nhất, không cần viết code."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Cloud Asset Inventory lưu metadata của tài nguyên `iam.googleapis.com/ServiceAccountKey` (gồm `validAfterTime`) cho toàn bộ organization. Export sang BigQuery và chạy scheduled query lọc key > 30 ngày rồi đẩy sang Cloud Monitoring để cảnh báo là giải pháp tự động, ngưỡng tuỳ chỉnh, mở rộng cho mọi số lượng project.",
+      "whenToUse": "Khi cần kiểm kê/tuân thủ với ngưỡng tuỳ chỉnh trên quy mô organization, dữ liệu tập trung và có thể truy vấn bằng SQL."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "GCP không có tính năng tự động xoay vòng key do người dùng quản lý (user-managed SA key) trong Console. Google chỉ tự xoay các key do Google quản lý; key do người dùng tải về phải tự xoay.",
+      "whenToUse": "Không có tình huống nào đúng cho SA key do người dùng quản lý; nếu muốn tránh việc xoay key, hãy dùng Workload Identity/impersonation để không cần key nào."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Asset Inventory có thể export snapshot tài nguyên và IAM policy của cả organization sang BigQuery hoặc Cloud Storage.",
+    "SA key do người dùng quản lý KHÔNG được Google tự xoay; trường `validAfterTime` cho biết thời điểm tạo key.",
+    "SHA detector `SERVICE_ACCOUNT_KEY_NOT_ROTATED` dùng ngưỡng 90 ngày; ngưỡng khác cần SHA custom module hoặc truy vấn riêng.",
+    "Best practice: hạn chế dùng SA key, ưu tiên Workload Identity Federation, impersonation, và org policy `iam.disableServiceAccountKeyCreation`."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Asset Inventory vs Security Health Analytics",
+      "differenceVi": "CAI là kho dữ liệu kiểm kê thô, truy vấn tuỳ ý; SHA là detector có sẵn với logic và ngưỡng cố định (có thể mở rộng bằng custom module)."
+    },
+    {
+      "services": "Key do Google quản lý vs key do người dùng quản lý",
+      "differenceVi": "Key do Google quản lý được tự động xoay; key do người dùng tạo/tải về phải tự xoay và tự theo dõi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về phát hiện cấu hình/tuổi tài nguyên trên nhiều project với ngưỡng tuỳ chỉnh → nghĩ ngay đến Cloud Asset Inventory + BigQuery.",
+    "eliminationKeywords": [
+      "30 ngày → loại detector SHA 90 ngày",
+      "automatic key rotation → tính năng không tồn tại",
+      "từng project → không scale"
+    ],
+    "traps": [
+      "Nhầm rằng SCC có detector cho mọi ngưỡng tuổi key",
+      "Tin rằng GCP có thể tự xoay SA key do người dùng quản lý"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện SA key quá hạn ở cấp tổ chức",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SA keys trong 50 project",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Asset Inventory export",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "BigQuery scheduled query",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "validAfterTime > 30 ngày?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Cloud Monitoring alert",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Không làm gì",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "export"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Asset Inventory overview",
+      "url": "https://cloud.google.com/asset-inventory/docs/overview"
+    },
+    {
+      "title": "Best practices for managing service account keys",
+      "url": "https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

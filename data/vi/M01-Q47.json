@@ -1,0 +1,144 @@
+{
+  "id": "M01-Q47",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang thiết kế giải pháp khôi phục thảm hoạ (disaster recovery) cho một khoá Cloud KMS dùng để bảo vệ cơ sở dữ liệu Cloud SQL production. Nếu region chính của key ring Cloud KMS không khả dụng, họ cần bảo đảm cơ sở dữ liệu Cloud SQL vẫn truy cập được với Recovery Time Objective (RTO) tối thiểu. Cấu hình KMS nào hỗ trợ điều này?",
+  "questionAnalysisVi": {
+    "problem": "Bảo đảm khoá CMEK vẫn khả dụng khi một region gặp sự cố để Cloud SQL không bị gián đoạn.",
+    "constraints": [
+      "Khoá CMEK bảo vệ Cloud SQL production",
+      "Chịu được sự cố mất một region",
+      "RTO tối thiểu"
+    ],
+    "testedKnowledge": "Location của Cloud KMS (regional, dual-region, multi-region, global) và ảnh hưởng tới tính sẵn sàng của CMEK."
+  },
+  "keywords": [
+    {
+      "term": "disaster recovery",
+      "noteVi": "→ thiết kế chịu lỗi cấp region"
+    },
+    {
+      "term": "primary region becomes unavailable",
+      "noteVi": "→ khoá single-region sẽ không dùng được"
+    },
+    {
+      "term": "minimal Recovery Time Objective",
+      "noteVi": "→ loại phương án restore thủ công tốn thời gian"
+    },
+    {
+      "term": "Cloud SQL",
+      "noteVi": "→ lưu ý ràng buộc location của CMEK cho Cloud SQL"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Khoá single-region sẽ không khả dụng khi region hỏng; restore backup sang region khác với khoá mới tốn thời gian, RTO lớn, vi phạm yêu cầu RTO tối thiểu.",
+      "whenToUse": "Khi RTO cho phép vài giờ và tổ chức chấp nhận khôi phục từ backup/cross-region replica dùng khoá ở region đích."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Theo đáp án gốc, key ring multi-region (vd `us`) được Google nhân bản trên nhiều region, nên khoá vẫn phục vụ khi một region sự cố. Tuy nhiên, tài liệu Cloud SQL yêu cầu khoá CMEK ở cùng region với instance; vì vậy câu này cần được xem xét lại (xem answerCheck).",
+      "whenToUse": "Khi dịch vụ dùng CMEK hỗ trợ khoá multi-region (vd Cloud Storage bucket multi-region `US`, BigQuery dataset `US`) và cần khả năng chịu lỗi region cho khoá."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Một instance Cloud SQL chỉ dùng một khoá CMEK; không thể cấu hình hai khoá đồng thời.",
+      "whenToUse": "Khi dùng các replica ở region khác nhau, mỗi replica dùng khoá ở region của nó (đây là mô hình DR thực tế cho Cloud SQL)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud HSM không có chế độ 'HA mode' với failover replica sang region khác; độ sẵn sàng của Cloud HSM gắn với location của key ring.",
+      "whenToUse": "Khi cần khoá được bảo vệ bởi HSM FIPS 140-2 Level 3; muốn đa region thì tạo key ring ở location multi-region có hỗ trợ HSM."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud KMS location: regional, dual-region, multi-region (`us`, `europe`, `asia`) và `global`.",
+    "Khoá CMEK nên đặt cùng location với tài nguyên được bảo vệ; một số dịch vụ bắt buộc điều này.",
+    "Cloud SQL CMEK: khoá phải cùng region với instance; replica cross-region dùng khoá ở region của replica.",
+    "Nếu khoá không khả dụng, tài nguyên CMEK không truy cập được: tính sẵn sàng của khoá = tính sẵn sàng của dữ liệu."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Multi-region key vs cross-region replica",
+      "differenceVi": "Multi-region key giúp khoá sẵn sàng; replica cross-region (mỗi replica một khoá regional) giúp DỮ LIỆU sẵn sàng, đây là cách DR chuẩn cho Cloud SQL."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "CMEK + DR + 'region unavailable' → xem xét location của key ring.",
+    "eliminationKeywords": [
+      "hai khoá đồng thời → không hỗ trợ",
+      "HSM HA mode cross-region → không tồn tại",
+      "restore từ backup → RTO lớn"
+    ],
+    "traps": [
+      "Quên rằng mỗi dịch vụ có ràng buộc location riêng cho CMEK."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Khoá CMEK và Cloud SQL khi mất region",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Sự cố region",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud KMS key (multi-region)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Khoá còn khả dụng?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud SQL tiếp tục giải mã",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Database không truy cập được",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud KMS locations",
+      "url": "https://cloud.google.com/kms/docs/locations"
+    },
+    {
+      "title": "Cloud SQL CMEK overview",
+      "url": "https://cloud.google.com/sql/docs/mysql/cmek"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Tài liệu Cloud SQL yêu cầu khoá CMEK nằm cùng region với instance, nên khoá multi-region `us` có thể không dùng được cho Cloud SQL. Thực tế DR cho Cloud SQL CMEK là tạo cross-region replica, mỗi replica dùng khoá regional ở region của nó. Trong các lựa chọn, B vẫn là đáp án gần nhất với ý đồ đề (tính sẵn sàng của khoá), nhưng cần kiểm tra lại."
+  }
+}

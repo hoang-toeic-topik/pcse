@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-202",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Analysis - Automatic Scanning",
+  "difficulty": "medium",
+  "question": "A Cloud Build pipeline creates a container image and pushes it to Artifact Registry. What triggers Container Analysis to scan the image?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Container Analysis has continuous scanning: when an image is pushed to Artifact Registry, the push event automatically triggers a vulnerability scan. Results (findings) are typically available within minutes. Additionally, Container Analysis performs ongoing (continuous) scanning — even if no new image is pushed, new CVEs published against existing images trigger new findings.\n\nElimination: A is wrong — scans are automatic; manual triggering is not required. C is wrong — scanning happens at the registry level upon push, not at deployment time. D is wrong — scans are event-driven (push), not scheduled.",
+  "options": {
+   "A": "You must manually trigger the scan via gcloud",
+   "B": "Container Analysis automatically scans images upon push to Artifact Registry (triggered by the push event) — no manual intervention required",
+   "C": "Container Analysis only scans images when deployed to GKE",
+   "D": "A scheduled cron job triggers scans every 24 hours"
+  }
+ },
+ {
+  "id": "S4-203",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Analysis - Continuous Scanning",
+  "difficulty": "hard",
+  "question": "What is the security benefit of 'continuous scanning' in Container Analysis versus 'point-in-time' scanning?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CVE databases are continuously updated. Point-in-time scanning only checks known CVEs at scan time. Continuous scanning (on-demand + background) re-evaluates images against updated CVE databases. When CVE-2024-XXXX is published against a library in your 6-month-old image, Container Analysis automatically creates a new finding for that image — alerting you to the new risk without requiring a new image build.\n\nElimination: A is wrong — scanning speed is not the key benefit. C is wrong — scanning doesn't encrypt images. D is wrong — continuous scanning applies to all images in the registry, not just deployed ones.",
+  "options": {
+   "A": "Continuous scanning is faster than point-in-time",
+   "B": "Continuous scanning detects newly published CVEs for images ALREADY in the registry — a vulnerability discovered today affects an image pushed 6 months ago; continuous scanning creates a new finding automatically without requiring a new push",
+   "C": "Continuous scanning encrypts images during scanning",
+   "D": "Continuous scanning only applies to images currently deployed to GKE"
+  }
+ },
+ {
+  "id": "S4-204",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "SLSA Provenance - Cloud Build",
+  "difficulty": "expert",
+  "question": "What is the purpose of 'provenance attestation' in a software supply chain, and how does Cloud Build generate it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Provenance answers: 'Where did this artifact come from and how was it made?' Cloud Build can generate SLSA-compliant provenance attestations documenting: the source repository and commit hash, the build steps executed, the build environment, the output artifact digest. This enables consumers (Binary Authorization) to verify not just THAT an artifact was attested, but WHERE and HOW it was built — protecting against builds from untrusted environments.\n\nElimination: A is wrong — provenance is a technical cryptographic record, not a legal document. C is wrong — provenance attestation complements vulnerability scanning; they address different threats. D is wrong — provenance is critical for any production software, not just open-source.",
+  "options": {
+   "A": "Provenance attestation is a legal document certifying software ownership",
+   "B": "Provenance attestation is a signed, verifiable record of WHERE and HOW an artifact was built (what source code, which build environment, which build steps); Cloud Build can generate SLSA provenance attestations documenting the build process",
+   "C": "Provenance attestation replaces container vulnerability scanning",
+   "D": "Provenance attestation is only relevant for open-source software"
+  }
+ },
+ {
+  "id": "S4-205",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "IaC - Terraform CI/CD Platform Selection",
+  "difficulty": "expert",
+  "question": "When should you use 'Terraform Cloud' or 'Atlantis' instead of Cloud Build for Terraform CI/CD in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build is excellent for GCP-centric IaC pipelines. Terraform Cloud (HashiCorp) and Atlantis (open-source) offer: (1) Native Terraform workspace management; (2) Plan/apply locking preventing concurrent changes; (3) Sentinel policy framework (native to Terraform Cloud); (4) Multi-cloud infrastructure from a single control plane; (5) Team-based access controls. For multi-cloud environments or organizations deeply invested in the HashiCorp ecosystem, these platforms may be preferred over Cloud Build for Terraform specifically.\n\nElimination: A is wrong — Cloud Build is excellent for GCP-centric workflows, but Terraform Cloud/Atlantis offer distinct advantages for certain use cases. C is wrong — the choice is about features and architecture, not project size. D is wrong — both Terraform Cloud and Atlantis fully support GCP via the Google provider.",
+  "options": {
+   "A": "Never; Cloud Build is always better for GCP",
+   "B": "When your organization already uses multi-cloud or hybrid infrastructure managed from a centralized Terraform orchestration platform, or needs advanced Terraform workflow features (plan locks, workspace management, policy enforcement with Sentinel)",
+   "C": "When your GCP projects are too small for Cloud Build",
+   "D": "Terraform Cloud and Atlantis cannot be used with GCP"
+  }
+ },
+ {
+  "id": "S4-206",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Multi-Attestor Policies",
+  "difficulty": "hard",
+  "question": "A Binary Authorization policy has 'requireAttestation' from two attestors: 'security-scan' AND 'legal-review'. A pod deployment has the 'security-scan' attestation but NOT the 'legal-review' attestation. What happens?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization policies with multiple 'requireAttestation' rules default to AND logic — ALL listed attestations must be present. Having only one of two required attestations is insufficient; the admission controller rejects the deployment with a violation message indicating which attestation is missing. This enables multi-gate approval workflows (e.g., security scan + legal approval + security team manual review).\n\nElimination: A is wrong — with AND logic, ALL attestations are required; one is not sufficient. C is wrong — Binary Authorization does not queue deployments awaiting attestation; it either allows or blocks. D is wrong — in Enforcement mode, missing attestations cause blocking, not warnings.",
+  "options": {
+   "A": "The deployment is allowed because one attestation is sufficient",
+   "B": "The deployment is BLOCKED; Binary Authorization requires ALL specified attestations to be present when the policy uses AND logic",
+   "C": "The deployment is put in a queue until legal-review approves",
+   "D": "The deployment proceeds with a warning"
+  }
+ },
+ {
+  "id": "S4-207",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Security - Build Caching Risks",
+  "difficulty": "hard",
+  "question": "What is the difference between 'docker build' caching and the security risks it can introduce?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Docker layer caching security risks: (1) Stale packages: if a layer installing packages is cached, new builds skip re-running package installation and inherit the old, potentially vulnerable version. Best practice: use --no-cache for security-sensitive builds or ensure cache invalidation strategy. (2) Cache poisoning: in shared build environments, a malicious actor could poison a cache layer to inject malicious code into subsequent builds. Cloud Build's ephemeral environments reduce (but don't eliminate) this risk.\n\nElimination: A is wrong — build caching has real security implications. C is wrong — caching is about speed, not encryption. D is wrong — Docker build cache is not aware of CVE databases; it's a file-level cache.",
+  "options": {
+   "A": "Docker build caching has no security implications",
+   "B": "Build caching reuses previous layer results for speed, but cached layers may contain outdated, vulnerable versions of packages that were installed in earlier builds — cache poisoning can also be a concern in shared build environments",
+   "C": "Docker build caching encrypts all layers",
+   "D": "Build caching is automatically invalidated when new CVEs are published"
+  }
+ },
+ {
+  "id": "S4-208",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Allowlist Exemptions",
+  "difficulty": "medium",
+  "question": "What is an 'allowlist exemption' in Binary Authorization policy for specific images (e.g., system images)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization allowlist exemptions (also called 'allow patterns') let you specify image paths (e.g., k8s.gcr.io/**, gcr.io/google-containers/**) that are exempt from attestation requirements. This is necessary for: (1) Kubernetes system containers (kube-proxy, CoreDNS) that are managed by Google and can't be attested via your pipeline; (2) Third-party operators (cert-manager, prometheus) from trusted registries. The exemption should be as narrow as possible (prefer specific digests over wildcards).\n\nElimination: A is wrong — allowlists in Binary Authorization are for images, not developers. C is wrong — allowlist exemptions are for SPECIFIC images (system containers), not emergency bypasses (that's Break Glass). D is wrong — audit log entries are generated by the admission controller; allowlist exemptions are policy configurations.",
+  "options": {
+   "A": "A list of approved developers",
+   "B": "A policy rule that allows specific container images (by registry path or digest) to bypass attestation requirements — used for system containers (node-exporter, Kubernetes system containers) that cannot go through the attestation workflow",
+   "C": "A temporary permission for emergency deployments",
+   "D": "An exception log entry recorded by Binary Authorization"
+  }
+ },
+ {
+  "id": "S4-209",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Security - Image Digest Pinning",
+  "difficulty": "hard",
+  "question": "Why is it important to validate container images by DIGEST rather than TAG in Kubernetes deployment manifests?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Tag mutation attack scenario: your CI/CD tests and attests 'myapp:v1.2.3' (digest sha256:abc). An attacker pushes a malicious image overwriting that tag. The next Kubernetes deployment (or rolling restart) pulls the new malicious image with the same tag 'v1.2.3' but different content. Using the digest 'myapp@sha256:abc' ensures Kubernetes runs EXACTLY the image that was attested, regardless of tag mutation.\n\nElimination: A is wrong — tags and digests have similar pull performance. C is wrong — Kubernetes supports both tags and digests; digests are just more secure. D is wrong — while Binary Authorization enforces by digest internally, the deployment manifest can reference either; using digests provides the additional guarantee at the scheduling layer.",
+  "options": {
+   "A": "Digests load faster than tags",
+   "B": "Tags are mutable pointers that can be repointed to different images; using digests ensures Kubernetes always runs the EXACT image that was tested and attested — preventing a 'latest tag swap' attack",
+   "C": "Kubernetes doesn't support tags",
+   "D": "Digests are required for Binary Authorization regardless of manifest"
+  }
+ },
+ {
+  "id": "S4-210",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Service Account Security",
+  "difficulty": "medium",
+  "question": "What is the 'Cloud Build service account' best practice for IaC security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build service account least privilege: the default Cloud Build SA has broad permissions (Editor role). Best practice: create dedicated SAs per pipeline with only the required permissions. A Terraform 'apply' pipeline SA needs: permissions to create/modify specific resource types, access to the Terraform state bucket, ability to create attestations (if also doing Binary Authorization). If this SA is compromised (via a malicious build step), the blast radius is limited to what that SA can do.\n\nElimination: A is wrong — the default SA has overly broad permissions (Editor) that violate least privilege. C is wrong — roles/owner on a build SA means any compromised build can do ANYTHING in the project. D is wrong — Cloud Build always operates as a service account.",
+  "options": {
+   "A": "Use the default Cloud Build service account (cloudbuild.gserviceaccount.com) for all builds",
+   "B": "Create a dedicated, narrowly-scoped service account for each Cloud Build pipeline/trigger, granting only the specific permissions needed for that pipeline (e.g., a Terraform pipeline SA with specific Terraform resource permissions, not Editor)",
+   "C": "Give Cloud Build service accounts roles/owner for flexibility",
+   "D": "Cloud Build does not use service accounts"
+  }
+ },
+ {
+  "id": "S4-211",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Sink Quotas",
+  "difficulty": "medium",
+  "question": "What is the maximum number of Log Sinks that can be configured per GCP project?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging allows creating multiple sinks per project. The practical limit is governed by GCP quotas (typically around 200 sinks per project) rather than a hard architectural limit. In practice, most organizations use a small number of sinks (e.g., one to BigQuery, one to GCS for archival, one to Pub/Sub for SIEM). Having too many sinks is an operational complexity concern; the technical limit is generous.\n\nElimination: A is wrong — you can create multiple sinks. B is wrong — there is no hard 10-sink limit. C is incorrect as a hard limit; the actual quota is higher.",
+  "options": {
+   "A": "1",
+   "B": "10",
+   "C": "200",
+   "D": "There is no hard limit; hundreds of sinks can be created per project (subject to quota limits typically around 200+)"
+  }
+ },
+ {
+  "id": "S4-212",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC ETD - Privileged Container Detection",
+  "difficulty": "hard",
+  "question": "When ETD detects 'Initial Access: Privileged Container Launched,' what does this indicate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ETD's 'Privileged Container Launched' finding detects containers being started with dangerous security contexts: privileged mode (container has full host access), hostPID/hostNetwork (shares host namespaces), dangerous Linux capabilities (CAP_SYS_ADMIN, etc.). These settings dramatically reduce container isolation and enable escape to the host. This is often an attacker's goal after gaining initial access to a Kubernetes cluster.\n\nElimination: A is wrong — normal node pool creation doesn't trigger this ETD finding. C is wrong — Cloud Run services are not monitored by this specific ETD rule (Cloud Run enforces security by design). D is wrong — IAM changes are recorded in Admin Activity Logs and monitored by different ETD rules.",
+  "options": {
+   "A": "A normal GKE node pool was created",
+   "B": "A container was launched with privilege escalation settings (e.g., privileged:true, hostPID:true, dangerous capabilities) that could enable a container escape or host takeover",
+   "C": "A new Cloud Run service was deployed",
+   "D": "A service account was granted a new role"
+  }
+ },
+ {
+  "id": "S4-213",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Packet Mirroring - Policy Components",
+  "difficulty": "hard",
+  "question": "What is 'Packet Mirroring policy' and what are its components?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A Packet Mirroring Policy (also called 'Packet Mirroring' resource) configures: (1) Mirrored resources: specific VMs, subnets, or instance tags/groups to mirror; (2) Collector destination: the Internal L4 LB that receives mirrored packets; (3) Traffic filter: optionally filter by IP range or protocol/port to reduce mirror volume and cost; (4) Direction: mirror ingress only, egress only, or both. The regional constraint means sources and collectors must be in the same region.\n\nElimination: A is wrong — Cloud Armor policies are for WAF rules on HTTP traffic. C is wrong — VPC firewall policies control traffic allow/deny; they don't copy packets to a collector. D is wrong — Cloud IDS defines threat severity settings, not the mirroring policy itself.",
+  "options": {
+   "A": "A Cloud Armor policy for packet inspection",
+   "B": "A Packet Mirroring policy defines: mirrored resources (source VMs/subnets), collector destination (Internal LB), filter (optional traffic filter by protocol/port), and whether to mirror INGRESS, EGRESS, or BOTH traffic directions",
+   "C": "A VPC firewall policy for deep packet inspection",
+   "D": "A Cloud IDS policy for threat signatures"
+  }
+ },
+ {
+  "id": "S4-214",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "VPC Flow Logs - Enhanced Metadata Cost",
+  "difficulty": "medium",
+  "question": "What is the cost impact of enabling 'enhanced metadata' in VPC Flow Logs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Flow Logs metadata enrichment adds fields like VM name, project ID, zone, VPC network, geographic info for external IPs, and RTT. More fields per log entry means larger log entries and higher ingestion/storage costs. The trade-off: richer context eliminates the need to join flow logs with other data sources during investigation, saving analyst time. For security-sensitive subnets, the operational benefit often outweighs the marginal cost increase.\n\nElimination: A is wrong — larger log entries with more fields do increase ingestion costs. C is wrong — metadata enrichment adds data, it doesn't compress. D is wrong — enhanced metadata (metadata annotations) are a supported feature of VPC Flow Logs.",
+  "options": {
+   "A": "Enhanced metadata is free",
+   "B": "Enhanced metadata increases log entry size (more fields per record) and may increase ingestion costs, but provides richer security and networking context (GCP resource identifiers, geographic data) that reduces investigation time",
+   "C": "Enhanced metadata reduces cost by compressing logs",
+   "D": "Enhanced metadata is not available in VPC Flow Logs"
+  }
+ },
+ {
+  "id": "S4-215",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Sources Integration",
+  "difficulty": "hard",
+  "question": "What is 'SCC Source' and how does it allow third-party security tools to integrate with SCC?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC Sources enable ecosystem integration. A 'Source' is an SCC resource representing a security tool or system that can create findings. Google's built-in sources include SHA, ETD, CTD. Third-party vendors (CrowdStrike, Palo Alto, Lacework, Prisma Cloud) create their own Sources and publish findings from their tools into SCC via the Security Command Center API. This gives security teams a single unified dashboard showing findings from all security tools, not just Google's native tools.\n\nElimination: A is wrong — SCC Sources are about finding providers, not network data sources. C is wrong — SCC Sources are registered API identities, not code repositories. D is wrong — Standard tier includes Google's built-in Sources; this answer conflates different concepts.",
+  "options": {
+   "A": "A SCC Source is a data source for network traffic",
+   "B": "An SCC Source is a registered provider identity that can create findings in SCC; third-party security tools (e.g., CrowdStrike, Palo Alto) register as Sources and publish their findings to SCC via the API, appearing alongside Google's native findings",
+   "C": "A SCC Source is a source code repository for SCC rules",
+   "D": "SCC Sources are alternative names for SCC Standard tier"
+  }
+ },
+ {
+  "id": "S4-216",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "VPC Flow Logs - Aggregation Interval",
+  "difficulty": "medium",
+  "question": "A VPC subnet has Flow Logs enabled with a 30-second aggregation interval. What does the aggregation interval affect?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Flow Logs aggregation interval determines how multiple individual TCP/UDP flows between the same 5-tuple are combined into a single log entry. Options: 5s (most granular, highest volume), 30s (default balance), 60s, 300s, 600s (most compressed, lowest volume). Shorter intervals are better for security investigation (can see individual connection timing). Longer intervals reduce cost but lose timing granularity within the interval window.\n\nElimination: A is wrong — retention is controlled by the Cloud Logging bucket retention policy, not aggregation interval. C is wrong — log ingestion latency is approximately constant; aggregation interval affects granularity, not ingestion speed. D is wrong — encryption is not related to aggregation interval.",
+  "options": {
+   "A": "How long logs are retained",
+   "B": "The time window over which individual flows are aggregated into a single log entry; shorter intervals (5 seconds) produce more granular but higher-volume logs; longer intervals (600 seconds) reduce volume but decrease granularity",
+   "C": "How quickly logs appear in Cloud Logging",
+   "D": "The encryption strength of the logs"
+  }
+ },
+ {
+  "id": "S4-217",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Privileged Access Management - JIT Access",
+  "difficulty": "hard",
+  "question": "What is the recommended way to implement 'just-in-time (JIT) access' to GCP resources for security engineers?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "JIT access eliminates standing privileged access: instead of always-on elevated permissions, security engineers request access for a specific purpose and time window. GCP's Privileged Access Manager (PAM) enables: (1) Engineers request elevated access (e.g., 'I need roles/bigquery.admin for 2 hours to investigate incident X'); (2) Approver approves; (3) PAM grants the role temporarily; (4) Access is automatically revoked after the time window; (5) All access is logged in Cloud Audit Logs. This eliminates the risk of persistent standing privileges.\n\nElimination: A is wrong — permanent Owner access for all security engineers violates least privilege. C is wrong — creating temporary SAs is complex to manage and still requires someone with permissions to create and delete them. D is wrong — SSH certificates are for compute access; PAM handles broader GCP resource access.",
+  "options": {
+   "A": "Give security engineers permanent Owner access",
+   "B": "Use Privileged Access Manager (PAM) or a similar tool to grant temporary, time-limited elevated permissions upon request with approval, logging all access and automatically revoking when the time window expires",
+   "C": "Create temporary service accounts for each access request",
+   "D": "Use SSH certificates that expire after one hour"
+  }
+ },
+ {
+  "id": "S4-218",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - CMEK Encryption",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Logging's CMEK encryption' and when is it required?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging CMEK (applied to Cloud Logging Buckets): (1) By default, logs are encrypted at rest with Google-managed keys. (2) CMEK lets you specify a Cloud KMS key to encrypt the log data; you control key rotation and can revoke access by disabling the key. (3) Required for: government/defense agencies with strict key control mandates, financial services with FIPS 140-2 key control requirements, and any environment where 'who can decrypt my audit logs?' is a compliance question. Revoking the KMS key renders the logs undecryptable.\n\nElimination: A is wrong — CMEK provides encryption, not the absence of it. C is wrong — CMEK applies to Cloud Logging Buckets (not just VPC Flow Logs); it covers all logs stored in that bucket. D is wrong — default encryption uses Google-managed keys, not customer-managed keys.",
+  "options": {
+   "A": "CMEK for Cloud Logging means logs are stored unencrypted",
+   "B": "CMEK (Customer-Managed Encryption Keys) for Cloud Logging allows you to encrypt log data at rest with your own Cloud KMS keys, required for regulatory environments where you must control the encryption keys used for sensitive audit data",
+   "C": "CMEK is only available for VPC Flow Logs",
+   "D": "Cloud Logging uses CMEK by default for all logs"
+  }
+ },
+ {
+  "id": "S4-219",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Sensitive Data Protection Integration",
+  "difficulty": "hard",
+  "question": "How does SCC's 'Sensitive Data Protection' integration help identify the most critical assets to protect?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC integrates with Sensitive Data Protection (the newer name for Cloud DLP): (1) DLP scans BigQuery tables, GCS buckets, Datastore, etc. for sensitive data; (2) DLP findings appear in SCC as 'Sensitive Data Findings'; (3) SCC correlates these with security findings to provide context-aware prioritization. A 'PUBLIC_BUCKET' finding for a bucket containing 1M credit card numbers has a very different risk level than the same finding for an empty dev bucket. This context helps security teams focus remediation efforts.\n\nElimination: A is wrong — Sensitive Data Protection/DLP detects and classifies data; it doesn't block access. C is wrong — DLP is for discovery/classification; encryption is handled by Cloud KMS and server-side encryption. D is wrong — Data Access Logs record who accessed data; DLP findings identify where sensitive data exists.",
+  "options": {
+   "A": "SCC Sensitive Data Protection blocks access to sensitive data",
+   "B": "Sensitive Data Protection (Cloud DLP) scans GCP resources for sensitive data (PII, PHI, PCI data, credentials) and sends findings to SCC; SCC uses data sensitivity as a factor in prioritizing findings — a misconfiguration on a resource containing credit card numbers is more urgent than the same misconfiguration on an empty bucket",
+   "C": "Sensitive Data Protection encrypts data automatically",
+   "D": "SCC Sensitive Data Protection replaces Data Access Logs"
+  }
+ },
+ {
+  "id": "S4-220",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Incident Investigation - Brute Force",
+  "difficulty": "medium",
+  "question": "What is the correct approach for investigating a 'brute force login attack' on a GCP project's Cloud Console detected by ETD?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Brute force investigation workflow: (1) Admin Activity Logs filter for authentication failures on the targeted account (google.login.LoginService.loginFailed events); (2) Check if any subsequent successful login occurred from the same or different IP (possible account compromise); (3) Verify MFA status on the targeted account (SHA would have already flagged if MFA is disabled); (4) If a corporate account, check Google Workspace Admin Console; (5) Block malicious IPs if they hit web applications via Cloud Armor. Speed matters — if a successful login followed the brute force, it's an active incident.\n\nElimination: A is wrong — changing the project name doesn't stop the attack. C is wrong — deleting the account could be premature; investigate first. D is wrong — VPC Flow Logs capture network traffic; authentication events are in Admin Activity Logs.",
+  "options": {
+   "A": "Change the project's name to confuse the attacker",
+   "B": "Immediately check Admin Activity Logs to identify: which account was targeted, how many failed attempts, source IPs; correlate with successful logins (possible successful compromise); check if MFA is enforced on the targeted account; consider blocking source IPs in Cloud Armor if applicable",
+   "C": "Delete the targeted user account",
+   "D": "Enable VPC Flow Logs for better visibility"
+  }
+ },
+ {
+  "id": "S4-221",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "cosign - Container Signing",
+  "difficulty": "expert",
+  "question": "What is the 'cosign' tool and how does it relate to Binary Authorization?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "cosign (from the sigstore project) enables: (1) Container image signing using OIDC-based keyless signing (no long-lived keys needed, leverages GitHub/Google OIDC tokens); (2) Signatures stored in OCI registries alongside images; (3) Transparency log (Rekor) records all signatures publicly for auditability; (4) Binary Authorization supports cosign-generated attestations as a modern alternative to PGP-based attestations. This is the emerging industry standard for software supply chain security.\n\nElimination: A is wrong — cosign is an open-source CNCF project, not Google-proprietary. C is wrong — cosign signs container images, not code in general; it's not a CA. D is wrong — cosign uses either OIDC-based keyless signing or KMS-backed keys; Cloud KMS is often the backend for key storage.",
+  "options": {
+   "A": "cosign is Google's proprietary signing tool for containers",
+   "B": "cosign is an open-source tool (part of sigstore) for signing and verifying container image signatures; it can be used as an Attestor mechanism in Binary Authorization workflows, integrating with Rekor (transparency log) for keyless signing",
+   "C": "cosign is a code signing certificate authority",
+   "D": "cosign replaces Cloud KMS for all signing operations in GCP"
+  }
+ },
+ {
+  "id": "S4-222",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD Security - Source Repository Integration",
+  "difficulty": "medium",
+  "question": "What is the purpose of 'Cloud Source Repositories' or GitHub integration in a secure GCP CI/CD pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Source repositories (Cloud Source Repositories, GitHub, GitLab, Bitbucket) serve as the entry point for the CI/CD security chain: (1) All code changes go through Pull Requests (review + approval); (2) Branch protection prevents direct pushes to production branches; (3) Commit signing provides identity verification; (4) Cloud Build triggers fire only on authenticated pushes to protected branches. The security chain is only as strong as the weakest link — source repository integrity is the foundation.\n\nElimination: A is wrong — container images are stored in Artifact Registry, not source repositories. C is wrong — Cloud Build integrates with Cloud Source Repositories, GitHub, GitLab, and Bitbucket. D is wrong — source repositories are the active development environment, not just backup.",
+  "options": {
+   "A": "To store container images alongside source code",
+   "B": "As the source of truth for code changes that trigger Cloud Build pipelines; enforcing branch protection and commit signing at the repository level ensures the pipeline only builds reviewed, authenticated code",
+   "C": "Cloud Build cannot integrate with external source repositories",
+   "D": "Source repositories are only used for backup purposes"
+  }
+ },
+ {
+  "id": "S4-223",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "IaC - Policy Tools Comparison",
+  "difficulty": "expert",
+  "question": "What is 'Terraform sentinel policy' and how does it compare to terraform-validator in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Comparison: Sentinel: (1) HashiCorp enterprise product; (2) Built into Terraform Cloud/Enterprise; (3) Sentinel language for policy rules; (4) Blocks applies within the Terraform Cloud workflow. terraform-validator: (1) Open source from Google; (2) Runs in any CI/CD pipeline; (3) Uses Google's config validator constraint format; (4) Checks terraform plan output against GCP-specific constraints. Both enforce IaC security policies; the choice depends on whether you use Terraform Cloud/Enterprise (Sentinel) or Cloud Build (terraform-validator).\n\nElimination: A is wrong — they have different implementations, ecosystems, and pricing models. C is wrong — both can work with GCP; Sentinel is platform-agnostic within the HashiCorp ecosystem. D is wrong — Sentinel is a policy engine, not a replacement for Terraform itself.",
+  "options": {
+   "A": "Sentinel and terraform-validator are identical tools",
+   "B": "Sentinel (HashiCorp) is a paid, enterprise policy-as-code framework built into Terraform Cloud/Enterprise; terraform-validator is an open-source GCP-specific tool checking terraform plans against Google's constraint framework. Both enforce policies, but Sentinel is tightly integrated with the Terraform workflow",
+   "C": "Sentinel is only for AWS; terraform-validator is for GCP",
+   "D": "Sentinel replaces Terraform itself"
+  }
+ },
+ {
+  "id": "S4-224",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Private GKE Clusters - Supply Chain Security",
+  "difficulty": "medium",
+  "question": "What is the security benefit of using 'private GKE clusters' in the context of the software supply chain?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Private GKE clusters + Binary Authorization provide layered supply chain security: (1) Private cluster: the Kubernetes API server is not publicly accessible — attackers cannot reach kubectl even with stolen credentials from an internet-connected machine; (2) Authorized networks: only specific IP ranges (VPN, Cloud Bastion, Cloud Build's private pool) can reach the API server; (3) Binary Authorization: even if someone reaches the API server from an authorized network, they still can't deploy without valid attestations. Defense in depth.\n\nElimination: A is wrong — 'private' in private clusters refers to the control plane network, not image visibility in registries. C is wrong — private clusters can and should still use Binary Authorization. D is wrong — container scanning is an Artifact Registry/Container Analysis feature, independent of cluster network configuration.",
+  "options": {
+   "A": "Private clusters make container images private",
+   "B": "Private GKE clusters have no public endpoint for the Kubernetes API server; only authorized private networks can reach the API server, preventing unauthorized deployments via the Kubernetes API from the internet (even with valid kubectl credentials)",
+   "C": "Private clusters disable Binary Authorization",
+   "D": "Private clusters automatically enable container scanning"
+  }
+ },
+ {
+  "id": "S4-225",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD - Pre-submit vs Post-submit Checks",
+  "difficulty": "medium",
+  "question": "What is a 'pre-submit check' in CI/CD security and how does it differ from a 'post-submit check'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CI/CD security check timing: Pre-submit (PR pipeline): runs on every PR — fastest feedback loop, catches issues early, prevents bad code from entering main. Includes: linting, unit tests, SAST, secrets scanning, IaC validation. Post-submit (main branch pipeline): runs after merge — authoritative build producing the artifact that will be deployed. Includes: full integration tests, container build + scan, attestation creation, deployment to staging. Tiering checks this way: fast feedback for developers (pre-submit) + thorough validation before production (post-submit).\n\nElimination: A is wrong — they serve different purposes at different stages; they're not simply redundant. C is wrong — both can check source code or artifacts; the distinction is timing relative to merge. D is wrong — pre-submit checks often run on every commit in a PR, making them potentially slower than post-submit; speed isn't the differentiating factor.",
+  "options": {
+   "A": "They are the same check run at different times for redundancy",
+   "B": "Pre-submit checks run BEFORE code is merged (in a PR pipeline) — catching issues before they enter the main branch; post-submit checks run AFTER merge (on the main branch pipeline) — final gate before deployment",
+   "C": "Pre-submit is for source code; post-submit is for container images",
+   "D": "Post-submit checks are faster than pre-submit checks"
+  }
+ },
+ {
+  "id": "S4-226",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging vs Cloud Monitoring",
+  "difficulty": "easy",
+  "question": "What is the difference between 'Cloud Logging' and 'Cloud Monitoring' in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Fundamental difference: Cloud Logging: event-based (discrete log entries with timestamp, severity, payload). Stores what happened. Cloud Monitoring: metric-based (continuous numeric time-series). Tracks how things changed over time. They complement each other: Cloud Logging for 'what events occurred'; Cloud Monitoring for 'how does CPU/error-rate/request-count trend over time?' Log-Based Metrics convert log events into metrics for Cloud Monitoring alerts.\n\nElimination: A is wrong — they are distinct products serving different purposes. C is wrong — Cloud Monitoring covers infrastructure, application, and custom metrics, not just networking. D is wrong — both have free tiers and usage-based pricing.",
+  "options": {
+   "A": "They are the same product",
+   "B": "Cloud Logging stores and manages log entries (structured/unstructured text events); Cloud Monitoring stores and analyzes metrics (numeric time-series data), provides alerting policies, and creates dashboards. They integrate (Log-Based Metrics bridge between them)",
+   "C": "Cloud Monitoring is for network monitoring only",
+   "D": "Cloud Logging is paid; Cloud Monitoring is free"
+  }
+ }
+]

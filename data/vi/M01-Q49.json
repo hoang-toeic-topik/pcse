@@ -1,0 +1,144 @@
+{
+  "id": "M01-Q49",
+  "subdomain": "4.2",
+  "topic": "Network logs (VPC Flow Logs, Firewall logs, Packet Mirroring, Cloud IDS)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Đội bảo mật của một công ty đang đánh giá nên dùng VPC Flow Logs hay Packet Mirroring để phân tích lưu lượng mạng trong môi trường GCP. Đội cần phát hiện hành vi C2 beaconing (gửi tín hiệu tới máy chủ điều khiển) từ một VM có thể đã bị xâm nhập bằng cách phân tích NỘI DUNG PAYLOAD của các kết nối đáng ngờ. Công cụ nào cung cấp khả năng này và vì sao công cụ còn lại KHÔNG?",
+  "questionAnalysisVi": {
+    "problem": "Chọn công cụ cho phép kiểm tra nội dung gói tin để phát hiện C2.",
+    "constraints": [
+      "Cần phân tích PAYLOAD, không chỉ metadata",
+      "Mục tiêu là VM có thể bị xâm nhập"
+    ],
+    "testedKnowledge": "Khác biệt giữa VPC Flow Logs (metadata) và Packet Mirroring (bản sao gói tin đầy đủ)."
+  },
+  "keywords": [
+    {
+      "term": "PAYLOAD content",
+      "noteVi": "→ cần bản sao gói tin, Packet Mirroring"
+    },
+    {
+      "term": "C2 (command and control) beaconing",
+      "noteVi": "→ phát hiện mối đe doạ cần deep packet inspection"
+    },
+    {
+      "term": "VPC Flow Logs vs. Packet Mirroring",
+      "noteVi": "→ metadata vs gói tin đầy đủ"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Đảo ngược khả năng: VPC Flow Logs chỉ ghi metadata (5-tuple, bytes, packets, thời gian), không ghi payload; còn Packet Mirroring mới sao chép gói tin đầy đủ.",
+      "whenToUse": "Không có tình huống đúng; Flow Logs chỉ phù hợp khi cần metadata."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Packet Mirroring sao chép gói tin thật (header + payload) tới collector phía sau internal load balancer (IDS, Zeek, Suricata) để deep packet inspection. VPC Flow Logs chỉ có metadata kết nối nên không thấy nội dung beacon.",
+      "whenToUse": "Khi cần phân tích forensic, IDS/IPS bên thứ ba hoặc kiểm tra nội dung L7 của lưu lượng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Flow Logs không ghi payload; điểm khác biệt không phải khả năng lọc port mà là metadata vs nội dung gói tin.",
+      "whenToUse": "Không có; nếu chỉ cần thống kê theo port thì Flow Logs (với filter) là đủ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud IDS dựa trên Packet Mirroring để nhận gói tin, không dùng VPC Flow Logs cho payload; câu 'either sufficient' sai vì Flow Logs không thể kiểm tra payload.",
+      "whenToUse": "Khi muốn dịch vụ IDS managed (công nghệ Palo Alto) phát hiện malware, C2, exploit mà không tự vận hành collector."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**VPC Flow Logs**: mẫu metadata kết nối (IP, port, protocol, bytes), không có payload.",
+    "**Packet Mirroring**: sao chép toàn bộ gói tin tới collector qua internal passthrough load balancer.",
+    "**Cloud IDS**: dịch vụ managed dùng Packet Mirroring, phát hiện threat ở L7.",
+    "Lưu lượng TLS mã hoá vẫn hạn chế khả năng đọc payload, nhưng có thể phân tích JA3/SNI, nhịp beacon."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VPC Flow Logs vs Packet Mirroring",
+      "differenceVi": "Flow Logs = ai nói chuyện với ai, bao nhiêu byte; Packet Mirroring = nói gì (nội dung)."
+    },
+    {
+      "services": "Packet Mirroring vs Cloud IDS",
+      "differenceVi": "Packet Mirroring chỉ sao chép; Cloud IDS là dịch vụ phân tích managed sử dụng bản sao đó."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá payload, deep packet inspection, IDS bên thứ ba → Packet Mirroring.",
+    "eliminationKeywords": [
+      "Flow Logs có payload → sai",
+      "cả hai đều có payload → sai"
+    ],
+    "traps": [
+      "Chọn Cloud IDS vì nghe 'phát hiện C2', nhưng lý giải trong đáp án sai."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện C2 bằng Packet Mirroring",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM bị xâm nhập",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Packet Mirroring policy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Internal LB → collector IDS",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Phân tích payload",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Cảnh báo C2 beaconing",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "lưu lượng"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "bản sao gói tin"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "DPI"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "phát hiện"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Packet Mirroring overview",
+      "url": "https://cloud.google.com/vpc/docs/packet-mirroring"
+    },
+    {
+      "title": "VPC Flow Logs",
+      "url": "https://cloud.google.com/vpc/docs/flow-logs"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

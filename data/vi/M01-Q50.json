@@ -1,0 +1,145 @@
+{
+  "id": "M01-Q50",
+  "subdomain": "1.2",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tổ chức hiện dùng các service account key được tạo và tải xuống thủ công cho một ứng dụng cũ triển khai on-premises gọi GCP API. CISO yêu cầu loại bỏ toàn bộ SA key tồn tại lâu dài trước cuối quý. Máy chủ on-premises chạy workload Linux và có thể tạo workload identity (đội đã thiết lập một OIDC provider của công ty để cấp token cho các workload). Lộ trình chuyển đổi đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Thay SA key bằng cơ chế xác thực không cần khoá cho workload on-premises.",
+    "constraints": [
+      "Loại bỏ HOÀN TOÀN SA key tồn tại lâu dài",
+      "Workload chạy on-premises",
+      "Đã có OIDC provider cấp token cho workload"
+    ],
+    "testedKnowledge": "Workload Identity Federation với OIDC, Security Token Service và service account impersonation."
+  },
+  "keywords": [
+    {
+      "term": "eliminating all long-lived SA keys",
+      "noteVi": "→ không còn SA key nào, kể cả key xoay vòng"
+    },
+    {
+      "term": "on-premises",
+      "noteVi": "→ workload ngoài Google Cloud, dùng federation"
+    },
+    {
+      "term": "corporate OIDC provider",
+      "noteVi": "→ IdP ngoài cho Workload Identity Pool"
+    },
+    {
+      "term": "migration path",
+      "noteVi": "→ chọn kiến trúc đích chuẩn của Google"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tạo SA key mới mỗi giờ vẫn là SA key (file khoá có thể bị đánh cắp), chỉ rút ngắn vòng đời và thêm rủi ro vận hành; không đáp ứng yêu cầu loại bỏ SA key.",
+      "whenToUse": "Chỉ là biện pháp tạm thời khi chưa thể dùng federation; nên kèm Org Policy giới hạn tuổi khoá `iam.serviceAccountKeyExpiryHours`."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Workload Identity Federation: tạo workload identity pool + OIDC provider tin cậy IdP công ty, ánh xạ attribute và cho phép principal impersonate SA (hoặc cấp quyền trực tiếp). Workload đổi OIDC token tại STS API lấy access token ngắn hạn. Không có SA key nào được tạo.",
+      "whenToUse": "Khi workload ngoài Google Cloud (on-prem, AWS, Azure, GitHub Actions, Kubernetes khác) có IdP phát hành token OIDC/SAML/AWS credential."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Vault cấp lease ngắn vẫn dựa trên SA key tồn tại trong GCP; khoá vẫn được tạo và tải xuống, chỉ được quản lý tốt hơn, không loại bỏ hoàn toàn.",
+      "whenToUse": "Khi môi trường không hỗ trợ federation và bắt buộc phải dùng khoá, Vault giúp quản lý vòng đời khoá tập trung."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Google Cloud API xác thực bằng OAuth 2.0 access token; chứng chỉ mTLS client của PKI công ty không thay thế được credential Google. (X.509 federation là tính năng riêng của WIF, không phải gọi API trực tiếp bằng mTLS.)",
+      "whenToUse": "Khi cần thiết bị/endpoint đáp ứng Context-Aware Access dựa trên chứng chỉ, không phải xác thực workload gọi API."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Workload Identity Federation**: Workload identity pool + provider (OIDC, SAML, AWS, X.509) → STS token exchange → access token ngắn hạn.",
+    "Có thể cấp quyền trực tiếp cho principal federated hoặc qua impersonation SA (`roles/iam.workloadIdentityUser`).",
+    "Dùng attribute mapping và attribute condition để giới hạn token nào được chấp nhận.",
+    "Org Policy `iam.disableServiceAccountKeyCreation` giúp ngăn tạo SA key mới sau khi chuyển đổi."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Workload Identity Federation vs Workload Identity Federation for GKE",
+      "differenceVi": "WIF cho workload bên ngoài Google Cloud; bản cho GKE ánh xạ Kubernetes SA trong cluster GKE."
+    },
+    {
+      "services": "WIF vs Workforce Identity Federation",
+      "differenceVi": "Workload = máy/ứng dụng; Workforce = người dùng đăng nhập qua IdP ngoài."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "On-prem/multi-cloud + 'không dùng SA key' + có OIDC/SAML/AWS → Workload Identity Federation.",
+    "eliminationKeywords": [
+      "rotate key → vẫn là key",
+      "Vault lease key → vẫn là key",
+      "mTLS gọi API → không hỗ trợ"
+    ],
+    "traps": [
+      "Nghĩ rằng key ngắn hạn tự xoay vòng là đủ 'eliminate'."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Workload on-prem gọi GCP API không cần key",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Workload Linux on-prem",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Corporate OIDC provider",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Workload Identity Pool + STS",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Impersonate service account",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Gọi GCP API bằng token ngắn hạn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "xin token"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "đổi token"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "access token"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workload Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workload-identity-federation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

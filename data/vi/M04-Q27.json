@@ -1,0 +1,142 @@
+{
+  "id": "M04-Q27",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty xử lý dữ liệu giao dịch bằng các job Dataproc Spark. Các job Spark đọc dữ liệu từ Cloud Storage, xử lý rồi ghi kết quả trở lại Cloud Storage. Đội bảo mật phát hiện log của job Spark chứa số thẻ tín dụng dạng plaintext vì một lập trình viên vô tình log một biến chứa dữ liệu PAN. Biện pháp khắc phục nào ngăn dữ liệu PAN xuất hiện trong log Dataproc/Spark từ nay về sau?",
+  "questionAnalysisVi": {
+    "problem": "Cần loại bỏ nguyên nhân gốc (câu lệnh log biến PAN) và có lớp phòng thủ bổ sung để PAN không lọt vào kho log lâu dài.",
+    "constraints": [
+      "Phải ngăn PAN xuất hiện trong log **từ nay về sau** (phòng ngừa, không chỉ bảo vệ)",
+      "Không được làm mất log hợp lệ",
+      "Nguyên nhân là lỗi code của lập trình viên"
+    ],
+    "testedKnowledge": "Xử lý rò rỉ dữ liệu nhạy cảm (PAN) vào log: sửa nguyên nhân gốc + phòng thủ nhiều lớp bằng Sensitive Data Protection."
+  },
+  "keywords": [
+    {
+      "term": "inadvertently logged a variable",
+      "noteVi": "→ nguyên nhân gốc là code; phải sửa code"
+    },
+    {
+      "term": "plaintext credit card numbers",
+      "noteVi": "→ dữ liệu PCI, cần redact bằng DLP"
+    },
+    {
+      "term": "going forward",
+      "noteVi": "→ cần biện pháp phòng ngừa lâu dài, không chỉ mã hoá"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Mã hoá log bằng CMEK chỉ bảo vệ dữ liệu at rest; ai có quyền đọc log vẫn thấy PAN dạng plaintext. Nó không ngăn PAN xuất hiện trong log nên không giải quyết yêu cầu của đề.",
+      "whenToUse": "Khi yêu cầu là kiểm soát khoá mã hoá cho log bucket (CMEK cho Cloud Logging) vì lý do compliance, không phải che dữ liệu nhạy cảm."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Quét DLP mọi biến trước mỗi lệnh log trong Spark rất phức tạp, tốn chi phí và hiệu năng, đồng thời không sửa câu lệnh log sai. Lập trình viên vẫn có thể log PAN ở chỗ khác mà quên gọi bước quét.",
+      "whenToUse": "Khi một ứng dụng bắt buộc phải ghi log payload người dùng và cần một thư viện logging tập trung tự redact trước khi ghi."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Exclusion filter loại bỏ TOÀN BỘ log entry khớp mẫu, làm mất log vận hành hợp lệ và mất dấu vết điều tra. Regex số thẻ cũng dễ sai, và log bị loại thì không thể khôi phục.",
+      "whenToUse": "Khi muốn giảm chi phí ingest bằng cách bỏ các log ồn ào, không có giá trị (vd: health check), không phải để che dữ liệu nhạy cảm."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "D sửa nguyên nhân gốc bằng code review và xoá câu lệnh log biến PAN, đồng thời thêm lớp phòng thủ: một Cloud Function dùng DLP redact mẫu PAN trước khi log được đưa vào lưu trữ dài hạn. Kết hợp phòng ngừa và phòng thủ nhiều lớp đúng với yêu cầu \"going forward\".",
+      "whenToUse": "Khi dữ liệu nhạy cảm rò vào log do lỗi code: sửa code ngay và bổ sung DLP redaction trên pipeline log để bắt các lỗi tương lai."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Nguyên nhân gốc là code → luôn sửa code trước tiên (secure coding, code review).",
+    "**Sensitive Data Protection** (DLP) có thể de-identify/redact infoType như `CREDIT_CARD_NUMBER` trong luồng log.",
+    "Mã hoá at rest (CMEK) không che dữ liệu khỏi người có quyền đọc.",
+    "Logging exclusion filter **xoá** log entry, không redact từng trường."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CMEK cho log vs DLP redaction",
+      "differenceVi": "CMEK kiểm soát khoá mã hoá at rest; DLP thay thế/che giá trị nhạy cảm để người đọc không thấy."
+    },
+    {
+      "services": "Exclusion filter vs redaction",
+      "differenceVi": "Exclusion bỏ nguyên entry (mất dữ liệu); redaction giữ entry nhưng che phần nhạy cảm."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói dữ liệu nhạy cảm lọt vào log do lỗi lập trình và hỏi cách ngăn về sau.",
+    "eliminationKeywords": [
+      "encrypt at rest → không ngăn hiển thị PAN",
+      "exclusion filter → mất log hợp lệ"
+    ],
+    "traps": [
+      "Nghĩ mã hoá là đủ để tuân thủ PCI",
+      "Chọn giải pháp quét trong code phức tạp mà bỏ qua nguyên nhân gốc"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Sửa rò rỉ PAN vào log",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Lập trình viên",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Code review: xoá log PAN",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Job Dataproc Spark",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Function + DLP redact",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Log lưu trữ dài hạn sạch PAN",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "commit"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "deploy"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "log"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "đã redact"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Sensitive Data Protection overview",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

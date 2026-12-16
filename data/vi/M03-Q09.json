@@ -1,0 +1,153 @@
+{
+  "id": "M03-Q09",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty tài chính được quản lý chặt chẽ yêu cầu không ai được tạo service account key ngoại trừ đội platform trung tâm, mặc dù các team dự án có roles/iam.serviceAccountAdmin trên project của họ. Cơ chế nào ngăn các team dự án tạo SA key nhưng vẫn cho họ quản lý service account?",
+  "questionAnalysisVi": {
+    "problem": "Chặn tạo SA key cho các team dự án, nhưng vẫn giữ quyền quản lý SA của họ.",
+    "constraints": [
+      "Team dự án vẫn có roles/iam.serviceAccountAdmin",
+      "Chỉ đội platform được tạo key",
+      "Vẫn quản lý được service account"
+    ],
+    "testedKnowledge": "Org Policy `iam.disableServiceAccountKeyCreation` và bản chất của predefined role."
+  },
+  "keywords": [
+    {
+      "term": "no GCP service account key can be created",
+      "noteVi": "→ org policy disableServiceAccountKeyCreation"
+    },
+    {
+      "term": "roles/iam.serviceAccountAdmin",
+      "noteVi": "→ role cố định, không thể bỏ bớt permission"
+    },
+    {
+      "term": "still allowing them to manage service accounts",
+      "noteVi": "→ không gỡ role, chỉ chặn hành động tạo key"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Predefined role là tập permission cố định; không thể cấp roles/iam.serviceAccountAdmin 'bỏ bớt' một permission. Muốn vậy phải tạo custom role.",
+      "whenToUse": "Khi tạo custom role từ serviceAccountAdmin nhưng loại `iam.serviceAccountKeys.create`, đó là cách hợp lệ cho từng team."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Org Policy `iam.disableServiceAccountKeyCreation` chặn tạo SA key bất kể IAM role; đặt ở folder/organization và miễn trừ (exception) cho project của đội platform. Team dự án vẫn quản lý SA bình thường.",
+      "whenToUse": "Khi muốn loại bỏ rủi ro SA key trên diện rộng, theo khuyến nghị secure-by-default của Google."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Deny policy từ chối `iam.serviceAccountKeys.create` với ngoại lệ cho principal của đội platform cũng khả thi về kỹ thuật, nhưng Org Policy là kiểm soát chuyên dụng, đơn giản và được khuyến nghị cho mục đích này.",
+      "whenToUse": "Khi cần chặn theo principal (AI được làm) thay vì theo tài nguyên, ví dụ ngoại lệ cho một nhóm cụ thể trên mọi project."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "2-Step Verification áp dụng cho đăng nhập người dùng, không chặn một API cụ thể như tạo SA key.",
+      "whenToUse": "Khi cần tăng cường bảo mật đăng nhập tài khoản người dùng/admin."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`iam.disableServiceAccountKeyCreation` được bật mặc định cho organization mới (secure by default).",
+    "Org Policy áp cho tài nguyên, không phụ thuộc vào role của người gọi.",
+    "Không thể bỏ permission khỏi predefined role; dùng custom role nếu cần.",
+    "Ưu tiên giải pháp không cần key: Workload Identity Federation, impersonation."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs Deny policy",
+      "differenceVi": "Org Policy chặn hành động trên tài nguyên cho mọi người; Deny policy chặn principal cụ thể dùng permission."
+    },
+    {
+      "services": "Predefined vs custom role",
+      "differenceVi": "Predefined cố định; custom role cho phép chọn permission."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'chặn X dù người dùng có role admin' cho hành động có constraint sẵn → Organization Policy.",
+    "eliminationKeywords": [
+      "role without permission → không thể với predefined role",
+      "2SV → xác thực người dùng, loại"
+    ],
+    "traps": [
+      "Nghĩ predefined role có thể chỉnh sửa",
+      "Chọn Deny policy khi đã có constraint chuyên dụng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn tạo SA key bằng Org Policy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Team dự án (serviceAccountAdmin)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Tạo SA key",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Org Policy disableSAKeyCreation",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Project đội platform?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Cho phép tạo key",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Bị chặn",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có (exception)"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Restricting service account usage",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/restricting-service-accounts"
+    },
+    {
+      "title": "Best practices for managing service account keys",
+      "url": "https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

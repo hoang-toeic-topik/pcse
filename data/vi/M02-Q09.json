@@ -1,0 +1,134 @@
+{
+  "id": "M02-Q09",
+  "subdomain": "1.2",
+  "topic": "Service account impersonation & short-lived credentials",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn cho phép một service account GCP cụ thể nhận danh tính của một service account khác (SA impersonation) để truy cập Cloud SQL. SA đích có role Cloud SQL Client. Tuy nhiên, đội bảo mật muốn đảm bảo việc impersonation chỉ xảy ra TRONG cùng project và không thể dùng để truy cập tài nguyên ở project khác. Cấu hình nào cho phép impersonation với ràng buộc này?",
+  "questionAnalysisVi": {
+    "problem": "Cấu hình SA impersonation theo least privilege, phạm vi truy cập giới hạn trong project hiện tại.",
+    "constraints": [
+      "SA nguồn mạo danh đúng MỘT SA đích",
+      "Không được truy cập tài nguyên project khác",
+      "SA đích chỉ có Cloud SQL Client"
+    ],
+    "testedKnowledge": "roles/iam.serviceAccountTokenCreator ở cấp resource (trên SA đích) và quyền hiệu lực khi impersonate."
+  },
+  "keywords": [
+    {
+      "term": "assume the identity of another service account",
+      "noteVi": "→ impersonation → Token Creator"
+    },
+    {
+      "term": "WITHIN the same project",
+      "noteVi": "→ phạm vi do quyền của SA đích quyết định"
+    },
+    {
+      "term": "Cloud SQL Client",
+      "noteVi": "→ quyền duy nhất SA đích có"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Cấp `roles/iam.serviceAccountTokenCreator` cho SA nguồn trên CHÍNH SA đích (binding cấp resource) cho phép tạo access token ngắn hạn cho SA đích. Khi impersonate, SA nguồn chỉ có đúng quyền của SA đích – Cloud SQL Client trong project này – nên không có quyền ở project khác.",
+      "whenToUse": "Khi một workload cần tạm thời dùng quyền của SA khác với credential ngắn hạn, không dùng key."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "`roles/iam.serviceAccountUser` cho phép GẮN SA vào tài nguyên (VM, Cloud Run…) / actAs, không phải tạo token để impersonate trực tiếp; và nó không 'tự động giới hạn trong project' – giới hạn đến từ quyền của SA đích.",
+      "whenToUse": "Khi một user/SA cần deploy tài nguyên chạy dưới danh nghĩa SA đó (vd: tạo VM với SA được chỉ định)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "`roles/iam.serviceAccountAdmin` ở cấp project quá rộng: cho phép quản lý mọi SA trong project (tạo, sửa, set IAM policy), vi phạm least privilege và có thể leo thang đặc quyền.",
+      "whenToUse": "Khi một đội quản trị IAM cần quản lý vòng đời service account của project."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Workload Identity Federation dành cho identity bên NGOÀI Google Cloud; không dùng cho SA-to-SA impersonation, và đáp án còn hướng tới cross-project – ngược ràng buộc.",
+      "whenToUse": "Khi workload chạy ở AWS/Azure/GitHub Actions cần lấy credential GCP không dùng key."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Impersonation cần `iam.serviceAccounts.getAccessToken` – có trong roles/iam.serviceAccountTokenCreator.",
+    "Cấp role trên SA đích (resource-level) thay vì cấp ở project để tránh mạo danh mọi SA.",
+    "Khi impersonate, quyền hiệu lực = quyền của SA đích.",
+    "serviceAccountUser = actAs (gắn SA vào tài nguyên)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "serviceAccountTokenCreator vs serviceAccountUser",
+      "differenceVi": "TokenCreator tạo token để gọi API như SA; User cho phép gắn SA vào tài nguyên/actAs."
+    },
+    {
+      "services": "Impersonation vs Workload Identity Federation",
+      "differenceVi": "Impersonation là trong Google Cloud; WIF cho identity ngoài Google Cloud."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ 'impersonate'/'assume identity' + yêu cầu least privilege.",
+    "eliminationKeywords": [
+      "serviceAccountAdmin → quá rộng",
+      "Workload Identity Federation → sai bối cảnh"
+    ],
+    "traps": [
+      "Nhầm serviceAccountUser với TokenCreator"
+    ]
+  },
+  "flowDiagram": {
+    "title": "SA impersonation tới Cloud SQL",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SA nguồn",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "TokenCreator trên SA đích",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Token ngắn hạn SA đích",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud SQL (cùng project)",
+        "kind": "resource"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "generateAccessToken"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Cloud SQL Client"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Service account impersonation",
+      "url": "https://cloud.google.com/iam/docs/service-account-impersonation"
+    },
+    {
+      "title": "Create short-lived credentials",
+      "url": "https://cloud.google.com/iam/docs/create-short-lived-credentials-direct"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

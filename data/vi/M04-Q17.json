@@ -1,0 +1,165 @@
+{
+ "id": "M04-Q17",
+ "subdomain": "2.2",
+ "topic": "GKE security",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty đang thiết kế bảo mật mạng cho một cluster GKE production. Họ muốn đảm bảo: (1) Pod không thể tạo kết nối outbound tuỳ ý ra Internet, (2) Lưu lượng bên ngoài chỉ tới được các pod dịch vụ được chỉ định, (3) Giao tiếp pod-to-pod trong cluster theo mô hình cho phép tường minh (explicit allow). Cách tiếp cận nhiều lớp nào thoả mãn cả ba?",
+ "questionAnalysisVi": {
+  "problem": "Thiết kế phòng thủ nhiều lớp cho GKE: kiểm soát egress, ingress và lưu lượng đông-tây giữa các pod.",
+  "constraints": [
+   "Chặn egress Internet tuỳ ý",
+   "Ingress chỉ tới dịch vụ được chỉ định",
+   "Pod-to-pod theo mô hình explicit allow"
+  ],
+  "testedKnowledge": "Chọn đúng công cụ cho từng lớp: VPC firewall, GKE Ingress, Kubernetes NetworkPolicy."
+ },
+ "keywords": [
+  {
+   "term": "arbitrary outbound internet connections",
+   "noteVi": "→ firewall egress deny + allow cụ thể"
+  },
+  {
+   "term": "designated service pods",
+   "noteVi": "→ Ingress chỉ route tới service đã cấu hình"
+  },
+  {
+   "term": "explicit allow model",
+   "noteVi": "→ NetworkPolicy default-deny + allow"
+  },
+  {
+   "term": "layered approach",
+   "noteVi": "→ mỗi lớp một công cụ"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Mỗi yêu cầu có công cụ đúng: firewall egress deny-all kèm allow cụ thể chặn kết nối ra ngoài ở tầng VPC; GKE Ingress chỉ route tới backend được khai báo; NetworkPolicy với allow tường minh hiện thực mô hình default-deny giữa pod.",
+   "whenToUse": "Phù hợp cho thiết kế bảo mật mạng GKE production theo chiều sâu, cần kiểm soát cả egress, ingress và east-west."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Bỏ Cloud NAT không chặn được node có IP công khai; ClusterIP không giải quyết việc chọn service nào được public; bật Dataplane V2 chỉ là engine thực thi, tự nó không tạo policy allow tường minh.",
+   "whenToUse": "Dataplane V2 hữu ích khi muốn thực thi NetworkPolicy hiệu năng cao và có network policy logging; bỏ NAT hợp lý cho cluster private không có IP công khai."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Cloud Armor chỉ bảo vệ lưu lượng vào qua external LB, không kiểm soát egress; NodePort mở cổng trên mọi node; security context hạn chế capability Linux, không phải chính sách mạng giữa pod.",
+   "whenToUse": "Cloud Armor đúng khi cần WAF/chống DDoS cho dịch vụ public; security context đúng khi cần hardening container (non-root, drop capabilities)."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Kubernetes RBAC kiểm soát quyền gọi Kubernetes API, hoàn toàn không điều khiển lưu lượng mạng giữa pod nên yêu cầu (3) không đạt.",
+   "whenToUse": "Secure Web Proxy đúng khi cần lọc egress theo URL/FQDN; RBAC đúng khi cần giới hạn ai được tạo, sửa tài nguyên trong cluster."
+  }
+ },
+ "coreKnowledgeVi": [
+  "VPC firewall rules (hoặc Cloud NGFW policies) có thể deny egress mặc định và allow theo IP/FQDN.",
+  "Kubernetes NetworkPolicy: tạo policy default-deny rồi thêm allow cho từng luồng.",
+  "GKE Ingress tạo Application LB chỉ route tới Service được khai báo.",
+  "RBAC là kiểm soát truy cập API, không phải mạng."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "NetworkPolicy vs RBAC",
+   "differenceVi": "NetworkPolicy điều khiển lưu lượng mạng giữa pod; RBAC điều khiển quyền thao tác trên Kubernetes API."
+  },
+  {
+   "services": "Cloud Armor vs firewall egress",
+   "differenceVi": "Cloud Armor lọc lưu lượng vào qua LB; firewall egress lọc lưu lượng ra từ VM/node."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Câu hỏi liệt kê nhiều yêu cầu đánh số → kiểm tra từng lớp của mỗi đáp án.",
+  "eliminationKeywords": [
+   "RBAC cho mạng → loại D",
+   "Cloud Armor cho egress → loại C"
+  ],
+  "traps": [
+   "Nhầm Dataplane V2 tự tạo policy",
+   "Nhầm RBAC với NetworkPolicy"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Phòng thủ nhiều lớp GKE",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Người dùng Internet",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "GKE Ingress (HTTPS LB)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Pod dịch vụ",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "NetworkPolicy allow",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Pod nội bộ",
+    "kind": "resource"
+   },
+   {
+    "id": "n6",
+    "label": "Firewall egress deny-all",
+    "kind": "control"
+   },
+   {
+    "id": "n7",
+    "label": "Egress tuỳ ý bị chặn",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   },
+   {
+    "from": "n5",
+    "to": "n6",
+    "label": "ra Internet"
+   },
+   {
+    "from": "n6",
+    "to": "n7"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "GKE network policies",
+   "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy"
+  },
+  {
+   "title": "VPC firewall rules",
+   "url": "https://cloud.google.com/firewall/docs/firewalls"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

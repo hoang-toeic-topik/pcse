@@ -1,0 +1,150 @@
+{
+  "id": "M02-Q04",
+  "subdomain": "4.1",
+  "topic": "Binary Authorization & software supply chain",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có yêu cầu: Không một kỹ sư nào được vừa deploy code lên production VỪA phê duyệt việc deploy đó. Pipeline chạy trên Cloud Build. Các kỹ sư gửi code qua GitHub PR. Những control IAM và quy trình nào thực thi được sự phân tách này? (Chọn 2)",
+  "questionAnalysisVi": {
+    "problem": "Thực thi separation of duties: người viết code không được tự duyệt, và không ai deploy trực tiếp ngoài pipeline.",
+    "constraints": [
+      "Không ai vừa deploy vừa approve",
+      "Pipeline là Cloud Build",
+      "Code đi qua GitHub PR",
+      "Chọn 2 đáp án"
+    ],
+    "testedKnowledge": "Separation of duties trong CI/CD: branch protection + service account chuyên dụng cho pipeline."
+  },
+  "keywords": [
+    {
+      "term": "deploy code to production AND approve",
+      "noteVi": "→ separation of duties"
+    },
+    {
+      "term": "Cloud Build",
+      "noteVi": "→ dùng SA riêng cho trigger"
+    },
+    {
+      "term": "GitHub PRs",
+      "noteVi": "→ branch protection/required reviewers"
+    },
+    {
+      "term": "Choose 2",
+      "noteVi": "→ một control quy trình + một control IAM"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Branch protection yêu cầu review từ người khác (không phải tác giả PR) trước khi merge vào nhánh production, nên tác giả không thể tự phê duyệt. Đây là nửa 'approve' của separation of duties.",
+      "whenToUse": "Khi cần đảm bảo kiểm duyệt bởi người thứ hai trước khi code vào nhánh triển khai."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Trigger nhánh production chạy bằng một Cloud Build SA chuyên dụng có quyền deploy, đồng thời gỡ quyền deploy khỏi từng kỹ sư. Kỹ sư không thể deploy trực tiếp bỏ qua pipeline; con đường duy nhất là merge (đã được người khác duyệt). Đây là nửa 'deploy'.",
+      "whenToUse": "Khi muốn mọi thay đổi production chỉ đi qua pipeline tự động với identity riêng, theo least privilege."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cấp `roles/cloudbuild.builds.editor` cho mọi kỹ sư cho phép họ tạo/chạy build tuỳ ý (và có thể dùng SA của build) – tức tự deploy bỏ qua quy trình duyệt, đi ngược yêu cầu.",
+      "whenToUse": "Phù hợp trong môi trường dev/sandbox nơi kỹ sư cần tự chạy build và không có yêu cầu phân tách nhiệm vụ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls bảo vệ ranh giới truy cập dữ liệu API, không có khái niệm 'phê duyệt deploy'. Project riêng cho prod là tốt nhưng không tự thực thi việc phân tách người viết/người duyệt.",
+      "whenToUse": "VPC-SC phù hợp khi cần chống rò rỉ dữ liệu ra ngoài perimeter; project riêng phù hợp để cô lập môi trường."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Separation of duties trong CI/CD = (1) review bắt buộc bởi người khác + (2) chỉ pipeline mới có quyền deploy.",
+    "Cloud Build trigger có thể chỉ định user-managed service account riêng.",
+    "Gỡ quyền deploy trực tiếp (vd: roles/run.admin, container.developer trên prod) khỏi tài khoản cá nhân.",
+    "Có thể bổ sung Cloud Build approval gate hoặc Binary Authorization để tăng cường."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VPC Service Controls vs IAM",
+      "differenceVi": "VPC-SC kiểm soát ngữ cảnh/ranh giới truy cập dữ liệu; IAM kiểm soát ai được làm gì."
+    },
+    {
+      "services": "Branch protection vs Cloud Build approvals",
+      "differenceVi": "Branch protection duyệt code trước merge; Cloud Build approval duyệt trước khi build chạy."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói 'không ai được vừa A vừa B' → separation of duties.",
+    "eliminationKeywords": [
+      "builds.editor cho tất cả → loại",
+      "VPC Service Controls cho quy trình duyệt → sai mục đích"
+    ],
+    "traps": [
+      "Chọn D vì nghe 'separate project' có vẻ an toàn",
+      "Quên rằng cần cả control con người lẫn control quyền"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Deploy production có phân tách nhiệm vụ",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư mở PR",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Branch protection: reviewer khác",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Merge vào nhánh prod",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Build SA chuyên dụng",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Production",
+        "kind": "resource"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "đã duyệt"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "trigger"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "deploy"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Configuring user-specified service accounts",
+      "url": "https://cloud.google.com/build/docs/securing-builds/configure-user-specified-service-accounts"
+    },
+    {
+      "title": "Cloud Build IAM",
+      "url": "https://cloud.google.com/build/docs/iam-roles-permissions"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

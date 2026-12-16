@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-252",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Managed Base Images - Supply Chain",
+  "difficulty": "medium",
+  "question": "What is 'Managed Base Images' in GCP and how do they reduce the maintenance burden of keeping container images secure?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Using Google-maintained base images reduces your security maintenance work: (1) Google monitors and patches OS-level vulnerabilities in the base; (2) When the base image is updated, you can configure Cloud Build to be triggered automatically; (3) Your application images rebuild on the new base, inheriting the patches; (4) Container Analysis rescans and attestations are regenerated. This automates a significant portion of vulnerability management for OS-level dependencies.\n\nElimination: A is wrong — managed base images have regular update cycles, not automatic deletion timers. C is wrong — many managed base images (like Distroless) are open source and freely available. D is wrong — managed base images work with any container platform (Cloud Run, GKE, Compute Engine, etc.).",
+  "options": {
+   "A": "Managed Base Images are images automatically deleted after 30 days",
+   "B": "Google-maintained base images (e.g., Distroless, gcr.io/google-appengine) that Google automatically patches when new OS-level CVEs are published; when the base image updates, a notification can trigger your pipeline to rebuild application images on the new base",
+   "C": "Managed Base Images require a special license",
+   "D": "Managed Base Images only work with Kubernetes"
+  }
+ },
+ {
+  "id": "S4-253",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Golden Image vs Base Image",
+  "difficulty": "medium",
+  "question": "What is the difference between a 'Golden Image' and a 'Base Image' in GCP security terminology?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The hierarchy: Public Base Image (Ubuntu, Debian, Alpine) → Google-managed Base Image (Distroless, App Engine images) → Your Golden Image (adds: CIS hardening, Cloud Ops agent, EDR agent, org-specific configs, approved packages). The Golden Image is your organization's curated, security-approved image. VMs should only be created from your Golden Image, not directly from public images. This is enforced by the constraints/compute.trustedImageProjects Org Policy.\n\nElimination: A is wrong — they represent different levels of customization in the image hierarchy. C is wrong — both concepts apply to both containers and VM disk images. D is wrong — Golden Images are maintained by the customer organization; base images can be maintained by the OS vendor or Google.",
+  "options": {
+   "A": "They are identical terms",
+   "B": "A Base Image is the starting point (e.g., Ubuntu 22.04, Distroless); a Golden Image is a CUSTOMIZED, HARDENED image built on top of a base image by your organization — including CIS hardening, required agents, organizational configurations, pre-approved software — that serves as the APPROVED starting point for your VMs",
+   "C": "Base Images are for containers; Golden Images are for VMs only",
+   "D": "Golden Images are maintained by Google; Base Images are maintained by customers"
+  }
+ },
+ {
+  "id": "S4-254",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Analysis - Continuous CVE Monitoring",
+  "difficulty": "medium",
+  "question": "What GCP feature automatically DETECTS when a container image in Artifact Registry develops NEW vulnerabilities (even after the image was initially scanned clean)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Container Analysis maintains a continuous scanning posture: (1) Initial scan on push (on-demand scan triggered by push event); (2) Ongoing scanning: when Google updates the vulnerability database with new CVEs, Container Analysis evaluates EXISTING images in the registry against the new data. A container image that was clean when pushed may receive new findings weeks later when a new CVE is published affecting one of its packages. This continuous visibility is critical for maintaining an accurate vulnerability posture.\n\nElimination: A is wrong — Binary Authorization enforces deployment policy; it doesn't re-scan images. C is wrong — SHA detects infrastructure misconfigurations; it doesn't analyze container image contents. D is wrong — Cloud Monitoring tracks operational metrics; it doesn't perform CVE scanning.",
+  "options": {
+   "A": "Binary Authorization re-scans images daily",
+   "B": "Container Analysis continuous (on-demand) scanning — when new CVEs are added to Google's vulnerability database, Container Analysis re-evaluates existing images in Artifact Registry and creates new findings if the image contains the newly discovered vulnerability",
+   "C": "SCC Security Health Analytics",
+   "D": "Cloud Monitoring metric alerts"
+  }
+ },
+ {
+  "id": "S4-255",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Zero Trust - CI/CD Application",
+  "difficulty": "hard",
+  "question": "What is the 'Zero Trust' security model applied to CI/CD pipelines?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Zero Trust applied to CI/CD: (1) Don't trust the build environment — use ephemeral environments, verify provenance; (2) Don't trust dependencies — use SCA, lock dependency versions, use trusted registries; (3) Don't trust the developer — require code review, signed commits, minimal write access; (4) Don't trust the artifact — sign it, scan it, attest it; (5) Don't trust the deployment pipeline — verify attestations at the admission controller. Every stage verifies, no stage implicitly trusts based on 'it came from our pipeline.'\n\nElimination: A is wrong — Zero Trust is about verification, not refusing to trust any code. C is wrong — Zero Trust allows external dependencies but requires verification. D is wrong — Zero Trust pipelines DO use service accounts, but with minimal permissions and short-lived credentials.",
+  "options": {
+   "A": "Zero Trust means never trusting any code",
+   "B": "Zero Trust in CI/CD means: never implicitly trust the build environment, source code, dependencies, or developers; verify EVERYTHING (sign artifacts, check attestations, validate policies at each stage) regardless of where the component came from",
+   "C": "Zero Trust prevents all external dependencies",
+   "D": "Zero Trust CI/CD pipelines don't use service accounts"
+  }
+ },
+ {
+  "id": "S4-256",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Pub/Sub - Seek for Log Recovery",
+  "difficulty": "expert",
+  "question": "What is the role of 'Pub/Sub Seek' in a log pipeline recovery scenario?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Pub/Sub Seek enables message replay: (1) Seek to a timestamp: rewind a subscription's cursor to re-deliver messages from a past point in time (within the retention window); (2) Seek to a snapshot: create a subscription snapshot before maintenance, then seek back to it if processing fails. Use case: SIEM went down during a security incident. After recovery, seek the subscription to the time before the outage to re-process all messages the SIEM missed. This ensures no security events are lost due to downstream processing failures.\n\nElimination: A is wrong — Pub/Sub Seek has significant security pipeline reliability applications. C is wrong — Seek works on active Pub/Sub subscriptions, not archive storage. D is wrong — Seek repositions the subscription cursor; it doesn't delete messages.",
+  "options": {
+   "A": "Pub/Sub Seek has no security applications",
+   "B": "Pub/Sub Seek allows re-processing of messages that were already acknowledged, or replaying messages from a specific timestamp or snapshot — useful for recovering from SIEM failures by replaying messages the SIEM missed during an outage",
+   "C": "Pub/Sub Seek is only for compliance archive retrieval",
+   "D": "Pub/Sub Seek deletes messages from a topic"
+  }
+ },
+ {
+  "id": "S4-257",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC SHA - Cloud SQL Security",
+  "difficulty": "medium",
+  "question": "What does SCC report as 'PUBLIC_SQL_INSTANCE' and what is the risk?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SHA's PUBLIC_SQL_INSTANCE finding: (1) Cloud SQL has a public IP assigned AND authorized networks include 0.0.0.0/0 (all IPs); (2) This exposes the database port (3306 for MySQL, 5432 for PostgreSQL, 1433 for SQL Server) to the entire internet; (3) Risk: brute force attacks on DB credentials, exploitation of DB engine vulnerabilities. Remediation: use Private IP only (remove public IP) + VPC peering, or restrict authorized networks to specific IP ranges/CIDRs + enable Cloud SQL Auth Proxy.\n\nElimination: A is wrong — user count is a separate concern; the finding is about network accessibility. C is wrong — encryption settings are checked by separate SHA findings. D is wrong — data access controls are at the database application level; this finding is about network exposure.",
+  "options": {
+   "A": "A Cloud SQL instance with no database users",
+   "B": "A Cloud SQL instance that is accessible from all IP addresses (0.0.0.0/0 in authorized networks), or one with a public IP and no authorized network restrictions — exposing the database to internet brute force attacks",
+   "C": "A Cloud SQL instance without encryption",
+   "D": "A Cloud SQL instance with public read access to data"
+  }
+ },
+ {
+  "id": "S4-258",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "VPC Service Controls - Log Sink Interaction",
+  "difficulty": "expert",
+  "question": "How does enabling 'VPC Service Controls' affect Cloud Logging sink exports?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Service Controls perimeters restrict API calls to protected services. When a Log Sink tries to write to a BigQuery dataset or GCS bucket inside a perimeter: (1) The Log Router's service account must be in the perimeter's access policy OR (2) An ingress rule must explicitly allow the Log Router to write to the protected resource. Forgetting to configure this results in log sink failures (the sink appears healthy but exports are silently blocked). This is a common misconfiguration in organizations implementing VPC-SC.\n\nElimination: A is wrong — VPC-SC doesn't automatically block all sinks; it blocks sinks that aren't properly configured in the access policy. C is wrong — VPC-SC does affect Cloud Logging sink exports when destinations are in protected perimeters. D is wrong — VPC-SC controls network access; encryption is a separate concern.",
+  "options": {
+   "A": "VPC Service Controls block all log exports",
+   "B": "If a Log Sink destination (BigQuery, GCS, Pub/Sub) is inside a VPC Service Controls perimeter, the sink must use an authorized resource or have an access level/ingress rule configured, otherwise the export is blocked by the perimeter",
+   "C": "VPC Service Controls don't interact with Cloud Logging",
+   "D": "VPC Service Controls automatically encrypt all log exports"
+  }
+ },
+ {
+  "id": "S4-259",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Cross-Project Query Scopes",
+  "difficulty": "hard",
+  "question": "What is a 'Cloud Logging scope' and how does it enable cross-project log queries?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging Scopes (introduced as 'Logging Scopes'): (1) Define a named query scope that covers multiple log buckets, projects, or the entire organization; (2) Security teams can open the Logs Explorer and select their scope to query across all projects simultaneously; (3) Eliminates the need to switch between 500 individual project consoles; (4) Combined with IAM permissions on the centralized Security Logging project, a SOC analyst can search 'find all owner role grants in the last 24 hours across the entire organization' in a single query.\n\nElimination: A is wrong — scopes are designed to EXPAND access across multiple projects, not restrict to one. C is wrong — retention is controlled by bucket settings; scopes control query breadth. D is wrong — logging scopes are available in standard GCP.",
+  "options": {
+   "A": "Cloud Logging scope restricts log access to a single project",
+   "B": "A Log Scope (Logging Scope / Log Bucket Scope) allows you to query logs from MULTIPLE projects or the organization in a single query interface, enabling security teams to search across all projects without switching contexts",
+   "C": "Cloud Logging scope is a synonym for log retention",
+   "D": "Log scopes are only available in the Enterprise tier"
+  }
+ },
+ {
+  "id": "S4-260",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC ETD - BigQuery Exfiltration Detection",
+  "difficulty": "hard",
+  "question": "When ETD reports 'Exfiltration: BigQuery Data Exfiltration,' what specifically does this finding indicate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ETD BigQuery Data Exfiltration detection: (1) Analyzes BigQuery Data Access Logs (job execution logs); (2) Looks for: unusually large bytes_billed, queries from principals not normally accessing the data, exports to external GCS buckets in other projects, table copies to unexpected projects; (3) Compares against historical baseline — a query that downloads 1 TB from a normally small table is suspicious. This ETD finding helps detect both external attacker exfiltration and malicious insider activity.\n\nElimination: A is wrong — table deletion is an Admin Activity Log event; exfiltration involves data being READ and copied out. C is wrong — BigQuery public access is a SHA misconfiguration finding. D is wrong — unauthorized region creation is an Admin Activity event; exfiltration is about data movement.",
+  "options": {
+   "A": "A BigQuery table was deleted",
+   "B": "A large volume of data was extracted from BigQuery using unusual patterns: large bytes_billed, queries to sensitive tables from unexpected principals, or data copied to an external project not typically associated with the dataset",
+   "C": "BigQuery is publicly accessible",
+   "D": "A new BigQuery dataset was created in an unauthorized region"
+  }
+ },
+ {
+  "id": "S4-261",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Security Foundation Blueprint",
+  "difficulty": "medium",
+  "question": "What is 'Google Cloud's Security Foundation Blueprint' and how does it help organizations implement security logging?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google's Security Foundation Blueprint (github.com/terraform-google-modules/terraform-example-foundation): (1) Terraform modules implementing GCP security best practices at scale; (2) Includes: org structure setup, aggregated logging sinks to a security project, VPC Service Controls perimeter, hierarchical firewall policies, binary authorization setup, SCC Premium activation; (3) Organizations can deploy it as a starting point and customize for their needs; (4) Represents Google's opinionated view of 'how to set up GCP security at enterprise scale.'\n\nElimination: A is wrong — it's a software blueprint (Terraform code), not hardware. C is wrong — it's a reference architecture, not a compliance certification. D is wrong — you deploy and manage it; it's not automatically applied.",
+  "options": {
+   "A": "A proprietary hardware security appliance",
+   "B": "An opinionated reference architecture from Google providing Terraform modules and configurations for implementing GCP security best practices including: centralized logging (org aggregated sinks), VPC Service Controls, hierarchical firewalls, and SCC setup — deployable by organizations as a starting point",
+   "C": "A compliance certification for GCP environments",
+   "D": "A managed service that automatically configures all security settings"
+  }
+ },
+ {
+  "id": "S4-262",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC SHA - GKE Network Policy",
+  "difficulty": "medium",
+  "question": "What is the 'ENABLE_NETWORK_POLICY' finding in SCC SHA and why is it flagged?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Kubernetes Network Policy (controlled by the --enable-network-policy flag): without it, all pods in the cluster can freely communicate with all other pods. With it: you define NetworkPolicy resources specifying exactly which pods can communicate with which other pods. SHA flags clusters without network policy because unrestricted pod-to-pod communication: (1) Allows a compromised pod to connect to ANY other service; (2) Violates least-privilege network segmentation; (3) Enables lateral movement if an attacker compromises one pod.\n\nElimination: A is wrong — firewall rules are separate from Kubernetes NetworkPolicy. C is wrong — having many firewall rules is a different concern. D is wrong — NetworkPolicy is a Kubernetes API feature, not a VM agent.",
+  "options": {
+   "A": "A GKE cluster has a firewall rule enabled",
+   "B": "A GKE cluster does NOT have Kubernetes Network Policy enabled — without it, all pods can communicate with all other pods, violating network segmentation and least-privilege principles for microservices",
+   "C": "A VPC has too many firewall rules",
+   "D": "A VM has network policy installed as an agent"
+  }
+ },
+ {
+  "id": "S4-263",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - CMEK vs CSEK",
+  "difficulty": "hard",
+  "question": "What is the difference between 'Cloud Logging CMEK' and 'Cloud Logging customer-supplied encryption key (CSEK)'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCP encryption models: CMEK (Customer-Managed Encryption Keys): customer creates and manages keys in Cloud KMS; GCP services use the KMS key for encryption/decryption. Customer can revoke access or rotate keys. CSEK (Customer-Supplied Encryption Keys): customer provides the raw key material with each request; GCP never stores the key. CSEK is supported by Cloud Storage and Compute Engine but NOT by Cloud Logging. Cloud Logging only supports CMEK via Cloud KMS.\n\nElimination: A is wrong — CMEK and CSEK are fundamentally different encryption models. C is wrong — CSEK isn't supported in Cloud Logging; the comparison is moot. D is wrong — both are optional compliance-driven choices; CSEK simply isn't available for Cloud Logging.",
+  "options": {
+   "A": "They are the same; CMEK and CSEK are interchangeable in Cloud Logging",
+   "B": "Cloud Logging uses CMEK (keys stored in Cloud KMS, managed by the customer); Cloud Logging does NOT support CSEK (customer-supplied keys that are never stored in GCP). CMEK is the supported encryption model where the customer controls the keys but Google's infrastructure manages the cryptographic operations",
+   "C": "CSEK is more secure than CMEK for Cloud Logging",
+   "D": "CSEK is required for compliance; CMEK is optional"
+  }
+ },
+ {
+  "id": "S4-264",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Compliance - ISO 27001 Logging Requirements",
+  "difficulty": "hard",
+  "question": "You need to comply with ISO 27001 requiring all security events to be captured. Which GCP log types should you ensure are enabled and retained?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ISO 27001 Annex A.12.4 logging requirements: (1) Event logging: Admin Activity Logs capture all configuration changes; (2) Access monitoring: Data Access Logs for sensitive systems (PII, financial data); (3) Network monitoring: VPC Flow Logs for network access events; (4) Protection of log information: immutable storage (GCS Bucket Lock), restricted access; (5) Retention: ISO 27001 requires logs to be retained for an appropriate period (organization-defined, typically 1-3 years). SCC Compliance Monitoring can map findings to ISO 27001 controls.\n\nElimination: A is wrong — VPC Flow Logs alone miss API calls and data access events critical for ISO 27001. C is wrong — application logs alone miss infrastructure-level events. D is wrong — System Event Logs record Google's automated actions; they don't cover the breadth of events required.",
+  "options": {
+   "A": "Only VPC Flow Logs",
+   "B": "Admin Activity Logs (always on) + Data Access Logs for sensitive resources + VPC Flow Logs for network events + Cloud Audit Logs exported to immutable storage with appropriate retention (typically 1-3 years for ISO 27001)",
+   "C": "Only Application logs",
+   "D": "System Event Logs are sufficient"
+  }
+ },
+ {
+  "id": "S4-265",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Monitoring Workspace - Multi-Project",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Monitoring Workspace' and how does it relate to multi-project security monitoring?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Monitoring Workspace (now just called a 'metrics scope' or monitored project configuration): (1) Add multiple GCP projects to a single monitoring scope; (2) View all projects' metrics, create cross-project dashboards and alerts in one place; (3) Useful for: monitoring GKE nodes across a fleet, viewing API latency across a microservices platform. Note: for LOG aggregation, the equivalent is Aggregated Log Sinks (not Monitoring Workspaces). They solve similar problems (multi-project visibility) but for different data types (metrics vs. logs).\n\nElimination: A is wrong — a Workspace is a monitoring configuration resource that can span multiple projects. C is wrong — Monitoring Workspaces handle METRICS; Log Sinks handle LOGS. D is wrong — Monitoring Workspaces are available to all GCP customers.",
+  "options": {
+   "A": "Cloud Monitoring Workspace is the same as a GCP project",
+   "B": "A Cloud Monitoring Workspace is a monitoring boundary that can include metrics from multiple GCP projects, enabling a single dashboard and alert policy view across many projects — though for LOGGING, Cloud Logging's aggregated sinks and scopes are the equivalent",
+   "C": "Monitoring Workspaces replace Log Sinks for log aggregation",
+   "D": "Workspaces are only available to paying customers"
+  }
+ },
+ {
+  "id": "S4-266",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Security Principles - Complete Mediation",
+  "difficulty": "hard",
+  "question": "What is the 'principle of complete mediation' applied to GCP logging?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete mediation in security means: every access to a resource is checked and logged. Applied to GCP: (1) Admin Activity Logs: every API call changing configuration MUST be logged (Google ensures this — Admin Activity can't be disabled); (2) Data Access Logs: every read/write of sensitive data MUST be logged (you must enable this); (3) Firewall Logs: every network connection MUST generate a firewall decision log (enable Firewall Rules Logging); (4) Application logs: every authenticated API call. Gaps in logging create 'blind spots' that attackers can exploit.\n\nElimination: A is wrong — Cloud Armor mediation is about WAF inspection, not log completeness. C is wrong — log transit encryption is about security of logs, not completeness of coverage. D is wrong — complete mediation refers to logging coverage, not review cadence.",
+  "options": {
+   "A": "Ensuring logs are mediated by Cloud Armor",
+   "B": "Every significant security event MUST generate a log entry — no security-relevant action should bypass logging; this includes Admin Activity Logs for all configuration changes, Data Access Logs for sensitive data access, and Firewall Logs for all traffic decisions",
+   "C": "Log mediation means encrypting logs in transit",
+   "D": "Complete mediation means all logs must be reviewed by a human"
+  }
+ },
+ {
+  "id": "S4-267",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Chronicle - UDMS Schema",
+  "difficulty": "expert",
+  "question": "What is 'Chronicle UDMS (Unified Data Model Schema)' and why is it important for security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Chronicle UDM normalizes diverse log formats: (1) A login event from GCP Cloud Audit Logs, AWS CloudTrail, and Windows Event Logs all get normalized to the same UDM 'AUTHENTICATION_STATUS' event type with standard fields; (2) YARA-L rules work against UDM events — the same rule can detect 'multiple failed logins followed by success' regardless of whether it's in GCP, AWS, or on-premises logs; (3) Enables cross-source correlation that is impossible when each source has different field names and formats. This is what makes Chronicle a 'unified' SIEM.\n\nElimination: A is wrong — UDM is a normalization schema, not a GCP storage format. C is wrong — UDM is for detection rule effectiveness, not compliance reporting. D is wrong — UDM normalizes events from any source, including cloud-native GCP logs.",
+  "options": {
+   "A": "UDMS is a GCP storage format for logs",
+   "B": "Chronicle's Unified Data Model normalizes security events from DIFFERENT log sources (GCP, AWS, on-premises, network devices) into a COMMON schema, enabling correlation rules that work across heterogeneous environments without source-specific parsing",
+   "C": "UDMS is a compliance reporting format",
+   "D": "UDMS is only for on-premises log sources"
+  }
+ },
+ {
+  "id": "S4-268",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "GKE Logging Integration",
+  "difficulty": "medium",
+  "question": "A GKE cluster administrator wants to ensure that node-level system logs (kernel logs, kubelet logs) are sent to Cloud Logging. What must be configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Logging Integration: (1) When creating or updating a GKE cluster, the '--logging' flag specifies which components to log: SYSTEM (kubelet, container runtime), WORKLOADS (application container logs), API_SERVER; (2) GKE uses the Fluent Bit log forwarder on each node to collect these logs and send them to Cloud Logging; (3) System logs are critical for security: kubelet logs show pod creation/deletion, auth attempts; runtime logs show container start/stop events. Without this configuration, these logs don't reach Cloud Logging.\n\nElimination: A is wrong — VPC Flow Logs capture network traffic; they don't collect node system logs. C is wrong — GKE manages the Fluent Bit agent automatically; you don't need to install agents manually. D is wrong — GKE logging must be explicitly enabled/configured; it's not universally automatic.",
+  "options": {
+   "A": "Enable VPC Flow Logs on the GKE subnet",
+   "B": "Ensure GKE logging integration is enabled (system components logging) so that node-level logs from kubelet, container runtime, and kernel are automatically collected by the Fluent Bit agent on each node and forwarded to Cloud Logging",
+   "C": "Install a custom log agent on each GKE node manually",
+   "D": "GKE system logs are automatically sent without any configuration"
+  }
+ },
+ {
+  "id": "S4-269",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Exclusion Interaction",
+  "difficulty": "hard",
+  "question": "What is the security function of 'Cloud Logging Log Exclusion priority' and how do multiple exclusions interact?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging Exclusion rules: (1) Multiple exclusions can be configured per sink; (2) A log entry is evaluated against all exclusions; (3) If the entry matches ANY exclusion, it is dropped before ingestion; (4) Priority in the context of exclusions affects evaluation order but since it's a DROP decision (not a route decision), a match with ANY exclusion is sufficient to drop. This means: be careful with broad exclusion filters — they may inadvertently drop important security logs.\n\nElimination: A is wrong — exclusions don't have the same 'first match wins' priority model as firewall rules; any match causes dropping. C is wrong — exclusions drop logs entirely; they don't route to alternative destinations. D is wrong — multiple exclusions can be active simultaneously.",
+  "options": {
+   "A": "Higher priority exclusions run before lower priority ones, and the first matching exclusion determines whether a log is dropped",
+   "B": "All exclusions are evaluated simultaneously; a log entry is dropped if it matches ANY exclusion filter, regardless of priority",
+   "C": "Exclusion priorities control which destination receives excluded logs",
+   "D": "Only one exclusion can be active at a time; priority determines which one takes effect"
+  }
+ },
+ {
+  "id": "S4-270",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Private Google Access - Log Security",
+  "difficulty": "medium",
+  "question": "What is the security benefit of 'Private Google Access' for VMs that need to communicate with Cloud Logging?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Private Google Access allows VM instances without external IP addresses to reach Google APIs (logging.googleapis.com, osconfig.googleapis.com, etc.) through Google's internal network (via a special route to restricted.googleapis.com or private.googleapis.com). Security benefits: (1) Log data never leaves Google's network; (2) VMs don't need external IPs (reduced attack surface); (3) No internet-facing NAT gateway needed for API access; (4) Works with VPC Service Controls to ensure logs only go to authorized destinations.\n\nElimination: A is wrong — Private Google Access is about network routing, not encryption; TLS provides encryption regardless. C is wrong — Private Google Access is about network path; SIEM export is controlled by Log Sink configuration. D is wrong — Private Google Access works within GCP's network; no VPN is required.",
+  "options": {
+   "A": "Private Google Access encrypts all logs in transit",
+   "B": "VMs with only private IP addresses can access Google APIs (including Cloud Logging) without traversing the internet, keeping log traffic within Google's network and reducing exposure to interception or exfiltration of log data",
+   "C": "Private Google Access prevents logs from being exported to external SIEMs",
+   "D": "Private Google Access requires a VPN connection to GCP"
+  }
+ },
+ {
+  "id": "S4-271",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GKE Autopilot - Security Implications",
+  "difficulty": "hard",
+  "question": "What is 'GKE Autopilot' and what security implications does it have for container image management?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Autopilot security characteristics: (1) Google manages node patching and upgrades automatically; (2) Many workload security controls are enforced by default (no privileged containers, no host network access, resource limits required); (3) Node-level customizations are limited; (4) Workload Identity is required (no node-level service account access to project-wide permissions); (5) Binary Authorization still works with Autopilot. Trade-off: less operational security burden, but less flexibility for advanced configurations.\n\nElimination: A is wrong — container image scanning is Container Analysis, not GKE Autopilot. C is wrong — Binary Authorization works with GKE Autopilot. D is wrong — Autopilot enforces node security; container configuration security is your responsibility (Policy Controller, etc.).",
+  "options": {
+   "A": "GKE Autopilot automates image scanning",
+   "B": "GKE Autopilot is a managed GKE mode where Google manages the nodes, node pools, and infrastructure; security implication: you cannot use node-level customizations (custom boot disks, privileged containers are more restricted) but Google patches nodes automatically — reducing operational security burden but requiring compatibility testing",
+   "C": "GKE Autopilot disables Binary Authorization",
+   "D": "GKE Autopilot automatically enforces CIS Benchmarks on your containers"
+  }
+ },
+ {
+  "id": "S4-272",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "MIG Stateful Policy - Security Implications",
+  "difficulty": "expert",
+  "question": "What is a 'Managed Instance Group (MIG) Stateful Policy' and what security consideration does it raise?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "MIG Stateful Policies preserve per-instance configurations. Security implications: (1) When the MIG instance is recreated (e.g., for OS updates), the preserved resources (disks, IPs) carry over — including any security drift that accumulated; (2) Stateful VMs are more like pets than cattle — they require careful individual monitoring; (3) Use VM Manager OS Config + regular patching + SCC SHA to monitor stateful VMs; (4) Stateful disks should have SCC's disk encryption monitoring enabled. Stateful MIGs are appropriate for databases or stateful applications but require additional security management.\n\nElimination: A is wrong — MIG Stateful Policy is about preserving VM resources, not security policies. C is wrong — stateful MIGs can have Rolling Updates; stateful policies just preserve specific per-instance resources. D is wrong — stateful VMs can accumulate MORE security drift, not less.",
+  "options": {
+   "A": "MIG Stateful Policy is a security policy for VMs",
+   "B": "A Stateful MIG preserves specific resources (disk attachments, IPs, metadata) for specific VM instances across restarts and updates — security consideration: stateful VMs break the immutable infrastructure model, potentially accumulating drift over time that isn't visible in Terraform state",
+   "C": "Stateful policies prevent Rolling Updates",
+   "D": "Stateful MIGs are more secure because they don't change state"
+  }
+ },
+ {
+  "id": "S4-273",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Private Pools",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Build Private Pools' and why would an enterprise use them instead of the default Cloud Build public pool?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build Private Pools (formerly Private Worker Pools): (1) Workers run in a Google-managed network that's peered to your VPC; (2) Build workers can access resources only reachable from your VPC (private GKE clusters, internal Artifact Registry, private pypi mirror); (3) No internet-facing IP needed for workers; (4) Consistent worker environment (no shared multi-tenant pool); (5) Required when builds need to access resources that aren't publicly accessible or when organizational policy mandates private build networks.\n\nElimination: A is wrong — Private Pools are generally more expensive than the default pool due to dedicated resources. C is wrong — Private Pools run in Google's infrastructure, just peered to your VPC. D is wrong — Private Pools are a network configuration; security scanners must be explicitly added to the build steps.",
+  "options": {
+   "A": "Private Pools are cheaper than public Cloud Build pools",
+   "B": "Private Pools run Cloud Build workers in a customer-controlled VPC network — enabling builds to access private resources (private Artifact Registry, internal services), using custom machine types, and keeping build traffic within the corporate network without internet exposure",
+   "C": "Private Pools run on on-premises hardware",
+   "D": "Private Pools automatically enable all security scanners"
+  }
+ },
+ {
+  "id": "S4-274",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GKE Release Channels - Security Implications",
+  "difficulty": "medium",
+  "question": "What is 'release channel' in GKE and how does it relate to cluster security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Release Channels: (1) Rapid: latest Kubernetes version + security patches fastest; less tested in production; suitable for non-critical workloads; (2) Regular: 2-3 months behind Rapid; patches applied after validation; recommended for most production workloads; (3) Stable: most stable, least frequent; security patches may lag by 3-6 months. Security implication: being on Stable means known vulnerabilities in GKE components may persist longer. For critical security environments, Regular or Rapid (with good testing practices) is recommended.\n\nElimination: A is wrong — which images can be deployed is controlled by Binary Authorization. C is wrong — traffic routing is handled by Services, Ingress, and mesh. D is wrong — data encryption is handled by TLS and CMEK.",
+  "options": {
+   "A": "Release channels control which container images can be deployed",
+   "B": "A GKE release channel (Rapid, Regular, Stable) determines how quickly GKE version upgrades (including security patches) are rolled out to your cluster; Rapid gets patches fastest; Stable gets patches after more testing — security teams must balance speed of security patches against stability",
+   "C": "Release channels control traffic routing in GKE",
+   "D": "Release channels encrypt data in transit"
+  }
+ },
+ {
+  "id": "S4-275",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD Security - DAST Integration",
+  "difficulty": "medium",
+  "question": "What is the purpose of 'Cloud Build DAST (Dynamic Application Security Testing) integration'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DAST in CI/CD pipeline: (1) After building and deploying to a test environment, Cloud Build runs a DAST tool against the running application; (2) The tool actively sends attack payloads (SQL injection strings, XSS vectors, SSRF attempts) and observes responses; (3) If vulnerabilities are found, the build fails — promotion to production is blocked; (4) Detects runtime vulnerabilities that SAST (static analysis) cannot find (e.g., a SQL injection that only manifests at runtime). DAST + SAST + SCA = comprehensive application security testing in CI/CD.\n\nElimination: A is wrong — Docker image vulnerability scanning is done by Container Analysis (SCA); DAST tests the RUNNING application. C is wrong — DAST applies to any web application or API; it's not mobile-specific. D is wrong — SAST analyzes source code statically; DAST runs the application and tests it dynamically.",
+  "options": {
+   "A": "DAST in Cloud Build scans Docker images for vulnerabilities",
+   "B": "DAST tools (OWASP ZAP, Burp Suite) integrated into Cloud Build run the application in a test environment and actively probe it for vulnerabilities (SQL injection, XSS, insecure APIs) as part of the pipeline before promoting to production",
+   "C": "DAST is only for mobile applications",
+   "D": "DAST is the same as SAST in the pipeline context"
+  }
+ },
+ {
+  "id": "S4-276",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC SHA - KMS Key Rotation",
+  "difficulty": "medium",
+  "question": "What does the SCC finding 'KMS_KEY_ROTATED' indicate versus 'KMS_KEY_NOT_ROTATED'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC SHA monitors Cloud KMS key rotation: (1) The 'KMS_KEY_NOT_ROTATED' finding is generated when a Cloud KMS symmetric key (used for encryption) has not been rotated within 90 days (or your configured rotation period); (2) Regular key rotation limits the exposure window if a key is compromised; (3) Remediation: enable automatic rotation on the key with a rotation period of 90 days or less; (4) KMS automatic rotation creates new key versions automatically — old versions remain for decryption but new encryptions use the latest version.\n\nElimination: A is wrong — 'KMS_KEY_NOT_ROTATED' is a real SHA finding; KMS_KEY_ROTATED is not a finding (it's the desired state). C is wrong — key rotation is a proactive security practice; the finding is about lack of rotation, not key compromise. D is wrong — a disabled key is a different state; 'not rotated' means the key is active but hasn't been rotated.",
+  "options": {
+   "A": "Both indicate the same problem",
+   "B": "'KMS_KEY_NOT_ROTATED' is an SHA finding indicating a Cloud KMS key has NOT been rotated within the recommended period (typically 90 days); 'KMS_KEY_ROTATED' is not a finding — key rotation is the DESIRED state. Lack of rotation is the security issue SHA flags.",
+   "C": "KMS_KEY_ROTATED indicates a key was compromised",
+   "D": "KMS_KEY_NOT_ROTATED means the key is disabled"
+  }
+ }
+]

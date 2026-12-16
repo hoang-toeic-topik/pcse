@@ -1,0 +1,142 @@
+{
+  "id": "M02-Q13",
+  "subdomain": "3.2",
+  "topic": "Cloud HSM, Cloud EKM & key import / CSEK",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng một trình quản lý bí mật bên ngoài (HashiCorp Vault) triển khai on-premises. Họ muốn tiếp tục dùng Vault làm nguồn chính thức cho các khoá mã hoá đồng thời dùng các khoá đó để mã hoá CMEK cho các object Cloud Storage trên GCP. Dịch vụ GCP nào cho phép tích hợp này?",
+  "questionAnalysisVi": {
+    "problem": "Dùng khoá do hệ thống quản lý khoá bên ngoài nắm giữ làm CMEK cho Cloud Storage.",
+    "constraints": [
+      "Khoá phải ở lại hệ thống bên ngoài (nguồn chính thức)",
+      "Dùng qua CMEK cho Cloud Storage"
+    ],
+    "testedKnowledge": "Cloud External Key Manager (EKM) so với Key Import, CSEK, Cloud HSM."
+  },
+  "keywords": [
+    {
+      "term": "authoritative source for encryption keys",
+      "noteVi": "→ khoá không được rời hệ thống ngoài"
+    },
+    {
+      "term": "CMEK encryption of Cloud Storage",
+      "noteVi": "→ cần khoá Cloud KMS kiểu EXTERNAL"
+    },
+    {
+      "term": "external secrets manager",
+      "noteVi": "→ EKM"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Key Import đưa bản sao vật liệu khoá VÀO Cloud KMS; Vault không còn là nơi kiểm soát duy nhất – mâu thuẫn yêu cầu giữ Vault làm nguồn chính thức.",
+      "whenToUse": "Khi muốn tự sinh khoá (BYOK) để chứng minh nguồn gốc nhưng chấp nhận Google lưu và vận hành khoá."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud EKM tạo khoá Cloud KMS mức bảo vệ EXTERNAL/EXTERNAL_VPC trỏ tới khoá trong hệ thống quản lý khoá bên ngoài; Cloud Storage dùng khoá đó làm CMEK, mọi thao tác wrap/unwrap gọi ra hệ thống ngoài và vật liệu khoá không vào hạ tầng Google. Lưu ý: EKM chỉ làm việc với các đối tác EKM được hỗ trợ; Vault cần có tích hợp tương thích giao thức EKM.",
+      "whenToUse": "Khi yêu cầu tuân thủ/chủ quyền đòi hỏi khoá nằm ngoài Google và khách hàng có thể từ chối truy cập bất cứ lúc nào."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "CSEK cung cấp khoá thô trong mỗi request API – không phải CMEK, không có tích hợp với Vault, và vận hành phức tạp; Google vẫn nhận vật liệu khoá trong bộ nhớ khi xử lý request.",
+      "whenToUse": "Khi chỉ dùng Cloud Storage/Compute Engine và muốn tự cung cấp khoá cho từng request mà không dùng Cloud KMS."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud HSM lưu khoá trong HSM của Google – khoá nằm trong hạ tầng Google, Vault không còn là nguồn chính thức.",
+      "whenToUse": "Khi cần khoá được bảo vệ bởi HSM FIPS 140-2 Level 3 nhưng chấp nhận Google quản lý HSM."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud KMS protection levels: SOFTWARE, HSM, EXTERNAL, EXTERNAL_VPC.",
+    "Cloud EKM: khoá ở đối tác bên ngoài, Google gọi ra để wrap/unwrap; có thể kết hợp Key Access Justifications.",
+    "Key Import: đưa khoá của bạn vào Cloud KMS (software hoặc HSM).",
+    "CSEK: chỉ Cloud Storage và Compute Engine, cung cấp khoá mỗi request."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud EKM vs Cloud HSM",
+      "differenceVi": "EKM: khoá ngoài Google; HSM: khoá trong HSM do Google vận hành."
+    },
+    {
+      "services": "Cloud EKM vs Key Import",
+      "differenceVi": "EKM giữ khoá bên ngoài; Import sao chép khoá vào Google."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có 'khoá phải ở bên ngoài/khách hàng kiểm soát' + CMEK.",
+    "eliminationKeywords": [
+      "import → khoá rời hệ thống ngoài",
+      "CSEK → không phải CMEK"
+    ],
+    "traps": [
+      "Chọn Key Import vì nghĩ 'dùng khoá của mình' là đủ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "CMEK qua Cloud EKM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Storage object",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Khoá Cloud KMS EXTERNAL",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud EKM",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Key manager bên ngoài",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Dữ liệu được wrap/unwrap",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "CMEK"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "wrap/unwrap"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud External Key Manager",
+      "url": "https://cloud.google.com/kms/docs/ekm"
+    },
+    {
+      "title": "Customer-managed encryption keys for Cloud Storage",
+      "url": "https://cloud.google.com/storage/docs/encryption/customer-managed-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Hướng EKM (B) là đúng về khái niệm. Tuy nhiên HashiCorp Vault không nằm trong danh sách đối tác EKM được Google hỗ trợ chính thức (Thales, Fortanix, Futurex, Entrust…); và mô tả 'EKMS protocol' trong đáp án không chính xác. Nên xem B là đáp án đúng theo khái niệm, nhưng thực tế cần một EKM partner tương thích."
+  }
+}

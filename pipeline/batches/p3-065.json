@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-102",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Security - Multi-stage Builds",
+  "difficulty": "medium",
+  "question": "What is a 'Multi-stage Docker build' and how does it improve container image security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-stage builds use multiple FROM instructions in a Dockerfile. A build stage compiles the application (with compilers, build tools, test dependencies). A production stage copies ONLY the compiled artifact and runtime dependencies, discarding the build tools. The final image is much smaller and doesn't include build tools that could be exploited. Combined with a Distroless base image, this creates a minimal-footprint production container.\n\nElimination: A is wrong — building in multiple regions is a deployment/availability concern. C is wrong — Container Analysis scanning is a registry-level activity, not a Dockerfile construct. D is wrong — multi-stage builds have sequential stages, not parallel builds.",
+  "options": {
+   "A": "Building the same image in multiple regions for availability",
+   "B": "A Dockerfile technique where build tools are used in early stages but NOT included in the final production image, resulting in a smaller, cleaner image with reduced attack surface",
+   "C": "Running multiple Container Analysis scans at different stages",
+   "D": "Building the image with multiple base images simultaneously"
+  }
+ },
+ {
+  "id": "S4-103",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "IaC Security - Terraform Plan/Apply Separation",
+  "difficulty": "medium",
+  "question": "A team uses 'terraform plan -out=tfplan' then 'terraform apply tfplan' in their pipeline. Why is this MORE SECURE than just 'terraform apply'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The plan→review→apply pattern: (1) 'terraform plan -out=tfplan' captures exact proposed changes. (2) Terraform Validator or OPA can validate the plan file. (3) 'terraform apply tfplan' applies EXACTLY this pre-validated plan — no new changes can sneak in. (4) CI/CD allows a human approval gate between plan and apply.\n\nElimination: A is wrong — encryption of Terraform state file is handled by the backend configuration. C is wrong — the separation doesn't change execution speed. D is wrong — Terraform state locking prevents concurrent runs, but that's separate from plan/apply pattern.",
+  "options": {
+   "A": "It encrypts the Terraform state file",
+   "B": "By separating plan from apply, the plan file can be reviewed and EXACTLY the reviewed plan is applied, preventing last-minute unexpected changes",
+   "C": "It makes Terraform run faster",
+   "D": "It allows Terraform to be run by multiple users simultaneously"
+  }
+ },
+ {
+  "id": "S4-104",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Config Connector - IaC",
+  "difficulty": "expert",
+  "question": "What is 'Config Connector' in GCP and how does it relate to IaC security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Config Connector uses Kubernetes Custom Resource Definitions to manage GCP resources declaratively. It implements a control loop: it continuously compares desired state (in YAML/Git) with actual GCP resource state and reconciles drift. If a bucket is made public manually, Config Connector detects the drift and reverts it — providing automated drift remediation.\n\nElimination: A is wrong — Config Connector is for managing GCP resources through Kubernetes API. C is wrong — Cloud Monitoring agents collect metrics; Config Connector is for infrastructure management. D is wrong — Binary Authorization plugins exist but are not Config Connector.",
+  "options": {
+   "A": "A tool that connects on-premises configuration files to GCP",
+   "B": "A Kubernetes add-on that allows GCP resources to be managed via Kubernetes Custom Resources (YAML), with reconciliation ensuring actual state matches desired state defined in Git",
+   "C": "A Cloud Monitoring agent for VM configuration auditing",
+   "D": "A Binary Authorization plugin for container configuration"
+  }
+ },
+ {
+  "id": "S4-105",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Tag vs Attestation",
+  "difficulty": "hard",
+  "question": "An image has the tag 'production' but was NOT built through the secure CI/CD pipeline. Binary Authorization policy requires attestation from the 'CI/CD-pipeline' Attestor. Will this image be allowed to deploy?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization policies are based on ATTESTATIONS (cryptographic signatures tied to image digests), NOT on tags. An image tag like 'production' is meaningless to Binary Authorization. The policy requires a cryptographic signature that can ONLY be created by the CI/CD pipeline (which has access to the Attestor's private key in Cloud KMS).\n\nElimination: A is wrong — image tags are irrelevant to Binary Authorization; only attestation signatures matter. C is wrong — IAM roles control GCP actions; they don't grant ability to create attestations for a specific Attestor. D is wrong — the policy requires a signature from the SPECIFIC 'CI/CD-pipeline' Attestor's key; a personal PGP key is not recognized.",
+  "options": {
+   "A": "Yes, because it has the 'production' tag",
+   "B": "No, because the image lacks the cryptographic attestation from the 'CI/CD-pipeline' Attestor, and the tag alone does not satisfy the policy",
+   "C": "Yes, if the developer has the roles/container.developer IAM role",
+   "D": "Yes, if the developer used their own PGP key to sign the image"
+  }
+ },
+ {
+  "id": "S4-106",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Workload Identity Federation - CI/CD",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'Workload Identity Federation' in CI/CD security on GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Workload Identity Federation eliminates the need for GCP service account key files (JSON keys) for external CI/CD systems. The external system uses its own OIDC token. GCP's Workload Identity Pool validates this token and issues short-lived GCP credentials. This eliminates the key rotation nightmare and reduces the risk of key leakage.\n\nElimination: A is wrong — that describes Workload Identity (for GKE pods), not Workload Identity Federation. C is wrong — this is about CI/CD workloads authenticating to GCP, not org federation. D is wrong — SSO for developers is handled by Cloud Identity/Workspace SSO.",
+  "options": {
+   "A": "It allows GKE pods to assume GCP service account identities without key files",
+   "B": "It allows external CI/CD systems (GitHub Actions, Jenkins, GitLab) to authenticate to GCP using their own identity tokens instead of storing GCP service account key files",
+   "C": "It federates multiple GCP organizations into a single identity namespace",
+   "D": "It provides single sign-on for developers to access GCP services"
+  }
+ },
+ {
+  "id": "S4-107",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD Security - Branch Protection",
+  "difficulty": "hard",
+  "question": "What setting ensures that a Cloud Build trigger ONLY fires on properly reviewed and authenticated commits to the 'main' branch?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Branch protection on 'main' prevents direct pushes (requires PR + review). Requiring signed commits (GPG/SSH) ensures commits are attributable to verified identities. Since Cloud Build triggers on pushes to 'main', these source repository controls ensure the trigger only fires on properly reviewed and verified commits.\n\nElimination: A is wrong — Binary Authorization is for container deployments in GKE/Cloud Run, not Cloud Build trigger authentication. C is wrong — Workload Identity Federation authenticates CI/CD systems TO GCP, not validate commit signatures FROM developers. D is wrong — Container Analysis scans images; it doesn't validate commit signatures.",
+  "options": {
+   "A": "Enable Binary Authorization on Cloud Build",
+   "B": "Configure branch protection on 'main' (requiring PR review, no direct pushes) and optionally require signed commits in the GitHub repository",
+   "C": "Use a Workload Identity Federation pool with commit signature validation",
+   "D": "Enable Container Analysis on all Cloud Build steps"
+  }
+ },
+ {
+  "id": "S4-108",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Cloud Run",
+  "difficulty": "medium",
+  "question": "What additional security benefit does enabling Binary Authorization on Cloud Run provide beyond just GKE?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization supports both GKE and Cloud Run. When enabled on Cloud Run, every service deployment is checked for required attestations. This ensures consistent supply chain security enforcement across ALL container-based workloads, not just GKE.\n\nElimination: A is wrong — Binary Authorization explicitly supports Cloud Run in addition to GKE. C is wrong — image scanning is handled by Container Analysis; Binary Authorization scope doesn't affect scanning speed. D is wrong — Cloud Run can run container images from Artifact Registry.",
+  "options": {
+   "A": "Nothing; Binary Authorization only works with GKE",
+   "B": "Extends attestation-based deployment enforcement to Cloud Run services, ensuring only trusted images can be deployed to Cloud Run",
+   "C": "Provides faster image scanning for Cloud Run than GKE",
+   "D": "Cloud Run does not support container images"
+  }
+ },
+ {
+  "id": "S4-109",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "VM Manager - OS Config Agent",
+  "difficulty": "medium",
+  "question": "What prerequisite is required for VM Manager (OS Config) features to work on a Compute Engine VM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VM Manager uses an agent-based architecture. The OS Config agent communicates with the OS Config API (osconfig.googleapis.com) over HTTPS. VMs need internet access or Private Google Access. The agent is pre-installed on recent GCP-provided VM images but may need manual installation on custom or older images.\n\nElimination: A is wrong — VM Manager uses agent-based architecture; direct SSH would be impractical at scale. C is wrong — Shielded VM firmware provides boot integrity verification, not patch management. D is wrong — the Cloud Monitoring/Ops Agent is different from the OS Config agent required for VM Manager.",
+  "options": {
+   "A": "Nothing; VM Manager connects directly to the VM via SSH",
+   "B": "The OS Config Agent must be installed on the VM, and the VM must have internet access or Private Google Access to communicate with the OS Config API",
+   "C": "Only Shielded VM firmware is needed",
+   "D": "The Cloud Monitoring Agent is sufficient"
+  }
+ },
+ {
+  "id": "S4-110",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Analysis - CVSS Scoring",
+  "difficulty": "easy",
+  "question": "Container Analysis returns a finding with CVSS score 9.3. What does this indicate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CVSS (Common Vulnerability Scoring System) scores range 0.0-10.0: None (0.0), Low (0.1-3.9), Medium (4.0-6.9), High (7.0-8.9), Critical (9.0-10.0). A score of 9.3 is CRITICAL, indicating the vulnerability is easy to exploit (e.g., network-accessible, no authentication required) and has severe impact. Container Analysis uses CVSS to classify findings.\n\nElimination: A is wrong — image size is measured separately; CVSS is a severity score. C is wrong — number of affected packages is a different metric. D is wrong — CVSS is not time-based.",
+  "options": {
+   "A": "The image is 9.3 MB in size",
+   "B": "The vulnerability is CRITICAL severity (CVSS 9.0-10.0), indicating high exploitability and severe impact on confidentiality, integrity, or availability",
+   "C": "There are 9.3 packages affected",
+   "D": "The vulnerability was discovered 9.3 days ago"
+  }
+ },
+ {
+  "id": "S4-111",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Troubleshooting",
+  "difficulty": "medium",
+  "question": "A production GKE deployment fails with 'Binary Authorization policy violated.' What should the team check FIRST?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization failures are almost always caused by: (1) Missing attestation; (2) Image referenced by tag instead of digest (tag may point to different image than attested); (3) Attestor's key has rotated and old attestation is invalid; (4) Image from a registry not in the allowlist. Check the Binary Authorization audit logs for the exact reason.\n\nElimination: A is wrong — resource shortages cause different errors (pod scheduling failure). C is wrong — network policy violations produce connection refused errors; Binary Authorization errors occur before the pod starts. D is wrong — node readiness affects scheduling; Binary Authorization errors occur at the admission controller level.",
+  "options": {
+   "A": "Whether the cluster has enough resources",
+   "B": "Whether the container image has the required attestation and is referenced by digest (not just tag)",
+   "C": "Whether network policies allow the deployment",
+   "D": "Whether the GKE nodes are in a Ready state"
+  }
+ },
+ {
+  "id": "S4-112",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD Security - Ephemeral Build Environments",
+  "difficulty": "medium",
+  "question": "How do 'ephemeral build environments' in Cloud Build improve security compared to persistent Jenkins agents?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Persistent build servers (like Jenkins agents) can be compromised: attackers may install backdoors or poison the build cache. Cloud Build's ephemeral environments: each build gets a fresh Linux container destroyed after the build. No persistent state between builds for attackers to manipulate. Credentials are injected at build time from Secret Manager.\n\nElimination: A is wrong — CPU speed is not the key security benefit. C is wrong — artifact encryption is a separate concern managed by Artifact Registry/GCS. D is wrong — ephemeral environments use per-build, short-lived credentials from Secret Manager, which is the opposite of sharing.",
+  "options": {
+   "A": "Ephemeral environments use faster CPUs",
+   "B": "Each Cloud Build job runs in a fresh, isolated environment destroyed after completion, preventing build pollution, state leakage between builds, and persistent malware installation",
+   "C": "Ephemeral environments encrypt all build artifacts automatically",
+   "D": "Ephemeral environments share credentials more securely"
+  }
+ },
+ {
+  "id": "S4-113",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Deploy - Continuous Delivery",
+  "difficulty": "medium",
+  "question": "What is the function of Cloud Deploy and how does it complement Cloud Build in a secure pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build handles CI (building, scanning, attestations). Cloud Deploy handles CD (deploying progressively with configurable stages: dev → staging → production). Deployment gates include: manual approval gates (security team must approve before production), automated testing gates (smoke tests must pass), and rollback capabilities.\n\nElimination: A is wrong — Cloud Build handles BUILD; Cloud Deploy handles DEPLOY. C is wrong — VPC network deployments are managed by Terraform/Config Connector. D is wrong — vulnerability scanning is a Cloud Build step; Cloud Deploy handles deployment orchestration.",
+  "options": {
+   "A": "Cloud Deploy replaces Cloud Build for building container images",
+   "B": "Cloud Deploy is a managed CD service that handles progressive rollout to GKE/Cloud Run targets, providing deployment gates (approvals, automated testing) between environments",
+   "C": "Cloud Deploy manages VPC network deployments",
+   "D": "Cloud Deploy provides vulnerability scanning before deployment"
+  }
+ },
+ {
+  "id": "S4-114",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Organization Policy - Trusted Image Projects",
+  "difficulty": "hard",
+  "question": "You need to ensure production Compute Engine VMs ONLY use OS images validated by the security team (stored in a central 'Golden Images' project). What GCP feature enforces this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Organization Policy constraint `constraints/compute.trustedImageProjects` specifies a list of approved GCP projects whose custom images can be used when creating VMs. When applied, VMs can only be created from images in the approved project. Attempting to use any other image is rejected by GCP.\n\nElimination: A is wrong — Binary Authorization is for container images on GKE and Cloud Run; it doesn't apply to Compute Engine VM boot disk images. C is wrong — VPC Service Controls restrict API access based on network location; they don't control VM image selection. D is wrong — Cloud Armor protects web applications.",
+  "options": {
+   "A": "Binary Authorization",
+   "B": "Organization Policy constraints/compute.trustedImageProjects restricting which projects' images are allowed",
+   "C": "VPC Service Controls around the production projects",
+   "D": "Cloud Armor WAF rules applied to the Compute Engine API"
+  }
+ },
+ {
+  "id": "S4-115",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Golden Image - CIS Hardening",
+  "difficulty": "medium",
+  "question": "What is the purpose of CIS Benchmark hardening when building a Golden Image?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CIS (Center for Internet Security) Benchmarks provide prescriptive, consensus-based security configuration guidelines. Applying CIS hardening during image build means: disabling unused services, enforcing strong passwords, setting proper file permissions, enabling audit logging, disabling root SSH. Every VM created from this hardened Golden Image inherits these settings from day one.\n\nElimination: A is wrong — CIS is a nonprofit security organization, not a software licensor. C is wrong — disk encryption is handled by GCP CMEK; CIS is about OS configuration. D is wrong — CIS Benchmarks are primarily about configuration settings, not just antivirus.",
+  "options": {
+   "A": "CIS Benchmarks provide software licenses for production use",
+   "B": "CIS Benchmarks are industry-standard configuration recommendations that create a hardened OS with reduced attack surface (disabled unnecessary services, strong password policies, proper file permissions)",
+   "C": "CIS Benchmarks encrypt the disk image before storage",
+   "D": "CIS Benchmarks install antivirus software on the image"
+  }
+ },
+ {
+  "id": "S4-116",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD - Automated Vulnerability Remediation",
+  "difficulty": "medium",
+  "question": "A Critical CVE (CVSS 9.8) affects a library used in 20 of your container images. What is the FASTEST GCP best-practice approach to deploy patched versions?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Well-designed CI/CD pipelines use a common base image. Updating the base image triggers downstream build pipelines. Each downstream service automatically rebuilds with the patched dependency, passes all security checks, and deploys through the normal promotion process — achieving coordinated patching of all 20 services automatically.\n\nElimination: A is wrong — manual updates to 20 images are error-prone and slow. C is wrong — VM Manager patches Compute Engine VM operating systems; it cannot patch libraries inside running containers. D is wrong — Cloud Logging is for audit/monitoring; it doesn't perform patches.",
+  "options": {
+   "A": "Manually update the library in each of the 20 images",
+   "B": "Update the dependency in the common base image; all 20 derivative images automatically rebuild and redeploy via the CI/CD pipeline when the base image change triggers their pipelines",
+   "C": "Use VM Manager to patch the library in the running containers",
+   "D": "Use Cloud Logging to identify affected VMs and manually patch them"
+  }
+ },
+ {
+  "id": "S4-117",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Policy as Code",
+  "difficulty": "medium",
+  "question": "What is 'Policy as Code (PaC)' and why is it preferable to manual policy enforcement?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Policy as Code treats security policies like software: version-controlled in Git, reviewed via PRs, tested with unit tests, automatically enforced in CI/CD. Advantages: Consistency (same rules every time), Speed (automated checks in seconds), Auditability (full policy change history in Git), Scalability (works across thousands of deployments). Tools: OPA/Rego, Terraform Validator, Sentinel.\n\nElimination: A is wrong — runtime database querying is one implementation; PaC emphasizes version control and CI/CD integration. C is wrong — billing policies are a separate domain. D is wrong — log retention is a subset; PaC applies to all security and compliance policies.",
+  "options": {
+   "A": "Policies stored in a database queried at runtime",
+   "B": "Security and compliance policies expressed as machine-readable code (Rego, YAML, JSON) that can be version-controlled, tested, and automatically enforced — eliminating manual review bottlenecks and human error",
+   "C": "Automated billing policies for GCP resource provisioning",
+   "D": "Cloud Logging policies for determining log retention periods"
+  }
+ },
+ {
+  "id": "S4-118",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Policy as Code - Resource Labels",
+  "difficulty": "medium",
+  "question": "A team wants to ensure no GCP resources are created without specific required labels. What is the BEST tool combination for this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Defense in depth for label enforcement: (1) Terraform Validator/OPA in CI/CD fails builds missing required labels (Shift Left). (2) Gatekeeper/Policy Controller enforces labels on Kubernetes objects. (3) Organization Policy tag constraints block non-compliant API calls at the platform level (hard stop if CI/CD bypassed).\n\nElimination: A is wrong — Container Analysis scans for vulnerabilities in container images, not resource labels. B is wrong — Binary Authorization enforces container image attestations, not resource labels. D is wrong — Cloud Armor is a WAF for HTTP traffic.",
+  "options": {
+   "A": "Container Analysis",
+   "B": "Binary Authorization",
+   "C": "Terraform Validator or OPA/Gatekeeper rules requiring labels in CI/CD, plus Organization Policy resource tag constraints at the platform level",
+   "D": "Cloud Armor"
+  }
+ },
+ {
+  "id": "S4-119",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Analysis - SCA vs SAST",
+  "difficulty": "medium",
+  "question": "What is the difference between Software Composition Analysis (SCA) and Static Application Security Testing (SAST)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCA (Software Composition Analysis) focuses on external dependencies and checks them against CVE databases (Container Analysis performs SCA on container images). SAST (Static Application Security Testing) analyzes your custom code without running it, looking for security coding flaws (SQL injection, hardcoded credentials, insecure API usage).\n\nElimination: A is wrong — SCA and SAST have fundamentally different scopes. C is wrong — both apply to code on containers or VMs; the distinction is about what code is analyzed. D is wrong — SAST can run at any stage; the key distinction is own code vs. third-party.",
+  "options": {
+   "A": "SCA and SAST are the same thing",
+   "B": "SCA analyzes THIRD-PARTY dependencies for known CVEs; SAST analyzes YOUR OWN SOURCE CODE for security vulnerabilities like SQL injection and buffer overflows",
+   "C": "SCA is for containers; SAST is for VMs",
+   "D": "SCA runs at runtime; SAST runs at compile time"
+  }
+ },
+ {
+  "id": "S4-120",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Least Privilege - Production Access",
+  "difficulty": "medium",
+  "question": "What is the PRIMARY security risk of allowing developers to have WRITE access to the production GCP project directly?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Direct production write access means developers can: deploy unscanned images (bypassing Binary Authorization); create unchecked firewall rules (bypassing Terraform Validator); make unreviewed IAM changes; create configuration drift. 'CI/CD as the only path to production' requires removing direct production write access from humans except for break-glass emergency access with strong auditing.\n\nElimination: A is wrong — quota changes are a separate concern. C is wrong — data visibility concerns are addressed by access controls on the data itself. D is wrong — speed is not a security concern.",
+  "options": {
+   "A": "Developers may accidentally increase the project's resource quota",
+   "B": "Developers can bypass ALL security controls in the CI/CD pipeline by making changes directly via gcloud CLI or Console",
+   "C": "Developers might see sensitive production data",
+   "D": "Direct access is slower than CI/CD deployment"
+  }
+ },
+ {
+  "id": "S4-121",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Exclusion Filters",
+  "difficulty": "medium",
+  "question": "A GKE cluster generates hundreds of DEBUG logs per second, causing high logging costs. How do you reduce costs while keeping WARN and above?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Log Exclusions in the Log Router drop log entries before ingestion, saving both ingestion and storage costs. The filter `resource.type='k8s_container' AND severity=DEBUG` matches all DEBUG-level logs from GKE containers. These logs are permanently dropped at the ingestion layer.\n\nElimination: A is wrong — modifying application code is invasive and you'd lose debug logs in development. C is wrong — deleting the namespace deletes workloads, not just logs. D is wrong — Cloud Monitoring handles metrics, not log entry filtering.",
+  "options": {
+   "A": "Set the log level to WARN in each application's code",
+   "B": "Create a Log Exclusion in the Cloud Logging Log Router with filter: resource.type='k8s_container' AND severity=DEBUG",
+   "C": "Delete the GKE namespace to stop log generation",
+   "D": "Use Cloud Monitoring to drop DEBUG metrics"
+  }
+ },
+ {
+  "id": "S4-122",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Overview",
+  "difficulty": "easy",
+  "question": "What is Security Command Center (SCC) at its most fundamental level?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC is Google Cloud's centralized security management and CSPM (Cloud Security Posture Management) platform. It aggregates findings from SHA, ETD, CTD, Web Security Scanner, and third-party tools into a unified dashboard providing asset discovery, health monitoring, threat detection, and compliance reporting across your entire organization.\n\nElimination: A is wrong — WAF is Cloud Armor; SCC is a management/monitoring platform. C is wrong — network monitoring is one aspect; SCC is much broader. D is wrong — IAM audit tools are a subset of SCC's capabilities.",
+  "options": {
+   "A": "A web application firewall for GCP services",
+   "B": "A centralized security management platform providing visibility into findings, vulnerabilities, misconfigurations, and threats across your entire GCP organization",
+   "C": "A network monitoring tool for VPC traffic",
+   "D": "An IAM audit tool for reviewing permissions"
+  }
+ },
+ {
+  "id": "S4-123",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Notification Configs",
+  "difficulty": "medium",
+  "question": "A Cloud Function needs to trigger automatically whenever SCC generates a CRITICAL finding. What SCC feature enables this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC Notification Configs allow configuring filters (e.g., severity='CRITICAL') and a Pub/Sub topic. When a matching finding is created, SCC publishes it to the topic. A Cloud Function subscribed to this topic can execute custom actions: Slack alerts, JIRA tickets, PagerDuty pages, or automated remediation. This is the fundamental SOAR integration pattern for SCC.\n\nElimination: A is wrong — Vulnerability Reports are periodic summaries, not real-time event triggers. C is wrong — Compliance Monitoring exports are periodic assessments, not real-time notifications. D is wrong — SHA creates findings; Notification Configs route them to external systems.",
+  "options": {
+   "A": "SCC Vulnerability Reports",
+   "B": "SCC Notification Configs publishing findings to Pub/Sub topics",
+   "C": "SCC Compliance Monitoring exports",
+   "D": "SCC SHA (Security Health Analytics)"
+  }
+ },
+ {
+  "id": "S4-124",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Security Investigation Queries",
+  "difficulty": "medium",
+  "question": "During a security incident, you need to find ALL API calls made by a compromised service account in the last 24 hours. Which Cloud Logging query is correct?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Admin Activity and Data Access logs use protoPayload (AuditLog format). The authenticationInfo.principalEmail field contains the identity of who made the API call. Filtering by compromised service account email and time range returns ALL API calls. This is the starting point for incident investigation.\n\nElimination: A is wrong — VPC Flow Logs by IP won't directly identify all API calls by the service account. C is wrong — VM error logs don't capture service account API activity. D is wrong — application payload messages don't capture GCP API audit trails.",
+  "options": {
+   "A": "logName containing vpc-flows AND ip field",
+   "B": "protoPayload.authenticationInfo.principalEmail='compromised-sa@project.iam.gserviceaccount.com' AND timestamp within last 24 hours",
+   "C": "resource.type='gce_instance' AND severity=ERROR",
+   "D": "jsonPayload.message containing 'authentication failed'"
+  }
+ },
+ {
+  "id": "S4-125",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Data Access Log Subtypes",
+  "difficulty": "hard",
+  "question": "What are the three subtypes of Cloud Audit Log Data Access Logs, and when should each be enabled?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Data Access Log types: (1) DATA_READ: logs data reads (e.g., getting a GCS object, BigQuery query). (2) DATA_WRITE: logs data modifications (e.g., uploading to GCS, inserting BigQuery rows). (3) ADMIN_READ: logs metadata reads (e.g., getting IAM policy, listing buckets). Each enabled independently. DATA_READ is the most expensive due to high volume. Enabling only DATA_WRITE is useful when you need to detect unauthorized modifications but not log every read.\n\nElimination: A is wrong — Data Access Logs have three distinct subtypes. C is wrong — all three apply to multiple services. D is wrong — these are subtypes of DATA ACCESS Logs, not Admin Activity Logs (which are always on).",
+  "options": {
+   "A": "There are no subtypes; Data Access Logs are monolithic",
+   "B": "DATA_READ (someone read data), DATA_WRITE (someone wrote/modified data), ADMIN_READ (someone read metadata/configurations). Enable selectively based on audit requirements",
+   "C": "DATA_READ is for BigQuery only; DATA_WRITE is for GCS only; ADMIN_READ is for IAM only",
+   "D": "These are subtypes of Admin Activity Logs"
+  }
+ },
+ {
+  "id": "S4-126",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Log-Based Alerts - Resource Deletion",
+  "difficulty": "medium",
+  "question": "A compliance requirement mandates alerting whenever ANYONE deletes a Cloud Storage bucket. What is the simplest implementation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Bucket deletions are recorded in Admin Activity Logs as 'storage.buckets.delete'. A Log-Based Alert matching this method name triggers a notification (email, PagerDuty, Pub/Sub) whenever any bucket deletion occurs. This is simpler than ETD for a specific, single-event detection requirement.\n\nElimination: A is wrong — VPC Flow Logs capture network traffic; they don't record Cloud Storage API calls. C is wrong — ETD is optimized for multi-event behavioral detection; Log-Based Alerts are more appropriate for simple single-event alerts. D is wrong — Bucket Lock PREVENTS deletion (WORM); it doesn't alert on deletion attempts.",
+  "options": {
+   "A": "Create a VPC Flow Log alert for storage.googleapis.com traffic",
+   "B": "Create a Log-Based Alert on Admin Activity Logs with filter: protoPayload.methodName='storage.buckets.delete'",
+   "C": "Use SCC Premium ETD to detect bucket deletions",
+   "D": "Enable Bucket Lock on all buckets"
+  }
+ }
+]

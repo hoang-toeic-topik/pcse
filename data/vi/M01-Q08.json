@@ -1,0 +1,151 @@
+{
+ "id": "M01-Q08",
+ "subdomain": "1.2",
+ "topic": "Service account impersonation & short-lived credentials",
+ "difficulty": "hard",
+ "questionTranslationVi": "Tổ chức của bạn có ba GCP organization riêng biệt: Production, Staging và Development. Một DevOps engineer cần triển khai lên cả ba organization bằng một pipeline tự động duy nhất trong Cloud Build (chạy trong organization Production). Đội bảo mật yêu cầu không có credential dài hạn nào rời khỏi organization Production. Cách tiếp cận TỐT NHẤT là gì?",
+ "questionAnalysisVi": {
+  "problem": "Một pipeline Cloud Build ở org Production cần quyền triển khai sang hai org khác.",
+  "constraints": [
+   "Một pipeline duy nhất trong Production",
+   "Không có credential dài hạn (SA key)",
+   "Ba organization tách biệt"
+  ],
+  "testedKnowledge": "Truy cập chéo organization bằng service account impersonation / token ngắn hạn thay vì SA key."
+ },
+ "keywords": [
+  {
+   "term": "three separate GCP organizations",
+   "noteVi": "→ truy cập chéo org"
+  },
+  {
+   "term": "single automated pipeline in Cloud Build",
+   "noteVi": "→ danh tính là Cloud Build SA"
+  },
+  {
+   "term": "no long-lived credentials",
+   "noteVi": "→ loại SA key"
+  },
+  {
+   "term": "BEST approach",
+   "noteVi": "→ chọn phương án ít rủi ro nhất"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Tạo SA key ở cả ba org và lưu trong Secret Manager vẫn là credential dài hạn, vi phạm trực tiếp yêu cầu.",
+   "whenToUse": "Chỉ khi không có cách nào dùng danh tính liên kết (federation/impersonation), và cần có quy trình rotate key chặt chẽ."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Theo key, Cloud Build SA ở Production lấy token ngắn hạn và mạo danh (impersonate) service account đích ở Staging/Dev, mỗi SA đích chỉ có quyền cần cho môi trường đó. Không có key nào được tạo hay rời Production. Lưu ý: về kỹ thuật, giữa các org Google Cloud thì cơ chế thực tế là cấp roles/iam.serviceAccountTokenCreator cho Cloud Build SA trên SA đích, chứ Workload Identity Federation thường dùng cho IdP bên ngoài.",
+   "whenToUse": "Khi một pipeline cần triển khai sang nhiều môi trường/organization mà vẫn tách quyền theo môi trường và chỉ dùng token ngắn hạn."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Theo key, phương án này bị coi là sai. Thực tế IAM cho phép cấp role cho principal thuộc organization khác (trừ khi Org Policy Domain Restricted Sharing chặn), nên đây không phải là 'không được hỗ trợ'; tuy vậy cấp trực tiếp làm Cloud Build SA có quyền rộng ở mọi org và khó tách theo môi trường.",
+   "whenToUse": "Phù hợp khi các org tin cậy nhau, không bật domain restricted sharing, và muốn cấu hình đơn giản nhất."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "ADC chỉ tìm credential cho danh tính hiện tại; nó không tự 'liên kết' sang org khác. Không có quyền trong Staging/Dev thì mọi lời gọi đều bị từ chối.",
+   "whenToUse": "ADC là cơ chế đúng để lấy credential cho Cloud Build SA trong chính org của nó; cần kết hợp IAM hoặc impersonation để đi sang org khác."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Service account impersonation: principal có `roles/iam.serviceAccountTokenCreator` trên SA đích có thể tạo token ngắn hạn cho SA đó.",
+  "**Workload Identity Federation** chủ yếu cho workload ngoài Google Cloud (AWS, Azure, OIDC/SAML IdP).",
+  "IAM policy có thể chứa principal từ organization khác, trừ khi Org Policy `iam.allowedPolicyMemberDomains` chặn.",
+  "Tránh SA key; ưu tiên token ngắn hạn."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Impersonation vs Workload Identity Federation",
+   "differenceVi": "Impersonation: danh tính Google mạo danh SA khác; WIF: danh tính bên ngoài đổi token lấy credential Google."
+  },
+  {
+   "services": "Cross-org IAM binding vs Domain restricted sharing",
+   "differenceVi": "Binding chéo org là được phép về kỹ thuật; Org Policy domain restricted sharing có thể chặn nó."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Yêu cầu 'không credential dài hạn' + truy cập chéo → chọn phương án dùng token ngắn hạn/mạo danh.",
+  "eliminationKeywords": [
+   "service account keys → dài hạn",
+   "ADC automatically federates → không tồn tại"
+  ],
+  "traps": [
+   "Tin rằng IAM binding chéo org bị cấm; thực tế chỉ bị chặn nếu có Org Policy."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Pipeline triển khai chéo organization",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Cloud Build SA (Production)",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Token ngắn hạn",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Deploy SA ở Staging",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "Deploy SA ở Dev",
+    "kind": "resource"
+   },
+   {
+    "id": "n5",
+    "label": "Triển khai thành công",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "impersonate"
+   },
+   {
+    "from": "n2",
+    "to": "n4",
+    "label": "impersonate"
+   },
+   {
+    "from": "n3",
+    "to": "n5"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Service account impersonation",
+   "url": "https://cloud.google.com/iam/docs/service-account-impersonation"
+  },
+  {
+   "title": "Workload Identity Federation",
+   "url": "https://cloud.google.com/iam/docs/workload-identity-federation"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": false,
+  "verificationStatus": "needs-review",
+  "noteVi": "Lời giải gốc nói 'cross-organization IAM binding không được hỗ trợ', điều này sai: IAM cho phép cấp role cho SA thuộc org khác nếu không bị Org Policy domain restricted sharing chặn, nên C cũng hoạt động và không dùng credential dài hạn. B mô tả dùng Workload Identity Federation cho SA Google, vốn không phải cách dùng thông thường (thực tế là impersonation). Đáp án theo key là B (vì ý tưởng token ngắn hạn + SA riêng mỗi org), nhưng câu hỏi nên được xem lại."
+ }
+}

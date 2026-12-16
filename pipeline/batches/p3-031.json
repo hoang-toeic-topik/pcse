@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S2-251",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Private Google Access for on-premises hosts' — full configuration steps?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "On-premises PGA full configuration: GCP side: (1) Enable PGA on subnet. (2) Cloud Router BGP advertise 199.36.153.4/30 (restricted) to on-prem. On-premises side: (3) DNS: create CNAME *.googleapis.com → restricted.googleapis.com. (4) Route: traffic to 199.36.153.4/30 → VPN/Interconnect interface.\n\nElimination: A: PGA on GCP subnet only affects GCP VMs — not on-prem. C: Cloud NAT provides IP masquerading — doesn't route to private Google APIs from on-prem. D: Explicit BGP advertisement and DNS configuration are required.",
+  "options": {
+   "A": "Only enable PGA on a GCP subnet and on-prem systems can access Google APIs",
+   "B": "Configure: (1) Advertise restricted/private googleapis.com VIP (199.36.153.4/30 or .8/30) from GCP Cloud Router to on-prem via BGP. (2) Configure on-prem DNS: CNAME *.googleapis.com → restricted.googleapis.com or private.googleapis.com. (3) On-prem systems route API traffic through VPN/Interconnect tunnel to the VIP",
+   "C": "Cloud NAT handles on-premises Google API access",
+   "D": "On-prem systems automatically use PGA if connected via VPN"
+  }
+ },
+ {
+  "id": "S2-252",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What causes 'HA VPN tunnel flapping' (intermittent connection drops)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "HA VPN troubleshooting: common causes of tunnel flapping: (1) Phase 1 (IKE) mismatch: encryption algorithm, integrity, DH group. (2) Phase 2 (IPsec) mismatch: different PFS groups, different SA lifetime. (3) Pre-shared key mismatch: subtle character issues. (4) DPD timeout: if the peer doesn't respond to keepalives fast enough. Check Cloud VPN logs in Cloud Logging.\n\nElimination: A: GCP maintenance doesn't typically cause repeated flapping. C: Both Classic and HA VPN can flap with misconfigurations. D: BGP route limits cause route advertisement failures, not tunnel drops.",
+  "options": {
+   "A": "GCP maintenance windows",
+   "B": "IKE configuration mismatches (encryption algorithms, DH groups, IKE version) between Cloud VPN and on-premises peer, pre-shared key mismatch, or DPD (Dead Peer Detection) timeout misconfiguration",
+   "C": "VPN flapping only occurs with Classic VPN",
+   "D": "BGP route count exceeding limits"
+  }
+ },
+ {
+  "id": "S2-253",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud VPN throughput capacity' per tunnel and how do you achieve higher throughput?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud VPN capacity: single tunnel: ~3 Gbps. For higher capacity: (1) Multiple HA VPN tunnels between the same endpoints. (2) BGP ECMP: advertise the same prefixes from multiple tunnels — traffic is load-balanced across all active tunnels. (3) Maximum with HA VPN: typically 8 tunnels per VPN Gateway = ~24 Gbps.\n\nElimination: A: 3 Gbps per tunnel is the documented limit. C: 3 Gbps is the correct limit. D: Cloud VPN is the limiting factor.",
+  "options": {
+   "A": "Cloud VPN has unlimited throughput",
+   "B": "Each Cloud VPN tunnel provides approximately 3 Gbps throughput. For higher throughput: create multiple parallel tunnels and use ECMP (Equal Cost Multi-Path) routing via BGP to distribute traffic across tunnels",
+   "C": "Cloud VPN provides 10 Gbps per tunnel",
+   "D": "Throughput is limited only by the on-premises bandwidth"
+  }
+ },
+ {
+  "id": "S2-254",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud VPN IKE (Internet Key Exchange) version 1 vs version 2'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IKE version comparison: IKEv1 (RFC 2409): two phases, more complex, prone to interoperability issues. IKEv2 (RFC 7296): single multi-purpose exchange, built-in EAP, faster connection establishment, built-in NAT traversal, MOBIKE for mobile clients. GCP supports both. For new deployments: use IKEv2.\n\nElimination: A: IKEv1 is still supported by Cloud VPN. C: IKEv2 is a software protocol. D: Both versions support modern encryption algorithms.",
+  "options": {
+   "A": "IKEv1 is deprecated and unavailable in GCP",
+   "B": "IKEv2 (recommended): faster, more efficient, supports MOBIKE, EAP authentication. IKEv1: legacy support. Both establish IPsec security associations. Cloud VPN supports both; recommendation: use IKEv2 for new deployments",
+   "C": "IKEv2 requires a hardware VPN appliance",
+   "D": "IKEv1 provides stronger encryption than IKEv2"
+  }
+ },
+ {
+  "id": "S2-255",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "easy",
+  "question": "What is 'Cloud VPN pre-shared key (PSK)' best practice?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PSK security: the pre-shared key is the primary credential for IKE Phase 1 authentication. Weak PSK = vulnerable to offline dictionary attacks. Best practices: (1) Minimum 64 characters. (2) Cryptographically random. (3) Store in Secret Manager. (4) Rotate periodically (annually or after personnel changes). (5) Never transmit via email/chat.\n\nElimination: A: Simple PSK is the most common VPN security failure. C: GCP-generated PSKs are adequate but rotation and storage best practices still apply. D: Daily rotation would be operationally impractical.",
+  "options": {
+   "A": "Use a simple memorable PSK for easy management",
+   "B": "Generate cryptographically random PSK (minimum 64 characters, mixed case + numbers + special chars) and store in Secret Manager — never hard-code in Terraform configs or share via unencrypted channels",
+   "C": "The default PSK generated by GCP is sufficient",
+   "D": "PSK should be rotated daily"
+  }
+ },
+ {
+  "id": "S2-256",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Interconnect: active/active vs active/passive VLAN attachment pairs'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Interconnect HA configuration: active/active: (1) Two Interconnect circuits. (2) Both VLAN attachments carry traffic via ECMP. (3) 99.99% SLA achievable. (4) Full 20 Gbps effective bandwidth from two 10 Gbps circuits. Active/passive: (1) One circuit primary, one secondary. (2) 99.99% SLA achievable but primary handles all traffic.\n\nElimination: A: Active/active is the recommended high-availability configuration. C: Same bandwidth allocation. D: Security posture is equivalent.",
+  "options": {
+   "A": "Only active/passive is recommended",
+   "B": "Active/active: both VLAN attachments carry traffic simultaneously (ECMP routing) — doubles effective bandwidth and achieves 99.99% SLA with two separate circuits. Active/passive: one carries traffic, one is standby — simpler but full capacity isn't used",
+   "C": "Active/active requires twice the bandwidth quota",
+   "D": "Active/passive provides better security than active/active"
+  }
+ },
+ {
+  "id": "S2-257",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Router ASN (Autonomous System Number)' requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BGP ASN requirements: Cloud Router ASN: configurable when creating the Cloud Router — use a private ASN (64512-65534 are private use per RFC 6996). Cannot use the same ASN as the peer. The ASN identifies each BGP speaker — mismatches or collisions cause BGP session establishment failures.\n\nElimination: A: BGP requires ASN on both sides. C: The ASN is configurable. D: 2-byte ASNs are commonly used; 4-byte ASNs are also supported.",
+  "options": {
+   "A": "ASN is not needed for Cloud VPN",
+   "B": "Cloud Router requires an ASN for BGP sessions. Use private ASN range (64512-65534) for on-premises routers. GCP recommends specific ASN values. The ASN must be unique within the peering relationship. Cannot be the same ASN as the on-premises router in the same BGP session",
+   "C": "Cloud Router uses the same fixed ASN (65001) for all deployments",
+   "D": "ASN must be a 4-byte ASN"
+  }
+ },
+ {
+  "id": "S2-258",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud VPN: Dead Peer Detection (DPD)' and what happens when the peer is detected dead?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Dead Peer Detection: RFC 3706 defines DPD for IKEv1; IKEv2 has built-in liveness checks. Function: send DPD keepalives when no traffic for a configured interval. If peer doesn't respond: tear down the IPsec SA and retry IKE. Prevents stuck tunnels where the peer reboots and loses SA state.\n\nElimination: A: DPD is critical for tunnel reliability. C: DPD works with both static and dynamic routing. D: DPD only tears down the IPsec SA — BGP manages routing recovery.",
+  "options": {
+   "A": "DPD is an optional feature with no impact on connectivity",
+   "B": "DPD sends periodic keepalive messages to verify the peer is still reachable. If no response after configured retries: the tunnel is considered dead and is torn down. IKE re-initiates to re-establish the tunnel. Prevents 'half-open' tunnel states",
+   "C": "DPD only works with static routing VPNs",
+   "D": "DPD destroys all routing tables when triggered"
+  }
+ },
+ {
+  "id": "S2-259",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Router: custom route advertisement' and why is it used for on-premises access?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Custom route advertisement security: default: Cloud Router advertises all subnet routes in the VPC. Custom: select specific subnets to advertise. Security use case: (1) Only advertise production subnets to on-prem production VPN. (2) Don't advertise mgmt subnets to any on-prem tunnel. Prevents on-prem systems from reaching unauthorized GCP environments.\n\nElimination: A: Default advertises VPC subnets but custom mode allows selective advertisement. C: Custom advertisement works with both static and dynamic (BGP) routes. D: Custom mode gives control.",
+  "options": {
+   "A": "Advertises all GCP IP ranges to on-premises automatically",
+   "B": "Custom route advertisements let you control which specific routes Cloud Router advertises to on-premises — e.g., only advertise production subnet but not dev subnet. Prevents unauthorized access from on-prem to specific GCP environments",
+   "C": "Custom advertisements only apply to static routes",
+   "D": "Cloud Router always advertises the full GCP IP space"
+  }
+ },
+ {
+  "id": "S2-260",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud VPN: Dead Peer Detection action = RESTART vs CLEAR'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DPD actions: RESTART (recommended): on DPD timeout, initiates new IKE negotiation immediately — minimizes tunnel downtime. Good for: production VPNs where auto-recovery is important. CLEAR: tears down SA and stops. Requires the on-prem peer or admin to reinitiate.\n\nElimination: A: Different behaviors with operational implications. C: RESTART is also supported. D: DPD action determines reconnection behavior.",
+  "options": {
+   "A": "RESTART and CLEAR are identical",
+   "B": "RESTART: when DPD detects peer is dead, GCP initiates a new IKE negotiation (tunnel restarts automatically). CLEAR: GCP simply tears down the tunnel without retrying. Use RESTART for automatic recovery; CLEAR if manual intervention is required",
+   "C": "DPD only supports the CLEAR action",
+   "D": "The action only affects which logs are written"
+  }
+ },
+ {
+  "id": "S2-261",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'IPsec DH Group selection' in Cloud VPN and what is the security tradeoff?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DH group security guidance: Group 1 (768-bit): do not use — cryptographically weak. Group 2 (1024-bit): deprecated. Group 5 (1536-bit): deprecated. Group 14 (2048-bit): minimum recommended for production. Group 20 (256-bit EC): strong, efficient (recommended). Group 21 (521-bit EC): strongest option.\n\nElimination: A: Higher group numbers provide exponentially stronger security. C: DH group selection directly affects security (key exchange strength). D: Cloud VPN allows configuration.",
+  "options": {
+   "A": "All DH groups have the same security level",
+   "B": "Higher DH group number (14=2048-bit, 20=384-bit EC) = stronger key exchange but higher CPU overhead. Group 14 (2048-bit) is minimum recommended. Group 20 (EC) provides equivalent security to Group 16 (4096-bit) but with less CPU. Weak groups (1, 2, 5) should be avoided",
+   "C": "DH groups only affect encryption performance — not security",
+   "D": "Cloud VPN always uses the strongest DH group automatically"
+  }
+ },
+ {
+  "id": "S2-262",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'IPsec tunnel mode vs transport mode' and which does Cloud VPN use?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IPsec modes: Transport mode: encrypts payload only; original IP header remains in cleartext. Used for host-to-host IPsec. Tunnel mode: wraps the ENTIRE original packet (header + payload) in a new IP datagram. Hides the original source/destination IPs. Used for VPN gateway-to-gateway (like Cloud VPN).\n\nElimination: A: Cloud VPN uses tunnel mode, not transport mode. C: Cloud VPN uses tunnel mode exclusively. D: Mode selection has significant security implications.",
+  "options": {
+   "A": "Cloud VPN uses transport mode",
+   "B": "Tunnel mode: encrypts the entire original IP packet (header + payload) and adds a new IP header — used for VPN gateway-to-gateway connections. Transport mode: only encrypts the payload — used for host-to-host connections. Cloud VPN uses TUNNEL mode",
+   "C": "Cloud VPN supports both modes — user selects",
+   "D": "Mode is irrelevant for Cloud VPN"
+  }
+ },
+ {
+  "id": "S2-263",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'IPsec ESP vs AH' and which does Cloud VPN use?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IPsec protocols: AH: provides packet authentication (integrity + anti-replay) but NO encryption. ESP: provides encryption + authentication + anti-replay. Cloud VPN uses ESP because: confidentiality (encryption) is required for a VPN. All Cloud VPN tunnels use ESP with configurable encryption algorithms.\n\nElimination: A: Cloud VPN uses ESP, not AH. C: Cloud VPN uses ESP. D: Cloud VPN uses IPsec/ESP, not TLS.",
+  "options": {
+   "A": "Cloud VPN uses AH (Authentication Header) only",
+   "B": "Cloud VPN uses ESP (Encapsulating Security Payload) which provides both encryption AND authentication. AH provides authentication only (no encryption). For a VPN providing data confidentiality, ESP is required",
+   "C": "Cloud VPN supports both AH and ESP interchangeably",
+   "D": "Cloud VPN uses neither ESP nor AH — it uses TLS"
+  }
+ },
+ {
+  "id": "S2-264",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud VPN: traffic selector mismatch' and what symptom does it cause?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Traffic selector (IKE Quick Mode selectors): define the source/destination IP ranges for IPsec SAs. Mismatch example: GCP sends selector [10.0.0.0/24 ↔ 192.168.0.0/24] but on-prem sends [10.0.0.0/16 ↔ 0.0.0.0/0]. Result: SA not established for those ranges. For policy-based VPNs: check traffic selectors carefully.\n\nElimination: A: Traffic selectors exist for policy-based VPN configurations. C: All traffic types are affected. D: Cloud VPN doesn't automatically resolve mismatches.",
+  "options": {
+   "A": "Traffic selectors are not configurable in Cloud VPN",
+   "B": "Traffic selectors define which IP ranges are routed through the VPN tunnel. A mismatch between GCP's selectors and on-premises selectors causes traffic to either not enter the tunnel or be dropped after entering — some traffic bypasses the VPN",
+   "C": "Traffic selector mismatches only affect UDP traffic",
+   "D": "GCP automatically negotiates matching traffic selectors"
+  }
+ },
+ {
+  "id": "S2-265",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud VPN: route-based vs policy-based VPN' in GCP context?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPN type distinction: Policy-based VPN (Classic VPN with traffic selectors): specific IP ranges defined as traffic selectors. Only matching traffic enters the tunnel. Route-based VPN (HA VPN): tunnel interface assigned a BGP peer IP. All traffic to on-prem prefixes (via routing table) enters the tunnel.\n\nElimination: A: GCP supports both types. C: Security is equivalent with proper configuration. D: BGP handles route management dynamically.",
+  "options": {
+   "A": "GCP only supports policy-based VPNs",
+   "B": "Route-based (HA VPN default): traffic routed through the tunnel based on the routing table (BGP or static). Traffic selector is 0.0.0.0/0 (all traffic). Policy-based (Classic VPN): traffic selectors define specific IP ranges that enter the tunnel. HA VPN supports route-based only",
+   "C": "Policy-based VPNs are more secure than route-based",
+   "D": "Route-based VPNs require manual route table management"
+  }
+ },
+ {
+  "id": "S2-266",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "easy",
+  "question": "What is the role of 'Cloud Router' in both Cloud VPN and Cloud Interconnect architectures?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Router function: the central routing component for hybrid connectivity. With HA VPN: mandatory — manages BGP sessions over VPN tunnels, distributes VPC subnet routes to on-prem, receives on-prem routes. With Interconnect: manages BGP over VLAN attachments. One Cloud Router per VPC per region.\n\nElimination: A: Required for HA VPN — mandatory, not optional. C: Required for both VPN and Interconnect. D: Cloud Router IS the BGP routing engine.",
+  "options": {
+   "A": "Cloud Router is optional for all connectivity types",
+   "B": "Cloud Router provides BGP routing for both HA VPN and Interconnect: dynamically exchanges routes between GCP VPC and on-premises networks. Required for HA VPN (mandatory dynamic routing)",
+   "C": "Cloud Router only works with Dedicated Interconnect",
+   "D": "Cloud Router is only for route management — not for BGP"
+  }
+ },
+ {
+  "id": "S2-267",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "easy",
+  "question": "A data center has 100 Gbps of data to transfer to GCP monthly. Cloud VPN is insufficient. What is the highest-bandwidth option?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Bandwidth selection: 100 Gbps requirement: Cloud VPN: ~3 Gbps per tunnel × 8 = ~24 Gbps max (insufficient). Partner Interconnect: max 50 Gbps per circuit. Dedicated Interconnect: 10 Gbps or 100 Gbps circuits. A single 100 Gbps Dedicated Interconnect circuit provides exactly the required bandwidth.\n\nElimination: A: 24 Gbps max with 8 VPN tunnels — insufficient for 100 Gbps. C: 50 Gbps Partner Interconnect is insufficient. D: Transfer Service is for one-time/batch migrations.",
+  "options": {
+   "A": "Multiple Cloud VPN tunnels with ECMP",
+   "B": "Dedicated Interconnect: 100 Gbps circuits, lowest latency, highest bandwidth. If on-premises is colocated near a Google PoP, a single 100G circuit provides the required bandwidth",
+   "C": "Partner Interconnect with 50 Gbps",
+   "D": "Cloud Storage Transfer Service"
+  }
+ },
+ {
+  "id": "S2-268",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud VPN: IKEv2 re-authentication vs re-keying' and why does the distinction matter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IKEv2 key lifecycle: Phase 2 re-keying (default every 3 hours): CREATE_CHILD_SA exchange while IKE SA is active → new IPsec SA established before old expires → hitless transition. IKE SA re-authentication (default every 10 hours): full IKE Phase 1 must be re-established — very brief disruption possible.\n\nElimination: A: Different processes with different impacts. C: Re-keying is more frequent than re-authentication. D: Both are automatic processes.",
+  "options": {
+   "A": "Re-authentication and re-keying are the same",
+   "B": "Re-keying (CREATE_CHILD_SA): renews IPsec SA keys using the existing IKE SA — traffic interruption minimal or none. Re-authentication: tears down and re-establishes the IKE SA from scratch — brief traffic interruption. Re-keying is preferred and automatic; re-authentication only happens when IKE SA lifetime expires",
+   "C": "Re-authentication happens more frequently than re-keying",
+   "D": "Re-keying requires manual admin intervention"
+  }
+ },
+ {
+  "id": "S2-269",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "A compliance requirement states: 'All management traffic to GCP production VMs must traverse an encrypted private connection from the data center.' Which solution satisfies this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Encrypted private management access: (1) HA VPN or Interconnect (with MACsec/VPN for encryption): private path for management traffic. (2) VPC Firewall: allow SSH only from on-premises IP range (not internet). (3) IAP optional: adds identity-based control on top. Combined: management traffic is always encrypted, traverses the private connection.\n\nElimination: A: Cloud Shell accesses via Google's infrastructure — doesn't satisfy 'from data center' requirement. C: Public IPs + security groups is internet-accessible. D: Cloud Armor protects HTTP/S LBs — not SSH.",
+  "options": {
+   "A": "Use Cloud Shell for management (no VPN needed)",
+   "B": "Configure HA VPN or Dedicated Interconnect (with MACsec/VPN overlay for encryption). Enable IAP for SSH — only allow SSH (TCP 22) from the on-premises VPN IP range. Block SSH from 0.0.0.0/0",
+   "C": "Assign public IPs to management VMs and use security groups",
+   "D": "Use Cloud Armor to restrict SSH access"
+  }
+ },
+ {
+  "id": "S2-270",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Interconnect monitoring' and what metrics indicate a security issue?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Interconnect monitoring for security: Cloud Monitoring metrics: (1) interconnect/network/sent_bytes_count: monitor for unexpected spikes (potential data exfiltration). (2) interconnect/network/bgp_session_status: BGP down = connectivity loss. (3) interconnect/link_status: physical circuit health. Create alerts: bandwidth spikes > 2 standard deviations from baseline.\n\nElimination: A: Cloud Monitoring provides rich Interconnect telemetry. C: Monitoring covers logical and traffic metrics too. D: Cloud Monitoring fully supports Interconnect.",
+  "options": {
+   "A": "Interconnect has no monitoring capabilities",
+   "B": "Key metrics: bytes_sent/received (sudden spike = data exfiltration), dropped_packets (congestion indicator), BGP session status (session down = connectivity loss). Anomalous bandwidth spikes can indicate unauthorized data transfer",
+   "C": "Monitoring only shows physical circuit status",
+   "D": "Cloud Monitoring doesn't support Interconnect metrics"
+  }
+ },
+ {
+  "id": "S2-271",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'IPsec Anti-Replay protection' in Cloud VPN?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Anti-Replay in IPsec: every ESP packet contains a sequence number. The ESP receiver maintains a sliding window: accepts packets within the window, rejects out-of-window packets (potential replay). Prevents: an attacker recording and replaying valid VPN packets. Cloud VPN implements this as part of standard IPsec/ESP.\n\nElimination: A: Anti-replay is a standard IPsec/ESP feature. C: Sequence numbers are visible in ESP headers — the window-based tracking provides the protection. D: Anti-replay applies to both TCP and UDP traffic.",
+  "options": {
+   "A": "IPsec Anti-Replay is not supported by Cloud VPN",
+   "B": "IPsec Anti-Replay: each IPsec packet has a sequence number. The receiver maintains a window of expected sequence numbers — packets with sequence numbers outside this window (replayed old packets) are rejected, preventing replay attacks",
+   "C": "Anti-Replay protection encrypts sequence numbers",
+   "D": "Anti-Replay is only needed for UDP traffic"
+  }
+ },
+ {
+  "id": "S2-272",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'HA VPN: ECMP (Equal Cost Multi-Path) routing' and what is its security benefit?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "HA VPN ECMP: Cloud Router with BGP ECMP: advertise the same on-prem prefixes from multiple VPN tunnels with equal metrics. Both tunnels carry traffic proportionally (per-flow hashing). Redundancy: if one tunnel fails, BGP withdraws that tunnel's routes → all traffic moves to remaining tunnels. Bandwidth: with 4 tunnels each at 3 Gbps: ~12 Gbps aggregate.\n\nElimination: A: ECMP distributes traffic for performance and redundancy — not cost. C: BGP handles ECMP automatically with equal-metric prefixes. D: ECMP provides both bandwidth AND redundancy.",
+  "options": {
+   "A": "ECMP uses the cheapest route for cost savings",
+   "B": "ECMP distributes traffic across multiple equal-cost VPN tunnels simultaneously — provides both bandwidth aggregation and redundancy. If one tunnel fails, traffic automatically shifts to remaining tunnels without routing reconvergence delay",
+   "C": "ECMP requires manual traffic distribution configuration",
+   "D": "ECMP is only for load balancing — no redundancy benefit"
+  }
+ },
+ {
+  "id": "S2-273",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'HA VPN: global vs regional routing mode' impact on traffic flow?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC routing modes and VPN: Regional routing (default): VMs in us-central1 can only use VPN tunnels in us-central1. If that tunnel fails, no VPN access from us-central1. Global routing: VMs in us-central1 can route through VPN tunnels in us-east1 via Google's global backbone. Provides cross-region VPN failover.\n\nElimination: A: Routing mode significantly impacts VPN traffic paths. C: Security is about explicit controls — not routing mode. D: With global routing mode, VMs can use remote-region VPN tunnels.",
+  "options": {
+   "A": "Global and regional routing modes have no impact on VPN traffic",
+   "B": "Regional routing: traffic can only use VPN tunnels in the same region. Global routing: traffic from any region can use VPN tunnels in other regions via Google's backbone — provides redundancy across regions",
+   "C": "Global routing mode reduces VPN security",
+   "D": "VPN tunnels must always be in the same region as the VMs"
+  }
+ },
+ {
+  "id": "S2-274",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Interconnect: LACP (Link Aggregation Control Protocol)' and what does it enable?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "LACP and Link Aggregation: Dedicated Interconnect supports bundling multiple 10G links into a single LAG using LACP: up to 8 links = 80 Gbps aggregate. Benefits: (1) Higher throughput than single link. (2) Link-level redundancy within the same PoP — if one physical link fails, the LAG continues with remaining links.\n\nElimination: A: LACP is for Ethernet link aggregation — not VPN. C: LACP is L2 link bonding — not routing. D: LACP provides link redundancy — not encryption.",
+  "options": {
+   "A": "LACP is used for VPN bonding",
+   "B": "LACP bonds multiple physical Interconnect links into a single logical link aggregation group (LAG) — provides higher aggregate bandwidth and link-level redundancy within a single Interconnect connection",
+   "C": "LACP is a routing protocol alternative to BGP",
+   "D": "LACP provides encryption for Interconnect traffic"
+  }
+ },
+ {
+  "id": "S2-275",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'BGP route filtering' in Cloud Router and how does it enhance security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BGP route filtering security: inbound filtering (from on-prem): only accept expected on-prem subnet routes — reject unexpected routes (e.g., if on-prem advertises 0.0.0.0/0, that would route all GCP traffic via on-prem). Outbound filtering (to on-prem): only advertise specific GCP subnets — hide management subnets. Configured via Cloud Router route policies.\n\nElimination: A: Route filtering affects connectivity — not packet loss. C: Security is the primary benefit for hybrid environments. D: Cloud Router supports route policies for route filtering.",
+  "options": {
+   "A": "BGP route filtering prevents packet loss",
+   "B": "Route filtering controls which routes are accepted from on-premises BGP peers and which are advertised to them — prevents route hijacking by refusing unexpected route announcements and limits on-prem access to specific GCP subnets only",
+   "C": "Route filtering is only for performance optimization",
+   "D": "Cloud Router doesn't support route filtering"
+  }
+ }
+]

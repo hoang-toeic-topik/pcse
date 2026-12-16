@@ -1,0 +1,458 @@
+[
+ {
+  "id": "X5-Q07",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": "Private Service Connect (Endpoints)",
+  "difficulty": "medium",
+  "question": "You have an on-premise application connected via Dedicated Interconnect. It needs to send data to BigQuery. You have strictly disabled Public Google Access and do not allow any public IPs in your route table. How do you connect?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (PSC Endpoint)\nDetailed Justification: This is the modern way to access Google APIs from on-prem without public IPs.\nA PSC Endpoint exposes Google APIs as a single internal IP address in your VPC.\nYou point your on-prem DNS for googleapis.com to this internal IP.\nTraffic flows over Interconnect → VPC → PSC Endpoint → Google API.\nPGA (A) requires routes to public IPs (which the scenario forbids).",
+  "options": {
+   "A": "Configure Private Google Access (PGA) on the subnet.",
+   "B": "Create a Private Service Connect (PSC) Endpoint for Google APIs (target: all-apis or vpc-sc). Assign it an internal IP address. Create a DNS A-record for googleapis.com pointing to that internal IP.",
+   "C": "Use Cloud NAT.",
+   "D": "Use VPC Peering to the Google Services Network."
+  }
+ },
+ {
+  "id": "X5-Q08",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": "Packet Mirroring & Load Balancing",
+  "difficulty": "medium",
+  "question": "You want to inspect inbound traffic coming from the internet to your Global External HTTP(S) Load Balancer before it reaches your backend VMs. You set up Packet Mirroring on the backend VMs. What traffic does the monitoring appliance see?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Decrypted HTTP)\nDetailed Justification: Packet Mirroring happens on the Backend VM interface.\nThe Global LB terminates TLS (decrypts it).\nThe LB sends HTTP (or re-encrypted HTTPS) to the backend.\nPacket Mirroring captures exactly what the NIC of the VM sees. If the LB sends HTTP, the mirror sees HTTP.\nIt captures the Source IP as the Load Balancer's proxy IP (unless using a Passthrough LB, but Global HTTP LBs are proxies). The client IP is in the X-Forwarded-For header (which the mirror sees inside the packet payload).",
+  "options": {
+   "A": "The encrypted HTTPS traffic from the client.",
+   "B": "The decrypted HTTP traffic from the Load Balancer.",
+   "C": "The original Client IP in the source field.",
+   "D": "Packet Mirroring does not work with Global Load Balancers."
+  }
+ },
+ {
+  "id": "X5-Q09",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": "Cloud Armor Bot Management",
+  "difficulty": "medium",
+  "question": "You want to block automated scrapers that are hitting your login page. You want to present a CAPTCHA challenge only if the user behavior is suspicious.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (reCAPTCHA Enterprise Action)\nDetailed Justification: Cloud Armor integrates natively with reCAPTCHA.\nYou don't just \"Allow\" or \"Deny\".\nYou can set a rule: \"If reCAPTCHA score is low (bot), Redirect to a challenge page (manual puzzle).\"\nThis is \"frictionless\" for humans (high score) and hard for bots.",
+  "options": {
+   "A": "Create a Cloud Armor rule with action deny(403).",
+   "B": "Create a Cloud Armor rule using reCAPTCHA Enterprise. Set the action to redirect to a CAPTCHA page if the reCAPTCHA token score is low.",
+   "C": "Enable \"Adaptive Protection\" and set it to Auto-Ban.",
+   "D": "Use Identity-Aware Proxy."
+  }
+ },
+ {
+  "id": "X5-Q10",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": "VPC Peering & DNS Resolution",
+  "difficulty": "medium",
+  "question": "You have peered Project A and Project B. A VM in Project A tries to connect to a database in Project B using its internal DNS name db.c.project-b.internal. It fails.",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C (Cloud DNS Peering)\nDetailed Justification:\nVPC Peering connects IPs, not DNS.\nProject A doesn't know about .internal zones in Project B by default.\nCloud DNS Peering (or a Forwarding Zone) tells Project A's DNS resolver: \"Ask Project B's DNS server about project-b.internal.\"",
+  "options": {
+   "A": "You must use the IP address. Internal DNS does not resolve across peered networks by default.",
+   "B": "You must enable \"Export Custom Routes\" on the peering connection.",
+   "C": "You must use Cloud DNS Peering. Create a Peering Zone in Project A for project-b.internal targeting the DNS network of Project B.",
+   "D": "You need to edit /etc/hosts."
+  }
+ },
+ {
+  "id": "X5-Q11",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "KMS Digital Signatures",
+  "difficulty": "medium",
+  "question": "You need to digitally sign a legal document using a key stored in Cloud KMS. The recipient must be able to verify the signature using standard open-source tools (like OpenSSL).",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (ASYMMETRIC_SIGN)\nDetailed Justification:\nEncryption (ENCRYPT_DECRYPT) hides data.\nSigning (ASYMMETRIC_SIGN) creates a cryptographic proof of authenticity using a Private Key. The Public Key is used to verify it. This allows 3rd parties to verify without needing your private key.",
+  "options": {
+   "A": "Create a Symmetric Key (ENCRYPT_DECRYPT). Encrypt the document hash.",
+   "B": "Create an Asymmetric Key with purpose ASYMMETRIC_SIGN. Use the private key to sign. The public key is retrievable for verification.",
+   "C": "Create an Asymmetric Key with purpose ASYMMETRIC_DECRYPT.",
+   "D": "Use Cloud HSM."
+  }
+ },
+ {
+  "id": "X5-Q12",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "DLP & BigQuery Inspection",
+  "difficulty": "medium",
+  "question": "You want to scan a BigQuery table with 100 TB of data to find PII. You want to avoid the cost of scanning the entire table every time.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Sampling)\nDetailed Justification: Scanning 100 TB is slow and expensive.\nSampling allows you to scan, say, 1% of the rows. If you find PII in that 1%, you assume the table is sensitive. This is the standard \"Discovery\" pattern for large datasets.",
+  "options": {
+   "A": "Use a LIMIT 1000 clause in the DLP scan config.",
+   "B": "Use Cloud DLP Sampling (Scan only a percentage of rows or limit rows per file).",
+   "C": "Export the table to GCS and scan it there.",
+   "D": "DLP cannot scan BigQuery directly."
+  }
+ },
+ {
+  "id": "X5-Q13",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "GCS Object Lifecycle vs. Retention",
+  "difficulty": "medium",
+  "question": "You want to delete objects in a bucket automatically 365 days after they are created. However, you also want to ensure that no one (not even admins) can delete the objects before the 365 days are up.",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C (Both)\nDetailed Justification:\nBucket Lock (Retention): Prevents deletion before the time limit (compliance).\nLifecycle Management: Performs the deletion after the time limit (hygiene/cost).\nYou need both to enforce the full \"Keep for X, then destroy\" cycle.",
+  "options": {
+   "A": "Use Object Lifecycle Management (Delete after 365 days).",
+   "B": "Use Bucket Lock (Retention Policy) for 365 days.",
+   "C": "Use Both: Set a Retention Policy of 365 days (Locked) to prevent early deletion, AND an Object Lifecycle rule to delete after 365 days.",
+   "D": "Use a Cloud Function."
+  }
+ },
+ {
+  "id": "X5-Q14",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "CSEK (Customer-Supplied Encryption Keys)",
+  "difficulty": "medium",
+  "question": "You are using CSEK for a Compute Engine disk. You lost the AES-256 key you were keeping on your premise.",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C (Permanently Lost)\nDetailed Justification: CSEK means Customer-Supplied. Google uses your key in memory to encrypt the disk, then forgets the key. If you lose the key, the disk is mathematically strictly unrecoverable. Google has no backup of your key.",
+  "options": {
+   "A": "Contact Google Support to retrieve the key from their backup.",
+   "B": "Use the \"Key Recovery\" feature in Cloud KMS.",
+   "C": "The data is permanently lost. Google does not store CSEK keys.",
+   "D": "Reset the instance to default encryption."
+  }
+ },
+ {
+  "id": "X5-Q15",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "BigQuery Column Encryption (AEAD)",
+  "difficulty": "medium",
+  "question": "You are using BigQuery's native SQL encryption functions (AEAD.ENCRYPT) to protect specific columns. Where is the Key Encryption Key (KEK) stored?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Cloud KMS)\nDetailed Justification: BigQuery AEAD encryption requires a \"KeySet\". This KeySet should be wrapped (encrypted) by a Cloud KMS Key. You pass the resource path of the KMS key (gcp-kms://...) to the function so BigQuery can unwrap the KeySet and decrypt the data.",
+  "options": {
+   "A": "In the BigQuery metadata.",
+   "B": "In Cloud KMS. You pass the KMS key resource ID to the KEYS.NEW_KEYSET or AEAD.ENCRYPT function.",
+   "C": "In Secret Manager.",
+   "D": "On the client side."
+  }
+ },
+ {
+  "id": "X5-Q16",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "GKE Authorized Networks (Private Cluster)",
+  "difficulty": "medium",
+  "question": "You have a Private GKE Cluster. You want to run kubectl get pods from your corporate office (Public IP: 1.2.3.4).",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C (Master Authorized Networks)\nDetailed Justification:\nIn a Private Cluster, the Control Plane (Master) has a public endpoint (optional) and a private endpoint.\nTo access the public endpoint, you must whitelist your source IP in Master Authorized Networks. Otherwise, it is blocked.\n(Option B/Bastion is valid for the Private endpoint, but C is the direct way for Public endpoint access).",
+  "options": {
+   "A": "It is not possible; private clusters have no public endpoint.",
+   "B": "You must use a Bastion Host in the VPC.",
+   "C": "Enable Master Authorized Networks and add 1.2.3.4/32 to the allowlist. Ensure the Control Plane Public Endpoint is enabled.",
+   "D": "Use Identity-Aware Proxy."
+  }
+ },
+ {
+  "id": "X5-Q17",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "Cloud Run & Secrets (Env Vars vs Volumes)",
+  "difficulty": "medium",
+  "question": "Your security auditor flags your Cloud Run service because it exposes database credentials as Environment Variables. Why is this a security risk, and what is the fix?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A (Viewer Access / Secret Manager)\nDetailed Justification:\nEnvironment Variables are part of the service configuration. Anyone with Cloud Run Viewer (or Editor) can read the config and see the plaintext password.\nVolume Mounts from Secret Manager are safer because the secret is only exposed to the running process inside the container file system, not the Cloud Console configuration UI.",
+  "options": {
+   "A": "Env vars are visible in the GCP Console to anyone with Viewer role. Fix: Use Secret Manager mounted as a Volume.",
+   "B": "Env vars are unencrypted. Fix: Encrypt them.",
+   "C": "Env vars slow down startup. Fix: Hardcode them.",
+   "D": "Env vars cannot be rotated. Fix: Use Cloud SQL Auth Proxy."
+  }
+ },
+ {
+  "id": "X5-Q18",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "Shielded VM (vTPM vs Integrity Monitoring)",
+  "difficulty": "medium",
+  "question": "You want to verify that a VM has not been tampered with since boot without stopping the VM.",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A (Integrity Validation)\nDetailed Justification:\nShielded VMs use the vTPM (Virtual Trusted Platform Module) to record the boot sequence measurements.\nCloud Logging/Monitoring compares these measurements against a known \"Baseline\". If they differ (e.g., kernel changed), an Integrity Validation Failure event is generated. This happens while the VM runs (monitoring the past boot).",
+  "options": {
+   "A": "Check the Integrity Validation status in Cloud Monitoring/Logging, which relies on the vTPM measurements matching the baseline.",
+   "B": "Reboot the VM with Secure Boot enabled.",
+   "C": "SSH in and run md5sum.",
+   "D": "Use Cloud Asset Inventory."
+  }
+ },
+ {
+  "id": "X5-Q19",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "Artifact Registry (Vulnerability Scanning)",
+  "difficulty": "medium",
+  "question": "You want to ensure that images pushed to Artifact Registry are automatically scanned for OS vulnerabilities.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Container Analysis API)\nDetailed Justification: There is no \"Scan\" button. You simply enable the Container Analysis API. Once enabled, any image pushed to Artifact Registry is automatically scanned for OS vulnerabilities.",
+  "options": {
+   "A": "You must manually trigger a scan using the API.",
+   "B": "Enable the Container Analysis API. Scanning is automatic for pushed images.",
+   "C": "Use Binary Authorization.",
+   "D": "Configure a Cloud Build trigger."
+  }
+ },
+ {
+  "id": "X5-Q20",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "Compute Engine SSL (Self-Managed)",
+  "difficulty": "medium",
+  "question": "You are running a web server on a VM (Apache). You want to use a Google-managed SSL certificate on the VM itself.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (LB required)\nDetailed Justification: Google-managed SSL certificates are a feature of Cloud Load Balancing (and App Engine/Cloud Run). You cannot generate one and install it on an Apache VM directly. For a single VM, you must use Let's Encrypt (Certbot) or put an LB in front of it.",
+  "options": {
+   "A": "Use Certificate Authority Service (CAS).",
+   "B": "You cannot use Google-managed certs on a VM directly. Google-managed certs are only available for Load Balancers and App Engine/Cloud Run. You must use a Load Balancer in front of the VM.",
+   "C": "Install the Cloud SDK and run gcloud compute sign-cert.",
+   "D": "Use Let's Encrypt."
+  }
+ },
+ {
+  "id": "X5-Q21",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "Cloud Asset Inventory (Feeds)",
+  "difficulty": "medium",
+  "question": "You want to detect in real-time if anyone grants the Editor role to a user outside your domain (@gmail.com).",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Feed)\nDetailed Justification: Polling (A) is slow. Feeds push changes to Pub/Sub instantly. You can write logic to parse the IAM update and alert if the member domain is @gmail.com.",
+  "options": {
+   "A": "Poll the IAM policy every hour.",
+   "B": "Create a Cloud Asset Inventory Feed that listens for IAM policy changes and publishes to Pub/Sub. Use a Cloud Function to check the domain and alert.",
+   "C": "Use VPC Service Controls.",
+   "D": "Use Access Transparency."
+  }
+ },
+ {
+  "id": "X5-Q22",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "VPC Flow Logs (Sampling)",
+  "difficulty": "medium",
+  "question": "You need to log traffic for compliance, but your Flow Logs bill is too high. You need to keep the ability to see \"Who talked to Whom\" but you don't need every single packet.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Sampling Rate)\nDetailed Justification: If you set sampling to 0.1, you log 1 out of every 10 connections. This reduces data volume by 90% but still gives you a statistical view of traffic patterns (\"Who talked to whom\").",
+  "options": {
+   "A": "Disable Flow Logs.",
+   "B": "Decrease the Sampling Rate (e.g., to 0.1). This statistically samples 10% of flows but creates an inference of total traffic.",
+   "C": "Disable \"Include Metadata\".",
+   "D": "Use Firewall Logging instead."
+  }
+ },
+ {
+  "id": "X5-Q23",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "Security Command Center (Mute)SCC is flagging a \"Public Bucket\" finding for a bucket that is intentionally public (hosting static assets). You want to stop seeing this alert for this specific bucket, but keep alerting for other buckets.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Mute)\nDetailed Justification: In SCC, if a finding is a \"Accepted Risk\" (like a public website bucket), you Mute it. This hides it from the dashboard but keeps the detector active for other resources. Disabling the detector (A) turns it off for everything, which is bad.",
+  "options": {
+   "A": "Disable the \"Public Bucket\" detector globally.",
+   "B": "Mute the specific finding.",
+   "C": "Delete the finding.",
+   "D": "Use an Org Policy."
+  }
+ },
+ {
+  "id": "X5-Q24",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "Cloud Logging (Exclusions)",
+  "difficulty": "medium",
+  "question": "You want to stop ingesting textPayload logs from syslog on your GKE nodes to save money, but you want to keep jsonPayload logs from your applications.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Log Exclusion)\nDetailed Justification: Exclusions allows you to match a specific subset of logs (resource.type=k8s_node) and drop them (exclude from ingestion). This saves money.",
+  "options": {
+   "A": "Create a Sink to /dev/null.",
+   "B": "Create a Log Exclusion on the _Default sink with a filter: resource.type=\"k8s_node\" AND textPayload:*.",
+   "C": "Disable Cloud Logging on the GKE cluster.",
+   "D": "You cannot filter within a resource type."
+  }
+ },
+ {
+  "id": "X5-Q25",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "Access Context Manager (Bridge)",
+  "difficulty": "medium",
+  "question": "You have two separate VPC Service Control Perimeters: Perimeter-A (Finance) and Perimeter-B (Sales). A project in A needs to access a bucket in B.",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C (Perimeter Bridge)\nDetailed Justification:\nPerimeter A blocks A.\nPerimeter B blocks B.\nTo allow A to talk to B without merging them into one giant perimeter, you create a Perimeter Bridge. It's a bidirectional trust link between specific projects in different perimeters.",
+  "options": {
+   "A": "Put both projects in the same perimeter.",
+   "B": "Use VPC Peering.",
+   "C": "Configure a Perimeter Bridge that includes both projects.",
+   "D": "Use a public internet route."
+  }
+ },
+ {
+  "id": "X5-Q26",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "External Key Manager (EKM) Availability",
+  "difficulty": "medium",
+  "question": "You are using EKM with Cloud KMS. Your external key management device goes offline. What happens to your Google Cloud resources using that key?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Fail immediately)\nDetailed Justification: The definition of EKM is that Google needs your external key to decrypt data. If the link is down, the operation fails. (Google may cache the key for a very short duration—minutes—depending on config, but functionally, you risk downtime. Availability is the trade-off for EKM Sovereignty).",
+  "options": {
+   "A": "They continue to work for 24 hours (Cached).",
+   "B": "They fail to decrypt/encrypt immediately (or after a very short cache TTL), causing downtime.",
+   "C": "Google fails over to a backup Google key.",
+   "D": "You can download the data in plaintext."
+  }
+ },
+ {
+  "id": "X5-Q27",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "Cloud DNS Response Policy (GKE)",
+  "difficulty": "medium",
+  "question": "Your GKE pods are trying to resolve google.com. You want to prevent them from resolving this specific domain to test failure scenarios, but allow all other internet resolution.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Response Policy)\nDetailed Justification: Cloud DNS Response Policies allow you to override public DNS resolution. You can create a rule google.com -> DENY (NXDOMAIN) or 127.0.0.1. This effectively blocks the resolution for the cluster.",
+  "options": {
+   "A": "Update the /etc/hosts in the container image.",
+   "B": "Create a Cloud DNS Response Policy attached to the GKE cluster's network. Set a rule for google.com to DENY or return specific data.",
+   "C": "Use a Network Policy.",
+   "D": "Use Cloud Armor."
+  }
+ },
+ {
+  "id": "X5-Q28",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "Identity-Aware Proxy (TCP)",
+  "difficulty": "medium",
+  "question": "You are using IAP for TCP forwarding to SSH into VMs. You want to audit exactly which user connected to which VM and when.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (IAP Audit Logs)\nDetailed Justification: When a user creates a tunnel (start-iap-tunnel), IAP generates an audit log. This log contains the User Email and the Destination VM. This is the source of truth for \"Who SSH'd?\".",
+  "options": {
+   "A": "Check the Linux /var/log/auth.log on the VM.",
+   "B": "Check the Cloud Networking > IAP audit logs (tunnel creation events).",
+   "C": "Check VPC Flow Logs.",
+   "D": "Check Firewall Logs."
+  }
+ },
+ {
+  "id": "X5-Q29",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "Binary Authorization (Attestor)Who (or what) actually creates the \"Attestation\" in the Binary Authorization workflow?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Attestor)\nDetailed Justification: The Attestor is the entity (human or machine) that verifies the image. It creates a digital signature (Attestation) using a Private Key. Binary Auth just checks if the signature is valid.",
+  "options": {
+   "A": "Binary Authorization Service.",
+   "B": "The Attestor (typically a Cloud Build step or a script) using a KMS Asymmetric Key to sign the image digest.",
+   "C": "The GKE Control Plane.",
+   "D": "Container Analysis."
+  }
+ },
+ {
+  "id": "X5-Q30",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "Org Policy (Boolean vs List)",
+  "difficulty": "medium",
+  "question": "You want to enforce that the Serial Port is disabled. Is this a Boolean or List constraint?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Boolean)\nDetailed Justification: Organization Policies come in two types:\nBoolean: On/Off (e.g., disableSerialPortAccess, disableServiceAccountKeyCreation).\nList: Allow/Deny specific values (e.g., restrictImageProjects allows [debian-cloud, my-project]).\nSerial Port is a simple On/Off switch, hence Boolean.",
+  "options": {
+   "A": "List (Allowed Values: False).",
+   "B": "Boolean (Enforce: True).",
+   "C": "List (Denied Values: Serial Port).",
+   "D": "It is not an Org Policy."
+  }
+ }
+]

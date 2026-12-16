@@ -1,0 +1,141 @@
+{
+ "id": "M01-Q29",
+ "subdomain": "3.1",
+ "topic": "Sensitive Data Protection (DLP)",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty phát hiện một bucket Cloud Storage chứa các file có số an sinh xã hội (SSN) và số hộ chiếu. Họ muốn tự động phân loại và che (redact) dữ liệu nhạy cảm này trên hàng trăm bucket mà không phải viết code tuỳ chỉnh. Họ nên dùng cách nào?",
+ "questionAnalysisVi": {
+  "problem": "Phát hiện và de-identify SSN/hộ chiếu trên quy mô hàng trăm bucket một cách tự động.",
+  "constraints": [
+   "Hàng trăm bucket",
+   "Không viết code tuỳ chỉnh",
+   "Tự động phân loại và redact"
+  ],
+  "testedKnowledge": "Sensitive Data Protection: job trigger, built-in infoTypes, de-identify action cho Cloud Storage."
+ },
+ "keywords": [
+  {
+   "term": "automatically classify and redact",
+   "noteVi": "→ inspection + de-identification tự động"
+  },
+  {
+   "term": "hundreds of buckets",
+   "noteVi": "→ cần giải pháp managed, có lịch"
+  },
+  {
+   "term": "without writing custom code",
+   "noteVi": "→ loại Cloud Function, Composer DAG"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Đúng: Job trigger của Sensitive Data Protection quét Cloud Storage theo lịch, dùng infoType có sẵn (US_SOCIAL_SECURITY_NUMBER, PASSPORT) và action de-identify ghi bản đã redact ra vị trí GCS mới. Hoàn toàn managed, không cần code.",
+   "whenToUse": "Lựa chọn tốt nhất khi cần quét và de-identify dữ liệu trên Cloud Storage định kỳ ở quy mô lớn mà không tự viết code."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Sai: Phải viết và vận hành code tuỳ chỉnh, vi phạm 'without writing custom code'; ghi đè file gốc còn có rủi ro mất dữ liệu.",
+   "whenToUse": "Phù hợp khi cần xử lý thời gian thực từng file ngay khi upload (event-driven) với logic riêng."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Sai: Chuyển dữ liệu sang BigQuery chỉ để quét là không cần thiết, đổi định dạng dữ liệu và không redact file gốc trên GCS.",
+   "whenToUse": "Phù hợp khi dữ liệu vốn nằm trong BigQuery hoặc cần phân tích có cấu trúc sau khi nạp."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Sai: Cloud Composer đòi hỏi viết DAG (code) và vận hành môi trường Airflow; cũng chỉ gửi findings tới SCC chứ không redact.",
+   "whenToUse": "Phù hợp khi DLP chỉ là một bước trong pipeline dữ liệu phức tạp nhiều hệ thống cần điều phối."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Job trigger** chạy inspection job theo lịch trên Cloud Storage, BigQuery, Datastore.",
+  "Có hơn 150 **built-in infoTypes** như `US_SOCIAL_SECURITY_NUMBER`, `PASSPORT`.",
+  "Action **de-identify** của job ghi bản đã biến đổi ra bucket đích, giữ nguyên file gốc.",
+  "**Discovery** (data profiling) giúp tìm bucket chứa dữ liệu nhạy cảm trên toàn tổ chức."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Inspection job vs Discovery (data profiles)",
+   "differenceVi": "Inspection job quét chi tiết và có thể de-identify; discovery tạo hồ sơ mức độ nhạy cảm của tài nguyên trên phạm vi rộng."
+  },
+  {
+   "services": "inspectContent API vs storage inspection job",
+   "differenceVi": "inspectContent xử lý nội dung gửi trực tiếp (cần code); storage job quét dữ liệu lưu trữ quy mô lớn, managed."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Quét quy mô lớn, định kỳ, không code → DLP job trigger.",
+  "eliminationKeywords": [
+   "Cloud Function/Composer khi đề nói no custom code → loại"
+  ],
+  "traps": [
+   "Chọn giải pháp chỉ phát hiện mà không redact",
+   "Ghi đè file gốc"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Quét và redact SSN trên Cloud Storage",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Hàng trăm bucket GCS",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "SDP job trigger theo lịch",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Phát hiện infoType SSN/PASSPORT",
+    "kind": "service"
+   },
+   {
+    "id": "n4",
+    "label": "De-identify (redaction)",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Bucket đích đã redact",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Sensitive Data Protection overview",
+   "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+  },
+  {
+   "title": "Creating job triggers",
+   "url": "https://cloud.google.com/sensitive-data-protection/docs/creating-job-triggers"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "outdated",
+  "noteVi": "Đáp án A vẫn đúng. 'Cloud DLP' nay là Sensitive Data Protection; job trigger và action de-identify cho Cloud Storage vẫn được hỗ trợ."
+ }
+}

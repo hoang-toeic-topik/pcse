@@ -1,0 +1,147 @@
+{
+ "id": "M01-Q14",
+ "subdomain": "1.4",
+ "topic": "Privileged Access Manager & Policy Intelligence",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một tổ chức chạy workload trong một GCP organization. CISO muốn một báo cáo đầy đủ về tất cả IAM policy binding hiện đang cấp role roles/owner hoặc roles/editor cho bất kỳ user hay service account nào trên toàn bộ organization. Công cụ nào cung cấp điều này hiệu quả nhất?",
+ "questionAnalysisVi": {
+  "problem": "Liệt kê mọi principal đang có roles/owner hoặc roles/editor trên toàn organization.",
+  "constraints": [
+   "Phạm vi toàn organization (cả folder, project)",
+   "Báo cáo đầy đủ",
+   "Hiệu quả nhất"
+  ],
+  "testedKnowledge": "Policy Analyzer (Policy Intelligence), Cloud Asset Inventory, Security Health Analytics."
+ },
+ "keywords": [
+  {
+   "term": "comprehensive report",
+   "noteVi": "→ cần công cụ phân tích toàn diện, kể cả kế thừa"
+  },
+  {
+   "term": "across the entire organization",
+   "noteVi": "→ phạm vi organization, loại script từng project"
+  },
+  {
+   "term": "most efficiently",
+   "noteVi": "→ dùng công cụ có sẵn, không tự viết script"
+  },
+  {
+   "term": "roles/owner or roles/editor",
+   "noteVi": "→ truy vấn theo role"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "`gcloud asset search-all-iam-policies` tìm binding khớp chuỗi truy vấn trực tiếp nhưng không phân tích kế thừa và không mở rộng group thành từng thành viên, nên báo cáo kém đầy đủ hơn Policy Analyzer.",
+   "whenToUse": "Phù hợp để tìm nhanh các binding trực tiếp chứa một role hoặc member cụ thể, ví dụ tìm nơi `allUsers` được cấp quyền."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Policy Analyzer trả lời câu hỏi 'ai có quyền gì trên tài nguyên nào' trên phạm vi organization, tính cả kế thừa qua folder/project và có thể mở rộng group, cho kết quả có cấu trúc để export phục vụ audit.",
+   "whenToUse": "Phù hợp nhất cho báo cáo audit quyền đặc quyền toàn tổ chức; có thể export sang BigQuery hoặc Cloud Storage cho báo cáo định kỳ."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Script lặp từng project chậm, bỏ sót binding ở cấp organization/folder và quyền kế thừa, không hiệu quả.",
+   "whenToUse": "Chỉ hợp lý khi phạm vi rất nhỏ (vài project) và không có quyền dùng Cloud Asset API."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Security Health Analytics chỉ sinh finding theo detector định sẵn (ví dụ primitive roles), không phải công cụ báo cáo IAM toàn diện.",
+   "whenToUse": "Phù hợp để giám sát liên tục và cảnh báo cấu hình sai về IAM trong Security Command Center."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Policy Analyzer** (Policy Intelligence) phân tích ai có quyền truy cập gì, tính cả kế thừa và group.",
+  "Dùng Cloud Asset API phía sau; cần quyền như `roles/cloudasset.viewer`.",
+  "`search-all-iam-policies` tìm theo binding trực tiếp; `analyze-iam-policy` phân tích sâu.",
+  "Kết quả có thể export sang **BigQuery** để báo cáo."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Policy Analyzer vs search-all-iam-policies",
+   "differenceVi": "Policy Analyzer phân tích quyền hiệu lực (kế thừa, group); search chỉ tìm binding trực tiếp khớp truy vấn."
+  },
+  {
+   "services": "Policy Analyzer vs Security Health Analytics",
+   "differenceVi": "Policy Analyzer là truy vấn theo yêu cầu; SHA là detector cảnh báo liên tục."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "'Ai có role X trên toàn organization' + 'báo cáo' → Policy Analyzer.",
+  "eliminationKeywords": [
+   "iterates every project → loại",
+   "Security Health Analytics → chỉ là finding"
+  ],
+  "traps": [
+   "Chọn search-all-iam-policies vì nghe giống, nhưng nó không phân tích kế thừa đầy đủ."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Báo cáo owner/editor toàn organization",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "CISO / Đội audit",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Policy Analyzer",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Cloud Asset Inventory (org)",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "Phân tích kế thừa + group",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Báo cáo binding owner/editor",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "truy vấn"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "export"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Policy Analyzer for allow policies",
+   "url": "https://cloud.google.com/policy-intelligence/docs/policy-analyzer-overview"
+  },
+  {
+   "title": "Cloud Asset Inventory overview",
+   "url": "https://cloud.google.com/asset-inventory/docs/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

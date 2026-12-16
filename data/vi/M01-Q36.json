@@ -1,0 +1,142 @@
+{
+ "id": "M01-Q36",
+ "subdomain": "4.2",
+ "topic": "Cloud Audit Logs & data access logs",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một đội vận hành bảo mật muốn phát hiện khi tính năng uniform bucket-level access của một bucket Cloud Storage bị TẮT (quay lại chế độ ACL cũ, có thể tạo lỗ hổng bảo mật). Việc phát hiện phải kích hoạt trong vòng 2 phút kể từ khi thay đổi xảy ra. Cách tiếp cận nào HIỆU QUẢ NHẤT?",
+ "questionAnalysisVi": {
+  "problem": "Phát hiện gần thời gian thực việc tắt uniform bucket-level access trên bucket.",
+  "constraints": [
+   "Phát hiện trong vòng 2 phút",
+   "Phải nhận biết đúng thay đổi cấu hình cụ thể (tắt UBLA)",
+   "Hiệu quả nhất"
+  ],
+  "testedKnowledge": "Admin Activity audit log, log sink tới Pub/Sub, xử lý theo sự kiện."
+ },
+ "keywords": [
+  {
+   "term": "uniform bucket-level access is DISABLED",
+   "noteVi": "→ cần xem nội dung request, audit log có"
+  },
+  {
+   "term": "within 2 minutes",
+   "noteVi": "→ loại polling (A) và quét định kỳ (C)"
+  },
+  {
+   "term": "MOST effective",
+   "noteVi": "→ ưu tiên event-driven"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Polling 2 phút/lần có độ trễ tới 2 phút cộng thời gian chạy, có thể vượt SLA, lại tốn chi phí liệt kê mọi bucket liên tục.",
+   "whenToUse": "Khi cần kiểm tra định kỳ trạng thái tuân thủ và không yêu cầu độ trễ thấp, hoặc đối soát bổ sung cho cơ chế event-driven."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Admin Activity audit log luôn ghi lại `storage.buckets.update`; sink tới Pub/Sub chuyển sự kiện trong vài giây và Cloud Function kiểm tra trường uniformBucketLevelAccess để cảnh báo hoặc bật lại. Đáp ứng yêu cầu 2 phút và nhận biết chính xác thay đổi.",
+   "whenToUse": "Khi cần phát hiện và phản ứng gần thời gian thực với một thay đổi cấu hình cụ thể trên tài nguyên."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Security Health Analytics chủ yếu quét theo batch định kỳ (một số detector chạy realtime nhưng không đảm bảo trong 2 phút) và không có detector chuẩn chuyên cho việc tắt UBLA được nêu như đáp án này.",
+   "whenToUse": "Khi cần giám sát posture liên tục, tổng quan các misconfiguration mà không yêu cầu độ trễ chặt."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Metric request_count chỉ đếm số request, không cho biết request đã bật hay tắt UBLA, nên không phát hiện đúng sự kiện.",
+   "whenToUse": "Khi cần giám sát lưu lượng/tải API của Cloud Storage, ví dụ phát hiện đột biến request."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Admin Activity audit logs** luôn bật, miễn phí, ghi mọi thay đổi cấu hình như `storage.buckets.update`.",
+  "Log sink → **Pub/Sub** → Cloud Function là mẫu phát hiện gần thời gian thực.",
+  "**Uniform bucket-level access** vô hiệu hoá ACL đối tượng; có thể bắt buộc bằng Org Policy `storage.uniformBucketLevelAccess`.",
+  "Phòng ngừa tốt hơn phát hiện: Org Policy ngăn tắt UBLA ngay từ đầu."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Audit log sink vs Cloud Monitoring metric",
+   "differenceVi": "Audit log chứa chi tiết request (ai, thay đổi gì); metric chỉ là số đếm tổng hợp."
+  },
+  {
+   "services": "Security Health Analytics vs log-based detection",
+   "differenceVi": "SHA đánh giá trạng thái cấu hình theo chu kỳ; log-based phản ứng theo từng sự kiện."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề yêu cầu phát hiện thay đổi cấu hình trong vài phút → audit log + sink Pub/Sub + Cloud Function.",
+  "eliminationKeywords": [
+   "every 2 minutes → loại",
+   "request_count → loại vì không đủ chi tiết"
+  ],
+  "traps": [
+   "Nghĩ SCC luôn realtime"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Phát hiện tắt uniform bucket access",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Người dùng tắt UBLA",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Admin Activity audit log",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Log sink → Pub/Sub",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Cloud Function kiểm tra",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Cảnh báo / bật lại UBLA",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "buckets.update"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Uniform bucket-level access",
+   "url": "https://cloud.google.com/storage/docs/uniform-bucket-level-access"
+  },
+  {
+   "title": "Cloud Audit Logs overview",
+   "url": "https://cloud.google.com/logging/docs/audit"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Đáp án đúng. Thực tế nên kết hợp Org Policy bắt buộc uniform bucket-level access để ngăn ngay từ đầu."
+ }
+}

@@ -1,0 +1,145 @@
+{
+  "id": "M03-Q04",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty có project GCP trong đó default compute service account được cấp roles/editor. Một kỹ sư bảo mật mới phát hiện một VM Compute Engine đang dùng service account này và VM có thể truy cập qua SSH từ internet. Tập biện pháp khắc phục TỐI THIỂU nào để xử lý rủi ro bảo mật do cấu hình này gây ra?",
+  "questionAnalysisVi": {
+    "problem": "Có hai rủi ro: SA mặc định có quyền quá rộng (roles/editor) và VM mở SSH ra internet. Cần tập biện pháp tối thiểu xử lý cả hai.",
+    "constraints": [
+      "Phải xử lý cả rủi ro quyền quá rộng lẫn rủi ro lộ SSH",
+      "Tập biện pháp TỐI THIỂU, không thừa"
+    ],
+    "testedKnowledge": "Least privilege cho SA, rủi ro của default compute SA, và giảm bề mặt tấn công mạng."
+  },
+  "keywords": [
+    {
+      "term": "roles/editor",
+      "noteVi": "→ quyền quá rộng, phải thu hồi"
+    },
+    {
+      "term": "accessible from the internet via SSH",
+      "noteVi": "→ phải đóng/giới hạn SSH"
+    },
+    {
+      "term": "MINIMUM set of remediations",
+      "noteVi": "→ đáp án phải xử lý ĐỦ cả hai rủi ro, không thừa"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Xử lý đủ cả hai vector: thay roles/editor bằng role tối thiểu cần thiết (giảm blast radius nếu VM bị chiếm) và xoá external IP hoặc giới hạn firewall SSH theo IP nguồn (giảm khả năng bị chiếm).",
+      "whenToUse": "Khi một VM vừa có identity quá quyền vừa lộ ra internet; luôn xử lý song song cả identity và network."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Tạo SA mới vẫn với roles/editor không giảm quyền gì cả, và cũng không xử lý việc SSH mở ra internet. Xoá default SA còn có thể làm hỏng các dịch vụ khác.",
+      "whenToUse": "Không có tình huống thực tế hợp lý; tạo SA chuyên dụng chỉ đúng khi đi kèm role tối thiểu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor chỉ bảo vệ traffic HTTP(S) qua load balancer, không gắn trực tiếp vào VM và không bảo vệ SSH cổng 22; ngoài ra giữ roles/editor là trái least privilege.",
+      "whenToUse": "Khi cần WAF/chống DDoS cho ứng dụng web phía sau external Application Load Balancer."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chuyển sang subnet riêng không external IP giảm lộ SSH nhưng giữ nguyên roles/editor; nếu VM bị chiếm bằng đường khác, kẻ tấn công vẫn có quyền editor trên cả project.",
+      "whenToUse": "Khi chỉ cần xử lý rủi ro mạng và SA đã được cấu hình least privilege từ trước."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Default compute SA thường được tự cấp roles/editor; nên dùng SA chuyên dụng với role tối thiểu.",
+    "Org policy `iam.automaticIamGrantsForDefaultServiceAccounts` ngăn tự cấp editor cho default SA.",
+    "Truy cập SSH an toàn: không external IP + IAP TCP forwarding + OS Login, hoặc firewall giới hạn IP nguồn.",
+    "Cloud Armor chỉ áp dụng cho load balancer, không cho SSH tới VM."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Armor vs VPC firewall",
+      "differenceVi": "Cloud Armor lọc HTTP(S) ở edge load balancer; VPC firewall lọc L3/L4 (gồm SSH 22) tới VM."
+    },
+    {
+      "services": "IAP TCP forwarding vs external IP",
+      "differenceVi": "IAP cho SSH qua proxy có xác thực IAM mà không cần IP public."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có hai rủi ro (identity + network) và hỏi 'minimum set' → đáp án phải xử lý cả hai.",
+    "eliminationKeywords": [
+      "giữ roles/editor → loại",
+      "Cloud Armor cho SSH → loại",
+      "cùng roles/editor → loại"
+    ],
+    "traps": [
+      "Chọn đáp án chỉ xử lý một nửa vấn đề",
+      "Nghĩ Cloud Armor bảo vệ được SSH"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Khắc phục VM lộ SSH dùng SA quá quyền",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kẻ tấn công internet",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Firewall giới hạn SSH / bỏ IP public",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "VM Compute Engine",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "SA với role tối thiểu",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Blast radius nhỏ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "SSH"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "chỉ IP tin cậy"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "dùng identity"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Service accounts overview",
+      "url": "https://cloud.google.com/iam/docs/service-account-overview"
+    },
+    {
+      "title": "VPC firewall rules",
+      "url": "https://cloud.google.com/firewall/docs/firewalls"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

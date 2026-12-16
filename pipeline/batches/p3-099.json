@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S5-452",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company's compliance team asks: 'We have a GCP project that hasn't had any changes in 6 months. Do we still need to maintain security controls?' What is the correct answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security for inactive projects: Threats don't check project activity calendars. Stale IAM: users who haven't accessed the project in 6 months may have had their role in the company change—access review still required. Orphaned resources: VMs running but unmonitored = vulnerable. Dormant doesn't mean safe: inactive projects can be a vector for attackers who find forgotten, poorly-monitored resources. Best practice: (1) Review whether the project is needed. (2) If unused, delete to eliminate the attack surface. (3) If kept, apply same monitoring and access review cadence as active projects.\n\nElimination: A is incorrect: Security requirements don't diminish based on usage frequency. C is incorrect: Reducing security on 'quiet' projects creates blind spots. D is incorrect: No GCP archival mechanism removes security obligations.",
+  "options": {
+   "A": "No—inactive projects don't require security monitoring.",
+   "B": "Yes. Unchanged projects still require: (1) Active monitoring (SCC still scans, threats still exist). (2) Access reviews (users retain access even if they haven't used it). (3) Audit log retention (logs must be preserved for compliance). (4) Patch management (even if no configuration changed, underlying infrastructure may have vulnerabilities). Consider: if the project is truly unused, deleting it reduces attack surface.",
+   "C": "Reduce security controls for inactive projects to cut costs.",
+   "D": "Archive the project so security doesn't apply."
+  }
+ },
+ {
+  "id": "S5-453",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "EXAM-STYLE: A company's security policy states 'all outbound traffic from GKE pods must be inspected.' How is this implemented?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE pod egress inspection: (1) Secure Web Proxy: Layer-7 outbound traffic inspection with URL filtering, FQDN allow/deny lists, TLS inspection (MITM for HTTPS). (2) Routing: VPC firewall egress rules + Cloud Router: force all pod internet egress through SWP. Kubernetes NetworkPolicy: enforce at pod level. (3) SWP policies: URL category filtering (block social media, malware categories), FQDN deny lists (competitor domains), TLS inspection for encrypted egress. Cloud IDS (option C) is out-of-band passive detection—doesn't inspect or filter; it detects after the fact. SWP is the active inspection and filtering tool.\n\nElimination: A is incorrect: Cloud Armor protects INBOUND HTTP traffic—it cannot inspect OUTBOUND traffic from pods. C is incorrect: Cloud IDS passively mirrors and inspects traffic but doesn't filter/block—no active inspection with policy enforcement. D is incorrect: Blocking all outbound traffic prevents legitimate application functionality.",
+  "options": {
+   "A": "Enable Cloud Armor on GKE ingress to inspect outbound traffic.",
+   "B": "Deploy Secure Web Proxy with a VPC connector; configure GKE pods to route egress through the SWP via Kubernetes NetworkPolicy or VPC firewall egress rules forcing all pod-to-internet traffic through the proxy; SWP applies URL/FQDN filtering and TLS inspection rules.",
+   "C": "Enable Cloud IDS on GKE to inspect outbound traffic.",
+   "D": "Apply VPC Firewall egress rules blocking all outbound traffic."
+  }
+ },
+ {
+  "id": "S5-454",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Access Transparency",
+  "difficulty": "medium",
+  "question": "A company processes financial data in GCP. A board member asks: 'Can a rogue Google employee access our financial data?' What is the complete and accurate answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete answer on Google employee data access: Google's administrative controls: Background checks, least-privilege access, access logging (Access Transparency). Google employees do sometimes access infrastructure for support/maintenance but: Access Transparency logs these accesses with justification codes. Access Approval lets customers pre-approve or deny access requests. Customer cryptographic controls: EKM + KAJ: keys are in the customer's external HSM. Policy DENY THIRD_PARTY_DATA_REQUEST: Google physically cannot decrypt without customer HSM cooperation. Layered assurance: admin controls (Google) + technical controls (customer EKM) provide defense-in-depth against rogue access.\n\nElimination: A is incorrect: Google has multiple technical and administrative controls limiting employee data access. C is incorrect: Support and maintenance activities may require some infrastructure access, which is why Access Transparency and Access Approval exist. D is incorrect: IAM controls customer-to-resource access; Google employee infrastructure access is governed by different controls.",
+  "options": {
+   "A": "Yes—Google employees have unrestricted access to all customer data.",
+   "B": "Google has strict controls limiting employee data access: Access Transparency logs all Google employee access with justification codes; Access Approval lets customers gate and pre-approve any Google access; Cloud EKM + KAJ means cryptographic keys are in the customer's external HSM—Google cannot decrypt without HSM cooperation even if they wanted to.",
+   "C": "No Google employee can ever access customer data.",
+   "D": "Google employees can only access data if the customer permits it via IAM."
+  }
+ },
+ {
+  "id": "S5-455",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company must comply with NIST 800-53 AU-11 (Audit Record Retention). They have Cloud SQL for critical financial data. What is the complete implementation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NIST 800-53 AU-11 Audit Record Retention for Cloud SQL: (1) Enable Data Access Audit Logs: Data_read and data_write audit types for Cloud SQL—captures who ran what queries. (2) Log sink: Organization or project-level sink with filter for Cloud SQL Data Access logs. (3) Cloud Storage destination with Locked Retention: 2,555 days (7 years). Once locked, no one can delete before expiry—satisfies WORM requirement. (4) BigQuery export: Optional but valuable for queryable analysis and auditor evidence production. Admin Activity logs (option A) are 400 days max by default and capture configuration changes, not data access.\n\nElimination: A is incorrect: Admin Activity logs are retained 400 days by default (configurable up to 3,650 days in _Default bucket); Data Access logs are 30 days by default—neither satisfies 7-year AU-11 without explicit configuration. C is incorrect: Cloud SQL has no built-in long-term audit log retention. D is incorrect: Cloud Monitoring retains metrics for up to 24 months—not 7 years, and metrics are not audit records.",
+  "options": {
+   "A": "Enable Admin Activity logs—they are retained 7 years by default.",
+   "B": "Enable Data Access Audit Logs for Cloud SQL; create a log sink exporting Cloud SQL Data Access logs to a Cloud Storage bucket; configure the bucket with a Locked Retention Policy for 7 years (2,555 days); optionally export to BigQuery for queryable analysis.",
+   "C": "Cloud SQL has built-in 7-year audit log retention.",
+   "D": "Use Cloud Monitoring to retain Cloud SQL metrics for 7 years."
+  }
+ },
+ {
+  "id": "S5-456",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company discovers that their Cloud Run service is being called by an unauthorized external client who somehow obtained the service URL. The service currently has allUsers invoker permission. What is the immediate fix and long-term control?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run unauthorized access remediation: Immediate: Remove allUsers from roles/run.invoker IAM binding on the Cloud Run service. Cloud Run will now require valid Google Identity authentication (Bearer token) for all requests—unauthorized clients get HTTP 403. Long-term controls: (1) Grant invoker to specific authorized SAs and user groups only. (2) IAP for user-facing services: browser-based auth with Google Identity. (3) Ingress=internal for service-to-service calls: only VPC/Shared VPC traffic allowed. (4) Monitoring: log-based alert on auth failure spikes. URL change (option A) only delays attackers who can rediscover the endpoint.\n\nElimination: A is incorrect: Cloud Run URLs are predictable and the new URL can be discovered—root cause is the missing auth, not the URL. C is incorrect: Cloud Armor can rate-limit by IP but won't fix the underlying missing authentication—attacker can use different IPs. D is incorrect: Cloud IDS detects threats but doesn't block them; removing allUsers is the effective immediate control.",
+  "options": {
+   "A": "Change the Cloud Run service URL—this will stop unauthorized access.",
+   "B": "Immediate: Remove the allUsers (unauthenticated) invoker permission from Cloud Run; require authentication (Cloud Run authentication will return 403 for unauthenticated calls). Long-term: Grant invoker permission only to specific authorized service accounts or user groups; use IAP for user-facing services; configure VPC ingress for internal-only services.",
+   "C": "Enable Cloud Armor on Cloud Run to block the attacker's IP.",
+   "D": "Deploy Cloud IDS to detect the unauthorized calls."
+  }
+ },
+ {
+  "id": "S5-457",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "hard",
+  "question": "A company must demonstrate FedRAMP Continuous Monitoring (ConMon) requirements. Which GCP capabilities specifically support ConMon?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "FedRAMP Continuous Monitoring (ConMon) requirements and GCP mapping: (1) Ongoing assessments: SCC Security Health Analytics continuously assesses configuration against FedRAMP controls. (2) POA&M: SCC findings feed the Plan of Action and Milestones—open findings are tracked. (3) Hardware/software inventory: Cloud Asset Inventory provides complete, current inventory. (4) Vulnerability scanning: VM Manager monthly CVE scans satisfy RA-5. (5) Threat detection: SCC Event Threat Detection satisfies SI-3/SI-4. (6) Configuration change monitoring: Admin Activity Audit Logs + Cloud Asset Inventory change feed. (7) Reporting: Monthly ConMon reports generated from SCC compliance dashboard.\n\nElimination: A is incorrect: Billing anomaly detection is cost management—it doesn't satisfy ConMon security monitoring requirements. C is incorrect: Cloud service providers with ATO must implement ConMon for their platform; customers implement ConMon for their systems. D is incorrect: FedRAMP ConMon requires ongoing automated monitoring, not just manual monthly assessments.",
+  "options": {
+   "A": "Cloud Billing anomaly detection satisfies ConMon.",
+   "B": "SCC Security Health Analytics (continuous misconfiguration scanning), Cloud Audit Logs with near-real-time alerting (change monitoring), VM Manager vulnerability scanning (OS-level CVE monitoring), SCC Event Threat Detection (threat indicator monitoring), monthly/quarterly Plan of Action and Milestones (POA&M) updates documented using SCC findings.",
+   "C": "ConMon only applies to the government agency, not the cloud provider.",
+   "D": "FedRAMP ConMon requires manual monthly assessment only."
+  }
+ },
+ {
+  "id": "S5-458",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "medium",
+  "question": "A company uses Apigee API Management. Under the Shared Responsibility Model, what is the customer responsible for securing?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Apigee shared responsibility: Google manages: Apigee platform infrastructure, underlying compute/network, platform patches, Apigee runtime security. Customer manages: API proxy policies: authentication enforcement (OAuth, API key, JWT), rate limiting, request/response transformation, input validation, threat protection policies. Developer portal: access controls for developer registration. OAuth/OIDC configuration: identity provider integration, token settings. API key lifecycle: creation, rotation, revocation. Backend security: securing the backend services Apigee proxies. Data: the business data flowing through Apigee is the customer's responsibility.\n\nElimination: A is incorrect: API business logic, authentication policies, and key management are clearly customer responsibilities even for managed API gateways. C is incorrect: SSL certificate management is one small aspect—API policies, auth, and key management are equally important. D is incorrect: API business logic and security policies are always customer responsibility regardless of whether the gateway is managed.",
+  "options": {
+   "A": "Nothing—Apigee is fully managed by Google.",
+   "B": "API policies and logic (authentication, rate limiting, request validation), developer portal security, OAuth/OIDC configuration, API key management, backend target security, and the data processed by API traffic.",
+   "C": "Only the SSL certificate on Apigee.",
+   "D": "Google manages all Apigee security including API business logic."
+  }
+ },
+ {
+  "id": "S5-459",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company wants to ensure their GCP environment always stays compliant with their defined security baseline. Which approach provides the most automated and preventive compliance enforcement?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Automated preventive compliance enforcement: (1) Org Policies (preventive): Violations are blocked at the API level before they occur. No human action needed. constraints/compute.requireOsLogin, constraints/sql.requireSsl, constraints/gcp.resourceLocations. (2) SCC Health Analytics (detective): Catches configurations that slip through (e.g., no Org Policy coverage). Generates findings for remediation. (3) Terraform + Policy-as-Code: tfsec/Checkov/OPA lint IaC before apply. Pull request gates: compliance issues fail the CI/CD pipeline. Infrastructure changes are validated before deployment. The combination: can't create non-compliant resources (Org Policy) + detect if somehow created (SCC) + can't commit non-compliant IaC (Policy-as-Code).\n\nElimination: A is incorrect: Weekly manual audits are detective and delayed—not preventive or automated. C is incorrect: Cloud Armor is an edge WAF—it has no role in GCP configuration compliance enforcement. D is incorrect: Cloud DLP inspects data content—not resource configuration compliance.",
+  "options": {
+   "A": "Weekly manual security audits.",
+   "B": "Organization Policies enforcing the security baseline (preventive: violations cannot occur), SCC Security Health Analytics detecting deviations (detective), and Terraform with Policy-as-Code (tfsec/OPA) in the CI/CD pipeline (preventive for infrastructure changes).",
+   "C": "Cloud Armor rules that block non-compliant deployments.",
+   "D": "Cloud DLP scanning all resources weekly for compliance."
+  }
+ },
+ {
+  "id": "S5-460",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company receives a GDPR data subject access request (DSAR) for all data held about a specific individual in GCP. What is the technical process for locating the data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DSAR data discovery process: GDPR Article 15 gives individuals right to access their personal data. Technical process: (1) Cloud DLP discovery: Configure DLP inspection jobs to scan all GCP data stores (BigQuery, Cloud Storage, Cloud SQL, Spanner) for the individual's identifiers (email address, customer ID, name). (2) DLP infoType matching: Finds all data instances across services. (3) Application queries: JOIN on customer_id to retrieve complete records. (4) Structured response: Compile all found data into a structured response for the individual. (5) Documentation: Document what was found, where, and what was provided.\n\nElimination: A is incorrect: Cloud Logging captures system events, not application business data. C is incorrect: Locating customer data is the customer's (data controller's) responsibility—Google doesn't know the customer's data model. D is incorrect: Modern applications store data across multiple services—a single Cloud SQL query will miss data in GCS, BigQuery, etc.",
+  "options": {
+   "A": "Simply search Cloud Logging for the user's name.",
+   "B": "Use Cloud DLP discovery jobs to scan BigQuery datasets, Cloud Storage buckets, and Cloud SQL tables for the individual's PII identifiers (email, customer ID). Cloud DLP infoType inspection locates all data instances. Supplement with application-layer queries joining on the customer ID. Document all findings with locations and data types.",
+   "C": "Ask Google Support to locate all data about the individual.",
+   "D": "Run a SQL query on Cloud SQL only—that's where user data is stored."
+  }
+ },
+ {
+  "id": "S5-461",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "hard",
+  "question": "An Assured Workloads environment flagged a 'compliance drift' violation: a developer deployed a VM in a non-approved region. What happened technically and how is it resolved?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Assured Workloads compliance drift: AW applies Org Policies including resourceLocations constraints to the AW folder. If a VM was deployed in a non-approved region: (1) If inside the AW folder: The Org Policy should have blocked it—investigate if the policy was modified. Check Admin Activity Audit Logs for Org Policy changes. (2) If outside the AW folder: The developer deployed to a non-AW project—the resource is out of scope for AW but represents a data handling risk if it processes AW-covered data. Resolution: Delete or move the VM; investigate and re-enforce the Org Policy; review if an exception was improperly granted.\n\nElimination: A is incorrect: Assured Workloads Org Policies should preventively BLOCK non-compliant resource creation, not allow and flag. C is incorrect: Compliance drift applies to all resource types including compute, not just data storage. D is incorrect: Assured Workloads does not automatically migrate resources—manual or scripted remediation is required.",
+  "options": {
+   "A": "Assured Workloads allowed the VM but flagged it for review later.",
+   "B": "The deployment should have been BLOCKED by the Assured Workloads folder's resourceLocations Org Policy—if it wasn't, the Org Policy may have been modified or the resource was deployed outside the AW folder. Resolution: investigate if Org Policy was changed (check Admin Activity logs), move the resource to the AW folder or delete it, review any Org Policy modifications.",
+   "C": "Compliance drift in Assured Workloads only applies to data, not compute.",
+   "D": "Assured Workloads automatically moves the VM to the correct region."
+  }
+ },
+ {
+  "id": "S5-462",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company needs to implement 'break glass' emergency access to production systems. What is the GCP best practice?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Break glass implementation with PAM: (1) PAM entitlement: Define a 'break-glass-production-admin' entitlement with Owner or specific emergency roles. (2) Time-limited: PAM grants access for the minimum time (e.g., 1 hour). (3) Justification required: Engineer must provide a reason for break glass access. (4) Automated alerting: PAM triggers immediate notifications to CISO and security team. (5) Audit: All actions during the break glass window are attributed to the specific engineer in Cloud Audit Logs—full accountability. (6) Revocation: Access automatically expires at the end of the PAM grant period. This provides emergency access with full accountability and no standing permissions.\n\nElimination: A is incorrect: Shared credentials eliminate accountability and violate audit trail requirements. C is incorrect: Permanent admin service accounts violate least-privilege and create standing risk. D is incorrect: Static credentials in Secret Manager don't provide time-limiting or automatic alerting—using them still requires good practices around when/how to use them.",
+  "options": {
+   "A": "Share admin credentials with all senior engineers.",
+   "B": "Configure PAM (Privileged Access Manager) with an emergency 'break glass' entitlement: time-limited, requires justification, triggers automated alerts to security team, and is fully audited in Cloud Audit Logs. Revoke immediately after emergency resolves.",
+   "C": "Create a permanent admin service account as the break glass account.",
+   "D": "Store emergency admin credentials in Secret Manager accessed via a break glass runbook."
+  }
+ },
+ {
+  "id": "S5-463",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "A company must comply with ISO 27001 control A.17.1.2 (Implementing Business Continuity). How do GCP services address this for their application?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ISO 27001 A.17.1.2 Business Continuity implementation: Requires implementation of documented continuity controls. GCP implementation: (1) Application tier: Multi-region GKE with Cloud Load Balancing—automatic failover. (2) Data tier: Cloud SQL cross-region replicas for <1 minute RPO; PITR for data recovery. Cloud Spanner multi-region for zero-downtime. (3) Storage: Multi-region Cloud Storage buckets. (4) Network: Cloud Load Balancing automatic failover. (5) Documentation: BCPs (Business Continuity Plans) with RTO/RPO definitions. (6) Testing: Scheduled DR exercises with Cloud Run failover scripts—document test results. Evidence for auditors: architecture diagrams + DR test results + runbooks.\n\nElimination: A is incorrect: Google's SLA covers service availability; A.17.1.2 requires the customer to implement their OWN continuity controls for their application. C is incorrect: ISO 27001 applies to all information processing facilities including cloud. D is incorrect: CDN improves performance; it doesn't provide application or data business continuity.",
+  "options": {
+   "A": "Google's high uptime SLA satisfies A.17.1.2 automatically.",
+   "B": "Multi-region GKE clusters (application tier), Cloud SQL with cross-region replicas and PITR (data tier), Cloud Storage multi-region buckets (object storage), Cloud Load Balancing with failover (traffic distribution), documented and tested recovery procedures with defined RTO/RPO. Regular DR tests with documented results.",
+   "C": "A.17.1.2 only applies to on-premises infrastructure.",
+   "D": "Enable Cloud CDN to satisfy business continuity requirements."
+  }
+ },
+ {
+  "id": "S5-464",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "hard",
+  "question": "A pen tester finds that your GCP organization allows users to export Cloud KMS key material. What is the risk and how do you address it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS key export risk: Software-backed Cloud KMS keys: Key material CAN be exported (wrapped in another key) by principals with cloudkms.cryptoKeyVersions.useToEncrypt/Decrypt or cloudkms.cryptoKeyVersions.get with WRAPPING_KEY_TYPE parameters. Cloud HSM-backed keys: Key material is generated in and never leaves the hardware security module—CANNOT be exported. This is the primary mitigation. Additional: IAM Deny restricting key material access to only workload SAs that need it. Audit key export operations via Cloud KMS Data Access Audit Logs.\n\nElimination: A is incorrect: Key export creates risk of key material being stored outside controlled environments. C is incorrect: Key length doesn't affect the risk of the key material being exported to unauthorized locations. D is incorrect: Software-backed Cloud KMS keys CAN be exported—this is documented functionality.",
+  "options": {
+   "A": "No risk—exportable keys are a standard feature.",
+   "B": "Risk: if a user can export key material, the key can leave GCP entirely—potentially stored on endpoints, emailed, or used in unauthorized systems. Mitigation: Use Cloud HSM-backed keys (key material is hardware-bound and CANNOT be exported). Apply IAM Deny policy preventing cloudkms.cryptoKeyVersions.useToDecrypt outside approved workloads.",
+   "C": "Export capability doesn't matter if the key is 256-bit.",
+   "D": "Cloud KMS keys can never be exported—this finding must be incorrect."
+  }
+ },
+ {
+  "id": "S5-465",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "EXAM-STYLE: A GCP project has been running for 2 years with no IAM review. The IAM Recommender shows 35 principals with 'no permissions used in 90+ days.' What is the correct action?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Acting on IAM Recommender findings: IAM Recommender identifies principals with unused permissions using ML analysis of Cloud Audit Logs. For 35 flagged principals: (1) Human users: Check if they're still employed. If departed = immediate removal. If active but role unused = review with their manager before removing. (2) Service accounts: Check if workloads using the SA are still active. If inactive workload = remove SA binding. If active workload that uses subset of permissions = accept recommender's smaller role suggestion. (3) Accept recommendations: 'Accept Recommendation' in Cloud Console or gcloud—Recommender updates IAM policy. Document: log which recommendations were accepted/rejected and why.\n\nElimination: A is incorrect: Principals may still be legitimate—immediate deletion could break active services or remove needed access. C is incorrect: IAM Recommender findings are security-relevant—ignoring stale permissions violates least-privilege. D is incorrect: Downgrading to viewer doesn't remove access—it changes the access type but doesn't address unused permissions.",
+  "options": {
+   "A": "Delete all 35 principals from GCP immediately.",
+   "B": "Review each recommendation: for principals who have left the company or no longer need access, remove their IAM bindings. For service accounts, assess if workloads are inactive and remove if so. For legitimate principals with temporarily reduced activity, apply recommended smaller roles. Use IAM Recommender's 'Accept Recommendation' to right-size.",
+   "C": "Ignore—IAM Recommender recommendations are advisory only.",
+   "D": "Grant everyone viewer role instead of removing access."
+  }
+ },
+ {
+  "id": "S5-466",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "A company must comply with NIST 800-53 CP-9 (System Backup). They have Cloud Spanner for critical financial data. What constitutes a complete CP-9 implementation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NIST 800-53 CP-9 for Cloud Spanner: CP-9 requires: system-level backups at defined frequency, offsite storage of backups, tested restoration procedures, documentation. Cloud Spanner implementation: (1) Managed backups: Automated daily backups to separate storage with configurable retention (7-90 days). (2) PITR: 7-day point-in-time recovery via stale reads—fine-grained recovery. (3) Backup policy: Document frequency, retention, RPO, RTO. (4) Restoration testing: Schedule quarterly restore tests to a separate Spanner instance. Document test results. (5) Monitoring: Cloud Monitoring alerts if backup jobs fail. Replication (option A) is for availability—not the same as backup (backup survives logical data corruption/deletion).\n\nElimination: A is incorrect: Replication replicates live data including accidental deletions—it is not a backup. CP-9 specifically requires backup separate from the live system. C is incorrect: CP-9 applies to all information systems including cloud-hosted databases. D is incorrect: Cloud Logging stores operational events—not database backup data.",
+  "options": {
+   "A": "Cloud Spanner's built-in replication satisfies CP-9 automatically.",
+   "B": "Configure Cloud Spanner managed backups (automated, scheduled, retention policy defined), enable PITR (7-day stale reads), document the backup policy (frequency, retention, recovery procedures), test restoration periodically and document results, store backup completion status in Cloud Monitoring.",
+   "C": "CP-9 only applies to on-premises database backups.",
+   "D": "Cloud Logging preserves Spanner data for CP-9 compliance."
+  }
+ },
+ {
+  "id": "S5-467",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company's cloud architect asks: 'Why do we need VPC Service Controls if we already have strong IAM policies?' What is the best answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC adds what IAM cannot provide: IAM governs: 'Principal X has permission to perform action Y on resource Z.' VPC-SC governs: 'This API call can only succeed if the calling context meets these conditions (project in perimeter, Access Level conditions met).' Key scenarios VPC-SC addresses that IAM cannot: (1) Credential theft: Stolen IAM credentials used from outside the perimeter → VPC-SC blocks. (2) Data exfiltration: A compromised SA inside project A tries to copy data to project B → VPC-SC prevents cross-perimeter data movement. (3) Context enforcement: Even valid IAM access is blocked if context conditions (device, IP, project) are not met. IAM + VPC-SC together: IAM for identity, VPC-SC for context and perimeter.\n\nElimination: A is incorrect: IAM governs identity-based access; VPC-SC adds context-based perimeter protection that addresses credential theft scenarios. C is incorrect: They are complementary and both needed for defense-in-depth. D is incorrect: VPC-SC is valuable for all modern GCP architectures—credential theft is a universal threat.",
+  "options": {
+   "A": "You don't—strong IAM is sufficient for all scenarios.",
+   "B": "VPC-SC provides protection that IAM cannot: IAM controls who has access; VPC-SC controls where and from what context access can come from. Most importantly, VPC-SC protects against credential theft scenarios—even if an attacker steals valid IAM credentials, VPC-SC perimeter evaluation can block cross-perimeter API calls regardless of credential validity.",
+   "C": "VPC-SC replaces IAM—use one or the other.",
+   "D": "VPC-SC is only needed for legacy applications without IAM."
+  }
+ },
+ {
+  "id": "S5-468",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company implements Cloud Identity for all employee accounts. An employee leaves. What is the automated offboarding process?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Automated offboarding with Cloud Identity: (1) HR system triggers account suspension: GCDS (Google Cloud Directory Sync) propagates account state from HR directory to Cloud Identity. When HR marks employee as terminated → GCDS suspends Google account. (2) IAM effect: A suspended account's IAM bindings are still present in policy but the account cannot authenticate—access is immediately blocked. (3) Cleanup: IAM Recommender identifies the now-unused bindings for removal. SA keys created by the departed user should be identified and deleted. (4) Audit: Cloud Audit Logs preserve complete activity history—the account is suspended, not deleted, allowing forensic review.\n\nElimination: A is incorrect: Manual per-project removal is not scalable and misses the real-time blocking that account suspension provides. C is incorrect: Password change only blocks console login—service account keys or active sessions may still work. D is incorrect: Deleting employee-created resources may destroy legitimate business assets.",
+  "options": {
+   "A": "Manually remove the employee from each GCP project IAM policy.",
+   "B": "Suspend the Cloud Identity account via Admin SDK or Workspace Admin (automated by HR system via GCDS or Google Workspace provisioning API) → IAM bindings referencing the suspended account automatically become ineffective → SA keys the user created should be deleted → audit trail preserved in Cloud Audit Logs.",
+   "C": "Change the employee's password to prevent access.",
+   "D": "Delete all resources created by the departing employee."
+  }
+ },
+ {
+  "id": "S5-469",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "hard",
+  "question": "EXAM-STYLE SYNTHESIS: A government agency requires their GCP workloads to comply with NIST 800-53 High baseline. Their cloud security architect needs to categorize controls as Inherited (Google provides), Shared, or Customer-Implemented. Which categorization is correct for SC-7 (Boundary Protection)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SC-7 Boundary Protection shared responsibility: Google's inherited portion: Physical network boundary and isolation. VPC virtual network infrastructure. Inter-tenant isolation (other customers cannot reach your VPC). Underlying BGP routing security. Customer-implemented portion: VPC Firewalls: ingress/egress rules specific to the workload (what ports/IPs are allowed). VPC Service Controls: API-level data movement perimeter. Cloud Armor: Edge WAF protecting internet-facing applications. Secure Web Proxy: Outbound internet traffic filtering. Together these implement the full SC-7 boundary protection capability at both the infrastructure and application layers.\n\nElimination: A is incorrect: While Google provides the infrastructure boundary, customer-specific workload boundary controls (firewall rules, VPC-SC) are the customer's responsibility. C is incorrect: Google's infrastructure provides foundational boundary protections at the physical and network layers. D is incorrect: SC-7 absolutely applies to cloud—boundary protection at the network and API layers is more important, not less.",
+  "options": {
+   "A": "SC-7 is fully inherited from Google—no customer action needed.",
+   "B": "SC-7 Boundary Protection is SHARED: Google provides: VPC network infrastructure, inter-node isolation, global network boundary. Customer implements: VPC firewalls (specific ingress/egress rules for their workloads), VPC Service Controls (data perimeter), Cloud Armor (edge WAF), Secure Web Proxy (egress filtering). Both layers together satisfy SC-7.",
+   "C": "SC-7 is fully customer-implemented—Google provides no boundary protection.",
+   "D": "SC-7 doesn't apply to cloud environments."
+  }
+ },
+ {
+  "id": "S5-470",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company has Cloud Storage buckets with sensitive data. The security team asks: 'How do we know if someone is downloading large volumes of data (potential exfiltration)?' Which monitoring approach detects this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Detecting Cloud Storage exfiltration: (1) Data Access Audit Logs: storage.objects.get events are logged for every object read. Contains: principal identity, object name, size, timestamp. (2) Log-based metric: Count storage.objects.get events grouped by principal. Alert when count > threshold (e.g., >1000 objects downloaded by a single user in 1 hour). (3) SCC Event Threat Detection Exfiltration findings: ML models trained to detect anomalous data access patterns—generates EXFILTRATION_DATA_MOVEMENT finding for unusual volume. (4) Pub/Sub alerting: SCC finding triggers Pub/Sub → notification to SOC team.\n\nElimination: A is incorrect: Cloud Armor is an edge WAF protecting INBOUND HTTP traffic—it cannot monitor Cloud Storage API read operations. C is incorrect: VPC Flow Logs capture network connection metadata (IP/port)—they can show egress traffic volume but not which Cloud Storage objects were accessed or by whom. D is incorrect: Billing shows egress costs after the fact—not real-time detection or identity of who accessed what.",
+  "options": {
+   "A": "Enable Cloud Armor to detect large downloads.",
+   "B": "Cloud Audit Logs Data Access logs capture every Cloud Storage read operation (storage.objects.get). Create a log-based metric counting storage.objects.get events per principal per time window. Set a Cloud Monitoring alert when the count exceeds a threshold indicating unusual volume. Alternatively, SCC Event Threat Detection includes Exfiltration findings for anomalous data access patterns.",
+   "C": "VPC Flow Logs detect Cloud Storage data exfiltration.",
+   "D": "Cloud Billing shows large downloads as cost spikes."
+  }
+ },
+ {
+  "id": "S5-471",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "A company implements Terraform for all GCP infrastructure. A security review notes: 'Your Terraform state file contains service account keys in plaintext.' What is the risk and mitigation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Terraform state and SA key risks: Terraform state is a JSON file containing ALL resource attributes. If a google_service_account_key resource is in Terraform, the state file contains: private_key, public_key_data, key_id. If state is in an unsecured GCS bucket or local disk, anyone with read access can extract valid SA keys. Mitigation: (1) Secure state: Cloud Storage backend with CMEK + IAM restricting access to CI/CD SA only. Developers don't read state directly. (2) Eliminate SA keys: Use Workload Identity for GKE, Application Default Credentials for Cloud Run/GCE—no SA keys in Terraform, no keys in state. (3) Secret detection: Run tfsec/Checkov that flags google_service_account_key resources.\n\nElimination: A is incorrect: Terraform state does contain sensitive data including SA key material. C is incorrect: Password-protecting a local state file doesn't scale and doesn't prevent developer access in a team context. D is incorrect: While Terraform Enterprise has state encryption, the better solution is eliminating SA keys entirely using Workload Identity.",
+  "options": {
+   "A": "Terraform state files don't contain sensitive data.",
+   "B": "Risk: Terraform state stores all resource attributes including service account key data. If stored in local or unsecured remote backends, keys can be extracted from state. Mitigation: Store Terraform state in Cloud Storage with CMEK, strict IAM (no developer read access to state), and Versioning. Better: eliminate SA keys entirely using Workload Identity—state will contain no key material.",
+   "C": "Encrypt the state file with a strong password.",
+   "D": "Use Terraform Enterprise for automatic state encryption."
+  }
+ },
+ {
+  "id": "S5-472",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company's compliance requirement: 'All API calls to GCP must originate from approved corporate IP ranges.' How is this implemented?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Corporate IP restriction for GCP API calls: (1) Access Context Manager: Create an Access Level with IP address condition specifying corporate CIDR ranges. (2) VPC Service Controls: Apply the Access Level to service perimeters. API calls to protected services are only allowed from corporate IPs (or identities meeting the Access Level). (3) Scope: This applies to GCP management APIs (creating VMs, accessing BigQuery) called from the specified IP ranges. (4) Remote work: VPN to corporate network ensures remote workers are covered by the corporate IP range. Cloud Armor (option A) protects specific web application endpoints—not GCP management plane API calls.\n\nElimination: A is incorrect: Cloud Armor protects HTTP endpoints of customer applications—not GCP management APIs. C is incorrect: GCP services don't have traditional 'firewall rules' for API access; VPC-SC with Access Levels is the correct mechanism. D is incorrect: Cloud Identity IP restrictions control login authentication; VPC-SC Access Levels control API call sources—both may be needed but VPC-SC addresses the API call requirement.",
+  "options": {
+   "A": "Configure Cloud Armor to block all non-corporate IPs.",
+   "B": "Configure VPC Service Controls Access Level with IP subnet conditions (allowed_values.ip_subnetworks = corporate CIDR ranges). Apply the Access Level to VPC-SC perimeters protecting all services. API calls from outside the corporate IP ranges to protected services will be blocked.",
+   "C": "Add corporate IPs to all GCP service firewall rules.",
+   "D": "Use Cloud Identity with IP restriction to block non-corporate logins."
+  }
+ },
+ {
+  "id": "S5-473",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "medium",
+  "question": "A company uses Vertex AI for ML model training on sensitive customer data. What are their security responsibilities under shared responsibility?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI shared responsibility: Google manages: Vertex AI platform infrastructure, training hardware, job orchestration, platform security. Customer manages: Training data: encrypt datasets in GCS with CMEK. IAM on datasets restricts who can trigger training. Model artifacts: trained models stored in GCS should have IAM access controls. SA permissions: Training job SA should have minimal permissions (read training data, write model artifacts—nothing else). Network: Private endpoints for Vertex AI, VPC-SC to prevent training data exfiltration. Output: Prediction API responses may contain sensitive model insights—secure the consuming applications.\n\nElimination: A is incorrect: Data security, IAM, and network configuration are explicitly customer responsibilities even for managed ML services. C is incorrect: IAM, network configuration, and model security are equally important customer responsibilities. D is incorrect: Managed service doesn't transfer data security and access control responsibilities to Google.",
+  "options": {
+   "A": "Nothing—Vertex AI is fully managed; Google handles all security.",
+   "B": "Customer responsibilities: training data security (encrypting datasets in Cloud Storage with CMEK, access controls), model artifacts security (protecting trained models with IAM), service account permissions for training jobs (least privilege), network configuration (private endpoints, VPC Service Controls for data exfiltration prevention), output security (protecting model predictions), and compliance with data use restrictions.",
+   "C": "Only dataset encryption is the customer's responsibility.",
+   "D": "Google manages all Vertex AI security because it is a managed ML service."
+  }
+ },
+ {
+  "id": "S5-474",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company's SOC 2 auditor asks about CC9.2 (Risk Assessment for Vendors). How does using Google Cloud affect this control?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SOC 2 CC9.2 Vendor Risk Assessment for Google Cloud: CC9.2 requires organizations to identify, assess, and monitor vendor risks. Google Cloud as a critical vendor: (1) Initial assessment: Review Google's SOC 2 Type II, ISO 27001, PCI DSS AOC. Document findings. (2) Contractual controls: Cloud DPA with audit rights, incident notification, and security obligations. (3) Ongoing monitoring: Annual review of Google's updated SOC 2 report. Subscribe to Google Cloud security bulletins. Monitor Trust Center for new compliance reports. (4) Sub-processors: Review Google's sub-processor list—assess whether any create unacceptable risk. (5) Evidence file: Maintain assessment documentation, DPA copy, and annual review records for auditors.\n\nElimination: A is incorrect: CC9.2 applies to all vendors including cloud providers—they are among the most critical vendors. C is incorrect: No cloud provider is 'pre-approved' for SOC 2; each organization must independently assess vendor risk. D is incorrect: Vendor risk assessment applies whenever the vendor has access to or processes the organization's systems or data.",
+  "options": {
+   "A": "SOC 2 CC9.2 doesn't apply to cloud providers.",
+   "B": "Using Google Cloud creates a vendor risk assessment obligation: assess Google's security posture (using SOC 2, ISO 27001, DPA, sub-processor list from Compliance Reports Manager), document the assessment, review annually, ensure contractual controls are in place (DPA, audit rights). Google's SOC 2 report itself provides the evidence.",
+   "C": "Google Cloud is pre-approved for all SOC 2 compliance—no assessment needed.",
+   "D": "Only perform vendor assessment if storing PII."
+  }
+ },
+ {
+  "id": "S5-475",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "EXAM-STYLE: A company must implement 'data loss prevention for outbound email' to prevent sensitive GCP credentials from being emailed externally. What is the GCP-native approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Data Loss Prevention for outbound email: Google Workspace provides native DLP: (1) Content Compliance rules: Scan outbound email content using regex patterns for GCP credential formats (e.g., service account key format: '-----BEGIN RSA PRIVATE KEY-----'). (2) Action on match: Quarantine for review, reject with bounce, route to compliance queue, or add warning header. (3) Prevention at source: If teams use Secret Manager + Workload Identity correctly, credentials don't exist as shareable strings in the first place. (4) Drive DLP: Scan Google Drive for documents containing credentials—prevent drive-based credential leakage. (5) Alert: Generate DLP incident reports for security review.\n\nElimination: A is incorrect: Cloud Armor is an edge WAF—it doesn't scan email content. C is incorrect: VPC Firewall blocks network connections—it doesn't inspect SMTP content for sensitive data patterns. D is incorrect: Cloud IDS detects VPC network intrusion patterns—not email content scanning.",
+  "options": {
+   "A": "Configure Cloud Armor to scan all email for credentials.",
+   "B": "Google Workspace DLP policies: configure Content Compliance rules scanning outbound email content for GCP credential patterns (service account keys, API keys, access tokens). Match → quarantine, reject, or route to compliance review. Combined with Secret Manager usage (prevent credentials from being in email-able format), and periodic Cloud DLP scans of Google Drive/Workspace files for leaked credentials.",
+   "C": "VPC Firewall rules block SMTP traffic from GCP.",
+   "D": "Cloud IDS detects credential-containing emails."
+  }
+ },
+ {
+  "id": "S5-476",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "hard",
+  "question": "A company asks: 'Does Google Cloud provide a 'kill switch' that lets us immediately cut off ALL access to our data if we believe it's been compromised?' What is the answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCP 'kill switch' via CMEK/EKM: CMEK key destruction: Schedule all CMEK key versions for destruction (24-hour minimum grace period). After grace period: all data encrypted with those keys is permanently unreadable—effectively equivalent to data destruction. EKM revocation: More immediate—revoke access in the external HSM (e.g., disable the HSM or revoke Google's access to the HSM). EKM-encrypted data becomes immediately inaccessible (Google calls HSM, HSM denies, data cannot be decrypted). No grace period for EKM. Project deletion: 30-day soft delete—NOT immediate, and doesn't immediately make data inaccessible.\n\nElimination: A is incorrect: CMEK key destruction and EKM revocation provide effective data access termination mechanisms. C is incorrect: Google Support doesn't manage customer key rings or customer's external HSMs. D is incorrect: Project deletion has a 30-day grace period and doesn't immediately prevent data access.",
+  "options": {
+   "A": "No such mechanism exists.",
+   "B": "Yes, via CMEK key destruction (with 24-hour grace period): destroy all CMEK keys used to encrypt data → all encrypted data becomes permanently unreadable to everyone including Google. For Cloud EKM: revoke access in the external HSM immediately → all data encrypted via EKM is instantly inaccessible without the grace period.",
+   "C": "Contact Google Support to initiate a data lockout.",
+   "D": "Delete the GCP project—this immediately destroys all data."
+  }
+ }
+]

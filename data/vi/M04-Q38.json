@@ -1,0 +1,149 @@
+{
+  "id": "M04-Q38",
+  "subdomain": "4.2",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội bảo mật của một công ty muốn triển khai phát hiện toàn diện các cuộc tấn công dựa trên danh tính trong môi trường GCP bằng Security Command Center Event Threat Detection (ETD). HAI detector nào có trong SCC ETD là PHÙ HỢP NHẤT để phát hiện service account bị xâm phạm?",
+  "questionAnalysisVi": {
+    "problem": "Chọn hai detector ETD nhắm trực tiếp vào hành vi của service account bị chiếm quyền.",
+    "constraints": [
+      "Chọn đúng HAI",
+      "Tập trung vào service account bị xâm phạm nói chung",
+      "Dùng Event Threat Detection"
+    ],
+    "testedKnowledge": "Danh mục detector của ETD liên quan đến IAM/danh tính."
+  },
+  "keywords": [
+    {
+      "term": "compromised service accounts",
+      "noteVi": "→ detector về hành vi IAM của SA"
+    },
+    {
+      "term": "Event Threat Detection",
+      "noteVi": "→ phân tích audit log"
+    },
+    {
+      "term": "MOST relevant",
+      "noteVi": "→ chọn detector tổng quát cho SA, không phải theo từng dịch vụ"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "ETD có detector **Discovery: Service Account Self-Investigation**: SA gọi API kiểm tra quyền IAM của chính nó, dấu hiệu kẻ tấn công thăm dò khả năng của credential vừa đánh cắp. Nhắm đúng giai đoạn sớm của việc SA bị chiếm.",
+      "whenToUse": "Khi cần phát hiện giai đoạn trinh sát sau khi credential SA bị lộ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Detector cấp quyền IAM bất thường (vd: **Persistence: IAM Anomalous Grant**) phát hiện việc cấp role nhạy cảm/cho principal bên ngoài, dấu hiệu leo thang đặc quyền hoặc duy trì truy cập bằng SA bị chiếm. Tên trong đáp án không chính xác hoàn toàn nhưng chỉ đúng nhóm detector này.",
+      "whenToUse": "Khi cần phát hiện leo thang đặc quyền/persistence qua thay đổi IAM policy."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Exfiltration BigQuery chỉ liên quan nếu SA có quyền BigQuery và kẻ tấn công nhắm vào BigQuery; nó phát hiện việc lấy dữ liệu, không phải dấu hiệu tổng quát của SA bị chiếm.",
+      "whenToUse": "Khi mối lo chính là rò rỉ dữ liệu từ BigQuery ra ngoài organization."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Phát hiện cryptomining tập trung vào workload trên VM, liên quan tới VM bị chiếm hơn là credential SA bị dùng từ xa. Tên \"VM Manager\" cũng không đúng.",
+      "whenToUse": "Khi cần phát hiện đào coin trên Compute Engine/GKE."
+    }
+  },
+  "coreKnowledgeVi": [
+    "ETD phân tích Cloud Audit Logs, DNS, VPC Flow Logs... để tạo finding.",
+    "Detector liên quan IAM: Service Account Self-Investigation, IAM Anomalous Grant, Anomalous Impersonation/Service Account Delegation.",
+    "Theo dõi cả tác nhân bất thường và việc tạo SA key mới.",
+    "Kết hợp với giảm SA key, dùng Workload Identity để thu hẹp bề mặt tấn công."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Event Threat Detection vs Security Health Analytics",
+      "differenceVi": "ETD phát hiện hành vi đe doạ đang xảy ra; SHA phát hiện cấu hình sai."
+    },
+    {
+      "services": "Self-Investigation vs Anomalous Grant",
+      "differenceVi": "Self-Investigation là trinh sát; Anomalous Grant là leo thang/persistence."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi detector cho \"compromised service accounts\" và chọn hai.",
+    "eliminationKeywords": [
+      "BigQuery exfiltration → theo dịch vụ",
+      "cryptomining → workload VM"
+    ],
+    "traps": [
+      "Chọn detector đúng nhưng hẹp theo dịch vụ thay vì liên quan danh tính"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện SA bị xâm phạm bằng ETD",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kẻ tấn công có SA key",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Gọi IAM API",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Audit Logs",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Event Threat Detection",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Finding: Self-Investigation",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Finding: IAM Anomalous Grant",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "dùng SA"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "ghi log"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "phân tích"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n4",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Event Threat Detection overview",
+      "url": "https://cloud.google.com/security-command-center/docs/concepts-event-threat-detection-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Tên ở đáp án B không trùng khớp tên detector hiện tại; tên chính thức là \"Persistence: IAM Anomalous Grant\". Ý nghĩa vẫn đúng nên đáp án A, B được giữ nguyên."
+  }
+}

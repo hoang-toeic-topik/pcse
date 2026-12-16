@@ -1,0 +1,147 @@
+{
+  "id": "M03-Q13",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty cần cho phép một công ty đối tác phân tích dữ liệu chạy BigQuery job trong project GCP của công ty và truy cập một số dataset cụ thể. Đối tác dùng GCP organization riêng của họ. Đội bảo mật của công ty muốn cấp quyền bằng Google Groups của đối tác thay vì tài khoản cá nhân. Cách tiếp cận nào thiết lập đúng việc truy cập liên tổ chức này?",
+  "questionAnalysisVi": {
+    "problem": "Cấp quyền BigQuery cho group của đối tác (thuộc org khác) để chạy job và đọc dataset cụ thể.",
+    "constraints": [
+      "Đối tác dùng organization riêng (Google identity)",
+      "Dùng Google Groups, không dùng tài khoản cá nhân",
+      "Chỉ dataset cụ thể"
+    ],
+    "testedKnowledge": "IAM hỗ trợ principal từ domain khác; role BigQuery dataViewer và jobUser."
+  },
+  "keywords": [
+    {
+      "term": "run BigQuery jobs",
+      "noteVi": "→ cần roles/bigquery.jobUser trên project"
+    },
+    {
+      "term": "access specific datasets",
+      "noteVi": "→ roles/bigquery.dataViewer ở mức dataset"
+    },
+    {
+      "term": "Google Groups",
+      "noteVi": "→ cấp quyền cho group:partner-group@..."
+    },
+    {
+      "term": "cross-organization access",
+      "noteVi": "→ IAM cho phép member từ domain khác (nếu không bị domain restriction)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Chia sẻ SA key giữa hai tổ chức là anti-pattern: key tồn tại lâu, khó thu hồi, không truy vết được người dùng thật, và vi phạm yêu cầu dùng group.",
+      "whenToUse": "Gần như không bao giờ phù hợp; chỉ là phương án cuối khi hệ thống bên ngoài không hỗ trợ federation."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "IAM cho phép cấp role cho Google Group từ bất kỳ domain Google nào. Cấp roles/bigquery.dataViewer trên các dataset cụ thể và roles/bigquery.jobUser trên project đáp ứng đúng nhu cầu, theo least privilege.",
+      "whenToUse": "Khi đối tác đã có danh tính Google (Workspace/Cloud Identity) và cần truy cập BigQuery có kiểm soát."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "BigQuery là dịch vụ API serverless, không truy cập qua VPC peering; peering chỉ kết nối mạng, không cấp quyền dữ liệu.",
+      "whenToUse": "Khi hai tổ chức cần kết nối IP riêng giữa VM/dịch vụ trong VPC của nhau."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Workforce Identity Federation dùng cho IdP bên ngoài không phải Google (Azure AD, Okta...); đối tác đã có danh tính Google nên không cần, và không có khái niệm 'federate cả organization GCP'.",
+      "whenToUse": "Khi người dùng của đối tác nằm trong IdP bên thứ ba và không có tài khoản Google."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM member có thể là group từ domain khác, trừ khi bị chặn bởi `iam.allowedPolicyMemberDomains`.",
+    "roles/bigquery.jobUser (project) cho phép chạy job; roles/bigquery.dataViewer (dataset) cho đọc dữ liệu.",
+    "Nếu bật domain restricted sharing, phải thêm customer ID của đối tác vào danh sách cho phép.",
+    "Tránh chia sẻ SA key giữa các tổ chức."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Google Groups ngoài domain vs Workforce Identity Federation",
+      "differenceVi": "Group Google dùng khi đối tác có danh tính Google; WIF dùng cho IdP ngoài Google."
+    },
+    {
+      "services": "jobUser vs dataViewer",
+      "differenceVi": "jobUser cho chạy query (tính phí project); dataViewer cho đọc bảng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đối tác có tài khoản/Group Google → cấp IAM trực tiếp cho group, không cần federation.",
+    "eliminationKeywords": [
+      "share key → loại",
+      "VPC peering cho BigQuery → loại",
+      "Workforce Identity cho danh tính Google → loại"
+    ],
+    "traps": [
+      "Nghĩ phải federation mới truy cập liên tổ chức",
+      "Quên cần jobUser để chạy query"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy cập BigQuery liên tổ chức",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Group của đối tác",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAM: jobUser (project)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "IAM: dataViewer (dataset)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Dataset cụ thể",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Chạy query thành công",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "BigQuery IAM roles and permissions",
+      "url": "https://cloud.google.com/bigquery/docs/access-control"
+    },
+    {
+      "title": "Restricting identities by domain",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/restricting-domains"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

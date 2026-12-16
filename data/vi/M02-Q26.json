@@ -1,0 +1,149 @@
+{
+  "id": "M02-Q26",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty y tế đang xây dựng pipeline phân tích ảnh y khoa bằng Vertex AI. Dữ liệu huấn luyện gồm các ảnh DICOM lưu trong Cloud Storage. Việc huấn luyện mô hình phải tuân thủ HIPAA — dữ liệu bệnh nhân không được để kỹ sư Google truy cập trong quá trình huấn luyện, và mọi truy cập dữ liệu phải được ghi log. Những thành phần cấu hình Vertex AI nào là bắt buộc? (Chọn 2)",
+  "questionAnalysisVi": {
+    "problem": "Cần cấu hình job huấn luyện Vertex AI trên dữ liệu PHI sao cho dữ liệu nằm trong ranh giới mạng của công ty, truy cập tối thiểu và mọi truy cập đều được ghi log.",
+    "constraints": [
+      "Tuân thủ HIPAA cho dữ liệu PHI (ảnh DICOM)",
+      "Mọi truy cập dữ liệu phải được ghi log",
+      "Hạn chế phơi bày dữ liệu trong khi huấn luyện"
+    ],
+    "testedKnowledge": "Cô lập mạng cho Vertex AI training, service account tối thiểu quyền và Data Access audit logs."
+  },
+  "keywords": [
+    {
+      "term": "HIPAA",
+      "noteVi": "→ cần kiểm soát truy cập + audit log đầy đủ cho PHI"
+    },
+    {
+      "term": "all data access must be logged",
+      "noteVi": "→ Data Access audit logs (mặc định tắt)"
+    },
+    {
+      "term": "not be accessible to Google engineers",
+      "noteVi": "→ cô lập, least privilege; loại các đáp án dựa vào 'Google lo hết'"
+    },
+    {
+      "term": "Choose 2",
+      "noteVi": "→ một đáp án mạng/IAM + một đáp án logging"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng. Chạy training job với mạng VPC peering, tắt internet giúp job chạy trong ranh giới VPC của công ty, giảm nguy cơ rò rỉ dữ liệu. Dùng service account do khách hàng quản lý chỉ có quyền đọc bucket DICOM là áp dụng least privilege cho PHI.",
+      "whenToUse": "Phù hợp mọi khi huấn luyện Vertex AI trên dữ liệu nhạy cảm: cô lập mạng (VPC peering/PSC) và custom service account tối thiểu quyền thay vì service account mặc định."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng. Yêu cầu 'mọi truy cập dữ liệu phải được ghi log' chỉ đáp ứng được khi bật Data Access audit logs (DATA_READ/DATA_WRITE) cho Vertex AI và Cloud Storage, vì loại log này mặc định tắt (trừ BigQuery).",
+      "whenToUse": "Dùng bất cứ khi nào quy định (HIPAA, PCI) đòi hỏi biết ai đã đọc/ghi dữ liệu nhạy cảm."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Mã hoá mặc định có sẵn nhưng không đáp ứng yêu cầu cô lập hay ghi log; BAA không tự động biến cấu hình mặc định thành đủ cho mọi yêu cầu kiểm soát. Đây cũng không phải 'thành phần bắt buộc' được hỏi.",
+      "whenToUse": "Phù hợp khi không có yêu cầu kiểm soát khoá; nếu cần kiểm soát/thu hồi khoá thì dùng CMEK với Cloud KMS."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Tắt toàn bộ log mâu thuẫn trực tiếp với yêu cầu 'mọi truy cập phải được ghi log' và làm mất khả năng điều tra sự cố.",
+      "whenToUse": "Gần như không bao giờ đúng; nếu lo PHI lọt vào log thì dùng exclusion filter hoặc Sensitive Data Protection để che dữ liệu trong log, không tắt log."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Data Access audit logs mặc định TẮT (trừ BigQuery), phải bật riêng cho từng dịch vụ.",
+    "Vertex AI custom training hỗ trợ chạy trong VPC qua VPC Network Peering hoặc Private Service Connect.",
+    "Nên dùng **custom service account** tối thiểu quyền cho Vertex AI thay vì service account mặc định.",
+    "HIPAA trên Google Cloud dựa vào BAA + cấu hình đúng của khách hàng (shared responsibility).",
+    "Access Transparency/Access Approval là công cụ để giám sát/kiểm soát truy cập của nhân viên Google."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Admin Activity vs Data Access audit logs",
+      "differenceVi": "Admin Activity luôn bật, ghi thay đổi cấu hình; Data Access phải bật, ghi việc đọc/ghi dữ liệu."
+    },
+    {
+      "services": "Access Transparency vs Cloud Audit Logs",
+      "differenceVi": "Access Transparency ghi hành động của nhân viên Google; Audit Logs ghi hành động của người dùng/khách hàng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi y tế/HIPAA + 'mọi truy cập được ghi log' + Vertex AI → kết hợp cô lập mạng/IAM và Data Access logs.",
+    "eliminationKeywords": [
+      "Disable all logging → loại D",
+      "default encryption ... BAA covers → loại C"
+    ],
+    "traps": [
+      "Nghĩ rằng BAA của Google tự động đủ cho tuân thủ",
+      "Quên Data Access audit logs mặc định tắt"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Huấn luyện Vertex AI an toàn cho PHI",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Ảnh DICOM trong Cloud Storage",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Custom SA tối thiểu quyền",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Vertex AI training (VPC peering)",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Data Access audit logs",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Huấn luyện tuân thủ HIPAA",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "đọc"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "ghi log"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    },
+    {
+      "title": "Vertex AI documentation",
+      "url": "https://cloud.google.com/vertex-ai/docs"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

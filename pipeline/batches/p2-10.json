@@ -1,0 +1,479 @@
+[
+ {
+  "id": "M06-Q43",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to use Chronicle SIEM to detect a specific attacker technique: an IAM principal that creates a new SA, adds roles to it, and then uses that SA to access data — all within 30 minutes. This multi-step sequence is a common privilege escalation pattern. Which Chronicle capability models this detection?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Chronicle's YARA-L 2.0 rule language is specifically designed for multi-event correlation across time windows in a SIEM context. A YARA-L 2.0 detection rule defines multiple event conditions ($e1 = google.cloud.audit.log with methodName containing 'serviceAccounts.create', $e2 = google.cloud.audit.log with methodName containing 'setIamPolicy', $e3 = google.cloud.audit.log for data access) with matching conditions ($e1.principal.user = $e2.principal.user) and a time window (all events within 30 minutes of $e1). Chronicle ingests GCP audit logs as UDM (Unified Data Model) events, making cross-log-type correlation possible within a single rule. A is wrong: Cloud Monitoring alerting handles single-metric threshold alerts — it has no multi-event sequence correlation capability across different log types with shared actor context. C is wrong: SCC ETD has Anomalous SA Activity detectors for specific known patterns but does not provide a customizable YARA-L rule engine for user-defined multi-step sequence correlation. D is wrong: Stateful Cloud Functions can track sequences but lack Chronicle's scalability, UDM-normalized log ingestion, retroactive search, and the expressive YARA-L query language.",
+  "options": {
+   "A": "Create a Cloud Monitoring alert with a complex filter combining three separate log types.",
+   "B": "Write a Chronicle Detection Rule using YARA-L 2.0 syntax that correlates multiple GCP audit log events: (1) iam.serviceAccounts.create, (2) setIamPolicy adding roles to the new SA, (3) data access by the new SA — all sharing the same actor principal email within a 30-minute event window.",
+   "C": "Use SCC Event Threat Detection's 'Privilege Escalation' detector, which automatically detects this exact pattern.",
+   "D": "Configure Pub/Sub notifications for IAM changes and write a stateful Cloud Function that tracks the sequence."
+  }
+ },
+ {
+  "id": "M06-Q44",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Build for CI/CD. The security team wants to ensure Cloud Build service account permissions are audited and that any SA with excessive permissions (not used in the last 90 days) is flagged for removal. Which tool provides per-SA permission usage analysis?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: IAM Recommender specifically analyzes 90-day permission usage data for each service account. For each SA, it compares granted permissions against actually exercised permissions, then recommends: (1) Removing roles with zero used permissions, (2) Suggesting smaller predefined roles or custom roles covering only used permissions. This directly identifies Cloud Build SAs with excessive unused permissions. A is wrong: Manual audit log review is not scalable and does not provide automated permission-usage analysis. C is wrong: SCC Security Health Analytics flags broad primitive roles (roles/editor, roles/owner) but does not analyze per-SA permission usage at granular level. D is wrong: Counting the number of roles bound to an SA does not indicate whether the permissions are actually used or excessive.",
+  "options": {
+   "A": "Cloud Audit Logs — review all API calls made by Cloud Build SAs in the last 90 days manually.",
+   "B": "IAM Recommender (Role Recommender): analyzes API usage of each service account over the past 90 days using Cloud Audit Logs activity data. For each SA, recommends removing roles with permissions never used, and suggests more limited predefined or custom roles.",
+   "C": "SCC Security Health Analytics — detects Cloud Build SAs with broad roles like roles/editor.",
+   "D": "Cloud Asset Inventory — export all SA role bindings and identify SAs with more than 5 roles."
+  }
+ },
+ {
+  "id": "M06-Q45",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A healthcare company processes ePHI in GCP. Their legal team asks whether Google-managed encryption (default GCP encryption) satisfies HIPAA encryption requirements for data at rest, or whether CMEK is required. What is the accurate technical and regulatory assessment?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: HIPAA's Security Rule at 45 CFR 164.312(a)(2)(iv) (encryption and decryption) and 45 CFR 164.312(e)(2)(ii) (encryption in transit) both list encryption as an ADDRESSABLE implementation specification — not a REQUIRED one. 'Addressable' under HIPAA means the covered entity must: (1) assess whether the specification is reasonable and appropriate in its environment given the risk analysis, (2) if reasonable and appropriate, implement it, (3) if not, document why and implement an equivalent alternative measure. The NIST guidance referenced by HHS (NIST SP 800-111) recommends AES-128 or higher for storage encryption — Google-managed AES-256 meets this standard. CMEK provides additional customer control over key lifecycle (useful for separation of duties and cryptographic erasure) but is NOT mandated by the HIPAA text. A is partially correct on the AES-256 point but incorrectly states 'fully satisfies' without acknowledging the addressable/risk-analysis nature of the specification. B is wrong: HIPAA does NOT require the covered entity to control encryption keys — this is a stricter internal policy choice, not a HIPAA mandate. D is wrong: GCP has executed HIPAA Business Associate Agreements (BAAs) and is widely used for HIPAA-regulated workloads.",
+  "options": {
+   "A": "HIPAA requires AES-256 encryption at rest; Google-managed encryption uses AES-256 — therefore it fully satisfies HIPAA encryption requirements. CMEK is not required by HIPAA.",
+   "B": "HIPAA requires that the covered entity controls the encryption keys. Google-managed keys are controlled by Google — therefore CMEK is required for HIPAA compliance.",
+   "C": "HIPAA encryption for data at rest is an ADDRESSABLE implementation specification (not required), meaning the covered entity must evaluate whether encryption is reasonable and appropriate given their risk analysis. Google-managed AES-256 encryption meets the technical standard; CMEK provides additional key control but is not mandated by HIPAA text.",
+   "D": "Google's encryption does not meet HIPAA requirements because GCP is not HIPAA-certified."
+  }
+ },
+ {
+  "id": "M06-Q46",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is subject to both PCI-DSS (cardholder data) and SOC 2 (SaaS platform). They store cardholder data in one BigQuery dataset and non-cardholder SaaS data in another within the SAME GCP project. What does good security architecture recommend regarding project scoping?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: PCI-DSS requires a well-defined Cardholder Data Environment (CDE) with clear scoping. If CDE and non-CDE workloads share the same GCP project: (1) The project's shared network, shared IAM policies, shared Cloud Logging, and shared infrastructure ALL become in-scope for PCI-DSS assessment — dramatically expanding scope. (2) Audit evidence must cover the entire project. By isolating the CDE in a separate project with VPC-SC and a dedicated network, PCI-DSS scope is limited to that project, reducing QSA assessment cost and attack surface. For SOC 2, broader scope means more controls to evidence. A is wrong: Dataset-level IAM segregation does not limit PCI-DSS project-scope expansion. C is wrong: PCI-DSS does not require separate GCP organizations. D is wrong: Dataset regions have no effect on PCI-DSS scope definition.",
+  "options": {
+   "A": "A single GCP project is fine — IAM policies can segregate access to the two BigQuery datasets.",
+   "B": "Separate GCP projects (and ideally a separate VPC-SC perimeter for the cardholder data project) are strongly recommended. Mixing CDE and non-CDE workloads in the same project expands the PCI-DSS Cardholder Data Environment scope to include all non-CDE project resources, significantly increasing audit burden and attack surface.",
+   "C": "Separate GCP organizations are required by PCI-DSS for cardholder data.",
+   "D": "A single project is acceptable if the BigQuery datasets are in different regions."
+  }
+ },
+ {
+  "id": "M06-Q47",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's Assured Workloads environment is configured with the 'IL4' (Impact Level 4) control package. A DevOps engineer wants to use a newly released GCP service — Cloud Workstations — within this environment. What must the engineer verify before provisioning?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Assured Workloads control packages (including DoD IL4) define a specific list of approved GCP services that have undergone the required compliance assessment. Not all GCP services are on this list — new services must go through the compliance assessment process before being approved. Using a service NOT on the IL4 approved list within an Assured Workloads folder violates the compliance boundary. The engineer must check the official GCP services compliance page before provisioning. A is wrong: Compliance is service-specific — a new service is NOT automatically compliant within Assured Workloads. C is wrong: IL4 applies to ALL service types processing or storing CUI/controlled data — not just storage services. D is wrong: Adding services to Assured Workloads compliance lists requires formal assessment — not a 24-hour Support request.",
+  "options": {
+   "A": "All GCP services are automatically compliant with IL4 when used within an Assured Workloads folder — no per-service verification needed.",
+   "B": "The engineer must verify that Cloud Workstations is on the list of GCP services approved for use within the IL4 Assured Workloads control package. Assured Workloads maintains a list of compliant services per control package — using a non-approved service violates the compliance boundary.",
+   "C": "IL4 applies only to data storage services — compute services like Cloud Workstations are not subject to IL4 service restrictions.",
+   "D": "Ask Google Cloud Support to add Cloud Workstations to the IL4 approved list within 24 hours."
+  }
+ },
+ {
+  "id": "M06-Q48",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is undergoing FedRAMP Moderate authorization for their GCP-hosted SaaS. Their QSA asks about NIST 800-53 control AC-2 (Account Management) under the shared responsibility model. How does shared responsibility apply to AC-2 in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: FedRAMP's shared responsibility model divides NIST 800-53 controls into inherited, shared, and customer-responsible portions. Google's FedRAMP authorization package (available on the FedRAMP Marketplace at marketplace.fedramp.gov) includes a Customer Responsibility Matrix (CRM) that documents exactly which AC-2 sub-controls are inherited from Google's infrastructure (Google's management of its own workforce accounts, the underlying IAM service infrastructure) and which are customer-responsible. Customer AC-2 responsibilities include: provisioning and managing their own GCP IAM user accounts and service accounts, conducting periodic access reviews, implementing account termination procedures, and documenting their account management policies. The company reviews Google's CRM to identify inherited controls and ensure their own implementation covers the customer-responsible portions. A is wrong: The customer is always responsible for managing their own accounts and access — this is never fully inherited. C is wrong: Customers CAN use Cloud Identity for identity management — they remain responsible for how they configure and manage it per their AC-2 obligations. D is wrong: GCP's FedRAMP authorization covers Google's infrastructure controls only — the customer must implement their own account management layer.",
+  "options": {
+   "A": "Google fully inherits AC-2 — the company has no responsibility for account management since Google manages all GCP accounts.",
+   "B": "AC-2 is split: Google's FedRAMP package documents which sub-controls are inherited (e.g., Google manages its own workforce accounts, underlying IAM infrastructure) and which are customer-responsible. Customer responsibilities include: managing their application user accounts, GCP IAM accounts (service accounts, human user bindings), and documenting procedures for account provisioning, review, and termination.",
+   "C": "FedRAMP Moderate requires the company to build their own identity management infrastructure on GCP — they cannot use Cloud Identity.",
+   "D": "The company inherits all IAM controls from GCP because GCP is FedRAMP Moderate authorized."
+  }
+ },
+ {
+  "id": "M06-Q49",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to demonstrate continuous compliance with 50 internal security policies (e.g., 'All GKE clusters must have network policy enabled', 'All Cloud SQL must not have public IPs') using GCP-native tools, with a dashboard showing compliance percentage and trend over time. Which GCP tool provides this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: SCC's Security Posture Management allows organizations to define a Security Posture document containing policy sets based on SCC built-in detectors, SCC custom modules, or Policy Controller constraints. Once deployed to the organization, SCC continuously evaluates compliance and provides: (1) A posture compliance score, (2) Per-policy violation counts, (3) Trend over time, (4) Drill-down to specific non-compliant resources. This is the native GCP solution for continuous compliance dashboarding. A is wrong: Manual spreadsheet tracking is not continuous and not scalable. C is wrong: Cloud Monitoring log-based metrics count events but cannot assess resource configurations against security policies. D is wrong: Forseti Security is largely superseded by SCC's native capabilities and requires ongoing infrastructure maintenance.",
+  "options": {
+   "A": "Build a custom dashboard in Google Sheets by manually checking each policy weekly.",
+   "B": "Use Security Command Center's Security Posture Management: define a Security Posture (collection of policy sets) and deploy it to the organization. SCC continuously evaluates the environment against these policies and provides a compliance dashboard showing score by policy, violations, trend over time, and drill-down to specific non-compliant resources.",
+   "C": "Use Cloud Monitoring custom dashboards to track compliance by creating log-based metrics for each policy.",
+   "D": "Use Forseti Security (open-source) to scan for policy violations and report to a BigQuery dataset for dashboarding."
+  }
+ },
+ {
+  "id": "M06-Q50",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company stores audit logs in a Cloud Storage bucket with a 7-year LOCKED retention policy. The CFO asks: if a legal preservation order requires retaining data beyond 7 years, can the locked bucket's retention period be extended?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud Storage locked retention policies implement WORM (Write Once Read Many) storage semantics. The governing rule is: on a LOCKED retention policy, the retention period can ONLY be INCREASED — it can never be decreased, paused, or removed by any party (including Google). Extending from 7 years to 10 years (or any longer period) is fully supported and satisfies litigation hold requirements. The extended period becomes the new enforced minimum retention, and objects cannot be deleted before it expires. This makes locked GCS buckets compliant with SEC Rule 17a-4(f) and FINRA requirements for immutable record retention. B is wrong: The retention period CAN be increased on a locked bucket — only DECREASING it is prohibited. The bucket is not completely immutable; extensions are by design. C is wrong: Google CANNOT override a locked retention policy — the entire value proposition of bucket lock is that NO ONE, including Google infrastructure staff, can delete data before the retention period expires. D is wrong: Deleting objects that are still within their active retention period is rejected by the GCS API — the locked policy enforces this at the storage layer.",
+  "options": {
+   "A": "Yes — even on a locked retention policy, the retention period CAN be INCREASED (but never decreased or removed). You can extend from 7 years to 10 years (or longer) to satisfy the litigation hold. The extended period becomes the new minimum.",
+   "B": "No — a locked retention policy is completely immutable. Neither the period nor any setting can be changed. Data will be automatically deleted after 7 years.",
+   "C": "Yes — Google can override locked retention policies for legal preservation purposes upon receipt of a valid legal order.",
+   "D": "Yes — you must delete the bucket and recreate it with a 10-year retention policy, then restore data from backup."
+  }
+ },
+ {
+  "id": "M07-Q01",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GCP environment has 50 Cloud Functions deployed across 20 projects. Each Cloud Function currently uses the project's default App Engine service account (PROJECT_ID@appspot.gserviceaccount.com) which has roles/editor. A security audit requires each function to use a dedicated service account with only the permissions it needs. The team wants to enforce this going forward — new Cloud Functions must not be allowed to use the default App Engine SA. Which Org Policy constraint prevents default SA usage for Cloud Functions?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D is correct: There is no native Org Policy constraint that specifically prevents Cloud Functions from being deployed with the default App Engine SA. The correct enforcement approach is: (1) A CI/CD pipeline validation step (e.g., in Cloud Build) that parses function deployment configs and rejects any that specify the default App Engine SA (PROJECT_ID@appspot.gserviceaccount.com). (2) IAM Deny Policy at the org level can deny the 'cloudfunctions.functions.create' permission to the default App Engine SA (preventing it from deploying functions on its own behalf). A is wrong: 'iam.disableServiceAccountCreation' prevents CREATING new SAs — it does not restrict which SA a Cloud Function runtime uses. B is wrong: 'cloudfunctions.allowedIngressSettings' controls HTTP trigger ingress (internal/external/VPC) — not SA assignment. C is wrong: 'iam.automaticIamGrantsForDefaultServiceAccounts' prevents the AUTOMATIC EDITOR grant to the default SA — it does not prevent the default SA from being specified as a function's runtime SA.",
+  "options": {
+   "A": "'iam.disableServiceAccountCreation' enforced at the org level prevents new SAs from being created, forcing functions to use existing dedicated SAs.",
+   "B": "'cloudfunctions.allowedIngressSettings' restricts how Cloud Functions receive traffic, not which SA they use.",
+   "C": "'iam.automaticIamGrantsForDefaultServiceAccounts' set to ENFORCE prevents the default App Engine SA from being automatically granted roles/editor — but does not prevent functions from being deployed using it. A custom Org Policy or deployment pipeline check is needed to reject functions specifying the default SA.",
+   "D": "There is no Org Policy constraint that prevents Cloud Functions from using the default App Engine SA. The correct control is a CI/CD pipeline validation step that rejects function deployment configs specifying PROJECT_ID@appspot.gserviceaccount.com as the runtime SA, combined with IAM Deny blocking the default SA from calling Cloud Functions APIs."
+  }
+ },
+ {
+  "id": "M07-Q02",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Identity for employee accounts. An employee is a member of three Google Groups: 'engineers@', 'us-team@', and 'senior-staff@'. Each group has different IAM bindings on different GCP resources. The employee is being offboarded. The IT team removes the employee from 'engineers@' but forgets to remove them from 'us-team@' and 'senior-staff@'. What GCP-native tool would have DETECTED this incomplete offboarding automatically?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Cloud Identity provides lifecycle management reports and admin tools. When processing an offboarding, the Admin SDK / Cloud Identity admin console shows which groups a user is currently a member of. Running the offboarding checklist through the admin console or using the Admin SDK's members.list() across groups would reveal the user still belongs to 'us-team@' and 'senior-staff@'. A good offboarding process uses Cloud Identity's group membership audit to verify complete removal before suspending the account. A is wrong: Cloud Audit Logs show WHAT the user did — they don't proactively detect incomplete group removal. B is wrong: IAM Recommender analyzes permission usage patterns for ACTIVE principals — it does not specifically flag offboarding completeness or residual group memberships. D is wrong: Access Transparency logs show Google staff access to customer content — not employee access to GCP resources.",
+  "options": {
+   "A": "Cloud Audit Logs — filter for the employee's email in protoPayload.authenticationInfo.principalEmail to see if they are still making API calls.",
+   "B": "IAM Recommender — it analyzes group membership and flags principals whose group memberships grant them more permissions than they have used in 90 days.",
+   "C": "Cloud Identity's user lifecycle reports — they show which groups a suspended/deleted user still belongs to at offboarding time.",
+   "D": "Access Transparency logs — they show when the employee last accessed GCP resources."
+  }
+ },
+ {
+  "id": "M07-Q03",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team wants to implement a 'zero standing privilege' model for their GCP production environment. This means: NO principal should have ANY persistent IAM role bindings on production resources — all access must be granted just-in-time and automatically expire. Which TWO GCP capabilities together implement zero standing privilege?",
+  "correctAnswers": [
+   "A",
+   "C"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: PAM is the native GCP implementation of zero standing privilege for HUMAN access. By removing permanent role bindings and replacing them with PAM entitlements, no human has any standing access — all access is requested, approved, time-bound, and auto-revoked. C is correct: For AUTOMATED workload access (service-to-service, CI/CD), service account impersonation with short-lived tokens (via generateAccessToken, max 1 hour TTL) means the workload never holds a long-lived credential — it requests a token on-demand, uses it, and the token expires. Together A (humans) and C (workloads) cover the full zero standing privilege model. B is wrong: IAM Conditions with a 1-year expiry timestamp IS a standing binding — just a time-limited one. Zero standing privilege means NO standing binding, not a long-duration binding. D is wrong: Business-hours Context-Aware Access restricts WHEN standing bindings can be used — it doesn't eliminate standing bindings. Standing access still exists; it's just time-gated.",
+  "options": {
+   "A": "Privileged Access Manager (PAM) entitlements: remove all standing role bindings from human principals on production resources. Configure PAM entitlements for the necessary roles with short durations (e.g., 1–4 hours) and mandatory approval. All access is requested on-demand, granted temporarily, and auto-revoked.",
+   "B": "IAM Conditions with expiry timestamps: for every role binding, add a request.time < timestamp('EXPIRY') condition. Set EXPIRY to a date 1 year in the future to approximate zero standing privilege.",
+   "C": "Service account impersonation via short-lived credentials: for automated workloads, configure services to impersonate a SA using generateAccessToken (short-lived tokens, max 1 hour) rather than using a SA key or a persistent SA binding on the resource directly.",
+   "D": "Cloud Identity Context-Aware Access: configure access levels that only allow authentication during business hours (9AM–5PM), effectively reducing standing access to business hours only."
+  }
+ },
+ {
+  "id": "M07-Q04",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company has enabled the Org Policy constraint 'compute.vmExternalIpAccess' to prevent GCE VMs from having external IP addresses. A developer reports that their existing VM lost its external IP after the policy was applied. The developer needs external IP access for a specific VM for testing purposes. What is the correct way to allow this specific VM while keeping the org-level restriction in place?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: The 'compute.vmExternalIpAccess' list constraint supports allowedValues specifying exact VM resource URIs. By overriding this constraint at the PROJECT level (not org level) with an allowedValues list containing the specific VM's full resource URI, that VM is allowed to have an external IP while all other VMs in the org (and other VMs in the same project) remain restricted. B is wrong: IAM roles grant permissions to call APIs — but Org Policy constraints operate independently and block the API regardless of the caller's IAM role. Even roles/compute.admin cannot override an enforced Org Policy. C is wrong: Temporarily disabling the org-level policy exposes ALL VMs across the entire organization to external IP assignment — a significant security risk. D is wrong: A firewall rule controls traffic flow to an existing IP — it cannot create or substitute for an external IP address.",
+  "options": {
+   "A": "Override the Org Policy at the project level: set 'compute.vmExternalIpAccess' to allow the specific VM's resource URI (projects/PROJECT/zones/ZONE/instances/VM_NAME) in the allowedValues list for that project only.",
+   "B": "Grant the developer roles/compute.networkAdmin — admin-level roles bypass Org Policy restrictions.",
+   "C": "Temporarily disable the Org Policy at the org level, allow the developer to add an external IP, then re-enable it.",
+   "D": "Create a firewall rule allowing inbound traffic to the VM's internal IP — this effectively simulates external IP access without needing to bypass the Org Policy."
+  }
+ },
+ {
+  "id": "M07-Q05",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's data pipeline service account (pipeline-sa@project.iam.gserviceaccount.com) needs to call the BigQuery API. The security team wants to use short-lived credentials and avoid any long-lived SA keys. The pipeline runs on a GCE VM in the SAME project as the SA. How should the pipeline authenticate to BigQuery?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCE VMs with an attached service account automatically receive short-lived OAuth 2.0 access tokens from the instance metadata server at http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token. These tokens: (1) Are valid for 1 hour, (2) Are automatically refreshed by the metadata server before expiry, (3) Require no key management — the GCE infrastructure handles token issuance, (4) Are scoped to the attached SA's permissions. Application Default Credentials (ADC) on the VM automatically uses the metadata server. No key material ever touches the VM disk. A is wrong: JSON keys are long-lived credentials stored on disk — exactly what the question says to avoid. C is wrong: 'gcloud auth activate-service-account' requires a JSON key file — it does not use metadata server tokens. D is wrong: Workload Identity pools/federation are for external workloads outside GCP to authenticate — for GCE VMs within GCP, the metadata server SA token (B) is the correct and simpler approach.",
+  "options": {
+   "A": "Generate a JSON key for pipeline-sa, store it in Secret Manager, and have the VM retrieve and use it on startup.",
+   "B": "Attach pipeline-sa directly to the GCE VM as its service account during VM creation or via metadata update. The GCE metadata server automatically provides short-lived OAuth 2.0 access tokens (1-hour TTL, auto-rotated) for the attached SA via the instance metadata endpoint (http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token).",
+   "C": "Use gcloud auth activate-service-account with the SA email in the VM startup script to authenticate.",
+   "D": "Create a Workload Identity pool and configure the VM to exchange its GCE identity token for a BigQuery access token."
+  }
+ },
+ {
+  "id": "M07-Q06",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Google Workspace and GCP. A Workspace admin wants to restrict which third-party OAuth applications can be granted access to Google Workspace and GCP data by employees. An employee recently granted a suspicious third-party app access to their Google Drive and GCP projects using OAuth. How does Google Workspace address this at the admin level?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Google Workspace Admin Console provides granular OAuth app access control. Admins can: (1) Set the OAuth policy to 'Restricted' — blocking all unapproved OAuth apps org-wide. Employees see 'Access Blocked: [App] hasn't been verified' when they attempt to authorize an unapproved app. (2) Create an allowlist of trusted apps by client ID. (3) Use the Workspace App Access Control to restrict which API scopes (including GCP scopes like cloud-platform) can be granted. This prevents employees from inadvertently granting third-party apps access to sensitive data. A is wrong: Advanced Protection Program is a phishing/account security feature — it does not specifically control which OAuth apps can request API scopes. C is wrong: Revoking existing tokens is reactive remediation — it doesn't prevent future unauthorized OAuth grants. D is wrong: VPC Service Controls restrict API access by network/identity context — they don't control OAuth app authorization flows.",
+  "options": {
+   "A": "Enable Advanced Protection Program for all users — this prevents any OAuth app from requesting scopes that access GCP APIs.",
+   "B": "In Google Workspace Admin Console, configure OAuth app access control: set the policy to 'Restricted' — only allow OAuth apps that are explicitly in the admin-approved allowlist. Unapproved apps get an 'Access Blocked' screen when users try to authorize them. Additionally, use the Workspace API access control to restrict which GCP API scopes third-party apps can request.",
+   "C": "Revoke the suspicious app's OAuth tokens via Cloud Audit Logs — find the token issuance event and call the token revoke API.",
+   "D": "Enable VPC Service Controls on all GCP projects — this blocks OAuth-based access from third-party apps to GCP APIs."
+  }
+ },
+ {
+  "id": "M07-Q07",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's Apigee API proxy receives requests from external developers. The developers authenticate using API keys issued by Apigee. The backend services are on GCP and require IAM authentication. The Apigee proxy needs to call a GCP backend (Cloud Run) on behalf of requests. How should the Apigee proxy authenticate to the Cloud Run backend, and how does this relate to the developer's API key?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: In an Apigee API gateway pattern, there are two distinct authentication planes: (1) NORTH-SOUTH (client to Apigee): the external developer presents an Apigee API key that Apigee validates using its VerifyAPIKey policy. (2) EAST-WEST (Apigee to backend): Apigee uses its own Google-managed service account and Apigee's 'Google Authentication' feature to generate an OIDC ID token scoped to the Cloud Run service URL. Cloud Run validates this ID token via IAM (checking that the Apigee SA has roles/run.invoker). These are completely separate — the developer's API key is never presented to Cloud Run. A is wrong: Cloud Run validates Google OIDC ID tokens, not Apigee API keys. C is wrong: Making Cloud Run accept unauthenticated requests exposes it to direct calls bypassing Apigee — removing the API gateway's value. D is wrong: VPC-SC restricts by VPC network origin — Apigee Hybrid might have VPC integration, but Apigee SaaS doesn't run in the customer's VPC.",
+  "options": {
+   "A": "Pass the developer's Apigee API key through to Cloud Run as a Bearer token in the Authorization header — Cloud Run validates the Apigee API key directly.",
+   "B": "The Apigee proxy validates the developer's API key (Apigee-level authentication). Separately and independently, the Apigee runtime uses its own Google service account to generate an OIDC ID token (via Apigee's Google Authentication feature) and presents this ID token in the Authorization header when calling the Cloud Run backend. Cloud Run validates the ID token against IAM. The developer's API key and the backend SA authentication are completely separate concerns.",
+   "C": "Configure Cloud Run to accept unauthenticated invocations and rely solely on Apigee's API key validation at the gateway layer.",
+   "D": "Use VPC-SC to restrict Cloud Run access to only requests originating from Apigee's IP range, making IAM authentication unnecessary."
+  }
+ },
+ {
+  "id": "M07-Q08",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud IAP to protect an internal web application hosted on a GCE VM behind an Internal Load Balancer. An employee reports that they can bypass IAP by directly accessing the VM's internal IP address from another VM in the same VPC. How should this bypass be fixed?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud IAP for GCE VMs works by placing the IAP proxy in the traffic path between clients and the backend VM. However, IAP does NOT automatically add a network firewall rule — the customer must configure firewall rules to ensure traffic can ONLY reach the VM through IAP. The correct firewall configuration: (1) Allow ingress from 35.235.240.0/20 (Google's IAP proxy IP range) to the application port — this allows IAP-proxied traffic. (2) Deny all other ingress to the application port — this blocks direct access from other VMs. Without this, any VM in the VPC can bypass IAP by connecting directly to the application VM's internal IP. A is wrong: VPC-SC restricts GCP API access — it does not restrict direct TCP connections between VMs in the same VPC. C is wrong: Private Google Access allows VMs to reach Google APIs without external IPs — it has no effect on VM-to-VM traffic within the VPC. D is wrong: Validating the IAP JWT header in the application is defense-in-depth (useful), but the primary fix is the network-level firewall rule (B) — application code can be bypassed if an attacker gains code execution.",
+  "options": {
+   "A": "Enable VPC Service Controls around the project to prevent direct VM-to-VM communication.",
+   "B": "Configure a GCE firewall rule that denies all ingress traffic to the web application VM EXCEPT from the IAP proxy's source IP range (35.235.240.0/20 — Google's IAP forwarding range). Remove any 'allow-internal' rules that allow traffic from the VPC's RFC 1918 ranges directly.",
+   "C": "Enable Private Google Access on the subnet to route all traffic through Google's network before reaching the VM.",
+   "D": "Configure the VM's application to validate the 'X-Goog-IAP-JWT-Assertion' header and reject requests that don't have it."
+  }
+ },
+ {
+  "id": "M07-Q09",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A large enterprise uses a GCP organization with hundreds of projects organized into folders (by business unit, environment, etc.). The security team discovers that IAM role bindings at the FOLDER level are being set without any review process — individual teams are adding themselves as folder admins. The CISO wants to ensure that any IAM change at the FOLDER level or above requires security team approval. What technical control enforces this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The authoritative control is: (1) Remove standing roles that allow folder/org-level IAM changes from all individual teams — they have no persistent ability to make such changes. (2) Manage folder-level IAM exclusively through a GitOps workflow: IAM changes are proposed as Terraform PRs in a protected repository, the security team's review/approval is a branch protection requirement, and a CI/CD pipeline SA (with tightly scoped folder IAM permission) applies approved changes. D is also a valid additional layer but B is the primary architectural control. A is wrong: Detective alerting + manual reversion is a reactive control — the unauthorized change still happens before it's caught and reverted. C is wrong: VPC-SC restricts data plane API access (BigQuery reads, GCS writes, etc.) by network/identity — it does not restrict IAM control plane operations on the resource hierarchy. D alone is incomplete without the IaC workflow — it just blocks everyone including legitimate admins.",
+  "options": {
+   "A": "Configure Cloud Audit Logs to alert when folder-level IAM changes are made, then have the security team manually revert unauthorized changes.",
+   "B": "Remove roles/resourcemanager.folderIamAdmin and roles/resourcemanager.organizationAdmin from all individual teams. Grant these roles ONLY to the CI/CD pipeline service account that applies folder-level IAM changes from a version-controlled repository requiring security team PR approval before merge.",
+   "C": "Enable VPC Service Controls around each folder — this restricts who can make IAM changes within the folder.",
+   "D": "Create an IAM Deny Policy at the org level denying 'resourcemanager.folders.setIamPolicy' to all principals except the security team's service account."
+  }
+ },
+ {
+  "id": "M07-Q10",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs Cloud Run services that call each other. Service A calls Service B, and Service B calls Service C. Each service has its own dedicated service account. The security team discovers that an attacker who compromises Service B could generate ID tokens for Service C's URL (since Service B's SA has roles/run.invoker on Service C) and potentially call Service C directly without going through Service B's intended business logic. Which additional control limits the blast radius if Service B is compromised?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Standard OIDC ID token validation only verifies that the immediate caller (Service B's SA) is authorized to call Service C. To detect unauthorized direct calls to Service C, Service C can implement additional validation: (1) Check for a custom header (e.g., X-Call-Chain-Signature) that Service A sets and Service B passes through — an attacker calling Service C directly wouldn't know to set this correctly. (2) Validate the 'azp' (authorized party) claim in the ID token. (3) Use service mesh (Anthos Service Mesh / Traffic Director) with mTLS and call-chain attribution for stronger enforcement. A is wrong: Removing the invoker role breaks the intended A→B→C call chain. B is wrong: Cloud Armor operates on external load balancers — Cloud Run service-to-service calls use internal routing, not the same load balancer path. D is wrong: VPC-SC restricts GCP API access — it doesn't restrict Cloud Run service-to-service call chains based on the calling SA identity within the perimeter.",
+  "options": {
+   "A": "Remove roles/run.invoker from Service B's SA on Service C — this prevents Service B from calling Service C at all, but also breaks the intended flow.",
+   "B": "Enable Cloud Armor on the Service C's load balancer to validate that requests come only from Service B's SA.",
+   "C": "Configure Service C to validate the full call chain using chained OIDC tokens — Service C checks not only that the immediate caller is Service B's SA, but also that the 'azp' (authorized party) or a custom header proves the original request came through the intended path.",
+   "D": "Use VPC-SC to restrict Service C to only accept calls from Service B's VPC connector IP range."
+  }
+ },
+ {
+  "id": "M07-Q11",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company creates a custom IAM role with the following permissions: 'bigquery.tables.get', 'bigquery.tables.list', 'bigquery.jobs.create', 'bigquery.datasets.get'. A user assigned this custom role reports that they cannot run a SELECT query on a BigQuery table. Which MISSING permission causes this, and why?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: BigQuery permission model separates metadata access from data access: 'bigquery.tables.get' allows reading TABLE METADATA (schema, creation time, row count, etc.) — it does NOT allow reading row data. To actually read the table's data rows (which SELECT does), the user needs 'bigquery.tables.getData'. This is the fine-grained permission that controls row-level data access and is evaluated independently from metadata permissions. The user can submit a job (bigquery.jobs.create) and even see the table exists (bigquery.tables.get), but when the BigQuery job engine tries to read the actual data, it checks 'bigquery.tables.getData' and finds it missing — the job fails with a permission error. B is wrong: 'bigquery.datasets.create' is for creating NEW datasets — not needed for reading existing tables. C is wrong: 'bigquery.jobs.get' allows checking job status — useful but not required to run a query that writes results to a temporary table. D is wrong: SELECT is a read operation — it does not perform table updates.",
+  "options": {
+   "A": "The user is missing 'bigquery.tables.getData' — without this permission, the user can see table metadata (schema, row count) but cannot read the actual data rows. 'bigquery.jobs.create' allows submitting the query job, but the job fails when it tries to access table data without 'bigquery.tables.getData'.",
+   "B": "The user is missing 'bigquery.datasets.create' — they need to be able to create a dataset to store query results.",
+   "C": "The user is missing 'bigquery.jobs.get' — without this, they cannot check the status of their submitted query job.",
+   "D": "The user is missing 'bigquery.tables.update' — BigQuery queries perform an implicit table update during execution."
+  }
+ },
+ {
+  "id": "M07-Q12",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security policy requires that all GCP service accounts used by production workloads must have their keys disabled (no JSON key files), but several legacy applications running on on-premises servers still use SA JSON keys to call GCP APIs. The team wants to migrate these legacy apps to keyless authentication without rewriting the application code. Which approach allows on-premises applications to use GCP APIs without SA keys and without code changes?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Workload Identity Federation with an external credential configuration file is specifically designed for this use case. The workflow: (1) Configure WIF in GCP to trust the on-premises IdP (AD FS, Vault, etc.). (2) Generate a credential configuration file using 'gcloud iam workload-identity-pools create-cred-config'. (3) Set the GOOGLE_APPLICATION_CREDENTIALS environment variable on the on-premises server to point to this configuration file. (4) Application Default Credentials (ADC) in all Google client libraries automatically reads this file and exchanges the external IdP token for a short-lived GCP access token — transparently, with no code changes. B is wrong: 'gcloud auth activate-service-account' STILL requires a JSON key file — it doesn't eliminate the key. C is wrong: Vault dynamic secrets can manage SA key rotation, but the application still uses SA keys — the keys are just rotated more frequently. D is wrong: mTLS is not a replacement for IAM authentication — it's a transport security feature. No SDK version automatically replaces SA key authentication with mTLS.",
+  "options": {
+   "A": "Use Workload Identity Federation with an external IdP (e.g., the on-premises AD FS issuing OIDC tokens). Configure the Application Default Credentials (ADC) credential configuration file on the on-premises server to point to the WIF configuration. The application uses ADC (which all Google client libraries support natively) — ADC transparently exchanges the external token for a GCP access token via WIF. No application code changes are required.",
+   "B": "Install the gcloud CLI on the on-premises server and run 'gcloud auth activate-service-account' at startup — this replaces JSON key authentication without code changes.",
+   "C": "Store the SA JSON key in HashiCorp Vault on-premises and use Vault's dynamic secrets feature to provide keys to applications — this reduces exposure without code changes.",
+   "D": "Upgrade the applications to the latest version of the Google Cloud SDK, which automatically uses mTLS instead of SA keys."
+  }
+ },
+ {
+  "id": "M07-Q13",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to audit their entire GCP organization to answer: 'Which principals (users, SAs, groups) have the ability to delete Cloud SQL instances?' This requires finding all bindings that include the 'cloudsql.instances.delete' permission — including through inherited roles at the org, folder, and project levels. Which TWO approaches provide this comprehensive view?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Cloud Asset Inventory's search-all-iam-policies can identify all bindings for specific roles (like roles/cloudsql.admin, which includes cloudsql.instances.delete). A comprehensive audit would query for all predefined roles containing the permission AND all custom roles. Combining role search with permission-to-role mapping (using 'gcloud iam roles describe' for custom roles) provides the full picture. B is correct: IAM Policy Analyzer (available via Cloud Asset Inventory's analyzeIamPolicy API) is specifically designed for permission-level analysis. It: (1) Accepts a specific permission as input (cloudsql.instances.delete), (2) Traverses the full resource hierarchy (org → folder → project → instance), (3) Resolves all roles to their constituent permissions, (4) Expands group memberships, (5) Returns all effective principals with that permission. This is the most direct tool for this exact use case. C is wrong: BigQuery's INFORMATION_SCHEMA covers BigQuery dataset/table permissions — not Cloud SQL IAM policies. D is wrong: The Cloud Console shows per-project bindings only — it cannot traverse the entire org hierarchy, doesn't resolve group memberships, and misses org/folder-level inherited bindings.",
+  "options": {
+   "A": "Use 'gcloud asset search-all-iam-policies --scope=organizations/ORG_ID --query=\"policy.bindings.role:roles/cloudsql.admin\"' to find all bindings for roles that include cloudsql.instances.delete. Then also query for any custom roles containing this permission.",
+   "B": "Use the IAM Policy Analyzer: run an analysis for 'cloudsql.instances.delete' permission across the organization. The analyzer traverses the resource hierarchy, resolves role-to-permission mappings (including custom roles), evaluates group memberships, and returns all principals who have this permission on any Cloud SQL resource — including via inherited bindings.",
+   "C": "Query BigQuery's INFORMATION_SCHEMA for Cloud SQL permission grants.",
+   "D": "In the Cloud Console, go to each project → IAM → filter for 'Cloud SQL Admin' — this shows all principals with SQL delete ability."
+  }
+ },
+ {
+  "id": "M07-Q14",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses a third-party SIEM (Splunk) that needs to query Cloud Logging in near real-time. The Splunk integration uses a service account (splunk-sa@project.iam.gserviceaccount.com) with roles/logging.viewer. The security team realizes that roles/logging.viewer also grants read access to application logs containing sensitive data — they want Splunk to only access AUDIT logs (Admin Activity, Data Access, System Event), not application logs. How should the SA's log access be scoped?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: The cleanest architectural solution is to use a log sink as the data boundary: (1) Create an aggregated org-level log sink with a filter for only audit log types (logName=~'cloudaudit.googleapis.com') — this sink ONLY routes audit logs to a Pub/Sub topic. (2) Grant splunk-sa roles/pubsub.subscriber on ONLY this specific Pub/Sub topic. (3) Splunk reads from the Pub/Sub topic — it has no direct Cloud Logging API access and therefore cannot reach any other log buckets. The sink filter enforces the data boundary. A is wrong: roles/logging.privateLogViewer grants access to all private audit logs — it doesn't restrict access to application logs; in fact it grants MORE access (private log entries) not less. B is wrong: Log exclusion filters in Pub/Sub prevent sensitive logs from being ROUTED — but splunk-sa still has roles/logging.viewer on Cloud Logging directly and can query application logs via the Logging API. D is wrong: IAM Conditions do not support restricting access to specific log names within the Cloud Logging API — 'logging.logEntries.list' does not accept resource conditions at the log name level.",
+  "options": {
+   "A": "Downgrade splunk-sa from roles/logging.viewer to roles/logging.privateLogViewer — this restricts access to only private audit logs.",
+   "B": "Keep roles/logging.viewer but add a log exclusion filter on the Pub/Sub topic that the log sink uses — this prevents sensitive application logs from reaching Splunk.",
+   "C": "Replace the direct Logging API access with a log sink: create an aggregated org-level log sink filtered to only '_Required' and '_Default' buckets (audit log types), routing to a Pub/Sub topic. Grant splunk-sa roles/pubsub.subscriber on that topic ONLY. The SA can now only read what the sink routes — it has no direct Cloud Logging API access to other log buckets.",
+   "D": "Grant splunk-sa a custom role with only 'logging.logEntries.list' and 'logging.logs.list' scoped to specific log names — IAM conditions can restrict which log names are accessible."
+  }
+ },
+ {
+  "id": "M07-Q15",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Anthos Service Mesh (ASM) to manage service-to-service communication in their GKE cluster. They want to enforce mTLS between ALL services in the mesh — any service that doesn't present a valid mesh certificate should be rejected. A developer deploys a new service without configuring mTLS. Will ASM prevent it from communicating with other mesh services, and which ASM resource enforces this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: In Anthos Service Mesh (based on Istio), a PeerAuthentication resource defines the mTLS mode for inbound connections. When applied to the 'istio-system' namespace (mesh-wide scope) with mtls.mode=STRICT, ALL services in the mesh require inbound connections to use mTLS. A new service deployed WITHOUT a sidecar proxy (or with the sidecar disabled) cannot present a valid mesh certificate — its outbound connections to other services are rejected because the receiving services' Envoy proxies enforce STRICT mTLS. A is wrong: By default ASM operates in PERMISSIVE mode (both mTLS and plaintext allowed) — but if a mesh-level STRICT PeerAuthentication is applied, new services without sidecars are rejected. C is wrong: ASM includes its own mesh CA (Citadel/istiod) which issues certificates to sidecar proxies — no separate CAS deployment is required for basic mTLS. D is wrong: A mesh-level PeerAuthentication policy in 'istio-system' DOES apply to all namespaces.",
+  "options": {
+   "A": "ASM allows the new service to communicate in plaintext by default — mTLS must be explicitly configured on each service pair using DestinationRules.",
+   "B": "If a PeerAuthentication policy with mtls.mode=STRICT is applied at the MESH level (namespace 'istio-system') or at the namespace level, ASM automatically rejects connections from workloads that do not present a valid mTLS certificate. The new service, not having a mesh certificate (no sidecar proxy), will be rejected when trying to communicate with mesh services — even without explicit per-service configuration.",
+   "C": "ASM's mTLS enforcement requires a separate Certificate Authority (CA) deployment — without configuring Cloud Certificate Authority Service, mTLS cannot be enforced.",
+   "D": "Only DestinationRules in the calling service's namespace enforce mTLS — a PeerAuthentication policy at mesh level has no effect on new services."
+  }
+ },
+ {
+  "id": "M07-Q16",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company receives a security advisory that their TLS 1.0 and 1.1 configurations on their GCP load balancers expose them to POODLE and BEAST attacks. They need to enforce TLS 1.2 minimum across all their HTTPS load balancers in the organization. What is the most scalable way to enforce this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: GCP SSL Policies control which TLS versions and cipher suites are accepted by HTTPS and SSL proxy load balancers. Creating a custom SSL policy with MIN_TLS_VERSION=TLS_1_2 and attaching it to all HTTPS target proxies (target HTTPS proxies, target SSL proxies) across the organization's load balancers rejects TLS 1.0/1.1 connections at the load balancer layer — before they reach backend VMs. Scaling: a Terraform script iterating over all target proxies can apply the policy organization-wide programmatically. A is wrong: Updating backend VM nginx/Apache config is unnecessary — TLS termination happens at the load balancer, not the backends. B is wrong: Cloud Armor is a WAF/DDoS service — it operates AFTER TLS is terminated at the LB and cannot enforce TLS version restrictions. D is wrong: 'compute.requireSslPolicy' is not a valid Org Policy constraint name. The actual enforcement is via SSL Policy attachment (C).",
+  "options": {
+   "A": "SSH into each backend VM and update the nginx/Apache TLS configuration to reject TLS 1.0/1.1.",
+   "B": "Create a Cloud Armor security policy with a rule blocking TLS 1.0/1.1 connections.",
+   "C": "Create a custom SSL Policy in GCP (MIN_TLS_VERSION=TLS_1_2, profile=MODERN or RESTRICTED) and attach it to all HTTPS load balancer target proxies. Use Terraform or gcloud to apply the SSL policy across all load balancers in the organization programmatically.",
+   "D": "Enable the Org Policy 'compute.requireSslPolicy' that automatically enforces TLS 1.2 on all load balancers."
+  }
+ },
+ {
+  "id": "M07-Q17",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team is designing network segmentation for a GCP project with three tiers: web (public-facing), application (internal), and database (private). They want to ensure that the web tier VMs can ONLY communicate with the application tier on port 8080, the application tier can ONLY communicate with the database tier on port 5432, and the database tier cannot initiate ANY outbound connections. Which approach implements this with GCP-native controls and scales to new VMs automatically without firewall rule updates?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Service account-based VPC firewall rules use SA identity (not IP ranges) as source/target. This solves the scalability problem: any new VM that is deployed with web-sa is automatically included in the web-tier rule without updating any CIDR range. The rules: (1) Ingress allow: source SA=web-sa, target SA=app-sa, port=8080 — web VMs can reach app VMs on 8080. (2) Ingress allow: source SA=app-sa, target SA=db-sa, port=5432 — app VMs can reach db VMs on 5432. (3) Egress deny: target SA=db-sa — db VMs cannot initiate outbound connections. Any new VM added to any tier uses the correct SA and is automatically subject to the correct rules. A is wrong: Subnet CIDR-based rules work but require CIDR updates when subnets change — and new VMs in the same subnet as a different tier would incorrectly inherit rules. C is wrong: A third-party NGFW is valid but more expensive and operationally complex for a GCP-native solution. D is wrong: VPC peering connects VPCs in different projects — the three tiers are in the same VPC, not separate VPCs.",
+  "options": {
+   "A": "Create subnet-based firewall rules: allow traffic from the web subnet CIDR to the app subnet CIDR on port 8080, allow traffic from the app subnet CIDR to the db subnet CIDR on port 5432, deny all outbound from the db subnet.",
+   "B": "Use service account-based VPC firewall rules: each tier's VMs use a dedicated service account (web-sa, app-sa, db-sa). Create firewall rules using service account targets: allow ingress from source SA web-sa to target SA app-sa on port 8080; allow ingress from source SA app-sa to target SA db-sa on port 5432; deny all egress from target SA db-sa. New VMs that use the correct SA are automatically covered by the rules — no CIDR updates needed.",
+   "C": "Deploy a Palo Alto VM-Series NGFW between each tier and configure inter-tier firewall rules on the NGFW.",
+   "D": "Use VPC peering between the three tier subnets and apply peering-level firewall rules restricting cross-tier traffic."
+  }
+ }
+]

@@ -1,0 +1,150 @@
+{
+ "id": "M01-Q31",
+ "subdomain": "4.2",
+ "topic": "Security Command Center & threat detection",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một kỹ sư bảo mật cần phát hiện khi có bất kỳ IAM binding mới nào cấp vai trò owner hoặc editor được thêm vào bất kỳ project nào trong tổ chức, và kích hoạt một quy trình khắc phục tự động trong vòng 5 phút. Tổ hợp dịch vụ nào đạt được điều này? (Chọn 2)",
+ "questionAnalysisVi": {
+  "problem": "Cần phát hiện gần thời gian thực việc thêm binding roles/owner hoặc roles/editor ở mọi project và tự động khắc phục.",
+  "constraints": [
+   "Phạm vi toàn tổ chức, kể cả mọi project",
+   "Phát hiện và khắc phục trong vòng 5 phút",
+   "Phải tự động (automated remediation)"
+  ],
+  "testedKnowledge": "Cloud Asset Inventory real-time feed kết hợp Pub/Sub và Cloud Functions để xây kiến trúc phát hiện–khắc phục theo sự kiện."
+ },
+ "keywords": [
+  {
+   "term": "owner or editor roles",
+   "noteVi": "→ lọc theo nội dung binding, CAI feed hỗ trợ điều kiện CEL"
+  },
+  {
+   "term": "any project in the organization",
+   "noteVi": "→ cần feed ở cấp organization"
+  },
+  {
+   "term": "within 5 minutes",
+   "noteVi": "→ loại cơ chế polling 5 phút (C)"
+  },
+  {
+   "term": "automated remediation workflow",
+   "noteVi": "→ cần thành phần tiêu thụ sự kiện như Cloud Function (D)"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Cloud Asset Inventory real-time feed theo dõi asset type IAM policy và đẩy thông báo lên Pub/Sub trong vài giây khi policy thay đổi. Có thể đặt condition để chỉ báo khi binding chứa roles/owner hoặc roles/editor, đáp ứng yêu cầu 5 phút và phạm vi toàn tổ chức.",
+   "whenToUse": "Khi cần theo dõi thay đổi cấu hình/IAM của tài nguyên theo thời gian gần thực, có lọc theo nội dung policy, ở cấp org/folder/project."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Audit Logs + log sink tới Pub/Sub thực ra cũng là cách phát hiện gần thời gian thực hợp lệ, nhưng phương án này chỉ là lớp phát hiện và đáp án gốc chọn đường ống CAI chuẩn (A+D). Lọc SetIamPolicy cũng khó xác định chính xác role nào được thêm hơn so với CAI feed (vốn gửi cả trạng thái trước và sau).",
+   "whenToUse": "Khi cần dựa trên audit log (biết ai thực hiện, IP nguồn) hoặc dùng aggregated sink ở cấp org để chuyển sự kiện SetIamPolicy tới SIEM/Pub/Sub."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Cloud Monitoring alert policy không polling Cloud Asset Inventory; hơn nữa polling 5 phút/lần không đảm bảo phát hiện trong 5 phút vì thay đổi có thể xảy ra ngay sau một lần poll, cộng thêm thời gian khắc phục.",
+   "whenToUse": "Polling định kỳ chỉ phù hợp khi yêu cầu độ trễ lỏng (vài giờ/ngày), ví dụ báo cáo tuân thủ hằng ngày bằng CAI export."
+  },
+  "D": {
+   "isCorrect": true,
+   "explanation": "CAI feed chỉ gửi thông báo vào Pub/Sub topic; cần một Cloud Function (hoặc push subscriber) đăng ký topic đó để chạy logic khắc phục như gỡ binding. Đây là nửa còn lại của kiến trúc event-driven.",
+   "whenToUse": "Khi cần phản ứng tự động với sự kiện trong Pub/Sub, ví dụ gỡ quyền, gửi cảnh báo hoặc mở ticket ngay khi có thay đổi."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Cloud Asset Inventory feeds** gửi thay đổi asset/IAM policy tới **Pub/Sub** gần thời gian thực, có thể tạo ở cấp organization, folder hoặc project.",
+  "Feed hỗ trợ **condition** (biểu thức CEL) để lọc, ví dụ chỉ báo khi binding chứa `roles/owner`.",
+  "Mẫu kiến trúc chuẩn: nguồn sự kiện → Pub/Sub → Cloud Functions/Cloud Run → khắc phục tự động.",
+  "Polling định kỳ không đảm bảo SLA phát hiện; cơ chế push/event-driven mới đảm bảo độ trễ thấp.",
+  "Aggregated log sink trên Admin Activity audit log (SetIamPolicy) là cách thay thế hợp lệ cũng gần thời gian thực."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Cloud Asset Inventory feed vs Audit Log sink",
+   "differenceVi": "CAI feed gửi trạng thái tài nguyên/policy trước và sau thay đổi; audit log sink gửi bản ghi API call (ai gọi, từ đâu). Cả hai đều có thể đẩy vào Pub/Sub."
+  },
+  {
+   "services": "Cloud Monitoring alert vs Pub/Sub trigger",
+   "differenceVi": "Cloud Monitoring cảnh báo dựa trên metric/log-based metric; còn khắc phục tự động thường cần Pub/Sub kích hoạt Cloud Function."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề nói phát hiện thay đổi IAM/cấu hình trong N phút kèm tự động khắc phục → nghĩ ngay tới CAI feed hoặc log sink → Pub/Sub → Cloud Function.",
+  "eliminationKeywords": [
+   "polls every 5 minutes → loại vì không đảm bảo SLA",
+   "Choose 2 → một đáp án phát hiện, một đáp án hành động"
+  ],
+  "traps": [
+   "B cũng đúng về kỹ thuật nhưng không ghép với D bằng A+D theo đáp án gốc",
+   "Nhầm Cloud Monitoring có thể polling Cloud Asset Inventory"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Phát hiện và gỡ binding owner/editor",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Admin thêm binding roles/owner",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "CAI real-time feed (cấp org)",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Pub/Sub topic",
+    "kind": "service"
+   },
+   {
+    "id": "n4",
+    "label": "Cloud Function khắc phục",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Binding bị gỡ, cảnh báo gửi đi",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "IAM policy đổi"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "thông báo"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "trigger"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Monitoring asset changes (Cloud Asset Inventory)",
+   "url": "https://cloud.google.com/asset-inventory/docs/monitoring-asset-changes"
+  },
+  {
+   "title": "Cloud Asset Inventory overview",
+   "url": "https://cloud.google.com/asset-inventory/docs/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Đáp án A+D đúng. Lưu ý B (audit log sink → Pub/Sub) cũng là cách phát hiện gần thời gian thực hợp lệ, nhưng A+D là cặp hoàn chỉnh mà đề nhắm tới."
+ }
+}

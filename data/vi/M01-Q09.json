@@ -1,0 +1,143 @@
+{
+ "id": "M01-Q09",
+ "subdomain": "4.1",
+ "topic": "Infrastructure as Code & landing zones",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty muốn thực thi phân tách nhiệm vụ (separation of duties) để không một người nào vừa có thể phê duyệt thay đổi IAM policy ở production VỪA áp dụng thay đổi đó. Đội dùng Terraform cho mọi thay đổi hạ tầng. Tổ hợp kiểm soát nào thực thi được điều này? (Chọn 2)",
+ "questionAnalysisVi": {
+  "problem": "Tách người viết/phê duyệt thay đổi IAM khỏi bước áp dụng thay đổi trong quy trình Terraform.",
+  "constraints": [
+   "Không một người nào vừa duyệt vừa apply",
+   "Mọi thay đổi qua Terraform",
+   "Áp dụng cho IAM production"
+  ],
+  "testedKnowledge": "Separation of duties trong pipeline IaC: CI/CD service account apply + review bắt buộc qua branch protection."
+ },
+ "keywords": [
+  {
+   "term": "separation of duties",
+   "noteVi": "→ cần ít nhất hai người/hai danh tính"
+  },
+  {
+   "term": "approve a change",
+   "noteVi": "→ review pull request bắt buộc"
+  },
+  {
+   "term": "AND apply that change",
+   "noteVi": "→ apply bằng pipeline SA, không phải con người"
+  },
+  {
+   "term": "Terraform",
+   "noteVi": "→ GitOps: PR → merge → pipeline apply"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Chỉ Cloud Build SA có quyền ghi IAM và chạy `terraform apply` khi merge vào main; developer không có quyền ghi IAM nên không thể tự áp dụng thay đổi. Bước apply được tách khỏi con người.",
+   "whenToUse": "Mô hình GitOps chuẩn cho production: quyền thay đổi chỉ nằm ở danh tính pipeline, con người chỉ có quyền xem."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Branch protection bắt buộc review từ người thứ hai trước khi merge, nên tác giả thay đổi không tự phê duyệt được. Kết hợp với A: một người viết, người khác duyệt, pipeline apply.",
+   "whenToUse": "Áp dụng cho mọi repo IaC chứa cấu hình production, thường kèm CODEOWNERS cho thư mục IAM."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Cấp roles/iam.securityAdmin cho mọi developer cho phép họ sửa IAM trực tiếp trên Console, bỏ qua Terraform và review, phá vỡ separation of duties.",
+   "whenToUse": "Chỉ cấp cho một nhóm nhỏ security admin có kiểm soát, hoặc dùng quyền break-glass qua Privileged Access Manager."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Tự động phê duyệt thay đổi IAM loại bỏ người phê duyệt thứ hai, nên không thực thi được separation of duties. Policy-as-code chỉ nên là kiểm tra bổ sung chứ không thay thế review.",
+   "whenToUse": "Sentinel/OPA policy hữu ích để tự động CHẶN thay đổi vi phạm quy tắc (vd cấm cấp roles/owner) trước khi review của con người."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Separation of duties = người đề xuất, người phê duyệt và danh tính thực thi là khác nhau.",
+  "Pipeline SA (Cloud Build) giữ quyền ghi; con người chỉ có quyền đọc ở production.",
+  "Branch protection + required reviewers ngăn tự merge.",
+  "Policy-as-code (OPA, Sentinel, `gcloud beta terraform vet`) là guardrail bổ sung."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Policy-as-code vs review của con người",
+   "differenceVi": "Policy-as-code tự động chặn vi phạm đã biết; review của con người đảm bảo nguyên tắc hai người."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "'no single person can both approve AND apply' → review bắt buộc + apply bằng service account của pipeline.",
+  "eliminationKeywords": [
+   "grant all developers admin → phá SoD",
+   "auto-approve → không có người duyệt"
+  ],
+  "traps": [
+   "Nghĩ policy-as-code tự động phê duyệt là đủ cho separation of duties."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Quy trình thay đổi IAM có SoD",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Developer viết PR",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Reviewer thứ hai duyệt",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Merge vào main",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "Cloud Build SA terraform apply",
+    "kind": "service"
+   },
+   {
+    "id": "n5",
+    "label": "IAM production cập nhật",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "approve"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "trigger"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Managing infrastructure as code with Terraform, Cloud Build, and GitOps",
+   "url": "https://cloud.google.com/docs/terraform/resource-management/managing-infrastructure-as-code"
+  },
+  {
+   "title": "Cloud Build overview",
+   "url": "https://cloud.google.com/build/docs/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

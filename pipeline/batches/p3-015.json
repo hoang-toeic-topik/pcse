@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S1-351",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "What Org Policy prevents creating VMs with specific OS images that aren't from trusted sources?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "constraints/compute.trustedImageProjects specifies which GCP projects can be used as image sources for new VMs. When enforced, VMs can only be created using OS images from the listed trusted projects (e.g., your org's hardened image project, or Google's public image project). This prevents using unvetted or potentially malicious OS images.\n\nElimination: A: requireShieldedVm requires Shielded VM features but doesn't restrict image source. C: requireOsLogin enforces OS Login for SSH access. D: disableSerialPortAccess prevents serial port debugging.",
+  "options": {
+   "A": "constraints/compute.requireShieldedVm",
+   "B": "constraints/compute.trustedImageProjects",
+   "C": "constraints/compute.requireOsLogin",
+   "D": "constraints/compute.disableSerialPortAccess"
+  }
+ },
+ {
+  "id": "S1-352",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "What is the 'Access Context Manager Policy' resource?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "An Access Context Manager Policy is the top-level container in ACM. There is ONE policy per Cloud Identity organization. Within that policy, you define: Access Levels (conditions for access) and Service Perimeters (VPC Service Controls boundaries). The policy is created once and all access levels and perimeters are defined within it.\n\nElimination: A: The IAM policy on ACM controls who can manage ACM — separate concept. C: That is an individual Access Level. D: That is the set of Org Policies.",
+  "options": {
+   "A": "The IAM policy applied to the Access Context Manager service",
+   "B": "The top-level container for Access Levels and Service Perimeters — one policy per organization, scoped to the organization node",
+   "C": "An individual access level definition",
+   "D": "The set of Org Policies applied to a project"
+  }
+ },
+ {
+  "id": "S1-353",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "expert",
+  "question": "What IAM condition allows access only from a specific IP range?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IP-based access control in IAM requires: (1) Create an Access Level in Access Context Manager specifying the allowed IP range (e.g., 192.168.1.0/24). (2) In the IAM Condition, reference that access level: 'accessPolicies/.../accessLevels/corp-ip' in request.auth.access_levels. You cannot directly specify IP ranges in IAM Condition expressions — ACM is the mechanism.\n\nElimination: A: Not a valid IAM condition attribute. C: request.headers is not a valid IAM condition attribute. D: This is the correct GENERAL structure but D's 'ip-range' is an example — the actual ACM access level name would be used.",
+  "options": {
+   "A": "resource.ipAddress in ['192.168.1.0/24']",
+   "B": "This cannot be done with IAM Conditions alone — requires Access Context Manager access level + IAM Condition referencing the access level",
+   "C": "request.headers.ipAddress == '10.0.0.1'",
+   "D": "request.auth.access_levels contains 'ip-range'"
+  }
+ },
+ {
+  "id": "S1-354",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "What happens when a user tries to access a resource that is inside a VPC Service Controls perimeter but the user is outside the perimeter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When a VPC-SC perimeter blocks an access: the API returns an error indicating the access policy was violated. The user's IAM permissions are irrelevant at this point — VPC-SC is evaluated BEFORE the IAM check is applied. The user must either be inside the perimeter (on a VPC within the perimeter) or have an explicit ingress rule granting them access from outside.\n\nElimination: A: No 2SV prompt — API call fails. C: No automatic perimeter addition. D: VPC-SC blocks, not just logs.",
+  "options": {
+   "A": "The user is prompted to join the perimeter via 2SV",
+   "B": "The API call fails with an RBAC_POLICY_VIOLATED or ACCESS_POLICY error, even if the user has valid IAM permissions",
+   "C": "The user is automatically added to the perimeter",
+   "D": "The access is logged but allowed"
+  }
+ },
+ {
+  "id": "S1-355",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'Policy Intelligence: Access Report'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Policy Intelligence's Access Report feature shows: historical view of who had access to a specific resource and when, what permissions they had (including group expansion and inheritance), and changes in access over time. Useful for: compliance audits ('who had access to production database in Q1?'), access reviews, and investigating the scope of a compromised account.\n\nElimination: A: Failed access attempts are in Cloud Audit Logs. C: Performance metrics are in Cloud Monitoring. D: Policy errors are in Policy Troubleshooter.",
+  "options": {
+   "A": "Generates reports of failed access attempts",
+   "B": "Shows which users had access to a specific resource over a historical time period — useful for compliance audits and access reviews",
+   "C": "Shows performance metrics for IAM policy evaluation",
+   "D": "Reports on IAM policy configuration errors"
+  }
+ },
+ {
+  "id": "S1-356",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What is 'IAM Conditions: CEL' and what is CEL?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CEL (Common Expression Language) is an open-source expression language developed by Google. It is used in IAM Conditions, Org Policy conditions, and other GCP services for expressing policy logic. Key features: strongly typed, side-effect free, deterministic, fast evaluation. Used in IAM Conditions to express complex access rules combining resource attributes, request attributes, and time.\n\nElimination: A: CEL is not a Google-proprietary scripting language — it's open source. C: Not the correct expansion or description. D: Not a library.",
+  "options": {
+   "A": "CEL (Customer Endpoint Logic) — a Google-proprietary scripting language for IAM",
+   "B": "CEL (Common Expression Language) — an open-source, fast expression evaluation language used in IAM Conditions to express policy logic",
+   "C": "CEL (Conditional Enforcement Layer) — the enforcement engine for Org Policies",
+   "D": "CEL (Cloud Expression Library) — a library of pre-built conditions for IAM"
+  }
+ },
+ {
+  "id": "S1-357",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "easy",
+  "question": "What is 'allUsers: objectViewer' on a Cloud Storage bucket and what are the security implications?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Granting allUsers:roles/storage.objectViewer or storage.objects.get to a Cloud Storage bucket makes it a PUBLIC BUCKET — readable by anyone on the internet without any authentication. This is the most common cause of cloud data breaches. The Org Policy constraints/storage.publicAccessPrevention blocks this from being possible.\n\nElimination: A: allUsers is not org-specific. C: That is allAuthenticatedUsers. D: allUsers is internet-wide — not VPC-scoped.",
+  "options": {
+   "A": "Grants objectViewer role to all Cloud Identity users in the org — low risk",
+   "B": "Grants read access to all objects in the bucket to ANYONE ON THE INTERNET without authentication — high security risk, creates a public bucket",
+   "C": "Grants viewer access to all authenticated Google users — medium risk",
+   "D": "Only grants access to users in the VPC network — low risk"
+  }
+ },
+ {
+  "id": "S1-358",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "What is 'roles/resourcemanager.folderEditor' and when is it used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "roles/resourcemanager.folderEditor allows: updating a folder's display name and labels, and moving projects/folders within the folder. It does NOT include: creating/deleting folders (that's folderAdmin), or managing IAM policies on the folder (that's folderIamAdmin), or accessing resources within the folder.\n\nElimination: A: That would be a very broad role — not what folderEditor does. C: IAM management is folderIamAdmin. D: Creating/deleting is folderAdmin.",
+  "options": {
+   "A": "Grants full administrative access to all resources in a folder",
+   "B": "Allows editing folder properties (display name, labels) and moving projects and folders within the folder — used for folder structure management",
+   "C": "Allows managing IAM policies for the folder",
+   "D": "Allows creating and deleting the folder and its children"
+  }
+ },
+ {
+  "id": "S1-359",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "What is an 'IAM policy etag' and why is it important?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The etag (entity tag) in IAM policies implements optimistic locking. When you read a policy and want to update it: (1) Read the policy — note the etag. (2) Modify the policy in memory. (3) Write the policy back WITH the same etag. If someone else modified the policy between your read and write, their write changed the etag. Your write attempt fails because the etag no longer matches. This prevents race conditions where concurrent updates silently overwrite each other.\n\nElimination: A: etag is not a version number — it's a state identifier. C: Not related to billing. D: It's for concurrency control, not cryptographic integrity.",
+  "options": {
+   "A": "A tag that identifies the IAM policy version number",
+   "B": "A unique identifier for the current state of an IAM policy — used to prevent concurrent modification conflicts (optimistic locking)",
+   "C": "An external tag that IAM uses for billing allocation",
+   "D": "An encrypted checksum of the IAM policy for integrity verification"
+  }
+ },
+ {
+  "id": "S1-360",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What is a 'Google Cloud Organization Policy' administrator's responsibility?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "An Org Policy administrator's responsibilities: (1) Define which constraints to apply at which hierarchy levels. (2) Plan and test policy changes (using dry run). (3) Create and manage custom constraints for org-specific governance needs. (4) Handle exception requests (folder/project level overrides). (5) Monitor compliance and remediate violations. (6) Keep policies up to date as business requirements change.\n\nElimination: A: IAM role management is separate. C: Cloud Identity is managed in Admin Console. D: Network security is VPC and firewall configuration.",
+  "options": {
+   "A": "Managing all IAM role assignments in the organization",
+   "B": "Defining, applying, and maintaining Organization Policy constraints that govern what GCP resources can exist and how they can be configured across the org hierarchy",
+   "C": "Managing Cloud Identity user accounts",
+   "D": "Configuring network security policies for VPCs"
+  }
+ },
+ {
+  "id": "S1-361",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "easy",
+  "question": "What does 'roles/logging.viewer' allow on a project?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "roles/logging.viewer provides read-only access to Cloud Logging: view log entries, view log-based metrics, view log sinks (but not create/modify), view logging configuration. No modification, deletion, or sink creation. Appropriate for developers who need to read logs for debugging, security analysts who review logs, and auditors.\n\nElimination: A: Creating sinks/buckets requires logging.admin. C: Deleting logs requires logging.admin. D: The same permissions apply regardless of access method.",
+  "options": {
+   "A": "Creating log sinks and buckets",
+   "B": "Reading all log entries and log metrics in the project — no modification capabilities",
+   "C": "Both reading and deleting old log entries",
+   "D": "Access to logs only via the CLI, not the Console"
+  }
+ },
+ {
+  "id": "S1-362",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "easy",
+  "question": "What is the 'Project Viewer' role and how does it differ from 'Project Editor'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Project Viewer (roles/viewer): read access to all non-sensitive resources in the project — can view configurations, list resources, read most data. Cannot create, modify, or delete resources. Project Editor (roles/editor): create, modify, and delete most resources — but cannot manage IAM policies or billing. Neither is recommended for production use — too broad.\n\nElimination: A: Editor has write access — not read-only. C: Both apply to all services. D: Not a service count distinction.",
+  "options": {
+   "A": "They are the same — both provide read-only access",
+   "B": "Viewer: read-only access to resources in the project. Editor: full read-write access minus IAM/billing management",
+   "C": "Viewer: access to Compute only. Editor: access to all services",
+   "D": "Viewer: access to 10 services. Editor: access to 50 services"
+  }
+ },
+ {
+  "id": "S1-363",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Audit Logs: Data Access' and when should it be enabled?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Data Access Audit Logs capture who accessed or modified user data: reading GCS objects, running BigQuery queries, reading Cloud SQL rows, etc. They are DISABLED BY DEFAULT because: (1) They generate extremely high log volume for active workloads. (2) They incur Cloud Logging costs. Enable them for: compliance requirements (HIPAA, PCI), sensitive data stores, suspicious activity investigation. Admin Activity Logs (which capture resource configuration changes) are always enabled.\n\nElimination: A: That describes Admin Activity logs (always enabled). C: Login events are in Cloud Identity Audit Logs. D: Network logs are VPC Flow Logs.",
+  "options": {
+   "A": "Logs that capture modifications to GCP resource configuration — always enabled",
+   "B": "Logs that capture reading and writing of user data (e.g., reading a GCS object, querying BigQuery) — disabled by default because they generate high volume and cost",
+   "C": "Logs that capture user login events — enabled by default",
+   "D": "Logs that capture network traffic for all VPC resources"
+  }
+ },
+ {
+  "id": "S1-364",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "expert",
+  "question": "What is 'constraint/iam.disableWorkloadIdentityClusterCreation' Org Policy used for?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "constraints/iam.disableWorkloadIdentityClusterCreation prevents the creation of GKE clusters that have Workload Identity disabled. When enforced, all new GKE clusters MUST have Workload Identity enabled. This ensures that SA keys cannot be used in pods and that pods must use the Workload Identity mechanism for GCP API access.\n\nElimination: B: The constraint prevents clusters WITHOUT Workload Identity — not prevents disabling. C: WIF pools are separate from GKE Workload Identity. D: It doesn't disable WIF — it REQUIRES Workload Identity for GKE.",
+  "options": {
+   "A": "Prevents creating GKE clusters with Workload Identity disabled",
+   "B": "Prevents disabling Workload Identity on GKE clusters — forces Workload Identity to always be enabled when creating clusters",
+   "C": "Prevents creating Workload Identity Federation pools",
+   "D": "Disables the Workload Identity Federation feature organization-wide"
+  }
+ },
+ {
+  "id": "S1-365",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What is the purpose of the 'iam.allowedPolicyMemberDomains' Org Policy constraint?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "constraints/iam.allowedPolicyMemberDomains: specifies which Cloud Identity/Workspace customer IDs (not just email domains — customer IDs) are allowed as IAM policy members. When enforced, granting IAM roles to a principal from a non-whitelisted domain fails. This is a strong control preventing data sharing with unauthorized external parties.\n\nElimination: A: Bucket creation is controlled by storage-specific constraints. C: Console access is controlled by IAM, not this constraint. D: Sign-in domain restrictions are configured in Admin Console.",
+  "options": {
+   "A": "Allows specific domains to create GCS buckets",
+   "B": "Restricts which Cloud Identity/Workspace customer IDs can be granted IAM roles in the org — prevents granting roles to externals",
+   "C": "Controls which domains can use the GCP Console",
+   "D": "Restricts which email domains users can sign in from"
+  }
+ },
+ {
+  "id": "S1-366",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What is 'Org Policy dry run' violation data used for?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Dry run violations data is critical for safe enforcement: (1) Run dry run for 7-14 days. (2) Review violations in Cloud Logging/Security Command Center. (3) Identify which existing resources violate the constraint. (4) Remediate existing violations (update configurations, migrate resources). (5) Enforce the policy — now no resources violate it, so enforcement won't break production.\n\nElimination: A: Dry run does NOT enforce — that's the point. C: Dry run doesn't auto-remediate. D: No violation charges in dry run.",
+  "options": {
+   "A": "Immediately triggering enforcement of the policy",
+   "B": "Understanding what resources currently violate the policy BEFORE enforcement — enabling remediation of existing violations to prevent breaking production when the policy is enforced",
+   "C": "Automatically remediating violations in dry run mode",
+   "D": "Charging for policy violations at a reduced rate"
+  }
+ },
+ {
+  "id": "S1-367",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What is the IAM resource type for individual Cloud Storage buckets?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The resource type for Cloud Storage buckets in IAM is storage.googleapis.com/Bucket. Individual objects have the type storage.googleapis.com/Object. This format follows the pattern: [SERVICE].googleapis.com/[ResourceType]. Used in IAM policy resource specifications and in IAM Condition resource.type attributes.\n\nElimination: A: Object is for individual GCS objects. C: Incorrect service prefix — it's storage.googleapis.com. D: Incorrect format.",
+  "options": {
+   "A": "storage.googleapis.com/Object",
+   "B": "storage.googleapis.com/Bucket",
+   "C": "gcs.googleapis.com/Bucket",
+   "D": "cloudStorage.googleapis.com/BucketResource"
+  }
+ },
+ {
+  "id": "S1-368",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "What is the maximum size of a Cloud IAM policy (in terms of bindings)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud IAM policies have a member limit of 1,500 principals per policy for projects, folders, and organizations. This limit encourages using Google Groups (which count as ONE member regardless of how many users are in the group) rather than adding thousands of individual users. Using groups makes IAM policies manageable and ensures they don't hit the member limit.\n\nElimination: A: Not limited by 1MB. C: There is a 1,500 member limit. D: 100 bindings is not the limit — 1,500 total members.",
+  "options": {
+   "A": "The policy is limited by 1MB in total size",
+   "B": "The policy can have up to 1,500 members in total; policies with many individual members should use Google Groups instead",
+   "C": "There is no limit — IAM policies can scale indefinitely",
+   "D": "Maximum of 100 role bindings per policy"
+  }
+ },
+ {
+  "id": "S1-369",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What is 'managed access' vs 'unmanaged access' in the context of IAM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Managed access follows proper governance: individual identities with minimal IAM roles, group-based management, time-limited via PAM when needed, audit-logged, reviewed regularly. Unmanaged access is a security risk: shared passwords, downloaded SA keys in insecure locations, hardcoded credentials in code, ad-hoc workarounds. Migrating from unmanaged to managed access is a key goal of cloud security programs.\n\nElimination: A: Not a service management distinction. C: Not an employment type distinction. D: Both console and API access should be managed.",
+  "options": {
+   "A": "Managed: access to managed services; Unmanaged: access to VMs you manage yourself",
+   "B": "Managed: access controlled via formal IAM policies with Least Privilege. Unmanaged: access via shared credentials, hardcoded keys, or ad-hoc workarounds",
+   "C": "Managed: access for full-time employees; Unmanaged: access for contractors",
+   "D": "Managed: GCP console access; Unmanaged: API access"
+  }
+ },
+ {
+  "id": "S1-370",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "What is the 'Cloud IAM best practice' for service-to-service communication within GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Best practice for service-to-service auth in GCP: (1) Each service (Cloud Run, GCE, GKE, Cloud Functions) has a dedicated, minimal-privilege Service Account. (2) The SA is attached via metadata server (for GCE, Cloud Run, GKE with WI) or Workload Identity — no key files. (3) Service A calls Service B using its own SA token — Service B's IAM allows Service A's SA to call it. No keys are passed or shared.\n\nElimination: A: Shared keys between services = multiple points of compromise risk. C: Single shared SA violates Least Privilege. D: OAuth user tokens are for human-to-service, not service-to-service.",
+  "options": {
+   "A": "Use shared Service Account keys passed between services",
+   "B": "Each service uses its own dedicated Service Account attached via metadata server or Workload Identity — no keys passed between services",
+   "C": "Use a single shared Service Account for all GCP services for simplicity",
+   "D": "Use OAuth user tokens for service-to-service communication"
+  }
+ },
+ {
+  "id": "S1-371",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "easy",
+  "question": "What Org Policy constraint prevents the creation of new OAuth 2.0 service account keys?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "constraints/iam.disableServiceAccountKeyCreation is a Boolean constraint that, when enforced, prevents users from creating new user-managed service account keys via the API, console, or gcloud. This forces teams to use Workload Identity Federation, metadata server tokens, or other keyless authentication methods.\n\nElimination: A: disableServiceAccountKeyUpload prevents uploading EXTERNAL keys — separate concern. C: Not a real constraint name. D: Not a real constraint name.",
+  "options": {
+   "A": "constraints/iam.disableServiceAccountKeyUpload",
+   "B": "constraints/iam.disableServiceAccountKeyCreation",
+   "C": "constraints/iam.preventServiceAccountKeyDownload",
+   "D": "constraints/iam.requireWorkloadIdentityFederation"
+  }
+ },
+ {
+  "id": "S1-372",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "What is the 'Service Account email format' and what information does it encode?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "User-managed Service Account email format: [SA_NAME]@[PROJECT_ID].iam.gserviceaccount.com. This encodes: (1) The SA name (user-specified, 6-30 characters). (2) The project ID it was created in. (3) The fixed domain iam.gserviceaccount.com. Note: The Default Compute SA has a different format: [PROJECT_NUMBER]-compute@developer.gserviceaccount.com.\n\nElimination: A: SA email uses the PROJECT_ID, not the org domain. C: That format is for the DEFAULT Compute SA only. D: SAs use human-readable names.",
+  "options": {
+   "A": "[SA_NAME]@[DOMAIN].iam.gserviceaccount.com — encodes the org's domain",
+   "B": "[SA_NAME]@[PROJECT_ID].iam.gserviceaccount.com — encodes the SA's name and the project it belongs to",
+   "C": "[PROJECT_NUMBER]-[SA_TYPE]@developer.gserviceaccount.com — only for default SAs",
+   "D": "[UUID]@iam.gserviceaccount.com — uses a UUID for privacy"
+  }
+ },
+ {
+  "id": "S1-373",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is the maximum number of service accounts per project?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCP projects have a default quota of 100 user-managed Service Accounts per project. This quota can be increased by submitting a quota increase request. Google-managed service agents (e.g., container-engine-robot) don't count toward this quota. The 100 default limit is sufficient for most projects and encourages creating minimal SAs.\n\nElimination: A, B: Not the documented limit (100 is the documented default). D: There is a soft quota.",
+  "options": {
+   "A": "10",
+   "B": "100",
+   "C": "100 user-managed SAs (default quota, can be increased)",
+   "D": "Unlimited"
+  }
+ },
+ {
+  "id": "S1-374",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "What is 'Service Account name' vs 'Service Account display name'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SA name: the unique, immutable identifier for the SA used in its email address. Must be 6-30 characters, lowercase, and unique per project. Cannot be changed after creation. Display name: a human-readable label for the SA. Optional. Can be updated. Used to convey the SA's purpose (e.g., 'Production BigQuery Reader'). Only the SA email is used in IAM policy bindings.\n\nElimination: A: They serve different purposes. C: Incorrect descriptions. D: Only the SA email is in IAM bindings.",
+  "options": {
+   "A": "They are the same field with different labels",
+   "B": "SA name: the unique identifier used in the SA email ([NAME]@[PROJECT].iam.gserviceaccount.com). Display name: a human-readable description not used in technical identifiers",
+   "C": "SA name: the project ID; Display name: the SA's email address",
+   "D": "Both are used in IAM policy bindings"
+  }
+ },
+ {
+  "id": "S1-375",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is the recommended approach when multiple teams in different GCP projects all need access to a shared Cloud Storage bucket?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cross-project IAM grants: Cloud Storage bucket IAM policies can grant access to principals from OTHER projects. Each team's SA (or Google Group) gets granted roles/storage.objectViewer (or appropriate role) on the shared bucket. No need for a shared SA or public access. The bucket remains in one project; the IAM binding references external principals.\n\nElimination: A: Public access is never recommended for shared enterprise storage. B: Shared SA violates audit trail integrity. D: VPC peering is for network connectivity, not IAM.",
+  "options": {
+   "A": "Make the bucket publicly accessible",
+   "B": "Create a shared service account that all teams use",
+   "C": "Grant each team's Service Account (or group) the appropriate role on the bucket — cross-project IAM grants are supported",
+   "D": "Use VPC peering to share access"
+  }
+ }
+]

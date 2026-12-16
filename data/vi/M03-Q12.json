@@ -1,0 +1,134 @@
+{
+  "id": "M03-Q12",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty chạy cluster GKE trong một project. Một đợt rà soát bảo mật phát hiện các node GKE đang dùng default compute service account với OAuth scope 'cloud-platform'. Điều này cho node quyền truy cập quá rộng vào các API GCP. Biện pháp khắc phục đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Node GKE dùng default compute SA (thường có roles/editor) với scope cloud-platform → quyền quá rộng; cần khắc phục đúng cách.",
+    "constraints": [
+      "Node vẫn phải ghi log, metric và pull image",
+      "Least privilege cho node"
+    ],
+    "testedKnowledge": "Dùng service account tối thiểu quyền chuyên dụng cho node GKE."
+  },
+  "keywords": [
+    {
+      "term": "default compute service account",
+      "noteVi": "→ thường có roles/editor, nên thay"
+    },
+    {
+      "term": "'cloud-platform' OAuth scope",
+      "noteVi": "→ scope rộng; quyền thực tế do IAM quyết định"
+    },
+    {
+      "term": "overly broad access",
+      "noteVi": "→ cần least privilege bằng IAM"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Thu hẹp scope là cách cũ (legacy); quyền thực tế vẫn gắn với default SA có roles/editor, và scope không phải cơ chế phân quyền chính. Google khuyến nghị dùng SA tối thiểu quyền thay vì dựa vào scope.",
+      "whenToUse": "Khi không thể thay SA ngay và cần biện pháp giảm thiểu tạm thời trên các node pool cũ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Tạo SA riêng cho node pool chỉ với roles/logging.logWriter, roles/monitoring.metricWriter (hoặc roles/container.defaultNodeServiceAccount) và quyền đọc image là khuyến nghị hardening chính thức của GKE; scope cloud-platform khi đó không còn nguy hiểm vì IAM đã giới hạn.",
+      "whenToUse": "Khi tạo hoặc hardening cluster GKE: luôn dùng node SA tối thiểu quyền."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Workload Identity cho Pod dùng SA riêng và che metadata server của node khỏi Pod, nhưng KHÔNG tự đổi SA hay scope của node pool.",
+      "whenToUse": "Khi workload trong Pod cần gọi Google API với identity riêng, không dùng quyền của node."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chặn metadata server bằng NetworkPolicy có thể làm hỏng Workload Identity và các chức năng hợp lệ; cũng không giảm quyền của node SA.",
+      "whenToUse": "Không phải cách khuyến nghị; dùng Workload Identity (GKE metadata server) để bảo vệ metadata thay vì chặn thủ công."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Node SA tối thiểu: logging.logWriter, monitoring.metricWriter, monitoring.viewer, stackdriver.resourceMetadata.writer, artifactregistry.reader (hoặc roles/container.defaultNodeServiceAccount).",
+    "OAuth scope là cơ chế cũ; IAM mới là nơi phân quyền chính.",
+    "Workload Identity Federation for GKE: Pod dùng identity riêng thay vì node SA.",
+    "Org policy có thể ngăn tự cấp editor cho default SA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Node service account vs Workload Identity",
+      "differenceVi": "Node SA là identity của VM node; Workload Identity cho Pod identity riêng."
+    },
+    {
+      "services": "OAuth scope vs IAM role",
+      "differenceVi": "Scope là giới hạn cũ trên token; IAM role quyết định quyền thực tế."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Thấy 'default compute service account' + GKE node → đáp án là SA chuyên dụng tối thiểu quyền.",
+    "eliminationKeywords": [
+      "chỉ đổi scope → không đủ",
+      "Workload Identity tự đổi node SA → sai"
+    ],
+    "traps": [
+      "Nhầm Workload Identity sẽ sửa node SA",
+      "Tin scope là kiểm soát quyền chính"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Hardening identity của node GKE",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "GKE node pool",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "SA chuyên dụng tối thiểu",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Logging/Monitoring/Artifact Registry",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Quyền ngoài phạm vi bị từ chối",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "chạy bằng"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "chỉ cần"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Harden your cluster's security",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/hardening-your-cluster"
+    },
+    {
+      "title": "Workload Identity Federation for GKE",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

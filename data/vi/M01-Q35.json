@@ -1,0 +1,138 @@
+{
+ "id": "M01-Q35",
+ "subdomain": "4.2",
+ "topic": "Log routing, sinks & log storage",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty muốn xuất toàn bộ Cloud Audit Logs từ tổ chức GCP của họ sang một dataset BigQuery tập trung để phân tích dài hạn và báo cáo tuân thủ. Họ muốn đảm bảo log từ các project mới tạo được tự động đưa vào mà không cần cấu hình thủ công. Cấu hình log sink nào đạt được điều này?",
+ "questionAnalysisVi": {
+  "problem": "Thu thập audit log của mọi project trong tổ chức về một dataset BigQuery, tự động bao gồm project mới.",
+  "constraints": [
+   "Toàn bộ tổ chức",
+   "Project mới tự động được bao gồm, không cấu hình thủ công",
+   "Đích là BigQuery tập trung"
+  ],
+  "testedKnowledge": "Aggregated sink ở cấp organization với includeChildren."
+ },
+ "keywords": [
+  {
+   "term": "all Cloud Audit Logs",
+   "noteVi": "→ filter logName chứa cloudaudit.googleapis.com"
+  },
+  {
+   "term": "newly created projects are automatically included",
+   "noteVi": "→ aggregated sink cấp org, includeChildren"
+  },
+  {
+   "term": "without manual configuration",
+   "noteVi": "→ loại sink từng project (A)"
+  },
+  {
+   "term": "centralized BigQuery dataset",
+   "noteVi": "→ một sink duy nhất trỏ về dataset"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sink từng project phải tạo cho mỗi project; dù tự động bằng Terraform vẫn có khoảng trống giữa lúc tạo project và lúc tạo sink, và project tạo ngoài Terraform sẽ bị bỏ sót.",
+   "whenToUse": "Khi chỉ cần route log của một vài project cụ thể, hoặc mỗi project có đích riêng."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Aggregated sink ở cấp organization với includeChildren=true tự động bao gồm mọi folder và project hiện tại lẫn tương lai. Filter logName chứa `cloudaudit.googleapis.com` chọn đủ các loại audit log.",
+   "whenToUse": "Khi cần thu thập log tập trung cho toàn tổ chức, phục vụ SIEM, tuân thủ hoặc phân tích dài hạn."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Sink ở từng folder cấp cao chỉ bao phủ các folder đang có; folder cấp cao mới hoặc project đặt trực tiếp dưới organization sẽ bị bỏ sót, nên vẫn cần cấu hình thủ công.",
+   "whenToUse": "Khi chỉ muốn thu log của một nhánh tổ chức (ví dụ folder Production) về một đích riêng."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Security Command Center xuất finding (và có thể tới BigQuery), không phải xuất raw audit log; không có tính năng xuất toàn bộ audit log như mô tả.",
+   "whenToUse": "Khi cần phân tích lịch sử finding SCC trong BigQuery thì dùng tính năng export finding của SCC."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Aggregated sink** tạo ở organization/folder với `--include-children` thu log của mọi tài nguyên con, kể cả project tạo sau này.",
+  "Sink cần writer identity (service account) được cấp quyền `roles/bigquery.dataEditor` trên dataset đích.",
+  "Filter mẫu: `logName:\"cloudaudit.googleapis.com\"` bao gồm Admin Activity, Data Access, System Event, Policy Denied.",
+  "Data Access audit logs phải được bật riêng (trừ BigQuery) mới có để xuất."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Aggregated sink vs project sink",
+   "differenceVi": "Aggregated sink ở org/folder bao phủ mọi tài nguyên con; project sink chỉ áp dụng cho một project."
+  },
+  {
+   "services": "SCC export vs Log sink",
+   "differenceVi": "SCC export gửi findings; log sink gửi log entries (audit log, ứng dụng)."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề nói toàn tổ chức + project mới tự động → aggregated sink ở cấp organization với include children.",
+  "eliminationKeywords": [
+   "each project → loại",
+   "each top-level folder → loại vì bỏ sót"
+  ],
+  "traps": [
+   "Nghĩ Terraform tự động hoá là đủ thay cho sink cấp org"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Gom audit log toàn tổ chức",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Project cũ và mới",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "Aggregated sink cấp org",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Filter cloudaudit.googleapis.com",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "BigQuery dataset tập trung",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "includeChildren"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "khớp"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Aggregated sinks overview",
+   "url": "https://cloud.google.com/logging/docs/export/aggregated_sinks"
+  },
+  {
+   "title": "Routing and storage overview",
+   "url": "https://cloud.google.com/logging/docs/routing/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

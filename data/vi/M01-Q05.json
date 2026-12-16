@@ -1,0 +1,141 @@
+{
+ "id": "M01-Q05",
+ "subdomain": "1.4",
+ "topic": "IAM roles & least privilege",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một startup dùng một GCP project duy nhất. Một developer vô tình chạy 'gcloud projects add-iam-policy-binding' và cấp cho một contractor role roles/owner trên project. Contractor vẫn cần quyền truy cập nhưng chỉ được xem tài nguyên, không được sửa đổi. Các bước khắc phục đúng là gì? (Chọn 2)",
+ "questionAnalysisVi": {
+  "problem": "Thu hồi quyền owner cấp nhầm và xử lý rủi ro đã phát sinh trong lúc contractor có quyền owner.",
+  "constraints": [
+   "Không làm ảnh hưởng các binding IAM hợp lệ khác",
+   "Contractor vẫn cần quyền xem",
+   "Giả định quyền owner có thể đã bị lạm dụng"
+  ],
+  "testedKnowledge": "Thao tác IAM binding bằng gcloud (remove vs set), tính cộng dồn của IAM allow policy, phản ứng sự cố khi lộ quyền cao."
+ },
+ "keywords": [
+  {
+   "term": "roles/owner",
+   "noteVi": "→ quyền cao nhất, có thể tạo/tải SA key"
+  },
+  {
+   "term": "only be able to view resources",
+   "noteVi": "→ phải gỡ owner, viewer thôi là chưa đủ"
+  },
+  {
+   "term": "remediate",
+   "noteVi": "→ gồm cả thu hồi quyền và xử lý hậu quả"
+  },
+  {
+   "term": "add-iam-policy-binding",
+   "noteVi": "→ đối xứng: remove-iam-policy-binding"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "`gcloud projects remove-iam-policy-binding --member=user:... --role=roles/owner` gỡ chính xác một binding mà không đụng tới phần còn lại của policy. Đây là bước bắt buộc vì IAM là cộng dồn: còn owner thì mọi role khác vô nghĩa.",
+   "whenToUse": "Dùng khi cần gỡ một binding cụ thể an toàn, tránh ghi đè toàn bộ policy."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "`set-iam-policy` thay thế TOÀN BỘ policy; nếu file không phản ánh đúng policy hiện tại (hoặc etag cũ) có thể xoá nhầm binding hợp lệ khác. Rủi ro hơn và không cần thiết cho một thay đổi đơn lẻ.",
+   "whenToUse": "Phù hợp khi quản lý policy theo kiểu khai báo đầy đủ, vd đồng bộ policy từ IaC hoặc áp dụng nhiều thay đổi cùng lúc với đọc-sửa-ghi có etag."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "IAM allow policy là cộng dồn; thêm roles/viewer trong khi contractor vẫn còn roles/owner không làm giảm quyền gì. Chỉ đúng SAU KHI đã gỡ owner, và đề hỏi bước khắc phục cốt lõi.",
+   "whenToUse": "Thêm roles/viewer là bước tiếp theo hợp lý sau khi đã gỡ owner, để contractor tiếp tục làm việc chỉ đọc."
+  },
+  "D": {
+   "isCorrect": true,
+   "explanation": "Với roles/owner, contractor có thể tạo và tải về service account key, là credential dài hạn vẫn còn hiệu lực sau khi gỡ role. Rotate (tạo mới, xoá key cũ) vô hiệu hoá mọi key có thể đã bị xuất ra. Đây là bước xử lý sự cố quan trọng.",
+   "whenToUse": "Áp dụng mỗi khi một danh tính có quyền tạo key bị cấp nhầm hoặc bị xâm phạm; kết hợp kiểm tra Cloud Audit Logs để xem key nào đã được tạo."
+  }
+ },
+ "coreKnowledgeVi": [
+  "IAM allow policy là **cộng dồn**: thêm role thấp không loại bỏ role cao.",
+  "`remove-iam-policy-binding` gỡ một binding; `set-iam-policy` ghi đè toàn bộ policy.",
+  "Owner có thể tạo SA key, cấp IAM cho người khác; cần rà soát audit log sau khi thu hồi.",
+  "Hạn chế tạo SA key bằng Org Policy `iam.disableServiceAccountKeyCreation`."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "add/remove-iam-policy-binding vs set-iam-policy",
+   "differenceVi": "Lệnh binding sửa một mục; set-iam-policy thay toàn bộ policy (đọc-sửa-ghi, dễ xoá nhầm)."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Câu 'Choose 2' về xử lý quyền cấp nhầm → một bước thu hồi chính xác + một bước xử lý hậu quả (credential).",
+  "eliminationKeywords": [
+   "grant viewer → không giảm quyền",
+   "replaces all bindings → rủi ro"
+  ],
+  "traps": [
+   "Quên rằng credential tạo ra trong thời gian có quyền vẫn tồn tại sau khi gỡ role."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Khắc phục owner cấp nhầm",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Contractor có roles/owner",
+    "kind": "threat"
+   },
+   {
+    "id": "n2",
+    "label": "remove-iam-policy-binding",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Rotate SA keys",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Cấp roles/viewer",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Chỉ còn quyền xem",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "gcloud projects remove-iam-policy-binding",
+   "url": "https://cloud.google.com/sdk/gcloud/reference/projects/remove-iam-policy-binding"
+  },
+  {
+   "title": "Best practices for managing service account keys",
+   "url": "https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-477",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A PCSE candidate is asked: 'BigQuery Column-Level Security and Cloud DLP both deal with sensitive data in BigQuery. What is the fundamental difference in approach?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CLS vs DLP fundamental difference: BIGQUERY COLUMN-LEVEL SECURITY (CLS): A GOVERNANCE CONTROL. Uses Policy Tags to restrict ACCESS to columns containing sensitive data. The data remains in BigQuery unchanged. Authorized users see real data; unauthorized users get Permission Denied. CLOUD DLP: A DATA TRANSFORMATION TOOL. Detects PII and can transform it (mask, tokenize, redact) or simply report where it is. DLP changes or reports on the DATA CONTENT. COMBINED USE: (1) Use DLP to DISCOVER which columns contain PII. (2) Apply CLS Policy Tags to those columns based on DLP findings. (3) Optionally use DLP to create a DE-IDENTIFIED copy for broader analytical use. (4) CLS protects the production table; DLP-de-identified copy serves analytics.\n\nElimination: A (Same service): Completely different services with different purposes. C (DLP discovery only; CLS encryption): CLS is access control, not encryption. DLP does both detection AND transformation. D (CLS rows; DLP columns): CLS is for columns (Policy Tags); Row Access Policies handle rows.",
+  "options": {
+   "A": "They are the same service",
+   "B": "BigQuery CLS (Column-Level Security via Policy Tags) CONTROLS ACCESS to sensitive columns — only authorized users can query protected columns. Cloud DLP DETECTS and TRANSFORMS the sensitive data — finds where PII is and can de-identify it. CLS restricts who sees data; DLP changes the data itself (de-identification) or finds it (inspection).",
+   "C": "DLP is for discovery only; CLS is for encryption",
+   "D": "CLS works on rows; DLP works on columns"
+  }
+ },
+ {
+  "id": "S3-478",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A PCSE candidate is asked: 'What is the difference between CMEK key ROTATION and CMEK key REVOCATION?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Rotation vs Revocation for PCSE: KEY ROTATION: (1) Creates a new CryptoKey Version with new key material. (2) Sets new version as PRIMARY (used for new encryption operations). (3) Old version remains ENABLED — existing data encrypted with old version is still readable. (4) Data is NOT automatically re-encrypted. (5) Purpose: forward security, compliance with rotation requirements. KEY REVOCATION (DISABLING): (1) Set a key version to DISABLED state. (2) Any decrypt operation using that key version FAILS immediately. (3) ALL data encrypted with the disabled version becomes INACCESSIBLE. (4) Can be re-enabled to restore access. (5) Purpose: emergency access termination, incident response. EXAM TRIGGER: 'immediately prevent access to data' → disable/revoke the key. 'Update the encryption key' → rotate.\n\nElimination: A (Same operation): Fundamentally different effects. C (Rotation deletes; revocation creates): Inverted — rotation creates new version; revocation disables existing. D (CSEK only for revocation): Both rotation and revocation apply to CMEK keys.",
+  "options": {
+   "A": "They are the same operation",
+   "B": "ROTATION creates a new primary key version; old version stays ENABLED; existing encrypted data remains readable; new data uses new version. REVOCATION = DISABLING the key version; ALL data encrypted with that version (old and new) becomes inaccessible until the key is re-enabled.",
+   "C": "Rotation deletes the old key; revocation creates a new one",
+   "D": "Revocation is only for CSEK keys"
+  }
+ },
+ {
+  "id": "S3-479",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A PCSE candidate is asked: 'Why must a Vertex AI private notebook use Private Google Access instead of a public IP to reach GCP APIs?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Private Google Access for private notebooks: A VM WITHOUT EXTERNAL IP: (1) Has a private IP only (10.x.x.x range). (2) Has NO route to the public internet (no NAT gateway, no external IP). (3) Therefore, cannot reach GCS (storage.googleapis.com), Vertex AI API (aiplatform.googleapis.com), or other GCP APIs at their public IP addresses. PRIVATE GOOGLE ACCESS SOLUTION: (1) Enabled on the VPC subnet. (2) Allows VMs with only private IPs to reach Google APIs using a special route within Google's network. (3) Traffic never traverses the public internet. (4) Notebook can access GCS for data, BigQuery for training data, Secret Manager for credentials — all privately. COMMON EXAM TRAP: assuming private notebooks can reach GCP APIs without PGA. They cannot without this explicit subnet configuration.\n\nElimination: A (PGA is faster): Performance is not the primary reason; routing is. C (PGA provides encryption): Encryption is provided by TLS. PGA is about network routing. D (Public IP blocked by Firewall): Public IP is the configuration choice (disabled for private notebooks); PGA is needed regardless of firewall rules.",
+  "options": {
+   "A": "Private Google Access is faster",
+   "B": "A private notebook has NO external IP address. Without Private Google Access (PGA), the VM has no route to GCP APIs (GCS, Vertex AI API, BigQuery) because these are external IP endpoints. PGA provides a route from VMs without external IPs to reach GCP APIs via Google's internal network — no public internet required.",
+   "C": "Private Google Access provides encryption",
+   "D": "Public IP is blocked by VPC Firewall by default"
+  }
+ },
+ {
+  "id": "S3-480",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "Name the three Cloud DLP risk levels available in Data Profiles and their meaning.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Data Profile risk levels: The DATA_RISK_LEVEL field in Data Profiles has three values: LOW: the sensitive data is well-protected. Strong access controls (no allUsers, narrow IAM grants), encryption (CMEK or default), limited resource visibility. Even with HIGH sensitivity data, LOW risk means security controls are working. MODERATE: some access or protection gaps exist. Perhaps broader-than-ideal IAM grants or weak encryption, but not fully exposed. HIGH: significant exposure risk. The data is broadly accessible (allUsers, allAuthenticatedUsers, project-wide viewer), lacks appropriate encryption, or has other major protection failures. HIGH risk regardless of sensitivity level requires remediation. Note: this is separate from SENSITIVITY_SCORE which rates the type of data found.\n\nElimination: A (Based only on volume): Data risk is about accessibility and protection, not volume. C (SAFE/CAUTION/DANGER): Not Cloud DLP terminology. D (GREEN/YELLOW/RED): Color coding is sometimes used in UI but the API values are LOW/MODERATE/HIGH.",
+  "options": {
+   "A": "LOW, MEDIUM, HIGH based only on data volume",
+   "B": "LOW (data is well-protected with restrictive access, strong encryption, and limited exposure), MODERATE (some access or protection gaps), HIGH (broadly accessible or poorly protected, creating significant exposure risk for the sensitive data detected)",
+   "C": "SAFE, CAUTION, DANGER",
+   "D": "GREEN, YELLOW, RED"
+  }
+ },
+ {
+  "id": "S3-481",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A security architect reviews the cloud architecture and notices that a Cloud Composer environment processes financial ETL but the Airflow metadata database (Cloud SQL) does NOT have CMEK. The GCS bucket for DAGs does have CMEK. What is the risk?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Composer metadata database CMEK risk: The Airflow metadata Cloud SQL instance stores: (1) DAG VARIABLES: key-value store often containing API keys, configuration parameters, environment-specific settings. (2) CONNECTIONS: named connection objects storing database connection strings, passwords, API tokens for external services. (3) DAG RUN HISTORY: execution logs with task state, parameters, and potentially intermediate data values. (4) XCOM: inter-task communication data that may contain sensitive intermediate processing results. Without CMEK: this sensitive operational data is encrypted with Google-managed keys — no customer key control. Risk: if a compliance audit requires customer key control over all sensitive data, the metadata DB is a gap. Also: variables and connections in Airflow metadata are often a path for credential exposure.\n\nElimination: A (No sensitive data): Airflow variables and connections often contain credentials and sensitive configuration. C (Cloud SQL cannot use CMEK): Cloud SQL does support CMEK. D (Only GCS bucket needs CMEK): Comprehensive CMEK coverage includes the Cloud SQL metadata database.",
+  "options": {
+   "A": "No risk; the metadata database does not contain sensitive data",
+   "B": "The Cloud SQL Airflow metadata database stores: DAG run history, task states, variables (which may contain connection strings, API keys, or configuration with sensitive values), and connections (database passwords, API credentials). Without CMEK, this sensitive operational data is encrypted only with Google-managed keys.",
+   "C": "Cloud SQL cannot use CMEK",
+   "D": "Only the GCS bucket needs CMEK for Composer"
+  }
+ },
+ {
+  "id": "S3-482",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "What are the four Vertex AI security domains and one key control for each?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI security domains framework: (1) NETWORK SECURITY: Private Notebooks (no public IP), VPC Peering or PSC for private endpoints, VPC-SC for data exfiltration prevention, Private Google Access for API connectivity. (2) IDENTITY AND ACCESS: custom user-managed service accounts (not default), IAM Conditions for time-limited access, Workload Identity for GKE-hosted workloads, RBAC separation between data scientists and MLOps. (3) DATA PROTECTION: CMEK for training artifacts and model weights, VPC-SC for data perimeter, Cloud DLP for training data de-identification, Secret Manager for credentials. (4) AI-SPECIFIC SECURITY: Binary Authorization for container image trust, Container Analysis for vulnerability scanning, Vertex Explainable AI for prediction transparency, Model Monitoring for drift and anomaly detection. Each domain addresses a distinct attack surface specific to ML workloads.\n\nElimination: A (Only Identity matters): All four domains address distinct, critical security surfaces. C (All VPC-SC): VPC-SC covers one aspect of network/data security, not all four domains. D (Only encryption): Encryption is one control in one domain.",
+  "options": {
+   "A": "Compute, Network, Storage, Identity — only Identity matters",
+   "B": "(1) Network: VPC private networking for no public IP. (2) Identity: least-privilege service accounts per workload. (3) Data: CMEK for model artifact encryption. (4) AI-Specific: Binary Authorization for container image trust + DLP for training data de-identification.",
+   "C": "All security is handled by VPC-SC",
+   "D": "Vertex AI has only one security domain: encryption"
+  }
+ },
+ {
+  "id": "S3-483",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "For the PCSE exam: a financial data platform stores: credit card numbers, IBAN codes, US bank routing numbers, and customer names. Which DLP InfoType CATEGORY covers the financial account data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP InfoType categories for financial data: The FINANCIAL category covers monetary and banking identifiers: CREDIT_CARD_NUMBER (credit/debit card numbers), CREDIT_CARD_TRACK_NUMBER (magnetic stripe data), IBAN_CODE (International Bank Account Numbers), SWIFT_CODE (bank identifier codes), US_BANK_ROUTING_MICR (bank routing numbers), US_FINANCIAL_ACCOUNT (checking/savings account numbers). Customer NAMES fall under the PERSONAL category (PERSON_NAME InfoType). For a complete financial compliance scan, use both FINANCIAL and PERSONAL categories plus US_SOCIAL_SECURITY_NUMBER from GOVERNMENT_ID category.\n\nElimination: A (PERSONAL category): PERSON_NAME is in PERSONAL; IBAN and routing numbers are FINANCIAL. C (CREDENTIALS category): Technical API keys and access tokens. D (LOCATION category): Geographic identifiers.",
+  "options": {
+   "A": "PERSONAL category",
+   "B": "FINANCIAL category — includes CREDIT_CARD_NUMBER, IBAN_CODE, US_BANK_ROUTING_MICR, SWIFT_CODE",
+   "C": "CREDENTIALS category",
+   "D": "LOCATION category"
+  }
+ },
+ {
+  "id": "S3-484",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A Cloud KMS key ring in us-central1 has 5 keys. You want to use one key from this ring for a GCS bucket in us-east1. What happens?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK co-location strict enforcement: When configuring CMEK for a GCS bucket in us-east1, GCS validates that the specified Cloud KMS key is in a key ring located in: (1) the same single region (us-east1), OR (2) a dual-region covering us-east1, OR (3) the US multi-region (if the bucket is in the US multi-region). A key in us-central1 does NOT satisfy co-location for a us-east1 bucket. The API call to create or update the bucket with this key will fail with a co-location error. Solution: create a new key ring in us-east1 (or US multi-region if appropriate) and create the key there.\n\nElimination: A (Works across regions): CMEK enforces strict regional co-location. C (Global key ring): Global key rings do not satisfy single-region co-location requirements for most services. D (No region requirement): GCS CMEK has strict region co-location requirements.",
+  "options": {
+   "A": "The key works across regions",
+   "B": "CMEK co-location fails: GCS buckets require the encryption key to be in the SAME region as the bucket. A us-central1 key ring cannot be used for a us-east1 GCS bucket. Create a new key ring in us-east1.",
+   "C": "Use a global key ring instead",
+   "D": "GCS buckets have no region requirement for CMEK"
+  }
+ },
+ {
+  "id": "S3-485",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "easy",
+  "question": "For the PCSE exam: what does VPC-SC prevent in the context of Vertex AI that VPC Firewall CANNOT prevent?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC vs VPC Firewall distinction for PCSE: VPC FIREWALL: operates at LAYER 3/4 (IP addresses, ports, protocols). Blocks inbound/outbound network connections from/to specific IP ranges. Cannot understand GCP API semantics. An authorized user calling gsutil cp gs://bucket/data.csv gs://external-bucket/ is a valid HTTPS call on port 443 — Firewall cannot distinguish it from other HTTPS traffic. VPC-SC: operates at the GCP API LEVEL (service boundaries, project memberships, identity context). When a user inside the perimeter calls the GCS API to copy data to a bucket in a DIFFERENT PROJECT outside the perimeter, VPC-SC evaluates the destination — the destination is outside the perimeter, so the call is BLOCKED. VPC-SC understands GCP API semantics.\n\nElimination: A (Internet traffic): VPC Firewall handles this well — VPC-SC adds the cross-project API-level control. C (Unauthorized IP): VPC Firewall controls IP-based access. D (Malware): Neither VPC Firewall nor VPC-SC specifically prevent malware execution.",
+  "options": {
+   "A": "Network traffic from internet",
+   "B": "VPC-SC prevents an AUTHORIZED user from copying data from inside the perimeter to a GCS bucket in a DIFFERENT PROJECT outside the perimeter. VPC Firewall only controls inbound/outbound network traffic based on IP and port — it does not understand GCP API-level data movement semantics.",
+   "C": "Unauthorized IP access",
+   "D": "Malware on training workers"
+  }
+ },
+ {
+  "id": "S3-486",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A DLP team sets minLikelihood to VERY_LIKELY for a production compliance scan. Six months later, the compliance auditor finds that a BigQuery table with thousands of SSNs was missed by DLP. What is the most likely cause?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Likelihood threshold miscalibration: minLikelihood: VERY_LIKELY means ONLY findings with the absolute highest confidence are reported. SSNs in a column named 'transaction_reference' (not 'ssn') WITHOUT surrounding text like 'Social Security Number:' may only reach LIKELY or POSSIBLE confidence — DLP detects the format but lacks strong context. These real SSNs would be EXCLUDED from findings at VERY_LIKELY threshold. For compliance: use POSSIBLE or LIKELY as minLikelihood to avoid missed detections. Accept more false positives in exchange for higher recall. The 'missed SSNs' finding is a classic false negative due to aggressive threshold setting.\n\nElimination: A (DLP bug): DLP correctly applied the configured threshold. The configuration was the issue. C (BigQuery not supported): DLP fully supports BigQuery scanning. D (Too recent): SSN format is not time-dependent.",
+  "options": {
+   "A": "DLP has a bug",
+   "B": "Setting minLikelihood to VERY_LIKELY filtered out legitimate SSN findings that DLP detected at LIKELY or POSSIBLE confidence. The SSNs may lack strong contextual indicators (nearby words like 'SSN' or 'Social Security') that would boost them to VERY_LIKELY.",
+   "C": "BigQuery does not support DLP scanning",
+   "D": "The SSNs were too recent to be detected"
+  }
+ },
+ {
+  "id": "S3-487",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Which GCP encryption option BEST satisfies the requirement: 'The organization's dedicated security team must be able to disable customer data access within 60 seconds of a security incident, even if IT operations staff are unavailable.'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Instant access revocation for security incidents: REQUIREMENT ANALYSIS: (1) 60-second disable — requires fast, automated key operation. (2) Security team independent of IT ops — requires dedicated IAM access for the security team only. (3) All customer data — requires comprehensive CMEK coverage. SOLUTION: (1) CMEK configured for all data stores (GCS, BigQuery, Cloud SQL). (2) Security team has roles/cloudkms.cryptoKeyAdmin OR roles/cloudkms.cryptoKeyVersionsDisabler on the key(s). (3) IT operations team does NOT have this role. (4) Incident response: security officer runs: gcloud kms keys versions disable VERSION --key KEY --keyring RING --location REGION. (5) Within 60 seconds: key is disabled; DEK cache TTL expires (minutes); all data inaccessible. (6) Re-enable when incident is resolved.\n\nElimination: A (Google-managed): Cannot be disabled by the customer — Google manages the key. C (CSEK): The key is provided per API call — disabling CSEK requires stopping the applications providing the key. D (Client-side): Requires stopping all client applications — complex, not 60-second controllable.",
+  "options": {
+   "A": "Default Google-managed encryption",
+   "B": "CMEK (Customer-Managed Encryption Key) — the security team has the Cloud KMS CryptoKey Admin role on the key. They can disable the key version via gcloud command in seconds, immediately rendering all CMEK-encrypted data inaccessible without requiring IT operations involvement.",
+   "C": "CSEK",
+   "D": "Client-side encryption"
+  }
+ },
+ {
+  "id": "S3-488",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "The Vertex AI Model Registry stores all model versions. Who should have access to DEPLOY a model from the registry to a production endpoint?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Model Registry deployment access control: Separation of duties in ML: DATA SCIENTISTS: create experiments, train models, evaluate. IAM: roles/aiplatform.user — allows creating training jobs, reading model metadata, running evaluations. NOT: aiplatform.endpoints.deployModel. MLOPS TEAM: review model quality, security, fairness. Deploy approved models to production. IAM: custom role with aiplatform.endpoints.deployModel + aiplatform.endpoints.create scoped to PRODUCTION endpoints only. AUTOMATED DEPLOYMENT: a CI/CD service account with the deployment role that only triggers when a model passes all automated gates (Binary Authorization, fairness checks, performance thresholds). This gate ensures: no model reaches production without MLOps review, creating an auditable chain of custody from training to deployment.\n\nElimination: A (All data scientists): Data scientists training models should not be able to deploy directly to production. C (Project Editor): Editor role provides far too many permissions across all project resources. D (Google manages): Deployment decisions are customer-controlled.",
+  "options": {
+   "A": "All data scientists",
+   "B": "Only the MLOps team (or a deployment service account) should have roles/aiplatform.admin or the specific permission aiplatform.endpoints.deployModel on production endpoints. Data scientists should have read access to the registry for evaluation but NOT deployment permission.",
+   "C": "Anyone with project Editor role",
+   "D": "Google manages deployment automatically"
+  }
+ },
+ {
+  "id": "S3-489",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A DLP compliance team runs Organization Discovery but finds that the dashboard shows some resources as 'Profile Pending' for over 7 days. What should be investigated?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Debugging DLP Discovery 'Profile Pending' status: Resources stuck in PENDING state for days indicate a processing problem: (1) SERVICE AGENT IAM: the DLP service agent (dlp-api.iam.gserviceaccount.com) may lack permissions on specific projects or datasets. Check: gcloud projects get-iam-policy PROJECT — is the DLP service agent present with required roles? (2) RESOURCE ACCESSIBILITY: are the BigQuery datasets or GCS buckets accessible? VPC-SC perimeters or specific IAM denials may block DLP. (3) ORG HIERARCHY: are the pending-resource projects correctly under the folders covered by the Discovery scan configuration? (4) QUOTA: Cloud DLP scanning quota may be exhausted, causing a queue. Check DLP quota metrics in Cloud Monitoring. (5) RESOURCE TYPE: certain BigQuery views or external tables may not be directly profiled.\n\nElimination: A (Wait longer): 7 days is significantly beyond normal processing time; investigation is warranted. C (Delete pending resources): Destructive; investigation must precede any deletion. D (Disable/re-enable): Resetting Discovery loses progress; investigate first.",
+  "options": {
+   "A": "Wait longer; all pending resources will eventually be profiled",
+   "B": "Investigate: (1) Service agent IAM — does the DLP service agent have the required permissions on those projects? (2) Resource accessibility — are the BigQuery datasets/GCS buckets accessible? (3) Project organization — are those projects under the correct folder in the org hierarchy? (4) DLP quotas — has the organization hit DLP data scanning quotas?",
+   "C": "Delete the pending resources",
+   "D": "Disable and re-enable Organization Discovery"
+  }
+ },
+ {
+  "id": "S3-490",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "For PCSE exam readiness: a question says 'the company needs to ensure that destroying their GCP environment is irreversible and does NOT leave any recoverable data.' Which combination achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Irreversible data destruction procedure: (1) CMEK KEY DISABLE: immediately makes all encrypted data inaccessible. (2) CMEK KEY VERSION DESTROY (after waiting period): permanently destroys key material in KMS/HSM. Now even if storage is recovered, data is permanently unreadable. (3) PHYSICAL DELETION: delete GCS objects and buckets, BigQuery tables and datasets, Cloud SQL instances, Cloud Spanner instances. This removes the ciphertext. (4) PROJECT DELETION: project deletion eventually purges all associated resources. (5) WHY BOTH: crypto-shredding alone leaves ciphertext (data exists but unreadable); physical deletion without crypto-shredding risks data recovery if deletion is incomplete or underlying storage is recovered. The combination is defense-in-depth for irreversible destruction.\n\nElimination: A (Delete GCS buckets only): Does not address BigQuery, Cloud SQL, or other stores. C (Empty buckets manually): Tedious and may miss data in other services. D (Cancel billing): Suspends services but does not delete data immediately or irreversibly.",
+  "options": {
+   "A": "Delete all GCS buckets",
+   "B": "(1) Disable all CMEK key versions, (2) Destroy all CMEK key versions after waiting period, (3) Delete GCS buckets, BigQuery datasets, and Cloud SQL instances, (4) Delete the GCP project. Combining crypto-shredding (key destruction = permanent data loss) with physical deletion creates multiple layers of irreversible data destruction.",
+   "C": "Empty the GCS buckets manually",
+   "D": "Cancel the billing account"
+  }
+ },
+ {
+  "id": "S3-491",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A PCSE candidate sees this exam option: 'Use Cloud DLP to prevent unauthorized BigQuery data exports.' Is this correct?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Critical PCSE exam trap: Cloud DLP = DETECTIVE and TRANSFORMATIVE control. Detects sensitive data, can de-identify it, reports findings. Does NOT prevent data movement or block API calls. VPC-SC = PREVENTIVE control. Creates a perimeter around GCP services. Prevents BigQuery Export jobs (or any GCP API call) from moving data outside the perimeter to external projects. When you see 'prevent', 'block', 'restrict' data movement in GCP → VPC-SC. When you see 'detect', 'find', 'classify', 'de-identify' sensitive data → Cloud DLP. This distinction appears frequently on the PCSE exam.\n\nElimination: A (DLP blocks exports): DLP has no blocking capability. C (DLP has export-blocking feature): No such feature exists. D (DLP monitors queries in real-time): DLP inspects content, not query activity — that is Cloud Audit Logs.",
+  "options": {
+   "A": "Yes, DLP blocks unauthorized exports",
+   "B": "No, this is incorrect. Cloud DLP DETECTS sensitive data and can TRANSFORM it (de-identify) but does NOT block or prevent data access/exports. VPC-SC (VPC Service Controls) is the service that prevents unauthorized data exports by restricting cross-project API calls.",
+   "C": "Yes, DLP has an export-blocking feature",
+   "D": "Yes, DLP monitors all BigQuery queries in real-time"
+  }
+ },
+ {
+  "id": "S3-492",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "PCSE exam: 'Your organization's Cloud HSM key for BigQuery CMEK shows a sudden increase in decrypt operations in Cloud Audit Logs. What might this indicate?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "KMS decrypt operation monitoring: Cloud KMS Audit Logs record every key operation. A sudden increase in decrypt operations on the BigQuery CMEK key indicates: LEGITIMATE CAUSES: new Dataflow pipeline, new analytics job, increased query volume, a batch job running. MALICIOUS CAUSES: data exfiltration (large BigQuery export job), compromised service account running unauthorized queries, credential theft. INVESTIGATION: (1) Check Cloud KMS Audit Logs: which service account is making decrypt calls? (2) Correlate with BigQuery Data Access Audit Logs: which jobs/queries are running at the same time? (3) Check bigquery.jobs.list for large export jobs. (4) If malicious: disable the compromised service account, investigate, and if key compromise is suspected, disable the CMEK key to stop the exfiltration.\n\nElimination: A (Nothing unusual): Sudden increases always warrant investigation. C (Needs rotation): Rotation is a scheduled maintenance activity, not an incident response. D (HSM malfunction): HSM malfunction would cause failures, not increased operations.",
+  "options": {
+   "A": "Nothing unusual; decrypt operations are normal",
+   "B": "Sudden increase in decrypt operations could indicate: (1) New application or service started querying BigQuery (legitimate), (2) Data exfiltration attempt (queries exporting large volumes), (3) Misconfigured job running unexpectedly, (4) Unauthorized access by a compromised service account. Investigate: correlate with BigQuery Job History and Data Access Audit Logs to identify which service is driving the increased decryption.",
+   "C": "The HSM key needs rotation",
+   "D": "Cloud HSM is malfunctioning"
+  }
+ },
+ {
+  "id": "S3-493",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "PCSE exam: 'A Vertex AI training job that normally takes 4 hours is still running after 72 hours. What security concern does this raise?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Anomalous training job duration as security signal: ML TRAINING JOBS have expected durations based on dataset size and model complexity. When a job wildly exceeds this: MALWARE INDICATORS: (1) Cryptojacking — training container infected with mining malware that uses GPU/CPU for cryptocurrency mining while appearing to train. (2) Exfiltration loop — malicious code slowly exfiltrating training data to an external endpoint. (3) Backdoor persistence — attacker maintaining access via the long-running job. INVESTIGATION: (1) Check training job logs for non-training output. (2) Cloud Monitoring: GPU utilization (cryptomining shows 100% GPU on non-ML tasks). (3) VPC Flow Logs: unexpected outbound connections from the training job network. (4) Container Analysis: scan the training image retrospectively for indicators of compromise. RESPONSE: if malicious activity is suspected, cancel the job immediately and investigate.\n\nElimination: A (No concern): 72 hours vs 4-hour normal is a major anomaly. C (More quota): Quota is not the investigation priority when malicious activity is possible. D (Model too complex): Model complexity is known at job start; 72 hours vs 4 hours is not an expected variation.",
+  "options": {
+   "A": "No concern; training jobs can run indefinitely",
+   "B": "A 72-hour training job significantly exceeding normal duration could indicate: (1) Cryptocurrency mining malware in the training container, (2) Data exfiltration loop running in the background, (3) Legitimate job with a bug (infinite loop). Security response: check training logs for anomalous output, check network egress metrics for unusual traffic volumes, review the container image with Container Analysis for recent CVEs.",
+   "C": "Request more compute quota",
+   "D": "The model is too complex"
+  }
+ },
+ {
+  "id": "S3-494",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "For this PCSE exam study guide, Cloud DLP covers which domain of the Google Professional Cloud Security Engineer exam?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCSE exam domain mapping: The Professional Cloud Security Engineer exam structure includes Section 3: Ensuring Data Protection. Within Section 3: 3.1 Protecting Sensitive Data and Preventing Data Loss: Cloud DLP (Data Loss Prevention), BigQuery Column-Level Security, Cloud Storage security features, Secret Manager. 3.2 Managing Encryption: Cloud KMS, HSM, CMEK, CSEK, EKM, key lifecycle. 3.3 Securing AI Workloads: Vertex AI security, Container Analysis, Binary Authorization. Cloud DLP is the primary service for 3.1. Understanding its capabilities (discovery, classification, inspection, de-identification) and its integration with BigQuery, GCS, SCC, and Dataflow is essential for the Section 3 exam questions.\n\nElimination: A (Network Security): DLP is data protection, not network security. C (IAM): IAM is in a different section of the PCSE exam. D (Compliance and Audit): Audit logging is in a different section; DLP supports compliance evidence.",
+  "options": {
+   "A": "Network Security",
+   "B": "Section 3 (3.1): Protecting Sensitive Data — includes Cloud DLP for data discovery, classification, de-identification, and monitoring across GCS, BigQuery, and other GCP storage services",
+   "C": "Identity and Access Management",
+   "D": "Compliance and Audit"
+  }
+ },
+ {
+  "id": "S3-495",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "For the PCSE exam, which single service provides the foundation for ALL customer-managed encryption across GCP (GCS, BigQuery, Cloud SQL, Spanner, Pub/Sub, etc.)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS as the encryption foundation: Cloud KMS is the single, centralized key management service that underpins CMEK across all GCP services. GCS, BigQuery, Cloud SQL, Cloud Spanner, Cloud Composer, Vertex AI, Pub/Sub, Secret Manager, and dozens of other services ALL reference Cloud KMS keys for their CMEK encryption. Key hierarchy in Cloud KMS: Organization → Project → Key Ring → CryptoKey → CryptoKey Version. Cloud HSM is available within Cloud KMS for FIPS 140-2 Level 3 hardware-backed keys. EKM extends Cloud KMS with external key management. PCSE EXAM: any question about 'customer-managed encryption keys' points to Cloud KMS.\n\nElimination: A (Cloud Storage): A storage service that uses Cloud KMS keys but is not the key management foundation. C (Cloud Armor): Web application firewall — no relation to key management. D (IAM): Controls who can USE Cloud KMS keys but is not the key management service itself.",
+  "options": {
+   "A": "Google Cloud Storage",
+   "B": "Cloud Key Management Service (Cloud KMS) — the centralized key management service that provides and manages encryption keys referenced by all other GCP services via CMEK configurations",
+   "C": "Cloud Armor",
+   "D": "Identity and Access Management"
+  }
+ },
+ {
+  "id": "S3-496",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "easy",
+  "question": "For the PCSE exam: when a question mentions 'ML training data should not leave the organization's GCP perimeter,' which service provides this guarantee?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCSE exam VPC-SC trigger phrase: 'Data should not leave the [organization/project/perimeter]' → VPC Service Controls. VPC-SC wraps GCP API services (Vertex AI, GCS, BigQuery) in a perimeter. Any attempt to: copy training data to an external GCS bucket, export BigQuery training data to an outside project, or call an external API with training data — is BLOCKED by VPC-SC. The perimeter enforces that even authorized users (with IAM permissions) cannot move data outside the boundary. This is the fundamental data exfiltration prevention mechanism for regulated ML workloads.\n\nElimination: A (Cloud Armor): WAF/DDoS protection — does not understand data exfiltration semantics. C (Cloud Logging): Records audit events — does not prevent data movement. D (Binary Authorization): Controls which container images can run — does not prevent data exfiltration.",
+  "options": {
+   "A": "Cloud Armor",
+   "B": "VPC Service Controls (VPC-SC) — creates a security perimeter around the GCP services (aiplatform.googleapis.com, storage.googleapis.com) that prevents training data from being copied to resources outside the perimeter",
+   "C": "Cloud Logging",
+   "D": "Binary Authorization"
+  }
+ },
+ {
+  "id": "S3-497",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A PCSE exam question presents ALL of these requirements for a healthcare analytics platform: (1) Find all PHI in BigQuery, (2) De-identify PHI before analytics, (3) Allow analytics queries on de-identified data, (4) Ensure keys are under customer control, (5) Audit all data access. Map each requirement to the specific GCP control.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Healthcare analytics security controls mapping: (1) FIND ALL PHI → Cloud DLP Organization Discovery / Data Profiles: automatically scans all BigQuery tables for HIPAA-defined PHI InfoTypes. (2) DE-IDENTIFY PHI → Cloud DLP Storage De-identify job: reads production table with PHI, applies HIPAA Safe Harbor transformations (date shifting, name redaction, ID tokenization), writes to analytics dataset. (3) ANALYTICS ON DE-IDENTIFIED DATA → BigQuery analytics dataset with de-identified data. BigQuery Authorized Views to expose specific columns to analytics teams. Row Access Policies for row-level filtering. (4) CUSTOMER KEY CONTROL → CMEK with Cloud HSM (FIPS 140-2 Level 3) on both the production PHI table and the analytics de-identified table. (5) AUDIT ALL ACCESS → Data Access Audit Logs (DATA_READ events) for bigquery.googleapis.com capturing every query, by whom, on which table.\n\nElimination: A (CMEK for all): CMEK handles requirement 4 only. C (VPC-SC for all): VPC-SC handles perimeter control but not discovery, de-identification, or access auditing. D (All map to DLP): DLP handles discovery and de-identification; other controls handle the remaining requirements.",
+  "options": {
+   "A": "Use CMEK for all requirements",
+   "B": "(1) Cloud DLP Data Profiles for PHI discovery, (2) DLP Storage De-identify job for transformation, (3) BigQuery dataset with de-identified data + authorized views for analytics, (4) CMEK with Cloud HSM for all datasets, (5) Data Access Audit Logs enabled for bigquery.googleapis.com",
+   "C": "Use VPC-SC for all requirements",
+   "D": "Requirements 1-5 all map to Cloud DLP"
+  }
+ },
+ {
+  "id": "S3-498",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A PCSE exam question asks: 'A company discovers that a CMEK key was disabled, causing a production BigQuery dataset to be inaccessible for 4 hours. How do you restore access and prevent recurrence?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK production outage recovery and prevention: IMMEDIATE RESTORATION: gcloud kms keys versions enable VERSION --key KEY --keyring RING --location REGION. BigQuery DEK cache expires within ~5 minutes; full access restored. Confirm: run a test query on the affected dataset. ROOT CAUSE INVESTIGATION: who disabled the key? Cloud Audit Logs show the principal and timestamp. Was this accidental or malicious? PREVENTION: (1) Cloud Monitoring ALERT: create alert on cryptoKeyVersion state changes to notify on-call immediately. (2) DUAL CONTROL: implement Cloud Workflows requiring two approvers before a key disable API call is executed. (3) IAM CONDITIONS: restrict key disable operations to specific principals during specific time windows. (4) STAGING TEST: test key disable/enable in staging environment quarterly to ensure recovery procedures work. (5) RUNBOOK: document the recovery steps so any on-call engineer can restore access within 15 minutes.\n\nElimination: A (Delete and recreate): Destructive; the data exists and is accessible once the key is re-enabled. C (Google Support): Cloud KMS key management is customer-controlled; Support cannot re-enable customer keys. D (Rotate key version): Rotation creates a new version; does not re-enable the disabled version.",
+  "options": {
+   "A": "Delete and recreate the dataset",
+   "B": "RESTORE: re-enable the disabled key version in Cloud KMS. BigQuery will regain access within minutes (DEK cache TTL). PREVENT RECURRENCE: (1) Set up Cloud Monitoring alerts on key state changes, (2) Implement dual-control workflow requiring 2 approvals to disable production keys, (3) Use IAM Conditions to prevent accidental key disable outside maintenance windows, (4) Regular access tests of critical keys",
+   "C": "Contact Google Support for data recovery",
+   "D": "Rotate the key version"
+  }
+ },
+ {
+  "id": "S3-499",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "A PCSE exam question asks: 'Design a security architecture for a Vertex AI recommendation system that: (1) Processes EU customer data, (2) Uses a shared model with a partner organization, (3) Requires explainable predictions, (4) Must detect model performance degradation, (5) Has a complete audit trail.'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete Vertex AI recommendation system architecture: (1) EU DATA RESIDENCY: Organization Policy constraints/gcp.resourceLocations enforcing europe-west* regions for all Vertex AI resources. VPC-SC perimeter includes aiplatform.googleapis.com and storage.googleapis.com to prevent data leaving EU-scoped boundary. (2) PARTNER MODEL SHARING: deploy a Vertex AI endpoint with a dedicated partner service account granted ONLY aiplatform.endpoints.predict on this specific endpoint. Partner never accesses training data. Alternatively: export model artifacts to GCS with time-limited Signed URL. (3) EXPLAINABILITY: configure Vertex Explainable AI with Sampled Shapley explanation method on the recommendation endpoint. Each prediction response includes feature attribution scores. (4) DRIFT DETECTION: Vertex AI Model Monitoring configured with training distribution baseline. Alerts when prediction feature distributions drift beyond threshold. (5) AUDIT TRAIL: Data Access Audit Logs enabled for aiplatform.googleapis.com capturing all training job and prediction calls with principal identity and timestamps.\n\nElimination: A (Default + CMEK only): CMEK handles encryption but misses EU residency enforcement, partner access control, explainability, monitoring, and audit. C (Cloud Armor): WAF does not address any of the 5 requirements. D (VPC-SC only): VPC-SC addresses data residency but not explainability, monitoring, or partner sharing.",
+  "options": {
+   "A": "Use default settings with CMEK",
+   "B": "(1) Org Policy resourceLocations: europe-west* + VPC-SC perimeter, (2) Partner access via PSC endpoint or model export with Signed URL — never share training data, (3) Vertex Explainable AI with Sampled Shapley on the recommendation endpoint, (4) Vertex AI Model Monitoring for prediction drift, (5) Data Access Audit Logs for aiplatform.googleapis.com",
+   "C": "Cloud Armor for all requirements",
+   "D": "Only VPC-SC needed"
+  }
+ },
+ {
+  "id": "S3-500",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "expert",
+  "question": "FINAL QUESTION — PCSE exam master scenario: A global bank must pass a regulatory audit covering ALL three Section 3 domains. The auditor asks for evidence of: (A) All PII discovery and classification, (B) Encryption key customer control with audit trail, (C) AI model explainability and training data governance. What does the bank present for each?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCSE Section 3 comprehensive audit evidence: DOMAIN 3.1 (PII DISCOVERY AND CLASSIFICATION): Cloud DLP Organization Discovery Data Profiles exported to a central BigQuery compliance dataset. Shows: all GCS buckets and BigQuery tables with their sensitivity levels (HIGH/CRITICAL) and data risk scores (LOW/HIGH) for the entire organization. Demonstrates continuous automated PII monitoring. DOMAIN 3.2 (ENCRYPTION KEY CUSTOMER CONTROL): Cloud KMS Admin Activity Audit Logs: every key creation, rotation, disable, and destroy operation. CryptoKey IAM policies: demonstrating only authorized service agents have Encrypter/Decrypter. Access Transparency logs: Google personnel access events with business justifications. Key rotation history demonstrating compliance with rotation policies. DOMAIN 3.3 (AI MODEL GOVERNANCE): Vertex AI Model Cards: training data sources, intended use, limitations, fairness metrics, ethical considerations. ML Metadata: training lineage showing which datasets trained which models. Vertex Explainable AI: feature attribution records for predictions (especially credit decisions under ECOA). Model Monitoring: historical drift metrics demonstrating ongoing performance surveillance. This complete evidence package demonstrates maturity across all Section 3 domains.\n\nElimination: A (CMEK covers all three): CMEK covers only encryption (Domain 3.2); DLP and AI governance are separate. C (VPC-SC covers all three): VPC-SC provides perimeter control in 3.1 but is not the primary evidence for discovery, classification, or AI governance. D (Cannot demonstrate): All three domains have specific GCP controls that generate auditable evidence.",
+  "options": {
+   "A": "A single CMEK configuration covers all three",
+   "B": "(A) Cloud DLP Organization Discovery Data Profiles exported to BigQuery showing sensitivity and risk scores for ALL GCS and BigQuery resources. (B) Cloud KMS Audit Logs showing all key operations for Cloud HSM-backed CMEK keys across all services. Access Transparency logs showing any Google personnel access. (C) Vertex AI Model Cards (training data documentation), ML Metadata (training data lineage), and Vertex Explainable AI output logs (feature attribution for individual predictions).",
+   "C": "VPC-SC covers all three domains",
+   "D": "The bank cannot demonstrate all three"
+  }
+ },
+ {
+  "id": "S4-001",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Analysis",
+  "difficulty": "easy",
+  "question": "A developer pushes a container image to Artifact Registry. Which Google Cloud service automatically scans this image for known CVEs (Common Vulnerabilities and Exposures)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Container Analysis is the Google Cloud API that automatically scans container images stored in Artifact Registry (and GCR) against the CVE database. When an image is pushed, Container Analysis scans it and returns findings categorized as Critical, High, Medium, or Low severity.\n\nElimination: A (Binary Authorization) is wrong — it ENFORCES deployment policy based on attestations but does not scan images itself. C (Cloud Build) is wrong — it orchestrates the pipeline but does not scan images natively. D (Security Command Center) is wrong — SCC aggregates security findings from various sources but is not the scanning engine itself.",
+  "options": {
+   "A": "Binary Authorization",
+   "B": "Container Analysis",
+   "C": "Cloud Build",
+   "D": "Security Command Center"
+  }
+ }
+]

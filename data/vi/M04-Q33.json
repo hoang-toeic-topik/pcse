@@ -1,0 +1,145 @@
+{
+  "id": "M04-Q33",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "medium",
+  "questionTranslationVi": "Đội bảo mật của một công ty muốn dùng Cloud Logging để phát hiện khi một người dùng Cloud Identity có đặc quyền (superadmin) đăng nhập vào Admin Console từ một vị trí bất thường — cụ thể là từ một quốc gia khác với vị trí đã đăng ký. Tổ hợp nào đạt được việc phát hiện này?",
+  "questionAnalysisVi": {
+    "problem": "Phát hiện (không phải chặn) đăng nhập của superadmin từ quốc gia bất thường bằng Cloud Logging.",
+    "constraints": [
+      "Dùng Cloud Logging",
+      "Mục tiêu là PHÁT HIỆN",
+      "Dựa trên quốc gia đăng nhập"
+    ],
+    "testedKnowledge": "Chia sẻ Google Workspace/Cloud Identity audit log sang Cloud Logging, log-based metric và alert."
+  },
+  "keywords": [
+    {
+      "term": "detect",
+      "noteVi": "→ kiểm soát phát hiện, không phải chặn"
+    },
+    {
+      "term": "signs in",
+      "noteVi": "→ Login audit log của Cloud Identity"
+    },
+    {
+      "term": "from a country different",
+      "noteVi": "→ trường geo trong login event"
+    },
+    {
+      "term": "Cloud Logging",
+      "noteVi": "→ cần chia sẻ Workspace audit log sang Google Cloud"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Audit Logs của Google Cloud không chứa sự kiện đăng nhập Admin Console; và tra cứu IP bằng cơ sở dữ liệu bên thứ ba qua Cloud Function là phức tạp không cần thiết khi login log đã có thông tin vị trí.",
+      "whenToUse": "Khi nguồn log chỉ có IP và không có trường địa lý, cần tự làm giàu dữ liệu (enrichment)."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Khi bật chia sẻ Google Workspace/Cloud Identity data với Google Cloud, Login audit log được đưa vào Cloud Logging kèm IP và thông tin vị trí. Tạo log-based metric lọc sự kiện login của superadmin có quốc gia không mong đợi rồi gắn Cloud Monitoring alert là cách phát hiện đơn giản.",
+      "whenToUse": "Khi cần giám sát hành vi đăng nhập Workspace/Cloud Identity tập trung trong Cloud Logging/SIEM."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Context-Aware Access là kiểm soát PHÒNG NGỪA (chặn truy cập), không tạo cảnh báo phát hiện như đề yêu cầu.",
+      "whenToUse": "Khi muốn chặn admin truy cập từ ngoài các quốc gia/thiết bị được phép."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Không có tính năng \"impossible travel\" dựng sẵn trong Cloud Identity tạo alert như mô tả cho Cloud Logging.",
+      "whenToUse": "Khi dùng SIEM/UEBA (vd: Google SecOps) có rule impossible travel trên dữ liệu đăng nhập."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Bật **Sharing Google Workspace data with Google Cloud** để Admin/Login audit log vào Cloud Logging ở cấp organization.",
+    "Log-based metric + alerting policy để phát hiện mẫu hành vi.",
+    "Phát hiện (detective) khác phòng ngừa (preventive, vd: Context-Aware Access).",
+    "Super admin nên có 2SV bằng security key và được giám sát chặt."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Identity audit logs vs Cloud Audit Logs",
+      "differenceVi": "Cloud Identity/Workspace log ghi đăng nhập, hoạt động admin Workspace; Cloud Audit Logs ghi lời gọi Google Cloud API."
+    },
+    {
+      "services": "Context-Aware Access vs log alert",
+      "differenceVi": "CAA chặn truy cập; log alert chỉ thông báo."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá \"detect\" + đăng nhập Admin Console.",
+    "eliminationKeywords": [
+      "blocks → phòng ngừa, không phát hiện",
+      "impossible travel built-in → không có"
+    ],
+    "traps": [
+      "Nhầm log đăng nhập Workspace là Cloud Audit Logs của GCP"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện đăng nhập superadmin bất thường",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Superadmin đăng nhập",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Identity Login log",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Logging (chia sẻ)",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Log-based metric",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Cloud Monitoring alert",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "sự kiện"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "chia sẻ"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "lọc quốc gia"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "vượt ngưỡng"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Google Workspace audit logging",
+      "url": "https://cloud.google.com/logging/docs/audit/gsuite-audit-logging"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

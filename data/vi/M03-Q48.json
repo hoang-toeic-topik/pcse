@@ -1,0 +1,150 @@
+{
+  "id": "M03-Q48",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud CDN để phân phối nội dung tĩnh từ backend Cloud Storage. Nhóm bảo mật phát hiện một số file cấu hình nhạy cảm (config.json, file .env) đang được CDN phục vụ cho người dùng chưa xác thực. Họ cần ngăn các file nhạy cảm bị cache và phục vụ qua CDN, trong khi vẫn giữ các nội dung khác được CDN cache. Cấu hình nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn file nhạy cảm bị cache/phục vụ công khai qua CDN mà không ảnh hưởng việc cache nội dung khác.",
+    "constraints": [
+      "Không cache file nhạy cảm",
+      "Không cho người dùng chưa xác thực truy cập",
+      "Nội dung khác vẫn được cache"
+    ],
+    "testedKnowledge": "Cách Cloud CDN tôn trọng header Cache-Control và kiểm soát truy cập object trong Cloud Storage."
+  },
+  "keywords": [
+    {
+      "term": "Cloud CDN",
+      "noteVi": "→ hành vi cache theo header Cache-Control"
+    },
+    {
+      "term": "unauthenticated users",
+      "noteVi": "→ cần gỡ quyền public trên file nhạy cảm"
+    },
+    {
+      "term": "prevent sensitive files from being cached",
+      "noteVi": "→ Cache-Control: private, no-store"
+    },
+    {
+      "term": "keeping other content CDN-cached",
+      "noteVi": "→ chỉ áp dụng cho từng file, không chặn toàn bộ"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Di chuyển file sang endpoint API riêng là thay đổi kiến trúc lớn hơn cần thiết; đề chỉ yêu cầu cấu hình để ngăn cache và truy cập trái phép.",
+      "whenToUse": "Phù hợp khi file cấu hình thực ra không nên nằm trong bucket nội dung tĩnh và cần được phục vụ có xác thực bởi ứng dụng (thực tế đây là best practice dài hạn)."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud CDN không cache response có `Cache-Control: private` hoặc `no-store`, nên chỉ các file nhạy cảm bị loại khỏi cache, nội dung khác vẫn được cache. Gỡ quyền public (allUsers) trên các file này ngăn người dùng chưa xác thực lấy được chúng từ origin.",
+      "whenToUse": "Tốt nhất khi cần kiểm soát cache theo từng object và chặn truy cập công khai mà không thay đổi kiến trúc."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls bảo vệ API Cloud Storage khỏi truy cập ngoài perimeter, không chọn lọc từng file cho CDN; áp dụng có thể làm hỏng việc phục vụ toàn bộ nội dung công khai.",
+      "whenToUse": "Phù hợp khi cần ngăn exfiltration dữ liệu từ bucket chứa dữ liệu nội bộ, không phải bucket nội dung công khai."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor chặn đường dẫn sẽ chặn mọi người dùng, kể cả hợp lệ, và không giải quyết vấn đề cache hay quyền public trên object; đề không yêu cầu chặn hoàn toàn.",
+      "whenToUse": "Phù hợp khi các đường dẫn đó không bao giờ nên được truy cập qua load balancer bởi bất kỳ ai (vd: chặn quét `.env`, `.git` như biện pháp WAF)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud CDN tôn trọng header `Cache-Control`; `private` và `no-store` ngăn cache.",
+    "Metadata Cache-Control có thể đặt trên từng object Cloud Storage (`gcloud storage objects update --cache-control`).",
+    "Gỡ `allUsers` / dùng uniform bucket-level access và tách bucket để tránh lộ file nhạy cảm.",
+    "Signed URLs/Signed cookies của Cloud CDN dùng cho nội dung cần xác thực."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cache-Control vs Cloud Armor",
+      "differenceVi": "Cache-Control quyết định nội dung có được cache; Cloud Armor quyết định request có được phép tới backend."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "CDN đang cache file nhạy cảm + giữ cache cho phần còn lại → header Cache-Control theo object + gỡ quyền public.",
+    "eliminationKeywords": [
+      "from all users → chặn quá rộng, loại D",
+      "VPC-SC → không lọc theo file, loại C"
+    ],
+    "traps": [
+      "Chọn Cloud Armor vì nghĩ WAF giải quyết mọi thứ",
+      "Quên rằng còn phải gỡ quyền public ở origin"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ngăn CDN cache file nhạy cảm",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud CDN",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cache-Control private?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Nội dung tĩnh được cache",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Origin: IAM không public",
+        "kind": "control"
+      },
+      {
+        "id": "n6",
+        "label": "Từ chối truy cập",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Không"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "chưa xác thực"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud CDN caching overview",
+      "url": "https://cloud.google.com/cdn/docs/caching"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án đúng; về lâu dài nên đưa file cấu hình/secret ra khỏi bucket công khai (vd: Secret Manager)."
+  }
+}

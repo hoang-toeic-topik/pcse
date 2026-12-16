@@ -1,0 +1,136 @@
+{
+  "id": "M03-Q36",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một cụm GKE của công ty chạy xen lẫn workload tài chính nhạy cảm và workload đa dụng. Đội bảo mật muốn đảm bảo các pod tài chính nhạy cảm không thể được lập lịch (schedule) trên cùng node GKE với pod đa dụng, nhằm cô lập workload ở cấp node. Cơ chế Kubernetes nào thực thi việc cô lập này?",
+  "questionAnalysisVi": {
+    "problem": "Chọn cơ chế Kubernetes đảm bảo pod tài chính và pod đa dụng chạy trên các node tách biệt.",
+    "constraints": [
+      "Cô lập ở cấp NODE",
+      "Pod đa dụng không được chạy trên node tài chính",
+      "Dùng cơ chế Kubernetes"
+    ],
+    "testedKnowledge": "Node taints, pod tolerations (kết hợp node affinity) cho cô lập workload trên GKE."
+  },
+  "keywords": [
+    {
+      "term": "cannot be scheduled on the same GKE nodes",
+      "noteVi": "→ vấn đề lập lịch, không phải mạng"
+    },
+    {
+      "term": "workload isolation at the node level",
+      "noteVi": "→ taints/tolerations, node pool riêng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai vì NetworkPolicy chỉ kiểm soát lưu lượng mạng giữa các pod, không ảnh hưởng việc pod được lập lịch lên node nào.",
+      "whenToUse": "Phù hợp khi cần chặn pod đa dụng gọi tới pod tài chính qua mạng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: taint `workload=financial:NoSchedule` trên node tài chính khiến mọi pod không có toleration tương ứng bị từ chối lập lịch ở đó. Chỉ pod tài chính có toleration. Nên kết hợp thêm node affinity/nodeSelector để pod tài chính chỉ chạy trên node tài chính.",
+      "whenToUse": "Khi cần node pool riêng cho workload nhạy cảm hoặc phần cứng đặc biệt (GPU)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì ResourceQuota giới hạn tổng tài nguyên của namespace, không quyết định pod chạy trên node nào.",
+      "whenToUse": "Phù hợp khi cần ngăn một namespace chiếm quá nhiều CPU/RAM của cụm."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì DaemonSet chạy một pod trên MỌI node, ngược với yêu cầu tách biệt và không ngăn pod khác lập lịch.",
+      "whenToUse": "Phù hợp cho agent chạy trên mọi node như log collector hoặc agent giám sát."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Taint đẩy pod ra khỏi node; toleration cho phép pod chạy trên node bị taint.",
+    "Toleration không ép pod vào node; cần node affinity để 'hút' pod tài chính về node riêng.",
+    "GKE khuyến nghị node pool riêng cho workload nhạy cảm; có thể kết hợp GKE Sandbox.",
+    "NetworkPolicy là cô lập mạng, không phải cô lập lập lịch."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Taints/Tolerations vs Node affinity",
+      "differenceVi": "Taint đẩy pod không phù hợp ra; affinity kéo pod về đúng node."
+    },
+    {
+      "services": "NetworkPolicy vs Taint",
+      "differenceVi": "NetworkPolicy kiểm soát luồng mạng; taint kiểm soát vị trí lập lịch."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về việc pod nào được phép chạy trên node nào.",
+    "eliminationKeywords": [
+      "NetworkPolicy → mạng",
+      "ResourceQuota → dung lượng",
+      "DaemonSet → mọi node"
+    ],
+    "traps": [
+      "Nhầm cô lập mạng với cô lập node"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cô lập pod tài chính bằng taint",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kubernetes scheduler",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Taint financial:NoSchedule",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Pod có toleration?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Chạy trên node tài chính",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Chạy trên node đa dụng",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Isolate workloads in dedicated node pools",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/isolate-workloads-dedicated-nodes"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

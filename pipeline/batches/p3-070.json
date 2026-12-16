@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-227",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC Premium - Attack Path Simulation Prioritization",
+  "difficulty": "hard",
+  "question": "How does 'SCC Premium Attack Path Simulation' help prioritize which vulnerabilities to fix first?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Attack Path Simulation provides risk context that raw severity scores lack: (1) Models the GCP network topology and permissions to identify reachable attack paths; (2) Identifies 'High-Value Resources' (data stores, accounts with broad permissions); (3) Calculates which security findings, if remediated, would break the most attack paths; (4) Prioritizes findings by 'attack path contribution' — a LOW-severity finding that's the ONLY path to a critical database might be more urgent than a CRITICAL finding that's isolated. This enables risk-based remediation.\n\nElimination: A is wrong — APS simulates and models; remediation requires manual or automated action. C is wrong — APS analyzes technical attack paths through infrastructure, not human behavior. D is wrong — APS uses configuration data and network topology, not live traffic monitoring.",
+  "options": {
+   "A": "It fixes vulnerabilities automatically",
+   "B": "Attack Path Simulation models how an attacker could chain vulnerabilities and misconfigurations to reach high-value resources; findings are scored by their contribution to attack paths — a finding on a path that leads to a database with PII is higher priority than an isolated misconfiguration",
+   "C": "It identifies which employees are most likely to make mistakes",
+   "D": "It monitors network traffic to identify attack patterns"
+  }
+ },
+ {
+  "id": "S4-228",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "VPC Flow Logs - Field Filtering",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'VPC Flow Logs field filtering' (beyond sampling and aggregation)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Flow Logs field filtering (also called metadata annotation toggling): you can choose which optional metadata fields to include (or exclude) in each flow record. If you only need 5-tuple + bytes for compliance but don't need geographic info or RTT, you can omit those fields, reducing each log entry size. Smaller entries = lower ingestion and storage costs. Combined with sampling rate adjustment, field filtering provides fine-grained cost optimization while maintaining required security visibility.\n\nElimination: A is wrong — field filtering controls WHAT DATA is in each entry, not how many connections are logged. C is wrong — sampling (which connections to log) and field filtering (which fields per connection) are separate knobs. D is wrong — field filtering is about data inclusion/exclusion, not encryption.",
+  "options": {
+   "A": "Filtering fields reduces the number of connections logged",
+   "B": "Field filtering (record filtering) allows you to include only specific fields in each flow log entry (e.g., omit geographic metadata if not needed), reducing log entry size and cost while retaining the specific data fields needed for analysis",
+   "C": "Field filtering applies sampling to specific traffic types",
+   "D": "Field filtering encrypts specific sensitive fields in flow logs"
+  }
+ },
+ {
+  "id": "S4-229",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Log Analytics vs BigQuery Export",
+  "difficulty": "medium",
+  "question": "What is the architectural benefit of using 'Cloud Logging Buckets' with 'Log Analytics' versus exporting to BigQuery?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Traditional approach: Cloud Logging → Log Sink → BigQuery (requires: configuring a sink, data replication, BigQuery dataset management, potential data egress costs). Log Analytics approach: upgrade the Cloud Logging Bucket to Log Analytics → run SQL directly on the logs already in Cloud Logging, no data movement. For ad-hoc security investigations or compliance queries where logs are already in Cloud Logging, Log Analytics provides faster access with less infrastructure complexity.\n\nElimination: A is wrong — cost comparison depends on query volume and data size; Log Analytics Buckets have their own pricing. C is wrong — both have strong security controls; neither is inherently 'more secure.' D is wrong — linked BigQuery datasets ARE required for joining with other BigQuery tables; Log Analytics in Cloud Logging alone doesn't enable this.",
+  "options": {
+   "A": "Log Analytics Buckets are always cheaper than BigQuery",
+   "B": "Log Analytics Buckets eliminate the ETL (Extract-Transform-Load) step — logs are ingested once into Cloud Logging and queried in-place using SQL without needing a separate pipeline to copy them to BigQuery first",
+   "C": "Log Analytics Buckets have better security than BigQuery",
+   "D": "Log Analytics Buckets support joins with other BigQuery tables natively without linked datasets"
+  }
+ },
+ {
+  "id": "S4-230",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Finding Resolution",
+  "difficulty": "medium",
+  "question": "A security incident has been resolved. SCC shows the original finding as ACTIVE. How do you update it to reflect the resolution?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For SHA-generated findings: when the underlying misconfiguration is fixed (e.g., bucket made private), SHA rescans and automatically updates the finding state to INACTIVE. You do NOT need to manually update it. For ETD-generated findings (behavioral threats): these may remain ACTIVE until manually resolved (since ETD detected a historical event, not an ongoing configuration). For ETD findings, you can manually set them to INACTIVE via the SCC console or API once the incident is resolved. Option B describes the manual process which is correct for ETD; Option D is correct for SHA.\n\nElimination: A is wrong — SCC findings cannot be deleted; they can only be set to INACTIVE or muted. C is wrong — there's no need to create a new finding; update the existing one's state.",
+  "options": {
+   "A": "Delete the finding from SCC",
+   "B": "Set the finding state to INACTIVE by calling the SCC API or using the SCC console — the finding remains in history but is no longer shown as an active security issue",
+   "C": "Create a new 'resolved' finding to supersede it",
+   "D": "The finding automatically becomes INACTIVE when the misconfiguration is fixed"
+  }
+ },
+ {
+  "id": "S4-231",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Log-Based Metrics - Counter vs Distribution",
+  "difficulty": "hard",
+  "question": "What is 'Log-Based Metric - counter type' versus 'distribution type'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Log-Based Metric types: Counter: counts how many log entries match a filter per time period. Use case: 'How many errors per minute?' 'How many IAM policy changes per hour?' Distribution: extracts a numeric value field from matching log entries and computes distribution statistics (min, max, mean, percentiles, histogram). Use case: 'What is the P99 latency of this API call from the access logs?' 'What is the distribution of bytes_billed in BigQuery query logs?'\n\nElimination: A is wrong — both types are currently supported. C is wrong — both types work with any log type; the choice depends on what you want to measure. D is wrong — they measure fundamentally different things (count vs. value distribution).",
+  "options": {
+   "A": "Counter counts log entries; distribution is deprecated",
+   "B": "Counter metrics count the NUMBER of matching log entries (e.g., count of authentication failures per minute); Distribution metrics extract a NUMERIC VALUE from each matching log entry and compute statistical distribution (histogram, percentiles) — e.g., distribution of request latency values from API logs",
+   "C": "Counter is for Admin Activity Logs; distribution is for Data Access Logs",
+   "D": "They are the same metric type with different visualizations"
+  }
+ },
+ {
+  "id": "S4-232",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Firewall Rules Logging vs VPC Flow Logs",
+  "difficulty": "medium",
+  "question": "What is the purpose of 'Firewall Rules Logging' (separate from VPC Flow Logs) and how does it complement Flow Logs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The key difference: VPC Flow Logs: 'IP 1.2.3.4 connected to 5.6.7.8 on port 443, 1000 bytes transferred' — traffic metadata without firewall context. Firewall Rules Logging: 'Connection from 1.2.3.4 to 5.6.7.8:443 was ALLOWED by rule allow-https-ingress' — adds the RULE NAME and DECISION. Use Firewall Logs to: debug which rule is blocking/allowing unexpected traffic; audit which traffic is being denied (security monitoring); verify that deny rules are actually matching the expected traffic.\n\nElimination: A is wrong — they capture different information (traffic metadata vs. rule decisions). C is wrong — Firewall Rules Logging captures connection metadata and rule decisions, not packet payloads. D is wrong — Firewall Rules Logging can be enabled for both ALLOW and DENY rules.",
+  "options": {
+   "A": "Firewall Rules Logging and VPC Flow Logs are the same thing",
+   "B": "Firewall Rules Logging records which specific FIREWALL RULE matched each connection and whether it was ALLOWED or DENIED; Flow Logs record traffic metadata (5-tuple, bytes) without identifying the matching rule. Together: Flow Logs for traffic analysis; Firewall Logs for rule debugging and compliance",
+   "C": "Firewall Rules Logging captures packet payloads",
+   "D": "Firewall Rules Logging is only available for DENY rules"
+  }
+ },
+ {
+  "id": "S4-233",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Data Residency",
+  "difficulty": "hard",
+  "question": "What is a 'Cloud Logging Data Residency' configuration and why might an organization require it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging regional (regional log buckets) and geographic restrictions: EU or US regional log buckets ensure log data is stored only in the specified geographic region. This satisfies: GDPR requirements (EU data must stay in EU), UK GDPR, Swiss data protection laws, various national data sovereignty laws. Cloud Logging can be configured with a regional bucket (e.g., europe-west1) to ensure logs are stored in that region only.\n\nElimination: A is wrong — data residency is about cloud region restrictions, not on-premises storage. C is wrong — IAM controls who reads logs; data residency controls where logs are stored geographically. D is wrong — data residency applies to Cloud Logging Buckets directly, not just BigQuery sinks.",
+  "options": {
+   "A": "Data residency means logs are stored on-premises",
+   "B": "Cloud Logging data residency configuration restricts where log data is stored and processed to specific geographic regions (e.g., Europe only), required for GDPR or data sovereignty regulations that mandate data not leave specific jurisdictions",
+   "C": "Data residency controls who can read logs",
+   "D": "Data residency is only available for BigQuery sinks"
+  }
+ },
+ {
+  "id": "S4-234",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "CAI and SCC - Compliance Auditing",
+  "difficulty": "hard",
+  "question": "What is the relationship between 'SCC findings' and 'Cloud Asset Inventory snapshots' for point-in-time compliance auditing?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For compliance audit: (1) CAI export (to BigQuery or GCS) at a specific timestamp gives a complete picture of all GCP resources and IAM policies at that moment — the ground truth for auditors. (2) SCC findings show which configurations were flagged as non-compliant against security best practices. (3) Together: an auditor can say 'on date X, here is what existed (CAI) and here is what was non-compliant (SCC findings).' This is the standard approach for periodic compliance audits.\n\nElimination: A is wrong — CAI stores raw resource configuration data; SCC findings are security evaluations of that data. C is wrong — SCC findings are generated by SCC based on CAI data; creating CAI snapshots is a separate operation. D is wrong — CAI and SCC serve complementary purposes; neither replaces the other for compliance.",
+  "options": {
+   "A": "They are the same resource",
+   "B": "CAI export provides a point-in-time snapshot of ALL resource configurations and IAM policies; SCC findings represent the SECURITY EVALUATION of those configurations. Together: CAI snapshot = 'what existed and was configured'; SCC findings = 'which of those configurations were non-compliant with security policies'",
+   "C": "SCC findings automatically create CAI snapshots",
+   "D": "CAI snapshots replace SCC for compliance reporting"
+  }
+ },
+ {
+  "id": "S4-235",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Google Security Bulletins",
+  "difficulty": "medium",
+  "question": "What is the 'Google Cloud Security Bulletins' resource and how should security teams use it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google Security Bulletins (cloud.google.com/support/bulletins) publish information about: vulnerabilities in GCP service infrastructure, Kubernetes/GKE node vulnerabilities requiring customer action (e.g., node upgrades), critical container image vulnerabilities. Security teams should: (1) Subscribe to bulletins; (2) For each bulletin, evaluate if their environment is affected; (3) Apply recommended mitigations (upgrade GKE nodes, patch container images, apply security patches). Some bulletins require CUSTOMER action; others are handled entirely by Google.\n\nElimination: A is wrong — security bulletins are critical security advisories, not marketing. C is wrong — bulletins are public customer-facing security communications. D is wrong — bulletins are advisories about specific vulnerabilities, not general compliance frameworks.",
+  "options": {
+   "A": "A marketing newsletter about new GCP features",
+   "B": "Official Google security advisories about vulnerabilities discovered in GCP services, GKE node components, and underlying infrastructure; security teams should subscribe and evaluate each bulletin for applicability to their environment, taking recommended remediation actions",
+   "C": "A bug report tracker for internal Google engineering",
+   "D": "A compliance framework for GCP security requirements"
+  }
+ },
+ {
+  "id": "S4-236",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Provenance",
+  "difficulty": "expert",
+  "question": "What is the 'Cloud Build Provenance' feature and how does it improve supply chain security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build Provenance (available as a feature in Cloud Build) automatically generates SLSA-compliant provenance at build time: (1) Source: which Git commit triggered the build; (2) Build steps: exactly what was executed (the cloudbuild.yaml steps); (3) Environment: the Cloud Build project, trigger ID; (4) Output: the exact image digest produced. This provenance is signed by Cloud Build's service account and stored in Artifact Registry. Binary Authorization can verify this provenance before allowing deployment.\n\nElimination: A is wrong — provenance is about security verification, not cost tracking. C is wrong — provenance is metadata about the build process, not a backup mechanism. D is wrong — encryption is a separate concern; provenance is about build process documentation and verification.",
+  "options": {
+   "A": "Cloud Build Provenance tracks the build cost",
+   "B": "Cloud Build Provenance generates a signed SLSA provenance attestation documenting: the source repo, commit hash, build steps, build environment, and output artifact digest — stored in Artifact Registry alongside the image for verification",
+   "C": "Cloud Build Provenance is a feature for backing up build artifacts",
+   "D": "Cloud Build Provenance encrypts all build outputs automatically"
+  }
+ },
+ {
+  "id": "S4-237",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Image Promotion and Attestations",
+  "difficulty": "expert",
+  "question": "What happens to Binary Authorization attestations when an image is copied from one Artifact Registry repository to another?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization attestations are stored as metadata in Container Analysis, keyed to the image digest. When an image is copied to a different registry (e.g., from dev-registry to prod-registry), the IMAGE DIGEST stays the same (it's the same bytes). However, attestations may need to be regenerated for the new location OR the Binary Authorization policy must allow the new registry. In practice, organizations typically: (1) Promote images from dev to prod registries as part of the pipeline; (2) Create production attestations after promotion; (3) Configure Binary Authorization to require attestations from a production attestor.\n\nElimination: A is wrong — attestations are not automatically copied by image copy operations. C is wrong — attestations are tied to image DIGEST, not location; if the digest hasn't changed, the attestation data is still valid but may need to be accessible for the new path. D is wrong — Binary Authorization uses digests for attestation matching, not tags.",
+  "options": {
+   "A": "Attestations are automatically copied with the image",
+   "B": "Attestations are NOT automatically copied; they must be explicitly recreated or copied for the new image location — Binary Authorization checks attestations for the specific registry/image path where the image is referenced in the deployment",
+   "C": "Attestations become invalid when images are copied",
+   "D": "Binary Authorization tracks images by tag, so location doesn't matter"
+  }
+ },
+ {
+  "id": "S4-238",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD Security - Build Config Version Control",
+  "difficulty": "hard",
+  "question": "What is the security significance of the 'cloudbuild.yaml' file being version-controlled in the source repository?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security implications of version-controlling build configuration: (1) Code review: a developer cannot silently remove the 'run-vulnerability-scan' step without it being visible in a PR; (2) Audit trail: Git history shows every change to the build process; (3) Tamper detection: if someone modifies the pipeline to skip security checks, the change is documented. However, this means the cloudbuild.yaml MUST go through the same review process as code — otherwise, a developer could modify the pipeline to bypass security steps and then revert the change after the malicious build.\n\nElimination: A is wrong — version-controlling the build config is a critical security practice. C is wrong — cloudbuild.yaml is a configuration file stored in the repo; encryption applies to secrets, not build configuration files. D is wrong — Cloud Build reads the cloudbuild.yaml from the source repository.",
+  "options": {
+   "A": "It only serves documentation purposes",
+   "B": "Version-controlling cloudbuild.yaml means build steps (including security scans, attestations, validations) are auditable and reviewable via PRs, preventing silent removal of security steps and providing a history of build process changes",
+   "C": "The cloudbuild.yaml is automatically encrypted by Cloud Build",
+   "D": "Cloud Build ignores the cloudbuild.yaml if it is version-controlled"
+  }
+ },
+ {
+  "id": "S4-239",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Least Privilege - Production Write Access Enforcement",
+  "difficulty": "hard",
+  "question": "A team wants to ensure that ALL infrastructure changes to a production project go ONLY through Terraform in Cloud Build — no manual changes allowed. How do you technically enforce this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Technical enforcement of 'CI/CD as only path': (1) Revoke all human write access to production (no roles/editor, no resource-specific write roles for production resources); (2) Cloud Build SA gets specific Terraform-required roles; (3) For emergency access, use Privileged Access Manager (PAM) with time-limited, approved escalation that creates an audit trail. Even with audit logging (Option C), humans CAN still make changes. Removing permissions technically prevents it. SCC (Option D) can detect drift but can't always revert (and can't prevent the initial change).\n\nElimination: A is wrong — comments have no enforcement capability. C is wrong — audit logging records changes but doesn't prevent them. D is wrong — SCC detects misconfigurations; it doesn't automatically revert production infrastructure changes.",
+  "options": {
+   "A": "Add a comment to all Terraform files saying 'no manual changes allowed'",
+   "B": "Remove all human IAM roles with write access to the production project, leaving ONLY the Cloud Build service account with Terraform-required permissions; humans have read-only access or use Cloud Deploy for approved deployments",
+   "C": "Enable audit logging for all manual changes",
+   "D": "Use SCC to automatically revert manual changes"
+  }
+ },
+ {
+  "id": "S4-240",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Policy Evaluation Modes",
+  "difficulty": "medium",
+  "question": "What is the 'Binary Authorization evaluation mode: REQUIRE_ATTESTATION' policy and how is it different from 'ALLOW_ALL'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization default rules: (1) ALLOW_ALL: any image can be deployed, no checks. Suitable for development clusters during pipeline setup. (2) DISALLOW_ALL: no image can be deployed (very restrictive, useful as a default that must be explicitly overridden by allowlist entries). (3) REQUIRE_ATTESTATION: the core enforcement mode — the image must have attestations from all specified Attestors. This is the production enforcement rule. Each cluster policy can have a default rule and optional cluster-specific or namespace-specific overrides.\n\nElimination: A is wrong — they have fundamentally different enforcement behaviors. C is wrong — REQUIRE_ATTESTATION works with any registry; attestations are stored in Container Analysis separately from the image registry. D is wrong — ALLOW_ALL doesn't check attestations at all; REQUIRE_ATTESTATION does check and blocks non-compliant images.",
+  "options": {
+   "A": "They are identical",
+   "B": "REQUIRE_ATTESTATION blocks images without the specified cryptographic attestation(s); ALLOW_ALL permits any image regardless of attestation status. REQUIRE_ATTESTATION is for production enforcement; ALLOW_ALL is only for testing/development",
+   "C": "REQUIRE_ATTESTATION only works with specific registries",
+   "D": "ALLOW_ALL still checks attestations but doesn't block"
+  }
+ },
+ {
+  "id": "S4-241",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Pub/Sub - Push vs Pull Subscriptions",
+  "difficulty": "hard",
+  "question": "What is a 'Pub/Sub push subscription' versus 'pull subscription' and which is better for SIEM integration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Pull vs Push for SIEM: Pull advantage: SIEM controls its consumption rate (important for SIEM that can only process X events/sec); batching is easier; back-pressure is naturally handled. Push advantage: lower latency (Pub/Sub pushes immediately); simpler if the SIEM has a reliable webhook endpoint. Pull is generally preferred for high-volume log streams because: (1) Spikes in log volume don't overwhelm the SIEM; (2) SIEM can batch-process messages efficiently; (3) The SIEM can pause consumption without losing messages.\n\nElimination: A is wrong — push and pull are fundamentally different delivery mechanisms. C is wrong — push can have lower latency but pull is often more reliable for high-volume SIEM use cases. D is wrong — both push and pull subscriptions are available in standard Pub/Sub pricing.",
+  "options": {
+   "A": "They are the same; GCP uses the terms interchangeably",
+   "B": "Pull subscription: the SIEM actively polls Pub/Sub for new messages (the consumer controls the rate). Push subscription: Pub/Sub actively delivers messages to a specified HTTPS endpoint (webhook). Pull is generally better for SIEM integration because it allows the SIEM to control consumption rate and prevents overwhelming the endpoint during log spikes",
+   "C": "Push subscriptions are always faster than pull",
+   "D": "Push subscriptions require Pub/Sub Premium tier"
+  }
+ },
+ {
+  "id": "S4-242",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Sensitive Data Protection - Data Discovery",
+  "difficulty": "easy",
+  "question": "Which GCP service provides 'Sensitive Data Discovery' for identifying where PII, PHI, and payment card data exists across GCS, BigQuery, and Datastore?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Sensitive Data Protection (SDP, previously called Cloud DLP) provides: (1) Automated data discovery: scans GCS buckets, BigQuery tables, Datastore entities for PII (names, SSNs, emails), PHI (patient records), PCI data (credit card numbers), credentials; (2) InfoTypes: 100+ built-in sensitive data types + custom InfoTypes; (3) Inspection results sent to SCC as findings; (4) De-identification: can mask, tokenize, or redact sensitive data. For compliance: knowing WHERE sensitive data lives is the first step to protecting it.\n\nElimination: A is wrong — SHA detects infrastructure misconfigurations; it doesn't scan data contents for PII. C is wrong — CAI tracks resource metadata and IAM policies; it doesn't inspect data contents. D is wrong — ETD detects behavioral threats; it doesn't perform data content scanning.",
+  "options": {
+   "A": "SCC Security Health Analytics",
+   "B": "Sensitive Data Protection (formerly Cloud DLP — Data Loss Prevention)",
+   "C": "Cloud Asset Inventory",
+   "D": "Event Threat Detection"
+  }
+ },
+ {
+  "id": "S4-243",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Log Destinations - BigQuery vs Cloud Storage",
+  "difficulty": "medium",
+  "question": "When should you choose to send logs to BigQuery versus Cloud Storage for compliance archival?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Destination selection: BigQuery (hot analytics): high query performance; expensive per-TB storage and query costs; best for recent (90-day) logs that security analysts actively query for investigations, threat hunting, compliance reporting. Cloud Storage Archive (cold compliance): very low per-GB storage cost; high retrieval latency; WORM capability (Bucket Lock); best for logs that must be retained for 1-7+ years per compliance requirements but are rarely accessed. Most organizations use BOTH: BigQuery for recent active analysis + GCS for long-term compliance.\n\nElimination: A is wrong — BigQuery's high storage costs make it impractical for multi-year compliance archival. C is wrong — the reverse: BigQuery is for actively queried recent logs; GCS Archive is for long-term storage. D is wrong — you can configure multiple sinks to send logs to both simultaneously.",
+  "options": {
+   "A": "Always BigQuery — it provides the best compliance features",
+   "B": "BigQuery: when you need to QUERY and ANALYZE logs frequently (SQL analytics, correlation, reporting); Cloud Storage (Archive class): when you need CHEAP LONG-TERM storage for compliance retention that is rarely queried but must be retained for 7+ years",
+   "C": "Cloud Storage: for recent logs; BigQuery: for historical logs",
+   "D": "They cannot both be used simultaneously"
+  }
+ },
+ {
+  "id": "S4-244",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC SHA - Dataproc Security Check",
+  "difficulty": "hard",
+  "question": "What is 'SCC Standard Security Health Analytics (SHA)' specifically checking when it reports 'DATAPROC_CLUSTER_NOT_CONFIGURED_WITH_PRIVATE_IP'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC SHA checks GCP services against security best practices. For Dataproc, a best practice is using private IP-only clusters (no external IPs on master/worker nodes). This finding flags that the cluster has VMs with public IPs, potentially exposing: HDFS NameNode, YARN ResourceManager, Hive Server, Jupyter notebooks — to the internet. Recommended fix: enable private IP addresses on the cluster and use Cloud NAT for any required outbound internet access.\n\nElimination: A is wrong — the finding is about network access, not cluster size. C is wrong — encryption settings (CMEK, boot disk encryption) are checked by separate SHA findings. D is wrong — outdated image findings are separate SHA checks.",
+  "options": {
+   "A": "That a Dataproc cluster has no VMs",
+   "B": "That a Dataproc cluster is accessible with public IP addresses, meaning cluster VMs have external IPs and potentially expose the Hadoop/Spark services to the internet",
+   "C": "That a Dataproc cluster lacks encryption",
+   "D": "That a Dataproc cluster is using an outdated image"
+  }
+ },
+ {
+  "id": "S4-245",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Log Views",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'Log Analytics Views' in Cloud Logging and how do they support multi-tenant logging architectures?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Log Views in Cloud Logging enable multi-tenant log access: (1) A central Log Bucket holds all logs from multiple teams/projects; (2) Views are created with filters (e.g., 'logs from project-A only'); (3) Different teams are granted logging.viewer access to their specific view; (4) Team A sees only their logs, Team B sees only their logs, Security team sees all logs via the default _AllLogs view; (5) No log duplication needed. This is more cost-efficient than creating separate log buckets per team.\n\nElimination: A is wrong — Log Views are access control mechanisms, not visualization dashboards. C is wrong — Sinks export logs to destinations; Views control read access within a bucket. D is wrong — Views are for read access control, not streaming.",
+  "options": {
+   "A": "Log Analytics Views are visualizations like dashboards",
+   "B": "Log Analytics Views are IAM-secured subsets of a Log Bucket's data — different users or teams can be granted access to specific views (filtered subsets) of the same underlying bucket, enabling controlled visibility without duplicating log data",
+   "C": "Log Analytics Views are the same as Log Sinks",
+   "D": "Log Analytics Views are only for real-time log streaming"
+  }
+ },
+ {
+  "id": "S4-246",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Asset Inventory - Feeds",
+  "difficulty": "hard",
+  "question": "What GCP feature enables 'asset change notifications' — receiving near-real-time alerts when any GCP resource configuration changes?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Asset Inventory Feeds: (1) Configure a CAI Feed with an asset type filter (e.g., 'compute.googleapis.com/FirewallRule'); (2) Specify a Pub/Sub topic as the destination; (3) When any firewall rule is created, modified, or deleted, CAI publishes a message to the Pub/Sub topic with the before and after state; (4) A Cloud Function subscribed to the topic can validate the change against policy and trigger alerts or automated remediation. This is how you build near-real-time drift detection/response.\n\nElimination: A is wrong — Cloud Monitoring alerts are for metric threshold violations; they don't track GCP resource configuration changes natively. C is wrong — VPC Flow Logs capture network traffic; they don't track resource configuration changes. D is wrong — SHA scans configurations periodically; CAI Feeds provide near-real-time change notifications.",
+  "options": {
+   "A": "Cloud Monitoring metric alerts",
+   "B": "Cloud Asset Inventory (CAI) 'Feed' feature — configures Pub/Sub notifications when assets matching a filter change state (created, updated, deleted)",
+   "C": "VPC Flow Logs with change detection",
+   "D": "SCC SHA real-time monitoring"
+  }
+ },
+ {
+  "id": "S4-247",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging Bucket - Retention Lock",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Logging's retention lock' for a Cloud Logging Bucket and how does it differ from a regular retention setting?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging Bucket Retention Lock: (1) Set a custom retention period (e.g., 7 years) on a Cloud Logging Bucket; (2) Lock the policy (irreversible operation); (3) After locking, the retention period cannot be reduced or the lock removed — even by project owners; (4) All logs in the bucket are retained for at least the locked period. This is different from Cloud Storage Bucket Lock (which is for GCS objects). For maximum compliance, some organizations use BOTH: locked Cloud Logging Buckets for the logging system AND export to a locked GCS bucket for long-term archival.\n\nElimination: A is wrong — locked vs. unlocked retention policies have fundamentally different modifiability. C is wrong — locking the retention doesn't prevent new log ingestion; it prevents reducing the retention period. D is wrong — retention lock applies to all logs in the bucket, not just Admin Activity Logs.",
+  "options": {
+   "A": "They are identical; 'lock' is just a display status",
+   "B": "A locked retention policy makes the retention period IMMUTABLE — it cannot be shortened or removed, only extended. This is a one-way operation creating WORM compliance for log data within Cloud Logging itself (separate from Cloud Storage Bucket Lock)",
+   "C": "Retention lock prevents new logs from being added to the bucket",
+   "D": "Retention lock only applies to Admin Activity Logs"
+  }
+ },
+ {
+  "id": "S4-248",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC ETD vs SHA - IAM Detection",
+  "difficulty": "expert",
+  "question": "What is the difference between 'ETD finding: Persistence: IAM Anomalous Grant' and 'SHA finding: Overprivileged Service Account'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The behavior vs. state distinction: ETD IAM Anomalous Grant is triggered by an event that deviates from normal: an IAM binding was added at 3 AM by an account that never grants permissions, or grants a privilege escalation path. This is a threat signal based on the CONTEXT of the change. SHA Overprivileged SA detects the CURRENT STATE: this service account has roles/owner right now. SHA might fire even if the permission was correctly added through normal channels, just because the resulting permission level is higher than recommended. Together: ETD catches suspicious grant events; SHA catches the resulting permissions issues.\n\nElimination: A is wrong — they detect fundamentally different things (behavioral event vs. static configuration state). C is wrong — both ETD and SHA scan across multiple GCP services. D is wrong — SHA is in Standard; ETD is Premium.",
+  "options": {
+   "A": "They detect the same issue with different names",
+   "B": "ETD Anomalous Grant: detects a BEHAVIORAL pattern — someone made an unusual IAM change RIGHT NOW based on deviation from historical patterns (timing, scope, grantor); SHA Overprivileged SA: detects a STATIC STATE — a service account currently has more permissions than recommended",
+   "C": "ETD is only for GKE; SHA is for Compute Engine",
+   "D": "SHA requires Premium; ETD is Standard"
+  }
+ },
+ {
+  "id": "S4-249",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Google Security Operations - GCP-native SIEM",
+  "difficulty": "medium",
+  "question": "What is the recommended GCP-native approach for implementing a 'Security Information and Event Management (SIEM)' without using a third-party SIEM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google Security Operations (previously Chronicle, now Google Security Operations) is Google's enterprise SIEM: (1) Ingests petabytes of security telemetry (GCP logs, on-premises, other clouds); (2) YARA-L rules for complex detection; (3) Google Threat Intelligence feeds (VirusTotal, Google's threat hunting); (4) Integrated SOAR (case management, playbook automation); (5) Entity-aware investigation. For organizations preferring a GCP-native SIEM, Google Security Operations is the answer.\n\nElimination: A is wrong — Cloud Monitoring is for operational metrics alerting; it's not a SIEM. C is wrong — querying BigQuery manually is ad-hoc analysis; a SIEM requires automated detection, alerting, case management, and correlation. D is wrong — VPC Flow Logs are one data source; a SIEM aggregates from many sources.",
+  "options": {
+   "A": "Use Cloud Monitoring dashboards as a SIEM replacement",
+   "B": "Use Google Security Operations (Chronicle/Google Sec Ops) — Google's native SIEM platform that ingests GCP logs (and other sources), provides YARA-L rules, threat intelligence feeds, Case Management (SOAR), and integration with Google Threat Intelligence",
+   "C": "Store all logs in BigQuery and query manually",
+   "D": "Use VPC Flow Logs as a SIEM solution"
+  }
+ },
+ {
+  "id": "S4-250",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Data Access Logs - Security Investigation",
+  "difficulty": "hard",
+  "question": "A security engineer discovers that a GCS bucket containing audit logs has been publicly accessible for 3 weeks. What log source would reveal WHICH external actors accessed the audit logs during this period?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Data Access Logs (DATA_READ type) for GCS record every storage.objects.get operation — including from external/anonymous users (shown as 'allUsers' or with specific Google account emails). If Data Access Logs were enabled during the 3-week exposure period, each access to the audit logs would be recorded with: accessor identity, object name, timestamp, source IP. The key caveat: if Data Access Logs were NOT enabled (they're off by default), this information is permanently lost.\n\nElimination: A is wrong — VPC Flow Logs capture network connections from VMs in the VPC; they don't capture GCS object-level access by external actors. C is wrong — Admin Activity Logs record who CHANGED configuration (e.g., who made the bucket public); they don't record who READ the objects. D is wrong — System Event Logs record Google automated actions, not user data access.",
+  "options": {
+   "A": "VPC Flow Logs",
+   "B": "Data Access Logs for the GCS bucket (specifically DATA_READ events) — if they were enabled before the exposure, they would show which principals (including unauthenticated/allUsers) accessed objects during the period",
+   "C": "Admin Activity Logs",
+   "D": "System Event Logs"
+  }
+ },
+ {
+  "id": "S4-251",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "In-toto - Supply Chain Framework",
+  "difficulty": "expert",
+  "question": "What is 'In-toto' attestation framework and how does it relate to software supply chain security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "In-toto enables end-to-end supply chain verification: (1) A 'layout' defines the required steps (build, test, scan) and who is authorized to perform each; (2) Each step produces a signed 'link' documenting what was done (inputs/outputs with hashes); (3) The final verification checks that ALL required steps were completed by authorized parties and that artifacts haven't been tampered with between steps. Binary Authorization can use in-toto attestations as the basis for its deployment policy.\n\nElimination: A is wrong — in-toto is a framework, not a container format. C is wrong — in-toto is an open-source CNCF project. D is wrong — Binary Authorization can USE in-toto attestations; they complement each other.",
+  "options": {
+   "A": "In-toto is a container format for large images",
+   "B": "In-toto is an open-source framework for supply chain integrity: each step in the pipeline (build, test, scan, sign) generates a signed 'link metadata' file proving that step was executed by an authorized party; the final policy verifies the complete chain",
+   "C": "In-toto is Google's proprietary attestation system",
+   "D": "In-toto replaces Binary Authorization"
+  }
+ }
+]

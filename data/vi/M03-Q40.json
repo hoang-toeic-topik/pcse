@@ -1,0 +1,147 @@
+{
+  "id": "M03-Q40",
+  "subdomain": "5.1",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang hoàn tất cuộc kiểm toán tuân thủ SOC 2 Type II. Kiểm toán viên hỏi công ty đảm bảo thế nào rằng mọi thay đổi với hạ tầng production đều được phê duyệt và truy vết được tới từng cá nhân cụ thể. Công ty dùng Terraform và Cloud Build. Bằng chứng nào đáp ứng yêu cầu kiểm soát này?",
+  "questionAnalysisVi": {
+    "problem": "Chọn bằng chứng chứng minh thay đổi production vừa được phê duyệt vừa truy vết được tới cá nhân.",
+    "constraints": [
+      "Thay đổi phải được PHÊ DUYỆT",
+      "Truy vết được tới CÁ NHÂN cụ thể",
+      "Thay đổi được apply bởi Cloud Build/Terraform (service account)"
+    ],
+    "testedKnowledge": "Kiểm soát quản lý thay đổi (SOC 2 CC8.1) và cách liên kết danh tính người với hành động của service account."
+  },
+  "keywords": [
+    {
+      "term": "authorized and traceable to specific individuals",
+      "noteVi": "→ cần cả người phê duyệt và người tạo thay đổi"
+    },
+    {
+      "term": "Terraform and Cloud Build",
+      "noteVi": "→ audit logs chỉ thấy service account, cần PR history"
+    },
+    {
+      "term": "SOC 2 Type II",
+      "noteVi": "→ cần bằng chứng hoạt động liên tục theo thời gian"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai vì audit logs chỉ cho thấy service account Terraform thực hiện thay đổi, không chứng minh con người nào phê duyệt.",
+      "whenToUse": "Phù hợp làm bằng chứng bổ trợ rằng chỉ pipeline mới thay đổi production."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: lịch sử PR cho thấy ai đề xuất và ai phê duyệt từng thay đổi; Cloud Audit Logs chứng minh Cloud Build SA apply sau khi merge. Kết hợp lại, mỗi thay đổi production liên kết được với một PR đã duyệt và các cá nhân cụ thể.",
+      "whenToUse": "Khi cần bằng chứng quản lý thay đổi cho SOC 2, ISO 27001 hoặc PCI-DSS trong mô hình GitOps."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì dashboard hiệu năng không liên quan đến việc phê duyệt hay truy vết thay đổi.",
+      "whenToUse": "Phù hợp làm bằng chứng cho kiểm soát về tính sẵn sàng (availability)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì ảnh chụp IAM chỉ thể hiện trạng thái quyền tại một thời điểm, không chứng minh quy trình phê duyệt từng thay đổi, và Type II cần bằng chứng theo thời gian.",
+      "whenToUse": "Phù hợp làm bằng chứng một phần cho kiểm soát truy cập logic, tốt hơn khi kèm lịch sử thay đổi."
+    }
+  },
+  "coreKnowledgeVi": [
+    "SOC 2 Type II đánh giá hiệu quả kiểm soát trong một khoảng thời gian, không chỉ một thời điểm.",
+    "Khi pipeline dùng service account, cần nguồn khác (PR, approval) để liên kết tới con người.",
+    "Branch protection + bắt buộc review là kiểm soát phòng ngừa cho thay đổi IaC.",
+    "Cloud Audit Logs cung cấp dấu vết không thể sửa cho hành động trên Google Cloud."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Audit logs vs PR history",
+      "differenceVi": "Audit logs cho thấy danh tính gọi API (thường là SA); PR history cho thấy con người đề xuất và phê duyệt."
+    },
+    {
+      "services": "SOC 2 Type I vs Type II",
+      "differenceVi": "Type I: thiết kế kiểm soát tại một thời điểm; Type II: hiệu quả vận hành trong một kỳ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về bằng chứng 'authorized and traceable' cho kiểm toán.",
+    "eliminationKeywords": [
+      "screenshot → thời điểm, không phải quy trình",
+      "dashboards → không liên quan"
+    ],
+    "traps": [
+      "Nghĩ audit logs của SA là đủ để truy vết cá nhân"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy vết thay đổi production",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư tạo PR",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Người duyệt phê duyệt",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Build SA apply",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Audit Logs",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Bằng chứng cho kiểm toán",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "merge"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n2",
+        "to": "n5",
+        "label": "PR history"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    },
+    {
+      "title": "Cloud Build security overview",
+      "url": "https://cloud.google.com/build/docs/securing-builds/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

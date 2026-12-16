@@ -1,0 +1,159 @@
+{
+ "id": "M01-Q12",
+ "subdomain": "1.2",
+ "topic": "Workload Identity & Workload Identity Federation",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty cần cho phép pipeline CI/CD Jenkins chạy on-premises triển khai lên GCP mà không lưu bất kỳ service account key dài hạn nào trên máy chủ Jenkins. Jenkins không có sẵn OIDC token. Cách tiếp cận nào AN TOÀN NHẤT?",
+ "questionAnalysisVi": {
+  "problem": "Cho Jenkins on-prem xác thực với Google Cloud mà không dùng service account key dài hạn.",
+  "constraints": [
+   "KHÔNG lưu SA key dài hạn trên Jenkins",
+   "Jenkins không tự phát hành OIDC token",
+   "Yêu cầu an toàn NHẤT"
+  ],
+  "testedKnowledge": "Workload Identity Federation (OIDC/SAML/AWS), trao đổi token ngắn hạn qua STS và impersonate service account."
+ },
+ "keywords": [
+  {
+   "term": "without storing any long-lived GCP service account keys",
+   "noteVi": "→ loại mọi đáp án có tạo/lưu SA key (A, C)"
+  },
+  {
+   "term": "Jenkins OIDC tokens are not available",
+   "noteVi": "→ cần IdP bên ngoài phát hành token cho Jenkins"
+  },
+  {
+   "term": "MOST secure",
+   "noteVi": "→ ưu tiên credential ngắn hạn, keyless"
+  },
+  {
+   "term": "on-premises",
+   "noteVi": "→ workload ngoài GCP → Workload Identity Federation"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Vẫn là SA key dài hạn lưu trên Jenkins; mã hoá AES-256 và xoay vòng 30 ngày chỉ giảm rủi ro chứ không loại bỏ, vi phạm trực tiếp yêu cầu không lưu key.",
+   "whenToUse": "Chỉ dùng khi không thể dùng Workload Identity Federation (ví dụ hệ thống cũ không gọi được STS) và tổ chức chấp nhận quản lý key có xoay vòng."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "WIF có hỗ trợ SAML 2.0 nên về kỹ thuật cách này khả thi. Tuy nhiên theo đáp án nguồn, D được coi là đúng hơn vì dùng IdP doanh nghiệp phát hành token OIDC cho job Jenkins, là mô hình phổ biến và đơn giản hơn cho workload máy (SAML vốn thiên về đăng nhập người dùng).",
+   "whenToUse": "Phù hợp khi tổ chức chỉ có IdP SAML (ví dụ AD FS) và workload có thể lấy được SAML assertion; WIF sẽ đổi assertion đó lấy token ngắn hạn."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Lưu key trong HashiCorp Vault tốt hơn lưu trên Jenkins nhưng key vẫn là credential dài hạn tồn tại và có thể bị lộ khi Jenkins lấy về lúc runtime.",
+   "whenToUse": "Phù hợp như giải pháp tạm thời khi buộc phải dùng SA key, hoặc khi Vault dùng secrets engine GCP để sinh credential ngắn hạn thay vì key tĩnh."
+  },
+  "D": {
+   "isCorrect": true,
+   "explanation": "Workload Identity Federation với OIDC provider (IdP doanh nghiệp phát token cho job Jenkins) đổi token đó qua Security Token Service lấy access token ngắn hạn và impersonate service account. Không có key dài hạn nào tồn tại.",
+   "whenToUse": "Đây là mô hình keyless chuẩn cho CI/CD ngoài Google Cloud: token ngắn hạn, có thể giới hạn bằng attribute mapping/condition, đáp ứng đúng 'MOST secure'."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Workload Identity Federation** cho workload ngoài Google Cloud (on-prem, AWS, Azure, CI/CD) truy cập mà không cần SA key.",
+  "WIF hỗ trợ provider **OIDC**, **SAML 2.0**, AWS, X.509.",
+  "Luồng: token bên ngoài → **Security Token Service** → federated token → impersonate service account (token ngắn hạn).",
+  "Dùng **attribute mapping** và **attribute condition** để giới hạn identity nào được đổi token.",
+  "Org Policy `iam.disableServiceAccountKeyCreation` giúp cấm tạo SA key."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Workload Identity Federation vs Workforce Identity Federation",
+   "differenceVi": "Workload dành cho máy/ứng dụng ngoài GCP; Workforce dành cho NGƯỜI dùng đăng nhập bằng IdP bên ngoài."
+  },
+  {
+   "services": "WIF vs Secret store (Vault)",
+   "differenceVi": "WIF loại bỏ hẳn key; Vault chỉ cất giữ key an toàn hơn nhưng key vẫn tồn tại."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Workload ngoài GCP + 'không lưu key' → Workload Identity Federation.",
+  "eliminationKeywords": [
+   "generate a key / SA key → loại",
+   "rotate every 30 days → vẫn là key dài hạn, loại"
+  ],
+  "traps": [
+   "Nghĩ rằng lưu key trong Vault là 'không lưu key'.",
+   "Loại WIF vì đề nói Jenkins không có OIDC, trong khi IdP bên ngoài có thể phát token."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Jenkins triển khai keyless qua WIF",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Job Jenkins on-prem",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "IdP doanh nghiệp phát OIDC token",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Workload Identity Pool/Provider",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Security Token Service",
+    "kind": "service"
+   },
+   {
+    "id": "n5",
+    "label": "Impersonate service account",
+    "kind": "control"
+   },
+   {
+    "id": "n6",
+    "label": "Triển khai lên GCP bằng token ngắn hạn",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "xin token"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "OIDC token"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "federated token"
+   },
+   {
+    "from": "n5",
+    "to": "n6"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Workload Identity Federation",
+   "url": "https://cloud.google.com/iam/docs/workload-identity-federation"
+  },
+  {
+   "title": "Best practices for managing service account keys",
+   "url": "https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Đáp án D đúng; lưu ý B (SAML 2.0) cũng khả thi về kỹ thuật vì WIF hỗ trợ SAML, nhưng D là lựa chọn được đề xuất."
+ }
+}

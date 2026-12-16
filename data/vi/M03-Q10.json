@@ -1,0 +1,143 @@
+{
+  "id": "M03-Q10",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty đang chuyển từ việc dùng IAM binding riêng cho từng developer sang dùng Google Groups để quản lý IAM. Họ muốn xác minh rằng sau khi chuyển đổi, không còn địa chỉ email người dùng cá nhân nào xuất hiện trong bất kỳ IAM binding nào ở cấp project trở lên — mọi binding chỉ được tham chiếu tới group hoặc service account. Công cụ nào cung cấp việc xác minh này hiệu quả nhất?",
+  "questionAnalysisVi": {
+    "problem": "Tìm mọi IAM binding có member dạng `user:` trên toàn bộ org/folder/project một cách hiệu quả.",
+    "constraints": [
+      "Phạm vi cấp project trở lên trên toàn tổ chức",
+      "Hiệu quả, không thủ công"
+    ],
+    "testedKnowledge": "Cloud Asset Inventory (export/search IAM policy) để kiểm tra IAM toàn tổ chức."
+  },
+  "keywords": [
+    {
+      "term": "Google Groups",
+      "noteVi": "→ mô hình chuẩn: cấp quyền cho group"
+    },
+    {
+      "term": "at the project level or above",
+      "noteVi": "→ phải quét org, folder và project"
+    },
+    {
+      "term": "most efficiently",
+      "noteVi": "→ loại cách thủ công / từng cấp"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Rà soát thủ công từng project trên Console không mở rộng được, dễ bỏ sót và không lặp lại tự động.",
+      "whenToUse": "Khi tổ chức chỉ có một hai project và cần kiểm tra nhanh một lần."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud Asset Inventory export (hoặc searchAllIamPolicies) lấy IAM policy của toàn bộ org, folder, project chỉ bằng một lệnh; truy vấn lọc member bắt đầu bằng `user:` để xác minh hiệu quả.",
+      "whenToUse": "Khi cần kiểm tra/kiểm toán IAM trên toàn tổ chức, có thể lặp lại định kỳ qua BigQuery."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "SCC không có finding chung kiểu 'User account in IAM policy' cho mọi binding user; detector có sẵn tập trung vào các rủi ro cụ thể khác.",
+      "whenToUse": "Khi muốn phát hiện các cấu hình sai đã được định nghĩa sẵn (ví dụ quyền quá rộng cho tài khoản ngoài), hoặc dùng custom module."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "`gcloud organizations get-iam-policy` chỉ lấy binding ở cấp organization, bỏ qua folder và project.",
+      "whenToUse": "Khi chỉ cần kiểm tra binding ở cấp organization."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Asset Inventory hỗ trợ export IAM policy toàn tổ chức sang BigQuery và tìm kiếm bằng `gcloud asset search-all-iam-policies`.",
+    "Member IAM có tiền tố `user:`, `group:`, `serviceAccount:`, `domain:`.",
+    "Best practice: cấp quyền cho group, không cho cá nhân.",
+    "get-iam-policy chỉ trả về policy của đúng một tài nguyên, không bao gồm cấp dưới."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Asset Inventory vs gcloud get-iam-policy",
+      "differenceVi": "CAI quét toàn bộ hierarchy; get-iam-policy chỉ một tài nguyên."
+    },
+    {
+      "services": "Cloud Asset Inventory vs SCC",
+      "differenceVi": "CAI là dữ liệu kiểm kê để truy vấn tuỳ ý; SCC đưa ra finding theo detector."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Cần trả lời câu hỏi về IAM/tài nguyên trên toàn tổ chức → Cloud Asset Inventory.",
+    "eliminationKeywords": [
+      "Manually → loại",
+      "organizations get-iam-policy → chỉ cấp org"
+    ],
+    "traps": [
+      "Quên rằng get-iam-policy không bao gồm folder/project con"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xác minh không còn binding user:",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Asset Inventory",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Export IAM policy toàn org",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Member bắt đầu bằng user:?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Báo cáo vi phạm",
+        "kind": "threat"
+      },
+      {
+        "id": "n5",
+        "label": "Tuân thủ (group/SA)",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "query"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Asset Inventory overview",
+      "url": "https://cloud.google.com/asset-inventory/docs/overview"
+    },
+    {
+      "title": "Searching IAM policies",
+      "url": "https://cloud.google.com/asset-inventory/docs/searching-iam-policies"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

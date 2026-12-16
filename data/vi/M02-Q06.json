@@ -1,0 +1,148 @@
+{
+  "id": "M02-Q06",
+  "subdomain": "1.2",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Ứng dụng HR của công ty bạn chạy trên một cluster GKE và dùng một Kubernetes Service Account (KSA) tên 'hr-app-ksa' trong namespace 'hr'. Ứng dụng cần quyền đọc một secret cụ thể trong Secret Manager chứa thông tin đăng nhập cơ sở dữ liệu. Bạn đang cấu hình Workload Identity để liên kết KSA với một GCP Service Account (GSA). Sau khi hoàn tất binding Workload Identity, ứng dụng vẫn nhận lỗi permission denied khi gọi Secret Manager. Nguyên nhân KHẢ NĂNG CAO NHẤT là gì?",
+  "questionAnalysisVi": {
+    "problem": "Workload Identity đã liên kết xong nhưng vẫn bị permission denied khi truy cập secret – cần xác định mắt xích còn thiếu.",
+    "constraints": [
+      "Binding Workload Identity ĐÃ hoàn tất",
+      "Lỗi là permission denied (không phải lỗi xác thực)",
+      "Cần quyền đọc một secret cụ thể"
+    ],
+    "testedKnowledge": "Workload Identity chỉ cung cấp danh tính; quyền truy cập tài nguyên vẫn phải cấp qua IAM cho GSA."
+  },
+  "keywords": [
+    {
+      "term": "still gets permission denied",
+      "noteVi": "→ đã xác thực được, thiếu quyền IAM"
+    },
+    {
+      "term": "After completing the Workload Identity binding",
+      "noteVi": "→ loại các lỗi cấu hình binding"
+    },
+    {
+      "term": "read access to a specific Secret Manager secret",
+      "noteVi": "→ cần roles/secretmanager.secretAccessor"
+    },
+    {
+      "term": "MOST likely cause",
+      "noteVi": "→ chọn nguyên nhân phổ biến nhất"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Đề nói binding Workload Identity đã hoàn tất; nếu cluster chưa bật Workload Identity thì pod sẽ dùng credential của node SA (hoặc không lấy được token của GSA) – đây không phải kịch bản 'khả năng cao nhất' khi đã cấu hình xong.",
+      "whenToUse": "Khi pod hoàn toàn không lấy được token của GSA hoặc metadata server trả về identity của node SA."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Workload Identity chỉ cho phép KSA hành động NHƯ GSA (`roles/iam.workloadIdentityUser`); nó không cấp quyền truy cập tài nguyên. Nếu GSA chưa có `roles/secretmanager.secretAccessor` trên secret (hoặc project), lệnh gọi sẽ bị permission denied – đúng triệu chứng của đề.",
+      "whenToUse": "Khi xác thực thành công nhưng gọi API bị 403: kiểm tra IAM của chính identity đích trên tài nguyên."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Annotation `iam.gke.io/gcp-service-account` là một phần của binding; đề nói binding đã hoàn tất. Ngoài ra nếu annotation sai, triệu chứng thường là dùng sai identity chứ không phải nguyên nhân phổ biến nhất sau khi đã cấu hình đúng.",
+      "whenToUse": "Khi log cho thấy request được gửi bằng identity khác (vd: node SA) – kiểm tra annotation KSA."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Secret ở project khác không phải là vấn đề tự thân: IAM hoàn toàn hỗ trợ cấp quyền cross-project. Dù cùng hay khác project, điều cốt lõi vẫn là GSA phải có secretAccessor – chính là đáp án B.",
+      "whenToUse": "Khi kiến trúc tách project secrets riêng; khi đó cấp secretAccessor cho GSA trên secret ở project kia."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Workload Identity Federation for GKE: KSA ↔ GSA qua `roles/iam.workloadIdentityUser` + annotation, hoặc cấp IAM trực tiếp cho principal KSA.",
+    "Danh tính (authentication) ≠ quyền (authorization): vẫn phải cấp role trên tài nguyên.",
+    "Secret Manager: `roles/secretmanager.secretAccessor` để đọc payload; nên cấp ở cấp secret theo least privilege.",
+    "Permission denied (403) thường là thiếu IAM; 401 là lỗi xác thực."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "roles/iam.workloadIdentityUser vs roles/secretmanager.secretAccessor",
+      "differenceVi": "Role đầu cho phép KSA mạo danh GSA; role sau cho phép GSA đọc secret."
+    },
+    {
+      "services": "Workload Identity Federation for GKE vs Workload Identity Federation",
+      "differenceVi": "Bản GKE cho pod trong GKE; bản kia cho workload ngoài Google Cloud."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói 'đã cấu hình xong X mà vẫn lỗi quyền'.",
+    "eliminationKeywords": [
+      "binding completed → loại các đáp án về cấu hình binding",
+      "different project → không phải vấn đề nếu IAM đúng"
+    ],
+    "traps": [
+      "Nghĩ Workload Identity tự cấp quyền cho tài nguyên"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Pod GKE đọc secret",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod dùng KSA hr-app-ksa",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Workload Identity → GSA",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "IAM: secretAccessor cho GSA?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Đọc secret thành công",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Permission denied",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "token"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workload Identity Federation for GKE",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity"
+    },
+    {
+      "title": "Secret Manager access control",
+      "url": "https://cloud.google.com/secret-manager/docs/access-control"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

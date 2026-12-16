@@ -1,0 +1,152 @@
+{
+  "id": "M02-Q34",
+  "subdomain": "4.1",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Terraform cho toàn bộ việc cấp phát hạ tầng. Đội bảo mật muốn mọi Terraform plan đều được kiểm tra vi phạm chính sách bảo mật (như bucket GCS public hoặc thiếu mã hoá) TRƯỚC khi bất kỳ lệnh apply nào được thực thi trong pipeline CI/CD. Cách tiếp cận GCP-native nào đạt được điều này trong pipeline CI/CD?",
+  "questionAnalysisVi": {
+    "problem": "Cần kiểm tra policy-as-code trên Terraform plan trước khi apply trong CI/CD.",
+    "constraints": [
+      "Kiểm tra TRƯỚC apply",
+      "Chạy trong pipeline CI/CD",
+      "Giải pháp GCP-native"
+    ],
+    "testedKnowledge": "Terraform Validator / `gcloud terraform vet` với Policy Library (shift-left)."
+  },
+  "keywords": [
+    {
+      "term": "BEFORE any apply",
+      "noteVi": "→ kiểm tra ở bước plan, phòng ngừa thay vì phát hiện"
+    },
+    {
+      "term": "GCP-native",
+      "noteVi": "→ gcloud terraform vet"
+    },
+    {
+      "term": "security policy violations",
+      "noteVi": "→ policy-as-code constraints"
+    },
+    {
+      "term": "CI/CD pipeline",
+      "noteVi": "→ fail pipeline khi vi phạm"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai. Script tự viết khó bảo trì, dễ bỏ sót, không phải giải pháp GCP-native với thư viện policy chuẩn.",
+      "whenToUse": "Chỉ hợp lý cho kiểm tra rất đặc thù mà không công cụ policy nào hỗ trợ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng. `gcloud beta terraform vet` đọc plan JSON, kiểm tra với các constraint trong Policy Library (OPA/Rego, CAI) và trả mã lỗi để chặn pipeline trước apply.",
+      "whenToUse": "Phù hợp khi muốn áp guardrail bảo mật shift-left cho IaC trên Google Cloud."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. SHA phát hiện sau khi tài nguyên đã tạo — là phát hiện, không phải ngăn chặn trước apply; tài nguyên vi phạm đã tồn tại một thời gian.",
+      "whenToUse": "Phù hợp như lớp phát hiện drift/misconfiguration bổ sung sau khi triển khai."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Console không có 'preview mode' cho Terraform; không tự động hoá được trong CI/CD.",
+      "whenToUse": "Không có tình huống thực tế phù hợp; review thủ công thay bằng pull request review."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`gcloud beta terraform vet` = Terraform Validator, kiểm tra plan JSON với Policy Library.",
+    "Policy-as-code giúp chặn vi phạm trước khi triển khai (shift-left).",
+    "Org Policy là lớp chặn ở runtime; SHA là lớp phát hiện sau triển khai.",
+    "Kết hợp nhiều lớp: vet trong CI, Org Policy, SCC posture."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "terraform vet vs Security Health Analytics",
+      "differenceVi": "vet: phòng ngừa trước apply; SHA: phát hiện sau khi triển khai."
+    },
+    {
+      "services": "terraform vet vs Organization Policy",
+      "differenceVi": "vet chạy trong CI; Org Policy chặn API call trên cloud."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Before apply', 'policy violations in Terraform' → gcloud terraform vet.",
+    "eliminationKeywords": [
+      "after 'terraform apply' → loại C",
+      "custom Python script → loại A"
+    ],
+    "traps": [
+      "Chọn công cụ phát hiện (SHA) cho yêu cầu phòng ngừa"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra policy trong CI/CD",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer commit Terraform",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "terraform plan (JSON)",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "gcloud terraform vet + Policy Library",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Vi phạm?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Pipeline fail",
+        "kind": "threat"
+      },
+      {
+        "id": "n6",
+        "label": "terraform apply",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Validate Terraform with gcloud terraform vet",
+      "url": "https://cloud.google.com/docs/terraform/policy-validation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "id": "M03-Q30",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn lưu bản sao lưu Cloud SQL để phục hồi sau thảm hoạ. Bản sao lưu chứa dữ liệu khách hàng nhạy cảm. Họ yêu cầu: (1) Bản sao lưu được lưu trong một bucket GCS cụ thể do họ kiểm soát, (2) Bản sao lưu được mã hoá bằng một CMEK key do họ quản lý, (3) Ngay cả Google cũng không thể truy cập dữ liệu sao lưu nếu key mã hoá bị thu hồi. Cấu hình đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Lưu bản sao Cloud SQL vào bucket của khách hàng, mã hoá bằng CMEK, đảm bảo thu hồi key là dữ liệu không đọc được.",
+    "constraints": [
+      "Lưu ở bucket GCS do khách kiểm soát",
+      "Mã hoá bằng CMEK do khách quản lý",
+      "Thu hồi key thì không ai đọc được"
+    ],
+    "testedKnowledge": "Export Cloud SQL ra Cloud Storage, CMEK và quyền của service agent trên Cloud KMS key."
+  },
+  "keywords": [
+    {
+      "term": "specific GCS bucket they control",
+      "noteVi": "→ cần export ra bucket riêng, không phải backup nội bộ"
+    },
+    {
+      "term": "CMEK key they manage",
+      "noteVi": "→ Cloud KMS + quyền cho service agent"
+    },
+    {
+      "term": "if the encryption key is revoked",
+      "noteVi": "→ đặc tính của CMEK: vô hiệu key là dữ liệu không giải mã được"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Theo nguồn, A sai vì bỏ sót bước bắt buộc: cấp cho service agent quyền dùng Cloud KMS key. Thiếu quyền `roles/cloudkms.cryptoKeyEncrypterDecrypter` thì thao tác mã hoá bằng CMEK sẽ thất bại.",
+      "whenToUse": "Mô tả đúng hướng đi chung (export định kỳ ra GCS) và phù hợp khi quyền KMS đã được cấp sẵn từ trước."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai vì backup tự động của Cloud SQL được lưu trong storage do Google quản lý, không nằm trong bucket do khách kiểm soát, vi phạm yêu cầu (1) dù backup có thể kế thừa CMEK của instance.",
+      "whenToUse": "Phù hợp khi chỉ cần backup được mã hoá CMEK (instance CMEK) và không bắt buộc lưu vào bucket riêng."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đáp án theo nguồn: export Cloud SQL ra bucket GCS của khách, dùng CMEK, và cấp cho service agent quyền `roles/cloudkms.cryptoKeyEncrypterDecrypter`. Thu hồi/vô hiệu key thì file export không giải mã được, đáp ứng cả ba yêu cầu.",
+      "whenToUse": "Khi cần bản sao dữ liệu nằm trong bucket riêng, mã hoá bằng key do khách quản lý và có thể 'crypto-shred' bằng cách vô hiệu key."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì Cloud SQL có hỗ trợ CMEK (cho instance và backup), nên khẳng định 'luôn dùng Google-managed encryption' là sai sự thật; read replica không liên quan đến mã hoá.",
+      "whenToUse": "Read replica phù hợp khi cần mở rộng đọc hoặc chạy export mà không ảnh hưởng instance chính."
+    }
+  },
+  "coreKnowledgeVi": [
+    "CMEK yêu cầu cấp `roles/cloudkms.cryptoKeyEncrypterDecrypter` cho service agent của dịch vụ dùng key.",
+    "Vô hiệu hoá hoặc huỷ phiên bản key khiến dữ liệu mã hoá bằng key đó không giải mã được.",
+    "Backup tự động Cloud SQL lưu trong hạ tầng Google; export tạo file trong bucket của khách.",
+    "Bucket GCS có thể đặt default CMEK để mọi object ghi vào đều mã hoá bằng key của khách."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud SQL backup vs export",
+      "differenceVi": "Backup do Cloud SQL quản lý, dùng để restore instance; export tạo file SQL/CSV trong bucket của bạn."
+    },
+    {
+      "services": "CMEK vs CSEK",
+      "differenceVi": "CMEK: key nằm trong Cloud KMS do bạn quản lý; CSEK: bạn gửi key thô trong từng request, Google không lưu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề kết hợp 'bucket do tôi kiểm soát' + 'CMEK' + 'thu hồi key'.",
+    "eliminationKeywords": [
+      "automatic backups → không nằm trong bucket của khách",
+      "always use Google-managed encryption → sai sự thật"
+    ],
+    "traps": [
+      "Quên cấp quyền KMS cho service agent",
+      "Nhầm backup và export"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Export Cloud SQL mã hoá bằng CMEK",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud SQL instance",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud SQL service agent",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud KMS key (CMEK)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Bucket GCS của khách",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Key bị thu hồi → không đọc được",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "export"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "encrypt"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "ghi file"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud SQL customer-managed encryption keys",
+      "url": "https://cloud.google.com/sql/docs/mysql/cmek"
+    },
+    {
+      "title": "Cloud SQL export and import",
+      "url": "https://cloud.google.com/sql/docs/mysql/import-export"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Thao tác export của Cloud SQL thường không có tham số KMS key riêng; cách phổ biến là đặt default CMEK trên bucket đích (và cấp quyền KMS cho service agent của Cloud Storage). Ý tưởng của C (CMEK + cấp quyền encrypter/decrypter cho service agent) vẫn là đáp án tốt nhất trong các lựa chọn."
+  }
+}

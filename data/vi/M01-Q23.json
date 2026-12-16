@@ -1,0 +1,158 @@
+{
+ "id": "M01-Q23",
+ "subdomain": "3.1",
+ "topic": "BigQuery security",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty y tế lưu hồ sơ bệnh nhân trong một dataset BigQuery. Một số cột chứa PHI (Protected Health Information) rất nhạy cảm. Các analyst cần truy vấn dataset để lấy thống kê tổng hợp (đếm, trung bình theo vùng) nhưng TUYỆT ĐỐI không được thấy giá trị PHI của từng cá nhân. Các data scientist xây dựng mô hình ML cần thấy phiên bản đã pseudonymize của các cột PHI. Bạn nên cấu hình BigQuery thế nào để hỗ trợ CẢ HAI trường hợp từ cùng một dataset?",
+ "questionAnalysisVi": {
+  "problem": "Cùng một bảng, các nhóm người dùng khác nhau cần thấy dạng khác nhau của cột PHI mà không nhân bản dữ liệu.",
+  "constraints": [
+   "Analyst không bao giờ thấy giá trị PHI thật",
+   "Data scientist cần dạng pseudonymized",
+   "Dùng cùng một dataset"
+  ],
+  "testedKnowledge": "BigQuery column-level security với policy tags và dynamic data masking (Masked Reader vs Fine-Grained Reader)."
+ },
+ "keywords": [
+  {
+   "term": "must NEVER see individual PHI values",
+   "noteVi": "→ analyst phải bị che (masking)"
+  },
+  {
+   "term": "pseudonymized versions",
+   "noteVi": "→ cần giá trị thay thế nhất quán, ví dụ hash"
+  },
+  {
+   "term": "from the same dataset",
+   "noteVi": "→ loại đáp án tạo bản sao dataset"
+  },
+  {
+   "term": "aggregate statistics",
+   "noteVi": "→ masking vẫn cho phép group by/count"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sai: Hai bản sao dataset vi phạm yêu cầu 'from the same dataset', gây tốn chi phí lưu trữ, khó đồng bộ và tăng bề mặt rủi ro PHI.",
+   "whenToUse": "Phù hợp khi cần chia sẻ dữ liệu ra ngoài tổ chức/khác dự án, nơi tạo bản de-identified riêng (bằng Sensitive Data Protection) là an toàn hơn."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Sai theo đáp án gốc: trộn lẫn khái niệm. Cấp Fine-Grained Reader cho analyst nghĩa là họ đọc được giá trị PHI thật trên cột; authorized view + DLP chỉ là cách làm thủ công, phức tạp hơn tính năng masking gốc.",
+   "whenToUse": "Phù hợp khi cần logic biến đổi tuỳ biến mà data masking rule không hỗ trợ, triển khai qua authorized view hoặc remote function gọi Sensitive Data Protection."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Sai: Không có 'custom role bypass masking'; truy cập cột do Fine-Grained Reader trên policy tag quyết định. Đồng thời cách này không tạo được dạng pseudonymized cho data scientist.",
+   "whenToUse": "Phù hợp khi chỉ cần chặn hoàn toàn một nhóm khỏi cột nhạy cảm (column-level access control) mà không cần dạng che."
+  },
+  "D": {
+   "isCorrect": true,
+   "explanation": "Đúng theo đáp án: Dynamic data masking gắn data policy (vd SHA-256) vào policy tag của cột PHI. Người có Masked Reader thấy giá trị hash, vẫn dùng được cho group by/count. Lưu ý: vai trò để thấy giá trị gốc thực tế là Fine-Grained Reader (không có role tên 'Unmasked Reader'), và giá trị hash mới là dạng pseudonymized, nên phân vai đúng hơn là data scientist nhận Masked Reader với rule SHA-256, analyst nhận rule nullify/default.",
+   "whenToUse": "Lựa chọn phù hợp nhất khi nhiều nhóm cần các mức nhìn khác nhau trên cùng cột mà không nhân bản dữ liệu."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Policy tags (taxonomy, nay trong Dataplex/Data Catalog) gắn vào cột để bật **column-level security**.",
+  "**Fine-Grained Reader** (`roles/datacatalog.categoryFineGrainedReader`) thấy giá trị gốc.",
+  "**Masked Reader** (`roles/bigquerydatapolicy.maskedReader`) thấy giá trị đã che theo masking rule: SHA-256, nullify, default value, email mask...",
+  "Hash SHA-256 nhất quán nên vẫn join/group by được (pseudonymization).",
+  "Dynamic data masking áp dụng lúc truy vấn, không thay đổi dữ liệu lưu trữ."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Column-level access control vs Dynamic data masking",
+   "differenceVi": "Column-level access control chặn hẳn (lỗi truy cập); dynamic data masking trả về giá trị đã che cho người có Masked Reader."
+  },
+  {
+   "services": "Dynamic data masking vs Sensitive Data Protection de-identification",
+   "differenceVi": "Masking áp dụng lúc đọc trong BigQuery; SDP biến đổi và ghi ra dữ liệu mới."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Cùng bảng, nhiều nhóm thấy dạng khác nhau của cột → dynamic data masking + policy tags.",
+  "eliminationKeywords": [
+   "tạo bản sao dataset → loại",
+   "custom role bypass masking → loại"
+  ],
+  "traps": [
+   "Tên role trong đáp án có thể không chính xác (Unmasked Reader), chọn theo khái niệm",
+   "Nhầm Fine-Grained Reader là role xem dữ liệu đã che"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Dynamic data masking trên cột PHI",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Analyst / Data scientist",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "BigQuery query",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Policy tag + data policy",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Role của người dùng?",
+    "kind": "decision"
+   },
+   {
+    "id": "n5",
+    "label": "Thấy hash SHA-256",
+    "kind": "result"
+   },
+   {
+    "id": "n6",
+    "label": "Thấy giá trị gốc",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "Masked Reader"
+   },
+   {
+    "from": "n4",
+    "to": "n6",
+    "label": "Fine-Grained Reader"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Introduction to data masking",
+   "url": "https://cloud.google.com/bigquery/docs/column-data-masking-intro"
+  },
+  {
+   "title": "Introduction to column-level access control",
+   "url": "https://cloud.google.com/bigquery/docs/column-level-security-intro"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "needs-review",
+  "noteVi": "D là đáp án tốt nhất về khái niệm, nhưng mô tả trong đáp án chưa chính xác: BigQuery không có role 'Unmasked Reader' (người thấy giá trị gốc cần Fine-Grained Reader; người thấy giá trị che cần Masked Reader). Ngoài ra data scientist cần dạng pseudonymized (hash), trong khi đáp án lại cho họ thấy full column. Data Catalog policy tags nay quản lý qua Dataplex."
+ }
+}

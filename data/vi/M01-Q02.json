@@ -1,0 +1,160 @@
+{
+ "id": "M01-Q02",
+ "subdomain": "1.1",
+ "topic": "Cloud Identity & Directory Sync",
+ "difficulty": "medium",
+ "questionTranslationVi": "Active Directory on-premises của tổ chức bạn là identity provider có thẩm quyền (nguồn chuẩn). Bạn cần đồng bộ người dùng sang Cloud Identity để họ có thể đăng nhập Google Cloud Console bằng thông tin đăng nhập và mật khẩu AD hiện có. Việc đồng bộ phải tự động, và mật khẩu phải được xác thực với AD — không được lưu trữ trong Google. Tổ hợp công cụ nào đạt được điều này?",
+ "questionAnalysisVi": {
+  "problem": "Cần provisioning tự động user từ AD sang Cloud Identity và SSO sao cho xác thực mật khẩu diễn ra tại AD.",
+  "constraints": [
+   "AD là nguồn danh tính chuẩn",
+   "Đồng bộ phải tự động",
+   "Mật khẩu KHÔNG được lưu ở Google, phải xác thực với AD",
+   "User đăng nhập Console bằng tài khoản Cloud Identity"
+  ],
+  "testedKnowledge": "Vai trò của GCDS (provisioning) và SAML SSO với AD FS (authentication)."
+ },
+ "keywords": [
+  {
+   "term": "sync users to Cloud Identity",
+   "noteVi": "→ cần provisioning: GCDS"
+  },
+  {
+   "term": "passwords should be validated against AD",
+   "noteVi": "→ cần SSO/federation (SAML), không sync password"
+  },
+  {
+   "term": "not stored in Google",
+   "noteVi": "→ loại các phương án đồng bộ mật khẩu"
+  },
+  {
+   "term": "automated",
+   "noteVi": "→ GCDS chạy theo lịch"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "GCDS đồng bộ một chiều user và group từ AD sang Cloud Identity theo lịch, không cần đồng bộ mật khẩu. SAML SSO với AD FS làm IdP khiến Google chuyển hướng đăng nhập về AD FS, mật khẩu được kiểm tra tại AD và không bao giờ lưu ở Google. Đây là kiến trúc chuẩn Google khuyến nghị.",
+   "whenToUse": "Mô hình tham chiếu khi AD là nguồn chuẩn: GCDS lo provisioning, AD FS (hoặc Entra ID) lo authentication qua SAML."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "OAuth 2.0 là framework ỦY QUYỀN, không phải giao thức SSO để Google xác thực người dùng; Cloud Identity hỗ trợ SSO qua SAML (và OIDC), và AD on-prem không phải OAuth authorization server. Vì vậy phần SSO của phương án này không hoạt động.",
+   "whenToUse": "OAuth 2.0 phù hợp khi một ứng dụng cần được ủy quyền truy cập API thay mặt người dùng, ví dụ app gọi Google Drive API."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Workforce Identity Federation cho phép truy cập mà KHÔNG có tài khoản Cloud Identity, trong khi đề yêu cầu đồng bộ user vào Cloud Identity. Ngoài ra AD on-prem không trực tiếp là OIDC provider (cần AD FS).",
+   "whenToUse": "Phù hợp khi tổ chức không muốn đồng bộ user vào Cloud Identity, ví dụ dùng Okta/Entra ID làm IdP và chỉ cần truy cập tài nguyên Google Cloud qua console federation hoặc gcloud."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Managed Microsoft AD là dịch vụ chạy domain controller trên Google Cloud cho workload Windows; trust với AD on-prem không tự động tạo user trong Cloud Identity. Không có cơ chế 'sync natively' nào thay thế GCDS.",
+   "whenToUse": "Dùng khi cần AD trên Google Cloud cho VM Windows, ứng dụng LDAP/Kerberos, với forest trust về AD on-prem."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**GCDS** đồng bộ một chiều (AD/LDAP → Cloud Identity) user, group; có thể chạy theo lịch.",
+  "**SAML SSO** chuyển xác thực sang IdP bên ngoài (AD FS, Entra ID, Okta); mật khẩu không lưu ở Google.",
+  "Provisioning (tạo tài khoản) và authentication (xác minh đăng nhập) là hai việc riêng biệt.",
+  "Super admin nên đăng nhập trực tiếp với Google để có đường vào khẩn cấp khi IdP lỗi."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "GCDS vs SAML SSO",
+   "differenceVi": "GCDS tạo/cập nhật tài khoản; SAML SSO xác thực người dùng khi đăng nhập."
+  },
+  {
+   "services": "Cloud Identity + SSO vs Workforce Identity Federation",
+   "differenceVi": "Cloud Identity cần đồng bộ tài khoản; Workforce Identity Federation cho truy cập không cần tài khoản Google."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề có 'AD là nguồn chuẩn' + 'sync' + 'mật khẩu không lưu ở Google' → GCDS + SAML SSO.",
+  "eliminationKeywords": [
+   "OAuth 2.0 → không phải SSO protocol",
+   "without Cloud Identity accounts → mâu thuẫn với yêu cầu sync",
+   "Managed Microsoft AD → không sync sang Cloud Identity"
+  ],
+  "traps": [
+   "Nghĩ GCDS đồng bộ mật khẩu (có tuỳ chọn nhưng không cần khi dùng SSO).",
+   "Nhầm Managed Microsoft AD là công cụ đồng bộ danh tính."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Đồng bộ và SSO từ AD",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "AD on-prem",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "GCDS (sync định kỳ)",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Cloud Identity",
+    "kind": "service"
+   },
+   {
+    "id": "n4",
+    "label": "Người dùng mở Console",
+    "kind": "actor"
+   },
+   {
+    "id": "n5",
+    "label": "AD FS (SAML IdP)",
+    "kind": "control"
+   },
+   {
+    "id": "n6",
+    "label": "Đăng nhập thành công",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "user/group"
+   },
+   {
+    "from": "n4",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "SAML redirect"
+   },
+   {
+    "from": "n5",
+    "to": "n6",
+    "label": "xác thực với AD"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "About Google Cloud Directory Sync",
+   "url": "https://support.google.com/a/answer/106368"
+  },
+  {
+   "title": "Federating Google Cloud with Active Directory",
+   "url": "https://cloud.google.com/architecture/identity/federating-gcp-with-active-directory-introduction"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

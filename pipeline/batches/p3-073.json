@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-302",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Shift Left Security - Definition",
+  "difficulty": "easy",
+  "question": "What does 'Shift Left Security' mean in the PCSE exam context?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shift Left in PCSE exam context: (1) Terraform Validator catches IaC policy violations before terraform apply; (2) SAST/SCA tools in CI/CD catch code/dependency issues before build; (3) Container scanning catches image vulnerabilities before deployment; (4) Branch protection catches policy violations before merge. The principle: the earlier you catch a security issue, the cheaper and faster it is to fix. Late detection (post-deployment) means production exposure and complex remediation.\n\nElimination: A is wrong — Shift Left is a software development timeline concept, not organizational structure. C is wrong — it's about TIMING in the development process, not direction of code review. D is wrong — applying security after deployment is the opposite of Shift Left.",
+  "options": {
+   "A": "Moving the security team to the left side of the organization chart",
+   "B": "Moving security testing and enforcement earlier in the development lifecycle — ideally catching issues in code review or CI/CD BEFORE resources are provisioned or images deployed",
+   "C": "Prioritizing left-to-right code review",
+   "D": "Applying security controls after deployment"
+  }
+ },
+ {
+  "id": "S4-303",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "VM Manager - Fleet-wide CVE Assessment",
+  "difficulty": "medium",
+  "question": "A VM is running a kernel version with a known critical CVE. You have VM Manager enabled. What is the FASTEST way to identify ALL affected VMs in your fleet?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VM Manager OS Inventory continuously collects and stores OS details (kernel version, installed packages) from all managed VMs. A single inventory query returns all VMs running the vulnerable kernel version across the entire fleet — no SSH required. This is the designed solution for fleet-wide CVE impact assessment in GCP, enabling security teams to go from 'vulnerability announced' to 'full impact list' in seconds.\n\nElimination: A is wrong — SSH into each VM is extremely slow for large fleets and requires network access to every VM. C is wrong — SCC SHA checks GCP resource CONFIGURATIONS for misconfigurations; it doesn't scan VM kernel versions against CVE databases (that's Container Analysis for containers, VM Manager for VMs). D is wrong — Cloud Asset Inventory tracks GCP resource metadata (VM type, network, IAM); it doesn't track OS-level package/kernel versions installed inside VMs.",
+  "options": {
+   "A": "SSH into each VM and run uname -r",
+   "B": "Query VM Manager OS Inventory for VMs with the specific kernel version using the inventory data collected by the OS Config agent",
+   "C": "Enable SCC SHA to detect the vulnerable kernel",
+   "D": "Use Cloud Asset Inventory to query VM metadata"
+  }
+ },
+ {
+  "id": "S4-304",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Immutable Infrastructure Security Advantages",
+  "difficulty": "medium",
+  "question": "What is the key security advantage of the 'Immutable Infrastructure' approach (Golden Image + Rolling Update) over patching running VMs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Immutable infrastructure security advantages: (1) Consistency: every VM is identical because they all come from the same Golden Image; (2) No drift: impossible to accumulate configuration changes over time — the VM is destroyed and recreated; (3) Clean state: no leftover files, incomplete patches, or residual malware from old VMs; (4) Tested: the Golden Image goes through CI/CD testing before deployment; (5) Auditability: the exact image content is known and tracked by image digest. In-place patching can leave VMs in inconsistent states if patches fail partway through.\n\nElimination: A is wrong — building new images and replacing VMs can be more expensive in some cases. C is wrong — speed comparison varies; the advantage is security and consistency, not raw speed. D is wrong — disk space is not the primary consideration.",
+  "options": {
+   "A": "It is cheaper than patching running VMs",
+   "B": "Every replacement VM is built from a freshly validated, known-good image — eliminating configuration drift, ensuring consistency, and removing the risk of partial/failed patches that leave VMs in an inconsistent state",
+   "C": "It is faster to deploy than running apt-get upgrade",
+   "D": "It requires less disk space"
+  }
+ },
+ {
+  "id": "S4-305",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Push to Tag Trigger",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Build Trigger - Push to tag' pattern and its security implication?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "'Push to tag' Cloud Build triggers: (1) Only fire when a git tag matching a pattern (e.g., 'v*.*.*') is pushed; (2) Tags require deliberate action — a developer must explicitly tag a commit to trigger the production pipeline; (3) This prevents accidental production deployments from every commit; (4) Combined with tag signing (GPG-signed tags) and branch protection, provides additional gates in the release process; (5) The tag acts as an explicit 'release intent' signal.\n\nElimination: A is wrong — push-to-tag triggers only fire on tag pushes, not every commit. C is wrong — this refers to git tags in the source repository, not GCP resource labels/tags. D is wrong — push-to-tag is a valid security pattern requiring deliberate action; the security level depends on who can create/push tags.",
+  "options": {
+   "A": "It creates a trigger for every git commit",
+   "B": "A trigger that fires when a specific git tag is pushed (e.g., v1.2.3) — security implication: only tagged commits trigger production builds, ensuring that informal development commits never accidentally reach production, and tags require deliberate action by the developer",
+   "C": "It triggers builds only when TAGs are added to GCP resources",
+   "D": "Push to tag triggers are less secure than push to branch triggers"
+  }
+ },
+ {
+  "id": "S4-306",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Attestation vs Signing",
+  "difficulty": "hard",
+  "question": "What is the correct terminology: does Binary Authorization 'sign' images or 'attest' to them?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The distinction matters: (1) The IMAGE is not modified — its digest stays the same; (2) An ATTESTATION is a separate metadata object (an 'Occurrence' in Container Analysis) that contains a cryptographic signature over the image digest; (3) The signature says 'I (the Attestor) assert that image with digest sha256:XYZ meets the stated requirement'; (4) The image and attestation are separate artifacts — the image is in the registry, the attestation is in Container Analysis. The Attestor CREATES attestations; it doesn't modify images.\n\nElimination: A is wrong — the image itself is never modified by Binary Authorization; only separate attestation metadata is created. C is wrong — signing (modifying an artifact) and attesting (creating separate metadata) are technically distinct operations. D is wrong — attestations are created by customer-defined Attestors with their own KMS keys, not by a Google-run process.",
+  "options": {
+   "A": "Binary Authorization signs images with a digital signature embedded in the image layers",
+   "B": "Binary Authorization creates 'Attestations' — metadata objects stored in Container Analysis that cryptographically assert something about an image without modifying the image itself",
+   "C": "Both terms are interchangeable in the PCSE context",
+   "D": "Binary Authorization 'certifies' images through a Google-run process"
+  }
+ },
+ {
+  "id": "S4-307",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Service Account Governance - Creation Control",
+  "difficulty": "medium",
+  "question": "What is the security purpose of 'restricting service account creation' via Organization Policy?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Service account creation restriction (via IAM policy: remove roles/iam.serviceAccountCreator from developers) or Org Policy: (1) Without restriction, a developer can create a SA, grant it high permissions, generate a key, and use it to bypass normal data access controls; (2) Service account proliferation makes IAM auditing difficult; (3) Best practice: service accounts are created through IaC (Terraform) with appropriate review, not ad-hoc by individuals; (4) Org Policy can restrict SA key creation (constraints/iam.disableServiceAccountKeyCreation) to prevent long-lived key files.\n\nElimination: A is wrong — SA creation is a security governance concern, not a billing concern. C is wrong — SA creation doesn't significantly affect log volume. D is wrong — GKE performance is unrelated to SA creation policies.",
+  "options": {
+   "A": "Reduces the number of GCP bills",
+   "B": "Preventing unauthorized creation of service accounts limits the ability of developers to create privileged identities that could be used to escalate permissions or exfiltrate data outside of approved IAM governance processes",
+   "C": "Reduces the number of Cloud Logging entries",
+   "D": "Improves GKE cluster performance"
+  }
+ },
+ {
+  "id": "S4-308",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build SA - Terraform Least Privilege",
+  "difficulty": "hard",
+  "question": "What is the 'cloudbuild-service-account' permission model when using private Cloud Build pools with a Terraform pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build service account for Terraform: (1) Create: terraform-apply-sa@project.iam.gserviceaccount.com; (2) Grant: only the specific permissions needed (e.g., roles/compute.networkAdmin for network resources, roles/storage.objectAdmin for state bucket, roles/binaryauthorization.attestorsAdmin for Binary Authorization); (3) Associate with the Cloud Build trigger; (4) Cloud Build workers run terraform commands AS this SA; (5) Scope: if this SA is compromised (via a malicious build step), it can only affect the resources this SA has permissions for.\n\nElimination: A is wrong — the default compute SA has broad permissions and violates least privilege. C is wrong — roles/owner on the state project is too broad; only specific Terraform resource permissions are needed. D is wrong — using human credentials in automated pipelines is a security anti-pattern (non-repudiation, rotation issues).",
+  "options": {
+   "A": "Use the default compute service account",
+   "B": "Create a dedicated Terraform SA with only the required resource permissions; grant it to the Cloud Build trigger; the Cloud Build workers assume this SA's identity for all terraform commands — following least privilege",
+   "C": "Grant the Cloud Build SA roles/owner on the Terraform state project",
+   "D": "Use human operator credentials for terraform commands"
+  }
+ },
+ {
+  "id": "S4-309",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Vulnerability Remediation Workflow",
+  "difficulty": "hard",
+  "question": "Container Analysis detects that a container image has the vulnerability CVE-2023-44487 (HTTP/2 Rapid Reset). What is the COMPLETE remediation workflow?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete vulnerability remediation workflow: (1) Identify affected images via Container Analysis findings query; (2) Update the vulnerable package/base image in source; (3) CI/CD pipeline: rebuild → Container Analysis scans → verify no critical CVE → attestation created → promote through environments; (4) Deploy via rolling update (GKE) or new revision (Cloud Run); (5) Verify old pods replaced; (6) Container Analysis should show finding as resolved (new image doesn't contain the vulnerability). This is the PCSE-preferred end-to-end remediation pattern.\n\nElimination: A is wrong — deleting from registry doesn't fix running containers. C is wrong — restarting pods pulls the SAME vulnerable image (unless you've updated the deployment to use a new image). D is wrong — patching inside a running container is mutable infrastructure anti-pattern and won't survive pod restarts.",
+  "options": {
+   "A": "Delete the image from Artifact Registry",
+   "B": "Update the vulnerable package in the base image → rebuild all affected images via CI/CD → Container Analysis rescans the new images → confirm no CVE-2023-44487 finding → attestations are created → Binary Authorization allows the new images to deploy → rolling update replaces old pods",
+   "C": "Restart all GKE pods",
+   "D": "Apply the patch only to running containers using kubectl exec"
+  }
+ },
+ {
+  "id": "S4-310",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GKE Workload Security Report - SCC",
+  "difficulty": "medium",
+  "question": "What is the purpose of 'GKE Workload Security Report' in SCC?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Workload Security Report (via SCC or GKE Security Posture): (1) Scans all deployed workloads (pods, deployments) in GKE clusters; (2) Identifies: privileged containers, hostPID/hostNetwork/hostIPC usage, dangerous Linux capabilities (CAP_SYS_ADMIN), missing readOnly root filesystem, missing resource limits/requests, containers running as root; (3) Provides findings per workload with severity and remediation guidance. This is the dynamic workload analysis complement to Static Binary Authorization (which checks at deploy time).\n\nElimination: A is wrong — workload costs are tracked in Cloud Billing; Security Report is about security posture. C is wrong — network traffic analysis is done with VPC Flow Logs and ETD. D is wrong — GKE version compliance is tracked via SCC findings related to GKE version, but Workload Security Report is about running workload configurations.",
+  "options": {
+   "A": "A report of all GKE workload costs",
+   "B": "SCC's report that evaluates GKE workload security configurations: identifies pod security issues (privileged containers, excessive capabilities, hostNetwork/hostPID usage, missing resource limits) and provides recommendations",
+   "C": "A network traffic report for GKE pods",
+   "D": "A report of GKE cluster version compliance"
+  }
+ },
+ {
+  "id": "S4-311",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Audit Logs - callerIp Field",
+  "difficulty": "medium",
+  "question": "What is the GCP Audit Logs 'requestMetadata.callerIp' field and how is it used in security investigations?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "requestMetadata.callerIp in Cloud Audit Logs: (1) Records the source IP of the API call; (2) For GCP service-to-service calls: may show internal GCP IP ranges; (3) For external calls: shows the public IP of the caller; (4) Security use: 'Who made this API call and from where?' — correlate with threat intelligence to detect calls from known malicious IPs; (5) ETD uses this field for UEBA (unusual geography detection).\n\nElimination: A is wrong — the server IP is not recorded in callerIp; it identifies the CALLER. C is wrong — Load Balancer IPs would appear in different fields; callerIp is the REQUESTER's IP. D is wrong — for external API calls, callerIp shows the external client IP, not internal infrastructure.",
+  "options": {
+   "A": "It identifies the server IP that processed the request",
+   "B": "It contains the IP address of the entity that made the API call — used to identify the geographic origin of a request, detect calls from unexpected locations, or correlate API calls with network connection events in VPC Flow Logs",
+   "C": "It identifies the GCP Cloud Load Balancer IP",
+   "D": "It identifies the internal GCP infrastructure IP"
+  }
+ },
+ {
+  "id": "S4-312",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "IAM Policy Intelligence",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Asset Inventory Policy Intelligence' and how does it help reduce security risk?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud IAM Policy Intelligence tools: (1) IAM Recommender: analyzes role usage over 90 days and suggests removing unused role bindings; (2) Role Recommender: suggests least-privilege replacement roles for basic roles (Owner, Editor, Viewer); (3) Policy Simulator: preview the impact of an IAM policy change BEFORE applying it — 'if I remove role X from user Y, what access do they lose?'; (4) Troubleshooter: diagnose 'why does this principal have/not have access to this resource?'. Together: continuously reduce excessive permissions and prevent accidental lockout.\n\nElimination: A is wrong — Policy Intelligence is about IAM optimization, not billing. C is wrong — Policy Intelligence analyzes IAM usage, not Terraform code. D is wrong — Policy Intelligence is an IAM tool; SCC handles broader security posture.",
+  "options": {
+   "A": "Policy Intelligence provides billing optimization recommendations",
+   "B": "Policy Intelligence (IAM Recommender, Role Recommender, Policy Simulator) analyzes IAM policy usage to: identify unused roles/permissions, recommend least-privilege roles, and simulate policy changes before applying them to avoid accidental access loss",
+   "C": "Policy Intelligence scans Terraform code for policy violations",
+   "D": "Policy Intelligence replaces SCC for compliance monitoring"
+  }
+ },
+ {
+  "id": "S4-313",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Finding Category Filtering",
+  "difficulty": "medium",
+  "question": "What is 'Security Health Analytics subcategory filtering' and why might a security team use it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC finding categorization: SHA findings are organized into categories: IAM, NETWORK_SECURITY, STORAGE, ENCRYPTION, CONTAINERS, etc. Security teams can: (1) Filter the SCC dashboard by category to focus attention; (2) Assign specific categories to specific teams (network team handles NETWORK_SECURITY findings, storage team handles STORAGE findings); (3) Track progress by category; (4) Create SCC notification configs that route specific categories to relevant Slack channels or ticketing queues. This enables organized, team-appropriate remediation workflows.\n\nElimination: A is wrong — SHA subcategory filtering is about finding TYPES, not which projects are scanned. C is wrong — filtering the view doesn't block scans; SHA continues scanning for all finding types. D is wrong — SHA subcategory filtering is available in Standard tier.",
+  "options": {
+   "A": "It limits SHA to scanning specific projects only",
+   "B": "Security teams can filter findings in SCC by subcategory (IAM findings, network findings, storage findings, encryption findings) to prioritize remediation by attack surface area — e.g., focusing all 'storage misconfigurations' before addressing 'network misconfigurations'",
+   "C": "Subcategory filtering blocks certain types of scans",
+   "D": "SHA filtering requires SCC Premium tier"
+  }
+ },
+ {
+  "id": "S4-314",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC ETD - Tor Exit Node Detection",
+  "difficulty": "medium",
+  "question": "What is 'ETD detection of Tor Exit Node communication' and why is it significant?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ETD Tor Exit Node detection: (1) ETD maintains a list of known Tor exit node IP addresses (from threat intelligence); (2) Analyzes VPC Flow Logs for traffic to/from these IPs; (3) A finding is generated when a GCP resource communicates with a Tor exit node; (4) Significance: (a) Attackers use Tor to hide their C2 server's true location; (b) Compromised VMs contacting Tor may indicate malware with anonymous communication capability; (c) Insider trying to exfiltrate data anonymously via Tor. In most enterprise GCP environments, Tor communication is not expected and should be investigated.\n\nElimination: A is wrong — in enterprise GCP environments, production services communicating with Tor exit nodes is highly suspicious. C is wrong — ETD analyzes VPC Flow Logs which cover any GCP resource in a VPC (VMs, GKE nodes, Cloud SQL, etc.). D is wrong — VPC Flow Logs capture TCP/UDP traffic on any port; Tor can use various ports.",
+  "options": {
+   "A": "Tor communication is normal for privacy-focused applications",
+   "B": "When a GCP resource communicates with a known Tor exit node IP, ETD flags it — indicating either: an attacker using Tor for anonymized C2 communication, or an employee trying to bypass network monitoring. Both scenarios warrant investigation",
+   "C": "Tor detection only works on Compute Engine VMs",
+   "D": "Tor exit node communication is only flagged for HTTP traffic"
+  }
+ },
+ {
+  "id": "S4-315",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Monitoring Alerts vs SCC Notifications",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Monitoring Alert Policy' and how does it differ from an SCC notification?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Comparison: Cloud Monitoring Alerts: (1) Input: metrics (time-series numeric data); (2) Trigger: threshold violation (metric > X for Y minutes); (3) Example: alert when error rate > 5% for 5 minutes; (4) Channels: email, PagerDuty, Pub/Sub, Slack (via webhook). SCC Notifications: (1) Input: security findings; (2) Trigger: finding created/updated matching filter; (3) Example: notify when CRITICAL finding is created; (4) Channel: Pub/Sub only (then route from there). For security: use both — Cloud Monitoring alerts for operational anomalies that indicate security issues (authentication error rate spike), SCC notifications for explicit security findings.\n\nElimination: A is wrong — they use different input data types and trigger mechanisms. C is wrong — Cloud Monitoring supports multiple channels; SCC notifications use Pub/Sub (then you route from Pub/Sub to any channel). D is wrong — both support cross-service monitoring; the difference is metrics vs. findings.",
+  "options": {
+   "A": "They are identical; Cloud Monitoring and SCC use the same alert system",
+   "B": "Cloud Monitoring Alert Policies trigger based on METRIC thresholds (CPU > 80%, error rate > 5%, custom log-based metric count > N); SCC Notifications trigger when specific SECURITY FINDINGS are created or updated in SCC",
+   "C": "SCC notifications can only send emails; Cloud Monitoring can use Pub/Sub",
+   "D": "Cloud Monitoring is for infrastructure; SCC notifications are only for containers"
+  }
+ },
+ {
+  "id": "S4-316",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Organization Policy - Logging Security",
+  "difficulty": "hard",
+  "question": "What are 'GCP Organization Policy Constraints' and how do they relate to logging security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Org Policy for logging security: (1) Prevent disabling audit logs: using IAM Deny policies to prevent iam.auditConfigs.update ensures Data Access Logs stay enabled; (2) Constraints that enforce logging to specific destinations; (3) Combined with Admin Activity Logs being non-disableable (a platform guarantee), Org Policy adds protection for Data Access Logs and custom log configurations. This is critical for compliance environments where 'someone disabled logging to hide their tracks' must be prevented.\n\nElimination: A is wrong — billing limits are set in Cloud Billing; Org Policies control resource configurations. C is wrong — Org Policies and IAM policies are different: Org Policies restrict what resources CAN BE CONFIGURED; IAM controls what principals CAN DO. D is wrong — Org Policies apply across many service domains: compute, storage, logging, networking, etc.",
+  "options": {
+   "A": "Org Policy Constraints are billing limits",
+   "B": "Org Policy Constraints are guardrails applied at organization/folder/project levels that PREVENT specific configurations — e.g., constraints/logging.disableCustomLogs can prevent users from disabling Data Access Logs; ensuring critical security logs cannot be turned off",
+   "C": "Org Policy Constraints are the same as IAM policies",
+   "D": "Org Policy Constraints only apply to network configurations"
+  }
+ },
+ {
+  "id": "S4-317",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Chronicle - GCP Log Ingestion",
+  "difficulty": "hard",
+  "question": "What is the 'Chronicle Ingestion' mechanism for GCP logs and how does it work?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Chronicle (Google Security Operations) GCP integration: (1) Native integration: as a Google product, Chronicle has a direct log ingestion path from Cloud Logging without requiring Pub/Sub setup; (2) Pub/Sub method: traditional Log Sink → Pub/Sub → Chronicle pull subscription; (3) Once in Chronicle, logs are normalized to UDM and available for YARA-L rules and investigation; (4) GCP audit logs, VPC Flow Logs, DNS logs — all can be fed to Chronicle. The native integration simplifies the architecture.\n\nElimination: A is wrong — Chronicle ingests structured log data via API, not manual CSV imports. C is wrong — GCP logs can and should be sent to Chronicle for SIEM analysis. D is wrong — Chronicle accepts and normalizes many log formats including structured JSON from GCP.",
+  "options": {
+   "A": "Chronicle manually imports logs via CSV files",
+   "B": "Chronicle can ingest GCP logs via: (1) Cloud Logging export to Pub/Sub with Chronicle pulling from the subscription, OR (2) Google Cloud direct ingestion (native integration where Chronicle pulls directly from Cloud Logging without Pub/Sub configuration)",
+   "C": "GCP logs cannot be sent to Chronicle",
+   "D": "Chronicle only accepts logs in SYSLOG format"
+  }
+ },
+ {
+  "id": "S4-318",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Cross-Project Scopes",
+  "difficulty": "hard",
+  "question": "What is a 'Cloud Logging Metric Scope' and how does it support cross-project security monitoring?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Monitoring/Logging scopes for cross-project visibility: (1) Add multiple projects as 'monitored projects' to a central 'scoping project'; (2) From the scoping project's Logs Explorer, query across ALL included projects simultaneously; (3) From Cloud Monitoring, create alerts that consider metrics from all included projects; (4) Security team in the Security Logging Project can see all 500 production projects' data without switching contexts. This is the recommended pattern for centralized security operations.\n\nElimination: A is wrong — scoping is a monitoring/logging feature, not a billing concept. C is wrong — Metric Scopes expand capability, they don't limit it by project size. D is wrong — Metric/Logging Scopes work on Cloud Logging native buckets, not just BigQuery.",
+  "options": {
+   "A": "A billing scope for Cloud Logging",
+   "B": "A Metric Scope (or Logs Scope) allows a Cloud Logging or Cloud Monitoring project to include metrics and logs from multiple GCP projects, providing a unified view across many projects from a single pane — critical for a centralized security team monitoring all projects",
+   "C": "A scope that limits Cloud Logging features by project size",
+   "D": "A Metric Scope is only for BigQuery-exported logs"
+  }
+ },
+ {
+  "id": "S4-319",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Tier Comparison",
+  "difficulty": "medium",
+  "question": "What are the key differences between 'SCC Standard,' 'SCC Premium,' and 'SCC Enterprise' for the PCSE exam?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCSE exam must-know SCC tier differences: Standard (no cost): SHA (misconfig detection), Web Security Scanner (basic app scanning). Premium (per-project cost): ETD (behavioral threat detection), Attack Path Simulation, Compliance Monitoring (PCI-DSS, CIS benchmarks), Container Threat Detection (eBPF), VM Threat Detection. Enterprise: all Premium plus: multi-cloud security posture (AWS/Azure scanning), Risk Engine (financial risk quantification), enhanced Chronicle SIEM integration, Continuous Threat Exposure Management (CTEM).\n\nElimination: A is wrong — they have significantly different capabilities and pricing. C is wrong — tiers are not based on organization size or type; they're feature tiers. D is wrong — Binary Authorization is independent of SCC tiers.",
+  "options": {
+   "A": "They are identical in capability",
+   "B": "Standard (free): SHA + Web Security Scanner. Premium (paid): adds ETD, Attack Path Simulation, Compliance Monitoring, Container Threat Detection, VM Threat Detection. Enterprise (highest tier): adds multi-cloud posture (AWS/Azure), Risk Engine, deeper Chronicle integration, CTEM features",
+   "C": "Standard is for small orgs; Premium is for enterprises; Enterprise is for governments only",
+   "D": "Only Enterprise includes Binary Authorization integration"
+  }
+ },
+ {
+  "id": "S4-320",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud IDS vs DIY Packet Mirroring",
+  "difficulty": "hard",
+  "question": "What is 'Cloud IDS' and how does it differ from 'Packet Mirroring with your own IDS appliances'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud IDS vs. DIY: Cloud IDS: (1) Google manages IDS instances, updates, signatures; (2) Powered by Palo Alto Networks' threat detection; (3) Simpler: create Cloud IDS endpoint, point Packet Mirroring to it; (4) Less flexibility: limited to PA's rule set. DIY Packet Mirroring + Suricata/Palo Alto appliances: (1) You manage IDS VMs (updates, scaling, HA); (2) Full control over rules, signatures, custom detections; (3) Can integrate with your own threat intelligence; (4) Higher operational cost. Choose Cloud IDS for simplicity; DIY for full control.\n\nElimination: A is wrong — Cloud IDS is a managed service built on Packet Mirroring; they're related but Cloud IDS adds managed IDS intelligence. C is wrong — both analyze all TCP/UDP traffic at the network packet level (Layer 4+). D is wrong — Cloud IDS pricing may be competitive with maintaining your own IDS infrastructure.",
+  "options": {
+   "A": "They are the same service",
+   "B": "Cloud IDS is a fully MANAGED intrusion detection service powered by Palo Alto Networks; you point traffic to Cloud IDS endpoints (no appliance management). DIY Packet Mirroring + your own IDS: you manage the IDS appliances, updates, signatures, scaling — full control but higher operational overhead",
+   "C": "Cloud IDS only works for HTTP traffic; Packet Mirroring works for all traffic",
+   "D": "DIY is always cheaper than Cloud IDS"
+  }
+ },
+ {
+  "id": "S4-321",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud KMS - Binary Authorization Integration",
+  "difficulty": "hard",
+  "question": "What is the role of 'Cloud KMS' in Binary Authorization's attestation workflow?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS role in Binary Authorization: (1) Create: asymmetric signing key pair in Cloud KMS (PKIX/RSA or ECDSA); (2) Associate: the Attestor references this KMS key; (3) Sign: when creating an attestation, the pipeline calls KMS.asymmetricSign() with the image digest — the private key never leaves KMS; (4) Verify: the GKE admission controller calls KMS to verify the attestation signature using the public key; (5) Security: compromising the pipeline doesn't expose the private key (it's in KMS). This is the fundamental security guarantee of Binary Authorization.\n\nElimination: A is wrong — container images are stored in Artifact Registry; Cloud KMS stores cryptographic keys. C is wrong — Container Analysis scans images; Cloud KMS provides signing/verification operations. D is wrong — while historical Binary Authorization supported local PGP keys, the strongly recommended approach is Cloud KMS for key management.",
+  "options": {
+   "A": "Cloud KMS stores container images securely",
+   "B": "Cloud KMS manages the cryptographic key pairs used by Attestors: the private key is used to SIGN attestations; the public key is used to VERIFY attestations. Neither key ever leaves KMS — the KMS API performs the cryptographic operations",
+   "C": "Cloud KMS scans images for vulnerabilities before attestation",
+   "D": "Cloud KMS is optional for Binary Authorization; attestors can use local keys"
+  }
+ },
+ {
+  "id": "S4-322",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Analysis - SBOM Generation",
+  "difficulty": "medium",
+  "question": "What is 'Container Analysis SBOM (Software Bill of Materials) generation' and how does it support vulnerability management?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SBOM for vulnerability management: (1) Container Analysis can generate SBOM for images in Artifact Registry; (2) SBOM lists: OS packages (dpkg, rpm), language packages (pip, npm, maven), exact versions; (3) Stored as an Occurrence in Container Analysis; (4) When CVE-2024-XXXX is published for log4j 2.14.1: query all SBOMs for components matching log4j==2.14.1 → instant impact list; (5) This is faster than waiting for Container Analysis to rescan all images. SBOMs are also required for compliance with US Executive Order on software supply chain security.\n\nElimination: A is wrong — SBOM is a software component inventory, not a financial bill. C is wrong — SBOM includes ALL software (OS packages, language packages, custom code) not just custom code. D is wrong — SBOM generation applies to all container images regardless of programming language.",
+  "options": {
+   "A": "SBOM is a summary bill of cloud resource costs",
+   "B": "Container Analysis generates SBOM documents (SPDX or CycloneDX format) listing ALL software components in a container image. When new CVEs are published, security tools cross-reference the SBOM to instantly determine which images contain the affected component — without re-scanning each image",
+   "C": "SBOM only lists custom application code, not dependencies",
+   "D": "SBOM generation is only available for Java applications"
+  }
+ },
+ {
+  "id": "S4-323",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Break Glass Implications",
+  "difficulty": "medium",
+  "question": "What happens when Binary Authorization 'Break Glass' is used and what is the IMMEDIATE security implication?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization Break Glass mechanism: (1) Add annotation 'image-policy.k8s.io/break-glass: true' to the Pod; (2) Admission controller allows the deployment; (3) Simultaneously: generates a HIGH-SEVERITY audit log entry visible in Cloud Logging; (4) SCC generates a finding for the policy violation; (5) SCC Notification Config should be configured to alert the security team IMMEDIATELY when Break Glass is used; (6) Post-incident: security team reviews the audit log, verifies the emergency was legitimate, and ensures the proper attestation path is implemented afterward. Break Glass = accountability without blocking emergency access.\n\nElimination: A is wrong — Break Glass always generates audit evidence; it's designed to be traceable. C is wrong — Break Glass is per-deployment; it doesn't disable Binary Authorization permanently. D is wrong — Break Glass takes effect immediately (designed for emergencies); the review is POST-deployment, not pre-approval.",
+  "options": {
+   "A": "Break Glass silently bypasses Binary Authorization with no trace",
+   "B": "Break Glass allows the deployment to proceed but generates a HIGH-SEVERITY audit log entry in Cloud Audit Logs and a finding in SCC — security teams are immediately notified and MUST review the justification for the emergency bypass",
+   "C": "Break Glass permanently disables Binary Authorization for the cluster",
+   "D": "Break Glass requires 30-minute approval from the security team before taking effect"
+  }
+ },
+ {
+  "id": "S4-324",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "CI/CD Security - Compliance Evidence",
+  "difficulty": "hard",
+  "question": "A security team needs to demonstrate that their CI/CD pipeline prevents deployment of images with CRITICAL vulnerabilities. What is the evidence required?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Proof of pipeline enforcement: (1) Container Analysis scan output showing CRITICAL finding; (2) Cloud Build logs showing the pipeline failing at the attestation step (the script that creates attestations checks for Critical findings and refuses to sign); (3) Binary Authorization audit logs showing a blocked deployment attempt (if someone tries to deploy the unattested image directly); (4) Optionally: Dry Run violation logs from Binary Authorization showing historic violations. This end-to-end evidence demonstrates: detection works (Container Analysis) AND enforcement works (attestation + Binary Authorization).\n\nElimination: A is wrong — a dashboard screenshot is static and doesn't demonstrate the pipeline enforcement flow. C is wrong — a list of deployed images shows what got through, not that the prevention works. D is wrong — Terraform plan is for IaC security; container vulnerability prevention requires the Container Analysis + Binary Authorization evidence chain.",
+  "options": {
+   "A": "A screenshot of the Binary Authorization dashboard",
+   "B": "Demonstration of: Container Analysis finding Critical CVE → pipeline failing because attestation was not created → Binary Authorization blocking deployment of non-attested image + audit logs showing the block",
+   "C": "A list of all deployed images",
+   "D": "A Terraform plan showing no Critical findings"
+  }
+ },
+ {
+  "id": "S4-325",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Kubernetes Pod Security Standards",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'Kubernetes Pod Security Standards (PSS)' in GKE and how are they enforced?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Kubernetes Pod Security Standards (replaced deprecated PodSecurityPolicy): (1) Privileged: no restrictions (for system components); (2) Baseline: prevents known privilege escalations (no privileged containers, no hostNetwork/hostPID/hostIPC); (3) Restricted: follows current hardening best practices (non-root user, no privilege escalation, seccomp profile required, read-only root filesystem). Enforcement: via Pod Security Admission controller (Kubernetes 1.25+ built-in) or Gatekeeper ConstraintTemplates. Applied per namespace with labels. SCC SHA will flag namespaces without appropriate PSS.\n\nElimination: A is wrong — Kubernetes NetworkPolicy handles network policies; PSS controls pod security contexts. C is wrong — PSS and Binary Authorization are complementary: Binary Authorization controls WHAT images deploy; PSS controls HOW pods run. D is wrong — PSS applies to both GKE Standard and Autopilot (though Autopilot enforces Restricted by default).",
+  "options": {
+   "A": "PSS controls Kubernetes network policies",
+   "B": "PSS defines three profiles (Privileged, Baseline, Restricted) controlling what security contexts pods can use; enforced via Kubernetes Admission Control (built-in Pod Security Admission) or Gatekeeper — Restricted is the most secure, disallowing privileged containers, host namespaces, and most capabilities",
+   "C": "PSS is deprecated and replaced by Binary Authorization",
+   "D": "PSS only applies to GKE Autopilot clusters"
+  }
+ },
+ {
+  "id": "S4-326",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging Bucket - Storage Class",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Logging Log Bucket Storage Class' and why does it matter for compliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging storage architecture: (1) Cloud Logging Buckets: managed by Cloud Logging, single storage tier, optimized for search and retrieval; (2) Cost: charged per GB stored beyond the free tier (1 month per bucket); (3) NOT tiered like Cloud Storage. For compliance archival needing 7+ years: use a Log Sink to export logs to a Cloud Storage bucket with Archive storage class (~$0.004/GB/month) and a locked retention policy. This combination provides the cheapest WORM storage for compliance logs.\n\nElimination: A is wrong — Cloud Logging Buckets don't support storage tiering like Cloud Storage; they use a single managed tier. C is wrong — Cloud Logging Buckets use Cloud Logging native storage, not BigQuery. D is wrong — Cloud Logging Buckets don't support tiered storage transitions within the bucket itself.",
+  "options": {
+   "A": "Log Buckets have configurable storage tiers like Cloud Storage",
+   "B": "Cloud Logging Buckets use a single storage type (Cloud Logging managed storage) — unlike Cloud Storage (which has Standard, Nearline, Coldline, Archive tiers). For cheap long-term log archival, export logs to a Cloud STORAGE bucket using the Archive tier via a Log Sink",
+   "C": "Cloud Logging Buckets use BigQuery storage by default",
+   "D": "Cloud Logging Buckets can be configured to use Archive tier for logs older than 30 days"
+  }
+ }
+]

@@ -1,0 +1,154 @@
+{
+  "id": "M03-Q03",
+  "subdomain": "1.4",
+  "topic": "IAM Conditions & Deny policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đa quốc gia có GCP organization với các project ở nhiều khu vực. Công ty con tại châu Âu yêu cầu các quản trị viên IAM quản lý project châu Âu CHỈ được cấp những role đã được đội bảo mật trung tâm phê duyệt trước. Các role chưa được phê duyệt phải bị chặn ngay cả khi quản trị viên có roles/iam.admin. Cơ chế nào thực thi danh sách cho phép (allowlist) các role được cấp này?",
+  "questionAnalysisVi": {
+    "problem": "Giới hạn TẬP ROLE mà admin châu Âu được phép cấp, kể cả khi họ có quyền quản trị IAM rất rộng.",
+    "constraints": [
+      "Chỉ được cấp role trong danh sách phê duyệt",
+      "Phải chặn cả khi admin có roles/iam.admin",
+      "Áp dụng cho phạm vi project châu Âu (folder)"
+    ],
+    "testedKnowledge": "Phân biệt Deny policy, Organization Policy và cách giới hạn role có thể cấp."
+  },
+  "keywords": [
+    {
+      "term": "ONLY grant roles that have been pre-approved",
+      "noteVi": "→ cần cơ chế giới hạn ROLE được cấp, không phải giới hạn member"
+    },
+    {
+      "term": "even if the administrator has roles/iam.admin",
+      "noteVi": "→ cần lớp kiểm soát ghi đè quyền allow, như Deny policy/Org Policy"
+    },
+    {
+      "term": "allowlist of grantable roles",
+      "noteVi": "→ danh sách role được phép"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Từ chối `iam.roles.create` chỉ ngăn admin TẠO custom role mới; họ vẫn có thể cấp bất kỳ predefined role nào (ví dụ roles/owner), nên không tạo được allowlist role được cấp.",
+      "whenToUse": "Khi mục tiêu là ngăn các team tự tạo custom role, buộc mọi custom role phải do đội trung tâm định nghĩa."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "`iam.allowedPolicyMemberDomains` giới hạn DOMAIN của principal được thêm vào IAM policy (domain restricted sharing), không giới hạn ROLE nào được cấp.",
+      "whenToUse": "Khi cần ngăn cấp quyền cho tài khoản ngoài domain công ty, ví dụ chặn gmail.com hoặc đối tác không được phép."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Theo đáp án gốc, Deny policy gắn ở folder châu Âu từ chối thao tác cấp binding cho các role ngoài danh sách đối với tài khoản admin châu Âu; Deny policy được đánh giá trước allow policy nên chặn được cả người có roles/iam.admin. Lưu ý: trên thực tế IAM deny không có permission `iam.bindings.create` và không lọc theo role (xem ghi chú kiểm tra).",
+      "whenToUse": "Khi cần một lớp chặn ưu tiên hơn allow policy cho một nhóm principal ở phạm vi folder, không phụ thuộc vào việc họ được cấp role gì."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "roles/resourcemanager.projectIamAdmin cho phép sửa IAM policy của project và cấp BẤT KỲ role nào, không giới hạn vào role 'đã có trên project'. Vì vậy không phải allowlist.",
+      "whenToUse": "Khi muốn tách quyền quản lý IAM của project khỏi quyền quản lý tài nguyên (không dùng roles/owner)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM Deny policy được đánh giá TRƯỚC allow policy; deny thắng mọi allow.",
+    "Deny policy chặn theo permission (vd `resourcemanager.projects.setIamPolicy`), không lọc theo role được cấp.",
+    "Để giới hạn role được cấp: dùng IAM Conditions trên quyền setIamPolicy (modifiable roles, `api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', [])`) hoặc custom org policy constraint cho IAM allow policy.",
+    "`iam.allowedPolicyMemberDomains` giới hạn member theo domain, không theo role."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Deny policy vs Org Policy",
+      "differenceVi": "Deny policy chặn PRINCIPAL dùng permission; Org Policy giới hạn CẤU HÌNH tài nguyên, áp cho mọi người."
+    },
+    {
+      "services": "iam.roles.create vs setIamPolicy",
+      "differenceVi": "Tạo custom role khác với cấp role cho người khác."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'chặn dù có admin role' → nghĩ đến Deny policy hoặc Org Policy; 'giới hạn role được cấp' → tìm cơ chế lọc theo role.",
+    "eliminationKeywords": [
+      "allowedPolicyMemberDomains → giới hạn domain, loại",
+      "iam.roles.create → chỉ custom role, loại",
+      "projectIamAdmin → không giới hạn role"
+    ],
+    "traps": [
+      "Nhầm giới hạn domain với giới hạn role",
+      "Tưởng projectIamAdmin chỉ cấp được role đã có"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn cấp role ngoài danh sách",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Admin IAM châu Âu",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Yêu cầu setIamPolicy",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Deny policy ở folder EU",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Role trong allowlist?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Cấp role thành công",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Deny policies overview",
+      "url": "https://cloud.google.com/iam/docs/deny-overview"
+    },
+    {
+      "title": "Conditions to limit role grants",
+      "url": "https://cloud.google.com/iam/docs/setting-limits-on-granting-roles"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Permission `iam.bindings.create` không tồn tại và IAM Deny policy không thể lọc theo role được cấp. Cách đúng hiện nay là dùng IAM Conditions giới hạn role có thể cấp (modifiedGrantsByRole) trên binding của admin, hoặc custom Organization Policy constraint cho IAM allow policy. Trong 4 lựa chọn, C vẫn là gần đúng nhất về ý tưởng nên giữ đáp án C."
+  }
+}

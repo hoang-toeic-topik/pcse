@@ -1,0 +1,143 @@
+{
+  "id": "M02-Q11",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một tổ chức dùng resource hierarchy gồm một node Organization, nhiều Folder và hàng trăm Project. Cần một chính sách tổ chức mới: các bảng BigQuery trong folder 'Regulated' LUÔN phải bật delete protection. Tuy nhiên, project 'Sandbox' bên trong folder 'Regulated' cần được MIỄN chính sách này để thử nghiệm. Nên cấu hình như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Áp dụng Org Policy cho một folder nhưng miễn trừ một project con.",
+    "constraints": [
+      "Thực thi cho toàn bộ folder Regulated",
+      "Miễn trừ duy nhất project Sandbox",
+      "Dùng cơ chế chuẩn, không cấp quyền thừa"
+    ],
+    "testedKnowledge": "Kế thừa và override Org Policy ở node con."
+  },
+  "keywords": [
+    {
+      "term": "'Regulated' folder",
+      "noteVi": "→ đặt policy tại folder"
+    },
+    {
+      "term": "EXEMPT from this policy",
+      "noteVi": "→ override ở project con"
+    },
+    {
+      "term": "'Sandbox' project",
+      "noteVi": "→ node con trong hierarchy"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Org Policy đặt ở folder được kế thừa xuống mọi project; ở project Sandbox đặt policy riêng với `enforce: false` (hoặc không kế thừa parent) để override. Đây là mẫu ngoại lệ chuẩn, đơn giản và có audit.",
+      "whenToUse": "Khi cần áp policy cho một nhánh hierarchy và miễn trừ vài node con cụ thể."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Cấp `roles/orgpolicy.policyAdmin` cho Cloud Build SA là trao quyền quá rộng (thường chỉ cấp được ở cấp org) và cho phép sửa mọi policy – vi phạm least privilege; ngoại lệ nên do admin đặt trực tiếp.",
+      "whenToUse": "Khi một pipeline IaC chính thức của đội nền tảng quản lý Org Policy dưới dạng code, với kiểm soát thay đổi chặt."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Org Policy không có 'exclude list theo tên project'; áp ở cấp Organization còn mở rộng phạm vi ra ngoài folder Regulated, ngoài yêu cầu.",
+      "whenToUse": "Đặt ở cấp org khi chính sách cần áp dụng cho TOÀN tổ chức; ngoại lệ vẫn làm bằng override ở node con."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Policy Analyzer là công cụ phân tích, không có 'exception workflow' để miễn trừ Org Policy.",
+      "whenToUse": "Dùng Policy Analyzer khi cần phân tích quyền hoặc Org Policy hiệu lực trên tài nguyên."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Org Policy kế thừa từ org → folder → project.",
+    "Node con có thể override (thay thế) policy của cha, nếu người đặt có quyền orgpolicy.policyAdmin.",
+    "Boolean constraint: đặt `enforce: false` ở node con để miễn trừ.",
+    "Có thể dùng tags + điều kiện để miễn trừ theo nhóm tài nguyên."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy override vs IAM",
+      "differenceVi": "IAM là cộng dồn (không override được grant cha); Org Policy cho phép node con thay thế policy cha."
+    },
+    {
+      "services": "Policy Analyzer vs Org Policy",
+      "differenceVi": "Analyzer phân tích; Org Policy thực thi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có 'except/exempt one project' trong một folder.",
+    "eliminationKeywords": [
+      "exclude list by name → không tồn tại",
+      "policyAdmin cho SA → quá quyền"
+    ],
+    "traps": [
+      "Tưởng Org Policy có danh sách exclude như firewall"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Org Policy kế thừa và override",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Folder Regulated: enforce",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Project thường",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Project Sandbox: enforce=false",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Bảng phải delete protection",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Sandbox được miễn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "kế thừa"
+      },
+      {
+        "from": "n1",
+        "to": "n3",
+        "label": "override"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Understanding hierarchy evaluation",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/understanding-hierarchy"
+    },
+    {
+      "title": "Organization Policy Service overview",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

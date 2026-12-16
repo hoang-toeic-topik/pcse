@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S1-126",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "Why is using one Service Account for multiple unrelated microservices an anti-pattern?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "One SA for multiple apps problems: (1) Blast radius: compromise of any service grants all services' access. (2) Audit: logs show the SA, not which specific service made the call. (3) Least Privilege violation: all services share the same permissions. (4) Cannot disable one service's access without affecting others.\n\nElimination: A: No such limit. C: Key rotation still works but affects all services simultaneously. D: Each service's actual permission needs determine the roles.",
+  "options": {
+   "A": "Google limits one SA per application",
+   "B": "It violates Least Privilege and audit trail integrity — cannot isolate blast radius or determine which specific service made which API call",
+   "C": "It makes key rotation impossible",
+   "D": "It requires the Editor role for all microservices"
+  }
+ },
+ {
+  "id": "S1-127",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What is the correct IAM binding syntax for GKE Workload Identity — binding the KSA to a GCP SA?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Correct format: serviceAccount:[PROJECT_ID].svc.id.goog[[NAMESPACE]/[KSA_NAME]]. Example: serviceAccount:my-project.svc.id.goog[production/app-ksa]. This principal is granted roles/iam.workloadIdentityUser on the GCP Service Account. The square brackets are literal in the syntax.\n\nElimination: A: Not the correct format. C: Not the correct format. D: Not the correct format.",
+  "options": {
+   "A": "principals/kube-system:my-ksa@project.svc.id.goog",
+   "B": "serviceAccount:[PROJECT_ID].svc.id.goog[[NAMESPACE]/[KSA_NAME]]",
+   "C": "workloadIdentity:[CLUSTER]/[NAMESPACE]/[KSA_NAME]",
+   "D": "k8s/[PROJECT_ID]/[CLUSTER]/[NAMESPACE]/[KSA_NAME]"
+  }
+ },
+ {
+  "id": "S1-128",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "Where are Service Account API call audit logs stored?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "API calls made using Service Account credentials are logged in Cloud Audit Logs. To audit SA usage: Cloud Logging → filter by protoPayload.authenticationInfo.principalEmail matching the SA email. The serviceAccountKeyId field identifies which specific key was used. Data Access logs must be enabled to see data read/write operations.\n\nElimination: A: Monitoring tracks metrics, not API call audit trails. C: Admin Console is for Cloud Identity, not SA activity. D: Asset Inventory shows resource configs, not authentication events.",
+  "options": {
+   "A": "Cloud Monitoring Metrics",
+   "B": "Cloud Audit Logs (Admin Activity and Data Access logs) filtered for the SA principal",
+   "C": "Cloud Identity Admin Console",
+   "D": "Google Cloud Asset Inventory"
+  }
+ },
+ {
+  "id": "S1-129",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What happens when Workload Identity is enabled on a GKE cluster for its pods?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When Workload Identity is enabled: the node pools include a modified metadata server. This server intercepts any requests from pods to the instance metadata server endpoint (169.254.169.254). Instead of returning the node pool SA's token, it exchanges the pod's KSA token for a short-lived GCP SA token for the annotated GSA.\n\nElimination: A: Existing keys are not automatically deleted. C: No individual pod key generation — avoids keys entirely. D: GKE Workload Identity is GCP-native.",
+  "options": {
+   "A": "All existing SA keys in the cluster are automatically deleted",
+   "B": "The GKE metadata server intercepts requests to 169.254.169.254 and exchanges KSA tokens for GSA tokens for annotated pods",
+   "C": "Each pod receives its own unique SA key automatically",
+   "D": "The cluster connects to the org's Active Directory"
+  }
+ },
+ {
+  "id": "S1-130",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What happens to IAM bindings when a Service Account is permanently deleted?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When a SA is deleted: IAM bindings referencing that SA's email are NOT automatically removed. These become orphaned bindings — references to a non-existent principal. They appear with 'deleted:' prefix in IAM policies. They don't actively grant access but create compliance and hygiene issues. Best practice: clean up bindings before deleting SAs.\n\nElimination: A: Bindings are NOT automatically cleaned. C: No transfer mechanism. D: No Google notifications.",
+  "options": {
+   "A": "All IAM bindings are automatically cleaned up when the SA is deleted",
+   "B": "The SA email becomes invalid, leaving orphaned bindings in IAM policies — they don't grant access but persist as clutter",
+   "C": "Bindings are transferred to the Default Service Account",
+   "D": "Google automatically notifies resource owners to update their policies"
+  }
+ },
+ {
+  "id": "S1-131",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "What is a Service Account's 'displayName' field used for?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "displayName (and description) are metadata for human readability, e.g. 'BigQuery Export SA'. The IAM-relevant identifier is always the SA's email address.\n\nElimination: A: IAM bindings use the SA email. C: OAuth client ID is a separate numeric identifier. D: Email format is [name]@[project].iam.gserviceaccount.com.",
+  "options": {
+   "A": "The name used in IAM policy bindings",
+   "B": "A human-readable label that identifies the SA's purpose — NOT used in IAM or technical identifiers",
+   "C": "The OAuth client ID",
+   "D": "The email address format"
+  }
+ },
+ {
+  "id": "S1-132",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "When an attacker exploits an app and extracts SA credentials, what determines the damage scope?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The IAM roles granted to the SA determine the blast radius. SA has roles/bigquery.dataViewer → attacker reads BQ. SA has roles/owner → attacker can delete the project. This is exactly why Least Privilege is critical.\n\nElimination: A: Age doesn't limit permissions. B: All keys share the same SA permissions. D: Key type affects management, not IAM permissions.",
+  "options": {
+   "A": "Age of the service account",
+   "B": "Number of SA keys",
+   "C": "IAM roles granted to the SA",
+   "D": "Whether keys are Google-managed or user-managed"
+  }
+ },
+ {
+  "id": "S1-133",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "One microservice is compromised. Which design minimises blast radius?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "One SA per workload: if microservice A is compromised, its SA has only microservice A's permissions — not B's or C's.\n\nElimination: A: Compromising any service still exposes all shared risk. C: Rotation doesn't contain blast radius. D: ACM is for context-based human access.",
+  "options": {
+   "A": "Shared SA with minimum combined permissions",
+   "B": "Dedicated SA per microservice with only its own required permissions",
+   "C": "More frequent key rotation on the shared SA",
+   "D": "Access Context Manager to limit SA usage"
+  }
+ },
+ {
+  "id": "S1-134",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "A Cloud Dataflow job reads BigQuery and writes to Cloud Storage. Best SA configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Least Privilege: BigQuery read → dataViewer on SPECIFIC dataset. GCS write → objectCreator on SPECIFIC bucket. Matches exactly what the job needs.\n\nElimination: A: Admin grants unnecessary delete/manage permissions. C: Default SA + Editor is massively over-privileged. D: Owner is never appropriate for service workloads.",
+  "options": {
+   "A": "roles/bigquery.admin + roles/storage.admin",
+   "B": "roles/bigquery.dataViewer on specific BQ dataset + roles/storage.objectCreator on specific GCS bucket",
+   "C": "Default Compute SA with Editor role",
+   "D": "Project Owner role"
+  }
+ },
+ {
+  "id": "S1-135",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "Format of a Workload Identity Federation external principal in IAM policies?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Correct WIF principal format for IAM bindings. For attribute-based group: principalSet://iam.googleapis.com/projects/.../workloadIdentityPools/[POOL]/attribute.[ATTR]/[VAL].\n\nElimination: A: Incorrect format. C: That is GKE Workload Identity (K8s SA). D: Incorrect format.",
+  "options": {
+   "A": "workload://pool-id/subject/id",
+   "B": "principal://iam.googleapis.com/projects/[NUM]/locations/global/workloadIdentityPools/[POOL]/subject/[SUBJ]",
+   "C": "serviceAccount:[PROJECT].svc.id.goog[NAMESPACE/KSA]",
+   "D": "federated://[IDP]/[SUBJECT]"
+  }
+ },
+ {
+  "id": "S1-136",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What compensating controls apply when SA keys are unavoidable for a legacy system?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When keys are unavoidable: (1) Secret Manager storage. (2) Set expiry. (3) Regular rotation. (4) Minimal permissions. (5) Usage monitoring. (6) Documented exception with timeline to migrate to keyless auth.\n\nElimination: A: Legacy doesn't justify over-privilege. C: Business outage. D: Never share personal SA keys.",
+  "options": {
+   "A": "Grant Owner role — legacy apps need broad access",
+   "B": "Store key in Secret Manager, set expiry, grant minimal permissions, enable Audit Logs, alert on unusual activity, document exception with remediation timeline",
+   "C": "Disable the application until it's updated",
+   "D": "Share a developer's personal SA key"
+  }
+ },
+ {
+  "id": "S1-137",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What does 'universe_domain' in a SA JSON key file specify?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "universe_domain distinguishes standard GCP from sovereign cloud deployments. A key for googleapis.com cannot authenticate to a sovereign cloud endpoint and vice versa.\n\nElimination: A: No geographic restriction on key usage. C: Algorithm is separate from universe_domain. D: API access is controlled by IAM roles.",
+  "options": {
+   "A": "The geographic region where the key can be used",
+   "B": "Whether the key targets standard GCP (googleapis.com) or a sovereign/restricted GCP universe — keys for one universe cannot authenticate to the other",
+   "C": "The encryption algorithm",
+   "D": "The set of APIs the key can call"
+  }
+ },
+ {
+  "id": "S1-138",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "Without Workload Identity on GKE, how do pods authenticate to GCP APIs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Without WI: all pods on a node inherit the node pool SA. Every pod has the same GCP permissions — violates Least Privilege and maximises blast radius on compromise.\n\nElimination: A: Pods CAN access GCP APIs via node SA. C: No per-pod credentials without WI. D: The node POOL SA is used.",
+  "options": {
+   "A": "Pods cannot access GCP APIs",
+   "B": "All pods on the node share the node pool Service Account credentials",
+   "C": "Each pod generates its own temporary credentials",
+   "D": "Pods use the project default SA automatically"
+  }
+ },
+ {
+  "id": "S1-139",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "Which command creates a new Service Account?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Creates SA with email [NAME]@[PROJECT].iam.gserviceaccount.com.\n\nElimination: A: Creates custom IAM roles. C: Grants IAM roles, doesn't create SAs. D: Not a valid gcloud command.",
+  "options": {
+   "A": "gcloud iam roles create [NAME]",
+   "B": "gcloud iam service-accounts create [NAME] --project=[PROJECT]",
+   "C": "gcloud projects add-iam-policy-binding [PROJECT] --member serviceAccount:[NAME]",
+   "D": "gcloud auth create-service-account [NAME]"
+  }
+ },
+ {
+  "id": "S1-140",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What happens to existing tokens when a Service Account is disabled?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Disabling a SA immediately prevents new token generation AND invalidates all existing tokens. This is the fastest way to cut off all SA access.\n\nElimination: A: Near-instant, not 24-hour. C: Existing tokens are invalidated. D: Existing tokens do not persist.",
+  "options": {
+   "A": "24-hour propagation — tokens remain valid during that window",
+   "B": "All existing tokens are immediately invalidated",
+   "C": "Existing tokens remain valid for their remaining 1-hour lifetime",
+   "D": "Only new token generation is blocked — existing tokens persist indefinitely"
+  }
+ },
+ {
+  "id": "S1-141",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What does the metadata server at 169.254.169.254 provide to GCE VMs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The metadata server provides: (1) Instance metadata (VM name, zone, project). (2) Short-lived OAuth 2.0 access tokens for the SA attached to the VM — the SDK queries it automatically, no key file needed.\n\nElimination: A: DNS is handled by the VPC DNS system. C: Disk encryption uses separate KMS. D: Network config is also there, but SA tokens are the key SA-relevant part.",
+  "options": {
+   "A": "DNS resolution for private zones",
+   "B": "Short-lived OAuth tokens for the attached SA, plus instance metadata (zone, project ID, instance name)",
+   "C": "Encrypted storage keys for disk encryption",
+   "D": "Network configuration and DHCP settings only"
+  }
+ },
+ {
+  "id": "S1-142",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What does a Workload Identity Pool Provider configure?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A Pool Provider specifies: (1) External IdP type (OIDC/SAML). (2) Issuer URI. (3) Attribute mappings (external claims → Google attributes). (4) Attribute conditions (optional filter).\n\nElimination: A: The project is the parent resource. C: SA binding is in IAM, not the provider. D: IAM roles are in IAM policies.",
+  "options": {
+   "A": "The GCP project owning the pool",
+   "B": "The trust relationship with a specific external IdP — specifies issuer URI, attribute mappings, and attribute conditions",
+   "C": "The SA that federated identities impersonate",
+   "D": "The IAM roles available to federated identities"
+  }
+ },
+ {
+  "id": "S1-143",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "Security benefit of SA impersonation over SA key download?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Impersonation advantages: (1) Tokens expire in 1 hour. (2) Audit trail shows 'alice impersonated backend-sa'. (3) No persistent key file to store, rotate, or leak. (4) Revocable by removing tokenCreator permission.\n\nElimination: A: Impersonation tokens are 1 hour (keys default to 10 years). C: Impersonation IS more secure. D: Significant security differences exist.",
+  "options": {
+   "A": "Impersonation tokens are valid 24 hours; keys only 1 hour",
+   "B": "Impersonation generates short-lived tokens (1 hour max), creates an audit trail, requires no persistent credential file",
+   "C": "Impersonation is less secure but more convenient",
+   "D": "No security difference"
+  }
+ },
+ {
+  "id": "S1-144",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "Most secure SA configuration for a Cloud Run payment processing service accessing Cloud SQL?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "(1) Dedicated SA — clear audit trail per service. (2) roles/cloudsql.client only — minimum to connect (not cloudsql.admin). (3) PCI-DSS requires explicit per-service identity.\n\nElimination: A: Default SA has Editor role — massively over-privileged. C: Owner violates PCI-DSS Least Privilege. D: Shared SAs break per-service audit trail.",
+  "options": {
+   "A": "Default Compute SA with Cloud SQL Admin role",
+   "B": "Dedicated SA (payment-processor-sa) with roles/cloudsql.client on the specific instance",
+   "C": "Owner role for maximum flexibility",
+   "D": "Shared SA with all financial services"
+  }
+ },
+ {
+  "id": "S1-145",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "When should 'gcloud auth application-default login' NOT be used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "gcloud auth application-default login stores YOUR user credentials for local ADC. On production VMs: use attached SA via metadata server. On CI/CD: use Workload Identity Federation.\n\nElimination: A: Inappropriate for production/CI/CD. C: ADC is for user credentials, unrelated to SA restriction. D: GCS is not the restriction.",
+  "options": {
+   "A": "It should always be used",
+   "B": "Should NOT be used on production VMs, CI/CD, or deployed services — only for local development",
+   "C": "Should not be used with Service Accounts",
+   "D": "Should not be used with GCS"
+  }
+ },
+ {
+  "id": "S1-146",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "Difference between SA key expiry and SA key rotation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key expiry = hard deadline, enforced automatically. Key rotation = operational process you run proactively. Best practice: use both — set expiry as a backstop AND proactively rotate before expiry.\n\nElimination: A: Distinct processes. C: Both apply to user-managed keys. D: Both apply in all environments.",
+  "options": {
+   "A": "Same concept",
+   "B": "Key expiry: automatic invalidation at a set date (platform-enforced). Key rotation: manual process of creating a new key, updating apps, then deleting the old key",
+   "C": "Expiry for Google-managed keys; rotation for user-managed",
+   "D": "Expiry is development-only; rotation is production-only"
+  }
+ },
+ {
+  "id": "S1-147",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "Best practice for detecting unauthorised SA key creation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "(1) Admin Activity logs are enabled by default. (2) Create a Cloud Monitoring log-based metric for CreateServiceAccountKey events. (3) Alert when the metric fires unexpectedly. (4) Correlate with known automated processes.\n\nElimination: A: Disabling creation is good policy but audit still needed. C: Real-time detection required. D: Key creation IS audited.",
+  "options": {
+   "A": "Disable all key creation",
+   "B": "Enable Admin Activity Audit Logs and set up Cloud Monitoring alerts for CreateServiceAccountKey events",
+   "C": "Review key creation only during annual audits",
+   "D": "SA key creation is not audited"
+  }
+ },
+ {
+  "id": "S1-148",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "Which Org Policy prevents SA key creation (export)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "constraints/iam.disableServiceAccountKeyCreation prevents creation of user-managed keys. No keys can be created → no keys can be exported/downloaded.\n\nElimination: A: disableServiceAccountKeyUpload blocks uploading EXTERNAL keys — different. C: Not a real constraint. D: Not a real constraint.",
+  "options": {
+   "A": "constraints/iam.disableServiceAccountKeyUpload",
+   "B": "constraints/iam.disableServiceAccountKeyCreation",
+   "C": "constraints/iam.preventServiceAccountKeyDownload",
+   "D": "constraints/iam.requireWorkloadIdentityFederation"
+  }
+ },
+ {
+  "id": "S1-149",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What is SA token introspection in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Token verification: OIDC ID tokens → validate JWT signature with Google's public JWKS endpoint. OAuth access tokens → call Google's tokeninfo API endpoint. Used by backend services to confirm requests originate from expected SA identities.\n\nElimination: A: No historical token list. C: Private keys are never accessible. D: Cloud Logging tracks API calls, not token verification.",
+  "options": {
+   "A": "Viewing all tokens ever generated by an SA",
+   "B": "Verifying if a specific OIDC ID token or access token is valid and what claims it contains — done via tokeninfo endpoint or JWT signature verification",
+   "C": "Decoding the SA's private key",
+   "D": "A Cloud Logging feature for token-based tracking"
+  }
+ },
+ {
+  "id": "S1-150",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "A Cloud Function is triggered by Pub/Sub and writes to BigQuery. Minimal SA configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The function's SA only needs permissions for what the function DOES: write to BigQuery. The Pub/Sub trigger mechanism invokes the function at the Cloud Functions level — the function's SA doesn't need Pub/Sub subscriber permissions.\n\nElimination: A: Default SA + Editor is massively over-privileged. C: The SA doesn't need Pub/Sub subscriber role for a trigger. D: Functions DO need explicit SA permissions.",
+  "options": {
+   "A": "Default SA with Editor role",
+   "B": "Dedicated SA with roles/bigquery.dataEditor on the specific dataset — Pub/Sub trigger is authenticated at the service level, not by the SA",
+   "C": "Dedicated SA with roles/bigquery.admin + roles/pubsub.subscriber",
+   "D": "No SA needed"
+  }
+ }
+]

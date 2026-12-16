@@ -1,0 +1,150 @@
+{
+  "id": "M02-Q29",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty cần đánh giá rủi ro phơi bày dữ liệu nhạy cảm trên toàn bộ tổ chức GCP — cụ thể là xác định bucket GCS và bảng BigQuery nào chứa PII như tên, địa chỉ email hoặc số giấy tờ tuỳ thân. Họ muốn một quy trình phát hiện liên tục, không chỉ quét một lần. Cấu hình DLP nào đáp ứng điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cần phát hiện liên tục, toàn tổ chức nơi chứa PII trong GCS và BigQuery.",
+    "constraints": [
+      "Phạm vi toàn tổ chức",
+      "Liên tục, tự động phát hiện tài nguyên mới",
+      "GCS và BigQuery"
+    ],
+    "testedKnowledge": "Sensitive Data Protection discovery (data profiles) ở cấp organization."
+  },
+  "keywords": [
+    {
+      "term": "entire GCP organization",
+      "noteVi": "→ cấu hình discovery ở cấp org"
+    },
+    {
+      "term": "continuous discovery process",
+      "noteVi": "→ data profiling, không phải inspection job một lần"
+    },
+    {
+      "term": "PII",
+      "noteVi": "→ infoType của Sensitive Data Protection"
+    },
+    {
+      "term": "GCS buckets and BigQuery tables",
+      "noteVi": "→ discovery hỗ trợ cả hai"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai. Inspection job với danh sách bucket thủ công, chạy hàng quý không liên tục và bỏ sót tài nguyên mới.",
+      "whenToUse": "Phù hợp khi cần quét sâu, chi tiết từng finding trên một tập dữ liệu cụ thể đã biết."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng. Discovery/data profiles cấu hình ở cấp tổ chức tự động phát hiện và profile bucket/bảng mới trên mọi project, cho biết mức nhạy cảm và loại PII, duy trì inventory liên tục.",
+      "whenToUse": "Lựa chọn chuẩn cho bài toán 'dữ liệu nhạy cảm nằm ở đâu trong toàn tổ chức' một cách liên tục."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Security Health Analytics phát hiện cấu hình sai (bucket public, thiếu log), không đọc nội dung để tìm PII.",
+      "whenToUse": "Phù hợp khi cần phát hiện misconfiguration của bucket/dataset."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Tự viết Cloud Function tốn công vận hành, tốn chi phí quét lặp lại, trong khi đã có tính năng discovery được quản lý.",
+      "whenToUse": "Chỉ hợp lý khi cần logic tuỳ biến đặc biệt mà discovery không hỗ trợ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud DLP nay là **Sensitive Data Protection**; tính năng discovery tạo data profiles.",
+    "Discovery có thể cấu hình ở cấp organization, folder hoặc project.",
+    "Data profiles cho biết sensitivity, data risk level, infoTypes phát hiện được.",
+    "Inspection job dùng để quét chi tiết, de-identification dùng để che/biến đổi dữ liệu.",
+    "Kết quả discovery có thể gửi sang Security Command Center."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Discovery (data profiles) vs Inspection jobs",
+      "differenceVi": "Discovery: tổng quan, liên tục, toàn tổ chức; Inspection: quét chi tiết, theo yêu cầu."
+    },
+    {
+      "services": "Sensitive Data Protection vs Security Health Analytics",
+      "differenceVi": "SDP xem nội dung dữ liệu; SHA xem cấu hình tài nguyên."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'continuous', 'entire organization', 'which contain PII' → SDP discovery.",
+    "eliminationKeywords": [
+      "manually defined list ... once per quarter → loại A",
+      "Security Health Analytics ... PII → loại C"
+    ],
+    "traps": [
+      "Nhầm SHA có khả năng quét nội dung",
+      "Chọn giải pháp tự viết khi có dịch vụ managed"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện PII liên tục toàn tổ chức",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Organization",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "SDP discovery (data profiles)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "GCS buckets & BigQuery tables",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Data profiles: PII, mức rủi ro",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "SCC / BigQuery báo cáo",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "cấu hình"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "quét tự động"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "xuất"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Sensitive Data Protection overview",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    },
+    {
+      "title": "Data profiles",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/data-profiles"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B vẫn đúng về bản chất, nhưng Cloud DLP đã đổi tên thành **Sensitive Data Protection**; tính năng tương ứng gọi là discovery / data profiles."
+  }
+}

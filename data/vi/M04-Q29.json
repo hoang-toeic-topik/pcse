@@ -1,0 +1,144 @@
+{
+  "id": "M04-Q29",
+  "subdomain": "3.2",
+  "topic": "Key rotation, destruction & lifecycle",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty lưu dữ liệu trong Cloud Storage với CMEK dùng Cloud KMS. Một thực tập sinh vô tình chạy 'gcloud kms keys versions destroy' trên key version chính dùng cho bucket Cloud Storage production. Họ không bật lịch huỷ khoá (khoá được đặt huỷ ngay lập tức). Dữ liệu giờ không thể truy cập. Công ty có những lựa chọn khôi phục nào?",
+  "questionAnalysisVi": {
+    "problem": "Xác định khả năng khôi phục dữ liệu khi key version CMEK đã bị huỷ hoàn toàn.",
+    "constraints": [
+      "Key version đã ở trạng thái DESTROYED (không còn thời gian chờ)",
+      "Dữ liệu GCS được mã hoá bằng key version đó"
+    ],
+    "testedKnowledge": "Vòng đời key version Cloud KMS (scheduled for destruction vs destroyed) và key import."
+  },
+  "keywords": [
+    {
+      "term": "destroy",
+      "noteVi": "→ khác với disable; key material bị xoá"
+    },
+    {
+      "term": "immediate destruction",
+      "noteVi": "→ không còn cửa sổ restore"
+    },
+    {
+      "term": "recovery",
+      "noteVi": "→ chỉ khả thi nếu có bản sao key material (imported key)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Google không giữ bản sao key material của CMEK để khôi phục; sau khi destroyed, Google Support cũng không thể phục hồi. Chính vì vậy CMEK trao quyền kiểm soát (và trách nhiệm) cho khách hàng.",
+      "whenToUse": "Liên hệ Support hữu ích cho sự cố dịch vụ, không phải để phục hồi key đã huỷ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Khi key version đã destroyed, key material do Google sinh ra bị xoá vĩnh viễn; chỉ khi khoá được import (khách hàng giữ bản gốc) mới có thể re-import cùng key material vào Cloud KMS để giải mã lại. Nếu không có bản sao thì dữ liệu mất vĩnh viễn (crypto-shredding).",
+      "whenToUse": "Mô tả đúng hệ quả thực tế của việc huỷ khoá và giá trị của việc giữ bản sao key material khi dùng key import."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Chỉ key version ở trạng thái DESTROY_SCHEDULED mới restore được bằng `gcloud kms keys versions restore`. Đề nói khoá đã huỷ ngay nên không còn ở trạng thái chờ; ngoài ra thời gian chờ mặc định là 30 ngày nhưng có thể cấu hình.",
+      "whenToUse": "Khi khoá vừa bị lên lịch huỷ và vẫn đang trong khoảng scheduled-for-destruction: restore là cách khôi phục đúng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Mỗi object được mã hoá bằng một key version cụ thể; các version khác không giải mã được dữ liệu đã mã hoá bằng version bị huỷ. Rotation không tạo bản sao của version cũ.",
+      "whenToUse": "Khi dữ liệu được mã hoá bằng version cũ vẫn còn ENABLED, Cloud KMS tự dùng đúng version đó để giải mã."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Trạng thái key version: ENABLED, DISABLED, DESTROY_SCHEDULED, DESTROYED.",
+    "Chỉ DESTROY_SCHEDULED mới restore được; DESTROYED là vĩnh viễn.",
+    "Thời gian chờ huỷ mặc định 30 ngày, tối thiểu 24 giờ (có thể đặt qua `--destroy-scheduled-duration`).",
+    "Ngăn huỷ nhầm: dùng IAM least privilege (`cloudkms.cryptoKeyVersions.destroy`) và Org Policy về thời gian huỷ tối thiểu."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Disable vs Destroy key version",
+      "differenceVi": "Disable có thể bật lại bất kỳ lúc nào; Destroy xoá key material sau thời gian chờ."
+    },
+    {
+      "services": "Google-generated key vs Imported key",
+      "differenceVi": "Khoá Google sinh không xuất được key material; khoá import thì khách hàng có bản gốc để re-import."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi khôi phục sau khi key đã destroyed.",
+    "eliminationKeywords": [
+      "Google giữ bản sao → sai",
+      "restore sau khi DESTROYED → sai"
+    ],
+    "traps": [
+      "Nhầm DESTROY_SCHEDULED với DESTROYED",
+      "Nghĩ rotation giữ được dữ liệu của version bị huỷ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Khôi phục sau khi huỷ key version",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Thực tập sinh",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Key version DESTROYED",
+        "kind": "threat"
+      },
+      {
+        "id": "n3",
+        "label": "Có bản sao key material?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Re-import vào Cloud KMS",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Dữ liệu mất vĩnh viễn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "destroy"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Destroy and restore key versions",
+      "url": "https://cloud.google.com/kms/docs/destroy-restore"
+    },
+    {
+      "title": "Key states",
+      "url": "https://cloud.google.com/kms/docs/key-states"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Lưu ý thực tế: Cloud KMS hiện bắt buộc thời gian chờ huỷ tối thiểu 24 giờ, nên \"huỷ ngay lập tức\" chỉ là giả định của đề. Kết luận của đáp án B vẫn đúng khi key version đã DESTROYED."
+  }
+}

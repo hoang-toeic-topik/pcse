@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-152",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A Policy Tag in Data Catalog has a parent taxonomy named 'PII' and is named 'SSN'. The tag is applied to a column. What happens when a user with BigQuery Data Editor but WITHOUT the Fine-Grained Reader queries the table including the SSN column?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When Column-Level Security via Policy Tags is enforced in BigQuery, a user who lacks the Fine-Grained Reader role on the Policy Tag will receive an Access Denied error for ANY query that includes the protected column in its SELECT clause—even if they have Data Editor at the table level. The entire query fails, not just the column. To work around this, the user must either (a) not select the protected column, or (b) be granted the Fine-Grained Reader role on that Policy Tag.\n\nElimination: A (SSN values visible): Without Fine-Grained Reader, access to the column is denied. C (NULL returned): BigQuery returns an error, not NULL—there's no implicit masking. D (Warning with values): No warning+continue behavior—it's a hard access denial.",
+  "options": {
+   "A": "They see the SSN values normally",
+   "B": "They receive a 'Permission denied' error for the entire query",
+   "C": "The query returns NULL for the SSN column values",
+   "D": "They see a warning but the values are still returned"
+  }
+ },
+ {
+  "id": "S3-153",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A developer generates a V4 Signed URL for a GCS object and accidentally shares it in a public Slack channel. The URL expires in 7 days. What is the FASTEST mitigation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "V4 Signed URLs are signed using a service account's private key. The URL's validity depends on the signature being verifiable against the service account's public key. By rotating (deleting and creating a new version of) the service account key used to sign the URL, the old private key is invalidated. Any existing Signed URLs signed with that key immediately become invalid—they can no longer be verified. This is faster than waiting for expiry and doesn't affect the data in the bucket.\n\nElimination: A (Delete object): Deleting the object protects the specific file but is drastic—the object may be needed. Also doesn't prevent similar Signed URLs from being exploited for other objects. C (Change bucket ACL): Signed URLs bypass ACLs—they work based on the signing key signature. D (Enable UBLA): UBLA affects IAM-based access, not Signed URL access.",
+  "options": {
+   "A": "Delete the GCS object",
+   "B": "Rotate the service account key used to sign the URL",
+   "C": "Change the bucket ACL",
+   "D": "Enable UBLA on the bucket"
+  }
+ },
+ {
+  "id": "S3-154",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "An application needs to read a secret AT STARTUP and cache it for 24 hours (refresh on restart). What is the risk of this pattern?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Caching secrets is common for performance (reduces API calls to Secret Manager). The risk: if the secret (e.g., database password) is rotated while the application is running, the old cached value becomes stale. The application continues using the old password, which may fail if the database has already migrated to the new password. Mitigation strategies: (1) Listen for rotation Pub/Sub events to trigger in-app cache invalidation, (2) Use shorter cache TTLs, (3) Implement graceful retry logic when authentication fails to re-fetch the secret.\n\nElimination: A (No risk): There IS a risk—stale secrets after rotation. C (Fail to start): The application successfully reads the secret at startup. D (Auto-expiry): Secrets don't automatically expire—they're versioned but not time-limited.",
+  "options": {
+   "A": "No risk—caching is recommended for performance",
+   "B": "If the secret is rotated during the 24-hour window, the application uses a stale secret until restart",
+   "C": "The application will fail to start",
+   "D": "The secret will expire automatically after 24 hours"
+  }
+ },
+ {
+  "id": "S3-155",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "An on-premises database contains PII that cannot be moved to GCP due to regulations. How can Cloud DLP scan this on-premises data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP supports hybrid inspection—sending data to the Cloud DLP REST API (content.inspect or content.deidentify) from any source, including on-premises systems. You make HTTPS API calls with the data payload, and DLP returns findings. The data travels encrypted (TLS) to Google's API, is scanned, and only the findings are returned—the data itself is not stored by DLP. This allows DLP's ML-powered scanning capabilities to be used for data that cannot leave the premises in bulk but can be sent to an API.\n\nElimination: A (Cannot scan on-premises): Incorrect—hybrid mode allows scanning any data sent to the API. C (Move to GCS first): Violates the 'cannot be moved' regulation. D (Interconnect trick): Interconnect establishes network connectivity but doesn't change where data resides for compliance purposes.",
+  "options": {
+   "A": "Cloud DLP cannot scan on-premises data",
+   "B": "Use Cloud DLP's hybrid inspection: send data from on-premises to the DLP API over HTTPS for scanning",
+   "C": "Move the data to GCS first then scan",
+   "D": "Use a Dedicated Interconnect to make DLP think the data is in GCP"
+  }
+ },
+ {
+  "id": "S3-156",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What is the Google-recommended minimum set of security controls for a new production GCS bucket containing sensitive data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google's security best practices for GCS production buckets: (1) Uniform Bucket-Level Access (UBLA)—disables ACLs, IAM-only access control. (2) No public access—do not add allUsers or allAuthenticatedUsers to IAM. (3) Appropriate IAM—least privilege roles, specific to teams/service accounts that need access. (4) Consider CMEK—if key control, auditability, or crypto-shredding is required. (5) Consider Retention Policy—if WORM compliance is needed. (6) Enable audit logging—Data Access logs for storage.googleapis.com.\n\nElimination: A (Defaults are fine): Default GCS settings allow public ACLs and broad access—not appropriate for production sensitive data. C (Versioning only): Object Versioning is for data recovery, not access security. D (Firewall rule): VPC Firewall rules don't control GCS API access—GCS is a managed service outside VPC.",
+  "options": {
+   "A": "Default settings are fine for production",
+   "B": "Enable UBLA, disable public access, configure appropriate IAM (no allUsers), consider CMEK for key control",
+   "C": "Enable Object Versioning only",
+   "D": "Make the bucket private using a Firewall rule"
+  }
+ },
+ {
+  "id": "S3-157",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What BigQuery IAM roles allow a user to CREATE new datasets in a project?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Creating BigQuery datasets requires the bigquery.datasets.create permission. This is granted by: (1) BigQuery Admin (roles/bigquery.admin)—full BigQuery management including creating datasets, tables, and managing IAM. (2) BigQuery Data Owner when applied at project level also includes dataset creation. Note: BigQuery Data Editor on an existing dataset allows modifying tables within that dataset but NOT creating new datasets. Dataset creation is a project-level operation.\n\nElimination: A (Data Viewer): Read-only—cannot create anything. B (Data Editor): Can modify tables within existing datasets—cannot create new datasets. D (Storage Object Creator): Cloud Storage role—completely unrelated to BigQuery.",
+  "options": {
+   "A": "BigQuery Data Viewer",
+   "B": "BigQuery Data Editor",
+   "C": "BigQuery Admin or BigQuery Data Owner at project level",
+   "D": "Storage Object Creator"
+  }
+ },
+ {
+  "id": "S3-158",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "You need to DLP-scan uploaded documents in real time before they are stored in BigQuery. What event triggers the DLP pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The recommended real-time DLP pipeline for pre-storage sanitization: (1) Documents are uploaded to a 'staging' GCS bucket, (2) GCS OBJECT_FINALIZE event triggers a Pub/Sub notification, (3) A Cloud Function subscribes and receives the notification, (4) The function calls Cloud DLP API to inspect and de-identify the document, (5) The sanitized result is loaded into BigQuery. The original PII never reaches BigQuery. This is the standard 'data quality gate' pattern for landing-zone security.\n\nElimination: A (BigQuery stream insert): By the time data is streaming into BigQuery, it's too late to prevent storage of PII. C (Daily scheduler): Not real-time—PII would exist in staging for up to 24 hours. D (SCC finding): SCC finds problems AFTER they occur—not a pre-storage prevention mechanism.",
+  "options": {
+   "A": "BigQuery stream insert event",
+   "B": "GCS object finalize notification → Pub/Sub → Cloud Function → DLP API → BigQuery",
+   "C": "Cloud Scheduler daily trigger",
+   "D": "Security Command Center finding"
+  }
+ },
+ {
+  "id": "S3-159",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "For which use case would you use a Cloud KMS MAC (HMAC-SHA256) key?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS supports MAC (Message Authentication Code) keys using HMAC-SHA256. Use cases: (1) API request signing—verify that API requests come from an authorized source by computing an HMAC of the request, (2) Webhook verification—verify that webhook payloads come from the expected sender, (3) Data integrity verification—verify that a data blob wasn't modified since it was signed. MAC keys differ from signing keys: MAC uses the same key for signing and verification (symmetric), while asymmetric signing uses private key for signing and public key for verification.\n\nElimination: A (BigQuery CMEK): CMEK uses ENCRYPT_DECRYPT purpose symmetric keys—not MAC keys. B (Container image signing): Container image signing for Binary Authorization uses asymmetric signing keys (ASYMMETRIC_SIGN purpose), not MAC. D (Data at rest in GCS): At-rest encryption uses ENCRYPT_DECRYPT symmetric keys.",
+  "options": {
+   "A": "Encrypting a BigQuery dataset with CMEK",
+   "B": "Signing container images for Binary Authorization",
+   "C": "Verifying message integrity (proving a message wasn't tampered with) using a shared secret HMAC key",
+   "D": "Encrypting data at rest in GCS"
+  }
+ },
+ {
+  "id": "S3-160",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A company has Dedicated Interconnect for high-bandwidth connectivity. They need encryption on this link. Adding IPsec VPN would halve the bandwidth. What is the Layer 2 alternative that preserves full bandwidth?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "MACsec (IEEE 802.1AE) operates at Layer 2 (data link layer) and encrypts the Ethernet frame payload. It adds approximately 30 bytes of overhead per frame—much less than IPsec overhead (which includes IP and protocol headers plus encryption overhead). MACsec encryption/decryption is performed in hardware ASICs on compatible routers, providing near-wire-speed throughput. For a 10 Gbps Interconnect link, MACsec can maintain ~9.9 Gbps throughput vs IPsec's potential 50% throughput reduction on the same hardware.\n\nElimination: A (TLS over Interconnect): TLS is application-layer—it doesn't encrypt the entire link including non-TLS traffic. B is the Layer 2 answer. C (ALTS within application): Application-layer encryption doesn't protect all traffic types. D (Cloud VPN with ECMP): Aggregating multiple VPN tunnels can increase bandwidth but still has significant per-tunnel overhead vs MACsec.",
+  "options": {
+   "A": "TLS 1.3 over Interconnect",
+   "B": "MACsec (IEEE 802.1AE) encryption on the router interfaces",
+   "C": "ALTS within the application",
+   "D": "Cloud VPN with ECMP for bandwidth aggregation"
+  }
+ },
+ {
+  "id": "S3-161",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "Vertex AI Workbench notebooks run on Compute Engine VMs. What GCP feature can restrict SSH access to the notebook's underlying VM to only authorized users, replacing project-wide SSH keys?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "OS Login allows managing SSH access to Compute Engine VMs using Cloud IAM. When enabled: (1) SSH keys from project metadata are ignored (no project-wide SSH keys), (2) Users can SSH to the VM if they have the 'Compute OS Login' role (or OS Admin Login for sudo), (3) Access is managed centrally via IAM, (4) SSH access is tied to the user's Google identity. For Vertex AI Workbench, enabling OS Login ensures that SSH access to the underlying notebook VM requires IAM authorization rather than a project-wide SSH key that may be over-distributed.\n\nElimination: A (IAP TCP tunneling): IAP tunneling can route SSH through IAP for additional auth, but OS Login controls who has SSH access. B is correct. C (Shielded VM): Boot integrity, not SSH access control. D (Secret Manager SSH keys): Secret Manager can store SSH keys but isn't the managed SSH access control mechanism.",
+  "options": {
+   "A": "IAP for TCP tunneling",
+   "B": "OS Login",
+   "C": "Shielded VM",
+   "D": "Secret Manager SSH key storage"
+  }
+ },
+ {
+  "id": "S3-162",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "When a Vertex AI Online Prediction endpoint performs inference, where does decryption of CMEK-encrypted model artifacts occur?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When a Vertex AI model endpoint serves predictions: (1) The model artifacts (weights, configuration) are stored encrypted with CMEK in Vertex AI's storage. (2) When the endpoint needs to load the model for inference, it calls Cloud KMS to decrypt the Data Encryption Key (DEK) using your CMEK key. (3) The DEK decrypts the model artifacts in memory within Google's secure compute environment. (4) The model is loaded and serves predictions. (5) After unloading, decrypted model data in memory is cleared. Disabling the CMEK key would prevent the model from loading.\n\nElimination: A (Client-side decryption): The client sends the input features—it doesn't hold or decrypt model weights. C (Inference on encrypted data): Homomorphic encryption (computing on encrypted data) is a research area but not the standard Vertex AI inference mechanism. D (Doesn't apply to inference): CMEK applies to the entire lifecycle including model storage and loading for inference.",
+  "options": {
+   "A": "On the client's machine before sending the request",
+   "B": "Google decrypts the model artifacts when loading them for inference using the KMS key, within Google's secure infrastructure",
+   "C": "Model artifacts are never decrypted—inference works on encrypted artifacts",
+   "D": "CMEK doesn't apply to model inference—only to storage"
+  }
+ },
+ {
+  "id": "S3-163",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Cloud DLP can inspect which of the following content types by default?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP supports a wide range of content types for inspection: plain text, HTML, structured data (CSV, JSON, TSV), binary office formats (Word, Excel, PowerPoint via document inspection), PDFs, and images (JPEG, PNG, BMP, GIF, SVG) using OCR (Optical Character Recognition) to extract text from images. This breadth means DLP can find SSNs in a scanned image of a paper form or in a structured CSV database table—both are supported.\n\nElimination: A (Only .txt): DLP inspects many formats. B is correct. C (Only structured): DLP handles unstructured text, PDFs, images, and more. D (Only images): Images are ONE supported type, not the only type.",
+  "options": {
+   "A": "Only plain text (.txt files)",
+   "B": "Plain text, HTML, CSV, JSON, PDFs, Microsoft Office documents, and images (with OCR)",
+   "C": "Only structured data (CSV, JSON)",
+   "D": "Only images using OCR"
+  }
+ },
+ {
+  "id": "S3-164",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "expert",
+  "question": "A company's legal team requests that an emergency legal hold be placed on all objects in a GCS bucket immediately. The bucket currently has a 90-day Retention Policy but it is NOT locked. What is the MOST appropriate action?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A legal hold typically requires preventing deletion of data for an indefinite or specified period. The most appropriate GCS action: Lock the existing Retention Policy. Locking prevents: (a) removal of the retention policy, (b) shortening of the retention period, (c) deletion of any objects within the retention window. The 90-day policy is now irrevocably enforced. Alternatively, you could modify the policy to an indefinite retention period first, then lock it. Locking an existing policy preserves the current settings and makes them permanent.\n\nElimination: A (Increase retention): This should be done BEFORE locking if a longer period is needed. But locking is the action that provides the legal guarantee. B is most direct. C (New bucket + copy): Objects would need to be re-created—original timestamps are lost. D (Object Versioning): Keeps version history but doesn't prevent deletion of all versions by an admin.",
+  "options": {
+   "A": "Increase the retention period from 90 days to indefinite (no expiry)",
+   "B": "Lock the existing retention policy immediately to prevent any deletion",
+   "C": "Create a new bucket and copy all objects there",
+   "D": "Enable Object Versioning"
+  }
+ },
+ {
+  "id": "S3-165",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "Can you delete a Cloud KMS Key Ring?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is a critical Cloud KMS design decision: Key Rings are PERMANENT and cannot be deleted. This is intentional—deleting a key ring could orphan references in Cloud Audit Logs and make compliance audit trails incomplete. Individual CryptoKey versions can be destroyed. CryptoKeys themselves cannot be deleted (they can have all versions destroyed, but the key metadata remains). Key Rings persist forever. This is why naming conventions for key rings are important—you're stuck with the name. Organizations often use structured names like 'prod-us-east1-bigtable-v1'.\n\nElimination: A (Delete empty rings): Even empty key rings cannot be deleted. C is the definitive answer. B (Delete with keys): Neither the ring nor the keys can be deleted. D (All versions destroyed): Even with all versions destroyed, the key ring structure persists.",
+  "options": {
+   "A": "Yes, you can delete empty key rings",
+   "B": "Yes, you can delete a key ring along with all its keys",
+   "C": "No, Cloud KMS key rings cannot be deleted once created",
+   "D": "Yes, but only if all contained keys are in the Destroyed state"
+  }
+ },
+ {
+  "id": "S3-166",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A Secret Manager secret must be accessible from multiple regions for disaster recovery. What are the two replication options?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager offers two replication policies: (1) Automatic—Google automatically replicates the secret across multiple regions for high availability; customers have no control over which regions store the data. (2) Manual (User-Managed)—customers specify a list of allowed regions (e.g., ['europe-west1', 'europe-west4']). Secret data is only replicated to those specific regions. Manual replication is required for data sovereignty/residency requirements where the secret must stay within specific geographic regions.\n\nElimination: A (Primary/Secondary): Not how Secret Manager replication is named. C (Regional/Global): Not the replication policy names. D (Active-Active/Active-Passive): These describe availability architectures, not Secret Manager replication modes.",
+  "options": {
+   "A": "Primary and Secondary region",
+   "B": "Automatic (Google manages multi-region replication) and Manual (you specify the allowed replica regions)",
+   "C": "Regional and Global",
+   "D": "Active-Active and Active-Passive"
+  }
+ },
+ {
+  "id": "S3-167",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Which of the following is a built-in Cloud DLP InfoType?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP includes hundreds of built-in InfoTypes for globally common sensitive data categories. CREDIT_CARD_NUMBER is a built-in InfoType that uses pattern matching, context analysis, and the Luhn algorithm checksum to identify credit card numbers with high accuracy. Other built-in types include: US_SOCIAL_SECURITY_NUMBER, EMAIL_ADDRESS, PHONE_NUMBER, IP_ADDRESS, IBAN_CODE, SWIFT_CODE, GCP_CREDENTIALS, AWS_CREDENTIALS, AUTH_TOKEN, PERSON_NAME, and many healthcare-specific types. Organization-specific identifiers like EMPLOYEE_ID, VEHICLE_ID, and INTERNAL_PROJECT_CODE require Custom InfoType definitions.\n\nElimination: A (EMPLOYEE_ID): No built-in—every organization has different formats. C (VEHICLE_ID): Not a global standard InfoType—must be custom. D (INTERNAL_PROJECT_CODE): Organization-specific—must be custom.",
+  "options": {
+   "A": "EMPLOYEE_ID",
+   "B": "CREDIT_CARD_NUMBER",
+   "C": "VEHICLE_ID",
+   "D": "INTERNAL_PROJECT_CODE"
+  }
+ },
+ {
+  "id": "S3-168",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Does Google Cloud Pub/Sub support CMEK for encrypting messages at rest?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Pub/Sub messages that haven't been delivered to subscribers are stored temporarily by the service (up to the message retention period). Pub/Sub supports CMEK to encrypt this stored message data. When CMEK is configured, the Cloud KMS key encrypts messages at rest in the subscription. If the KMS key is disabled, undelivered messages become inaccessible. This is important for topics containing sensitive data (financial events, healthcare messages) where even temporary storage must be under customer key control.\n\nElimination: A (Messages not stored): Undelivered messages ARE stored by Pub/Sub until acknowledged. C (Only snapshots): CMEK applies to the subscription/topic message storage, not just snapshots. D (Only Pub/Sub Lite): Both standard Pub/Sub and Pub/Sub Lite support CMEK.",
+  "options": {
+   "A": "No, Pub/Sub messages are ephemeral and not stored",
+   "B": "Yes, Pub/Sub supports CMEK for encrypting undelivered messages stored in subscriptions",
+   "C": "Only for snapshot storage",
+   "D": "Only for Pub/Sub Lite"
+  }
+ },
+ {
+  "id": "S3-169",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is a Cloud DLP DeidentifyTemplate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A DeidentifyTemplate stores a reusable configuration for transforming sensitive data. It specifies: (1) Which InfoTypes to transform, (2) What transformation to apply to each InfoType (mask SSNs, tokenize credit cards, redact emails, shift dates). For example: {infoTypeTransformations: [{infoTypes: ['CREDIT_CARD_NUMBER'], primitiveTransformation: {cryptoReplaceFfxFpeConfig: {cryptoKey: {...}}}}}]}. Templates promote consistency: all teams use the same transformation rules, and changes to the transformation policy require updating only the template, not every DLP job.\n\nElimination: A (InfoType list): That's an InspectConfig/InspectTemplate. C (Schedule): Triggers and schedules are separate job configuration. D (Column name mapping): Not a DLP template concept—DLP detects based on content, not column names.",
+  "options": {
+   "A": "A list of InfoTypes to detect",
+   "B": "A saved set of transformation rules specifying how to de-identify specific InfoTypes (e.g., mask SSNs, tokenize credit cards)",
+   "C": "A schedule for running DLP jobs",
+   "D": "A mapping of column names to InfoType categories"
+  }
+ },
+ {
+  "id": "S3-170",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A Signed URL is generated with a 24-hour expiry. The service account used to sign it is deleted 2 hours later. Can the URL still be used for the remaining 22 hours?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "V4 Signed URLs are validated by Google using the service account's public key at request time. When you delete a service account, Google Cloud removes its cryptographic keys. When a client presents the Signed URL, Google cannot verify the signature against the deleted SA's public key—validation fails and the URL is rejected, regardless of the expiry timestamp. This is the same reason rotating the SA key invalidates URLs. The expiry is an upper bound; deletion provides immediate revocation.\n\nElimination: A (Valid until expiry): Only true if the SA and its keys remain active. B is the correct answer. C (Only reads): The SA deletion invalidates all URL methods (GET, PUT, DELETE) equally. D (V4 only): Same behavior for both V2 and V4—SA key deletion invalidates both.",
+  "options": {
+   "A": "Yes, the URL is valid until its expiry regardless of SA state",
+   "B": "No, deleting the SA invalidates all its signed URLs immediately",
+   "C": "Yes, but only for read operations",
+   "D": "Only if the URL was generated using the V4 signature method"
+  }
+ },
+ {
+  "id": "S3-171",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "When a user uploads a file to GCS via the HTTPS API, which encryption protocol protects the file in transit from the user's machine to Google?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When a user (or application) uploads to GCS via the standard HTTPS API (storage.googleapis.com), the HTTP request is encrypted using TLS—the 'S' in HTTPS. Google requires TLS 1.2+ for all its APIs; TLS 1.0 and 1.1 are rejected. TLS provides: server authentication (Google's certificate), forward secrecy (session key negotiation), and AES-GCM encryption of the data in transit. Once the data reaches Google's network, ALTS handles internal network encryption.\n\nElimination: A (IPsec): Network-layer encryption for VPN tunnels. Not used for HTTPS API calls. B (ALTS): Google's internal protocol—used AFTER the data enters Google's network. Not the client-to-Google layer. D (MACsec): Layer 2 encryption for physical links like Interconnect. Not for internet API calls.",
+  "options": {
+   "A": "IPsec",
+   "B": "ALTS",
+   "C": "TLS (HTTPS)",
+   "D": "MACsec"
+  }
+ },
+ {
+  "id": "S3-172",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "What is AMD SEV-SNP and how does it improve on AMD SEV?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "AMD SEV encrypted VM memory but didn't prevent a malicious hypervisor from: (a) substituting memory pages with old data (memory replay attacks), (b) mapping VM memory to a different physical location (remapping attacks). AMD SEV-SNP (Secure Nested Paging) adds: (1) Memory integrity protection—hardware prevents page substitution and remapping by tracking page ownership in a dedicated Reverse Map Table, (2) Attestation improvements—stronger hardware-rooted attestation reports for verifying VM integrity. Google's latest Confidential VMs use SEV-SNP for enhanced protection.\n\nElimination: A (Network encryption): SEV-SNP is about memory security, not network encryption. C (FIPS certification): FIPS 140-2 Level 3 is for Cloud HSM. SEV-SNP isn't specifically FIPS-certified as a product. D (Cross-VM sharing): SEV is designed to PREVENT cross-VM memory access, not enable it.",
+  "options": {
+   "A": "SEV-SNP adds network encryption to SEV's memory encryption",
+   "B": "SEV-SNP (Secure Nested Paging) adds integrity protection and replay attack prevention to memory pages—preventing a malicious hypervisor from substituting or replaying memory pages",
+   "C": "SEV-SNP provides FIPS 140-2 Level 3 certification",
+   "D": "SEV-SNP enables cross-VM memory sharing"
+  }
+ },
+ {
+  "id": "S3-173",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A high-throughput Dataflow pipeline processes millions of records per second through the DLP API. What is the primary operational concern?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Cloud DLP API has service quotas (requests per minute, content bytes per day) that can be exhausted by high-throughput pipelines. Design considerations for high-throughput DLP integration: (1) Batch records—instead of one API call per record, batch multiple records per content.inspect call (up to 100 findings worth of content), (2) Implement exponential backoff for 429 (rate limit) errors, (3) Request quota increases via Cloud Console for sustained high throughput, (4) Monitor DLP API usage in Cloud Monitoring, (5) Consider parallel DLP job workers with quota distribution.\n\nElimination: A (No limits): All GCP APIs have quotas—DLP included. C (Cannot call from Dataflow): Cloud DLP API is a REST API callable from anywhere including Dataflow workers. D (No latency): DLP inspection adds processing latency—design the pipeline to account for this.",
+  "options": {
+   "A": "DLP API has no rate limits",
+   "B": "DLP API quotas and throughput limits may throttle the pipeline—design for retry with backoff and consider batching",
+   "C": "DLP API cannot be called from Dataflow",
+   "D": "DLP adds no latency to the pipeline"
+  }
+ },
+ {
+  "id": "S3-174",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "For BigQuery to use CMEK, which service agent must have the Cloud KMS CryptoKey Encrypter/Decrypter role?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Like GCS, BigQuery uses a Google-managed service agent to perform CMEK encryption/decryption operations. The BigQuery encryption service agent (bq-PROJECT_NUMBER@bigquery-encryption.iam.gserviceaccount.com) must be granted the Cloud KMS CryptoKey Encrypter/Decrypter role on the CMEK key. When data is written to a CMEK-protected BigQuery dataset, the BigQuery service uses this service agent to call Cloud KMS and wrap/unwrap the DEK. The end user running queries does NOT need KMS permissions directly.\n\nElimination: A (User's SA): End users need BigQuery data access permissions, not KMS permissions—BigQuery's service agent handles encryption operations. C (KMS Admin SA): There is no 'KMS Admin service account'—KMS Admin is a role granted to human/SA principals. D (Org Admin SA): Not relevant to per-dataset encryption operations.",
+  "options": {
+   "A": "The BigQuery user's service account",
+   "B": "The BigQuery service agent: bq-PROJECT_NUMBER@bigquery-encryption.iam.gserviceaccount.com",
+   "C": "The Cloud KMS Admin service account",
+   "D": "The Organization Admin service account"
+  }
+ },
+ {
+  "id": "S3-175",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A bank needs to process credit card data for fraud analysis. The fraud analysts must be able to identify when the SAME card appears in multiple transactions (JOIN operations) but must NOT see the actual card number. Which DLP approach satisfies BOTH requirements?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is a classic analytics privacy requirement: (1) JOIN capability—same card in different transactions maps to same token (deterministic). (2) Privacy—analysts see only the token, not the real card number. Deterministic Encryption (CryptoDeterministicConfig in DLP) is DETERMINISTIC (same input → same output every time) AND reversible with the key. The fraud team can: SELECT token_card_id, COUNT(*), SUM(amount) FROM transactions GROUP BY token_card_id to identify high-activity cards. If investigation confirms fraud, the key holder (compliance officer) can de-tokenize the specific card number.\n\nElimination: A (Masking last 4 digits): Cards with different prefixes but same last 4 digits would be INDISTINGUISHABLE. Different cards → same mask → cannot JOIN correctly. B (Redaction): Different cards → same [REDACTED] → completely unusable for joining. D (Date Shifting): For dates only, not card numbers.",
+  "options": {
+   "A": "Masking (show last 4 digits only)",
+   "B": "Redaction",
+   "C": "Deterministic Encryption (Tokenization) — same card always maps to same token, enabling joins without exposing the number",
+   "D": "Date Shifting"
+  }
+ },
+ {
+  "id": "S3-176",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A GCE VM is running with the default service account and has Cloud API access scopes set to 'Allow full access to all Cloud APIs'. Does this grant the VM access to Secret Manager secrets?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This tests a subtle but important point: Compute Engine access scopes and IAM are BOTH required for a VM to call a GCP API. 'Allow full access to all Cloud APIs' is an access scope that allows the VM to request any Google API—it's a permission ceiling, not a grant. The actual permission is still determined by the IAM role on the service account. For Secret Manager, even with 'full access' scopes, the VM's service account still needs the secretmanager.secretAccessor role on the specific secret. Access scopes are a legacy, coarser-grained mechanism that constrains what IAM can grant.\n\nElimination: A (Full access = all services): Access scopes allow the VM to USE the API endpoint, but IAM determines what the SA can actually DO. C (Scopes override IAM): The reverse is true—IAM restricts what scopes allow. D (VM creation date): Secret Manager support is independent of VM creation date.",
+  "options": {
+   "A": "Yes, 'full access' means all services including Secret Manager",
+   "B": "No, Secret Manager still requires the explicit secretmanager.secretAccessor role on the specific secret, regardless of access scopes",
+   "C": "Yes, access scopes override IAM for Compute Engine VMs",
+   "D": "Only if the VM was created after Secret Manager launched"
+  }
+ }
+]

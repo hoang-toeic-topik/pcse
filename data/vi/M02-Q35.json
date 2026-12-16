@@ -1,0 +1,143 @@
+{
+  "id": "M02-Q35",
+  "subdomain": "4.2",
+  "topic": "Network logs (VPC Flow Logs, Firewall logs, Packet Mirroring, Cloud IDS)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Cụm GKE của một công ty chạy các workload được expose ra internet qua tài nguyên Ingress. Đội bảo mật muốn phát hiện các nỗ lực xâm nhập mạng đang diễn ra (port scan, bất thường giao thức, chữ ký malware đã biết) nhắm vào các workload này ở tầng mạng. Họ cần một dịch vụ được quản lý, GCP-native. Dịch vụ nào đáp ứng?",
+  "questionAnalysisVi": {
+    "problem": "Cần phát hiện xâm nhập mạng (IDS) dựa trên chữ ký cho workload GKE, dạng managed.",
+    "constraints": [
+      "Phát hiện (detect), không nhất thiết chặn",
+      "Tầng mạng: port scan, protocol anomaly, malware signature",
+      "Dịch vụ managed GCP-native"
+    ],
+    "testedKnowledge": "Cloud IDS dùng Packet Mirroring và chữ ký Palo Alto Networks."
+  },
+  "keywords": [
+    {
+      "term": "network intrusion attempts",
+      "noteVi": "→ IDS"
+    },
+    {
+      "term": "known malware signatures",
+      "noteVi": "→ phát hiện dựa trên chữ ký"
+    },
+    {
+      "term": "port scans, protocol anomalies",
+      "noteVi": "→ kiểm tra gói tin, không chỉ HTTP"
+    },
+    {
+      "term": "managed service",
+      "noteVi": "→ Cloud IDS"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai. Cloud Armor là WAF ở tầng 7 cho HTTP(S) qua load balancer, không phát hiện port scan hay malware C2 ở tầng mạng.",
+      "whenToUse": "Phù hợp khi cần chặn SQLi/XSS, DDoS tầng 7, rate limiting cho ứng dụng web."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng. Cloud IDS được quản lý, dùng Packet Mirroring sao chép lưu lượng và áp chữ ký Palo Alto Networks để phát hiện port scan, bất thường giao thức, malware, C2; ghi log vào Cloud Logging.",
+      "whenToUse": "Phù hợp khi cần IDS mạng có chữ ký cho VPC/GKE. Nếu cần CHẶN (IPS) thì xem Cloud NGFW Enterprise."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. VPC Flow Logs chỉ có metadata luồng, phân tích bằng BigQuery là tự xây, không có chữ ký malware.",
+      "whenToUse": "Phù hợp cho phân tích lưu lượng, forensics và thống kê kết nối."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Network Policy là kiểm soát cho phép/chặn giữa pod, không phát hiện chữ ký tấn công.",
+      "whenToUse": "Phù hợp khi cần micro-segmentation giữa các pod/namespace."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud IDS: phát hiện (không chặn), dựa trên công nghệ Palo Alto Networks.",
+    "Cloud IDS dùng Packet Mirroring tới endpoint IDS trong VPC.",
+    "Cloud NGFW Enterprise cung cấp IPS (chặn) với cùng loại chữ ký.",
+    "Cloud Armor bảo vệ tầng 7 trước load balancer."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud IDS vs Cloud Armor",
+      "differenceVi": "IDS: tầng mạng, phát hiện; Armor: WAF tầng 7, chặn."
+    },
+    {
+      "services": "Cloud IDS vs Cloud NGFW Enterprise IPS",
+      "differenceVi": "IDS chỉ cảnh báo; NGFW Enterprise có thể chặn inline."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Intrusion', 'signatures', 'port scan', 'managed' → Cloud IDS.",
+    "eliminationKeywords": [
+      "OWASP CRS → loại A",
+      "Flow Logs + BigQuery → loại C"
+    ],
+    "traps": [
+      "Chọn Cloud Armor vì workload expose qua Ingress"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện xâm nhập cho GKE",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kẻ tấn công internet",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "GKE workload (Ingress)",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Packet Mirroring",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud IDS (chữ ký Palo Alto)",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Cảnh báo trong Logging/SCC",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "tấn công"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "sao chép gói"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud IDS overview",
+      "url": "https://cloud.google.com/intrusion-detection-system/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,478 @@
+[
+ {
+  "id": "M08-Q18",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Private Service Connect (PSC) to expose their internal GKE service (behind an Internal Load Balancer) to a partner company in a DIFFERENT GCP organization. The partner reports reaching the PSC endpoint but observing ~200ms latency when they expected ~10ms given both are in the same region (us-central1). What is the most likely cause?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: PSC latency depends entirely on the geographic placement of the PSC endpoint (consumer forwarding rule) relative to the producer service attachment. PSC is a REGIONAL construct — the forwarding rule in the consumer project MUST be in the SAME REGION as the producer's service attachment for traffic to stay intra-region and achieve low latency. If the partner created their PSC forwarding rule in us-east1 while the producer service attachment is in us-central1, traffic must traverse an inter-region path adding ~80-200ms. Fix: partner must recreate the PSC forwarding rule in us-central1 (same region as the producer service attachment). A is wrong: PSC between different GCP organizations does NOT traverse the public internet — PSC uses Google's private network regardless of organization boundaries. C is wrong: Internal Load Balancers in GCP are regional — they don't support global backends. D is wrong: PSC adds no fixed overhead for cross-organization traffic.",
+  "options": {
+   "A": "PSC traffic between different GCP organizations always traverses the public internet — intra-region latency guarantees only apply within the same organization.",
+   "B": "The PSC forwarding rule in the partner's project was created in a DIFFERENT REGION than the producer service attachment. PSC is a regional construct — the consumer forwarding rule must be in the SAME REGION as the producer service attachment for intra-region latency. If the partner created the rule in us-east1 while the producer service attachment is in us-central1, traffic traverses an inter-region path adding ~200ms.",
+   "C": "The Internal Load Balancer fronting the GKE service is configured with a global backend — this routes traffic through multiple regions.",
+   "D": "PSC adds a fixed 200ms overhead for cross-organization traffic due to additional encryption required between organizations."
+  }
+ },
+ {
+  "id": "M08-Q19",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's Cloud Run APIs receive JSON payloads from mobile clients. The security team wants to detect and block requests where the JSON POST body contains SQL injection patterns (e.g., 'OR 1=1', 'UNION SELECT'). Cloud Run is behind a Global HTTPS LB with Cloud Armor. Which Cloud Armor configuration detects SQLi in POST request bodies?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Armor preconfigured WAF rule set 'sqli-v33-stable' (OWASP CRS SQL injection rules) when added to a security policy with action=deny(403): (1) Inspects ALL request components: URL path, query parameters, POST body (including JSON body), request headers, and cookies. (2) Matches hundreds of SQL injection patterns from OWASP ModSecurity CRS. (3) Works with POST request bodies — Cloud Armor reads request bodies for POST/PUT requests when body inspection is enabled. A is wrong: A custom regex for only 'OR 1=1' in the URL misses: (a) injection in the POST BODY (mobile APIs send JSON bodies), (b) hundreds of other SQLi variants. C is wrong: 'JSON parsing' helps Cloud Armor understand JSON structure for better rule evaluation but does NOT automatically detect or block SQL injection — the sqli WAF rule set (B) is needed. D is wrong: Bot Management identifies automated bot traffic — it doesn't inspect payloads for SQL injection patterns.",
+  "options": {
+   "A": "Create a custom Cloud Armor rule with a regex condition matching 'OR 1=1' in the request URL — this catches SQL injection in all request components.",
+   "B": "Enable the preconfigured WAF rule set 'evaluatePreConfiguredExpr(\"sqli-v33-stable\")' in the Cloud Armor security policy. This applies OWASP ModSecurity CRS SQL injection rules which inspect request bodies (POST data), URL parameters, headers, and cookies for SQLi patterns including 'OR 1=1', 'UNION SELECT', and hundreds of variants.",
+   "C": "Enable Cloud Armor's 'JSON parsing' feature — it parses JSON bodies and automatically blocks SQL injection patterns found in JSON values.",
+   "D": "Use Cloud Armor's Bot Management feature to detect automated SQL injection scanners and block their IPs."
+  }
+ },
+ {
+  "id": "M08-Q20",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has a production VPC (prod-vpc) and development VPC (dev-vpc) in the same GCP project connected via VPC peering. A developer VM in dev-vpc was able to access a Cloud SQL instance in prod-vpc using its private IP. How can traffic from dev-vpc to prod-vpc Cloud SQL instances be blocked specifically, without breaking all other peered traffic?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: VPC peering establishes routing but does NOT create implicit firewall allow rules — VPC firewall rules still apply to peered traffic. In prod-vpc, a DENY INGRESS firewall rule with source IP ranges = dev-vpc CIDR targeting TCP:3306/5432 at higher priority than existing allow-internal rules blocks dev-vpc VMs from reaching Cloud SQL instances' private IPs. Other peered traffic (web servers, APIs on different ports) is unaffected because the rule specifically targets Cloud SQL ports. A is wrong: Deleting VPC peering breaks ALL dev→prod connectivity, not just Cloud SQL. C is wrong: Cloud SQL 'authorized networks' applies to EXTERNAL IP access only — it does NOT restrict access via Cloud SQL private IP (which goes through VPC peering routes). D is wrong: VPC-SC restricts access to GCP API control plane endpoints — it does not restrict direct TCP connections to Cloud SQL private IPs within peered VPCs.",
+  "options": {
+   "A": "Delete the VPC peering connection between prod-vpc and dev-vpc — this breaks all dev→prod connectivity.",
+   "B": "In prod-vpc, create a VPC INGRESS DENY firewall rule: source IP ranges = dev-vpc CIDR (e.g., 10.1.0.0/16), protocol/port = TCP:3306 (MySQL) or TCP:5432 (PostgreSQL), at a priority HIGHER than any existing allow-internal rules. This blocks dev-vpc VMs from reaching Cloud SQL private IPs while other peered traffic is unaffected.",
+   "C": "Configure Cloud SQL's authorized networks to exclude dev-vpc CIDR ranges.",
+   "D": "Enable VPC Service Controls around the Cloud SQL project — this blocks access from peered VPC networks."
+  }
+ },
+ {
+  "id": "M08-Q21",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's Cloud Run service processes webhooks from a third-party SaaS provider that sends from fixed IP ranges: 203.0.113.0/24 and 198.51.100.0/24. The security team wants ONLY these IP ranges to reach the Cloud Run service. Cloud Run is behind a Global HTTPS Load Balancer. Which configuration restricts access to the specified IP ranges?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Armor IP allowlisting enforces external HTTPS traffic restriction at the load balancer layer: (1) Create a Cloud Armor security policy with two ALLOW rules (source IP match: 203.0.113.0/24 and 198.51.100.0/24). (2) Set the default rule to DENY. (3) Attach the policy to the backend service of the Global HTTPS LB. Result: only requests from the two allowed IP ranges pass through to Cloud Run; all others receive 403 at the LB. A is wrong: Cloud Run ingress 'internal-and-cloud-load-balancing' ensures traffic goes through the LB but does NOT filter by external source IP — any IP can reach the LB. Cloud Armor (B) provides the IP allowlist. C is wrong: Cloud Run --vpc-connector enables egress to VPC resources — it doesn't enable VPC firewall rules to filter internet-sourced inbound traffic. D is wrong: Application-code IP validation is unreliable — it can be bypassed via application vulnerabilities and adds latency.",
+  "options": {
+   "A": "Configure Cloud Run's ingress setting to 'internal-and-cloud-load-balancing' — this restricts to internal VPC and LB traffic but does not filter by external IP.",
+   "B": "Create a Cloud Armor security policy with ALLOW rules for 203.0.113.0/24 and 198.51.100.0/24, and set the default rule to DENY. Attach this policy to the Global HTTPS LB backend service pointing to Cloud Run.",
+   "C": "Set Cloud Run '--vpc-connector' to restrict traffic to VPC-internal sources only, then configure a VPC firewall rule allowing the SaaS IP ranges.",
+   "D": "Configure Cloud Run environment variables with the allowed IP ranges and implement IP validation logic in the application code."
+  }
+ },
+ {
+  "id": "M08-Q22",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "In a GKE cluster, Tier 2 (API) pods with label 'tier: api' must: (1) only accept ingress from Tier 1 (label 'tier: web') on port 8080, (2) have NO egress access to the internet. Which NetworkPolicy structure targeting Tier 2 pods achieves both requirements in a single policy?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: A single NetworkPolicy targeting Tier 2 pods (podSelector: {matchLabels: {tier: api}}) with policyTypes: [Ingress, Egress]: (1) INGRESS rule: from: [{podSelector: {matchLabels: {tier: web}}}], ports: [{port: 8080}] — allows only Tier 1 pods to reach Tier 2 on port 8080. All other ingress is DENIED (policyTypes includes Ingress with only this specific allow rule). (2) EGRESS: policyTypes includes Egress but NO egress rules are specified — Kubernetes interprets zero egress rules as DENY ALL egress. Key behavior: specifying a policyType without rules = deny-all for that direction. This single policy achieves both requirements elegantly. B is wrong: A separate egress-to-Tier1 policy is unnecessary — TCP response traffic is handled by kernel connection tracking (not blocked by an egress deny on established connections). Also allows Tier 2 to initiate NEW connections to Tier 1. C is wrong: A policy on Tier 1 controlling its egress is separate from Tier 2 ingress control — both needed for full enforcement from both sides. D is wrong: Dataplane V2 provides more efficient NetworkPolicy enforcement but requires NetworkPolicy resources to enforce rules.",
+  "options": {
+   "A": "A single NetworkPolicy with policyTypes: [Ingress, Egress]. Ingress rule: from podSelector {tier: web} on port 8080. Egress: policyType listed but NO egress rules specified — Kubernetes interprets this as DENY ALL egress. All other ingress is denied because the policy specifies Ingress policyType with only the Tier 1 allow rule.",
+   "B": "Two separate NetworkPolicies: Policy 1 (Ingress) allowing from {tier: web} on port 8080. Policy 2 (Egress) allowing egress to {tier: web} only — for TCP response traffic.",
+   "C": "A NetworkPolicy on Tier 1 pods allowing egress to Tier 2 on port 8080, and a separate policy on Tier 2 blocking all ingress except from Tier 1.",
+   "D": "Configure GKE Dataplane V2 (eBPF) — it automatically enforces label-based restrictions without NetworkPolicy resources."
+  }
+ },
+ {
+  "id": "M08-Q23",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A GCE VM (no external IP) needs to download packages from archive.ubuntu.com and pypi.org only. All other internet egress must be blocked. Which configuration provides selective domain-based internet access?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Secure Web Proxy (SWP) is GCP's managed URL-filtering proxy for controlling HTTP/HTTPS egress at the DOMAIN level. The setup: (1) Deploy SWP in the VPC. (2) Configure SWP policy with explicit ALLOW rules for archive.ubuntu.com:80/443 and pypi.org:443, and a default DENY for all other HTTP/HTTPS. (3) Configure the VM's package managers (apt, pip) to use the SWP as HTTP proxy. (4) Remove Cloud NAT (or exclude this VM) — ensuring HTTP/HTTPS not through SWP has no internet path. SWP inspects HTTPS CONNECT tunnels to verify the actual destination domain. A is wrong: Cloud NAT enables ALL internet egress — no domain-level filtering. C is wrong: IP-based firewall rules are unreliable for domain filtering — archive.ubuntu.com and pypi.org use CDNs with frequently changing IP ranges. D is wrong: Cloud Armor is for INBOUND traffic protection at load balancers — it cannot filter OUTBOUND traffic from VMs.",
+  "options": {
+   "A": "Enable Cloud NAT on the subnet — allows ALL internet egress from VMs without external IPs, with no domain-level filtering.",
+   "B": "Deploy a Secure Web Proxy (SWP) in the VPC with ALLOW rules for archive.ubuntu.com (ports 80/443) and pypi.org (port 443), and a default DENY rule. Configure the VM's package managers to use the SWP endpoint. Remove Cloud NAT from the subnet so HTTP/HTTPS traffic that bypasses SWP has no internet path.",
+   "C": "Create VPC egress firewall rules allowing TCP 80/443 to the resolved IP ranges of archive.ubuntu.com and pypi.org.",
+   "D": "Use Cloud Armor to filter outbound traffic from the VM to only the approved domains."
+  }
+ },
+ {
+  "id": "M08-Q24",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company acquired another company that has a separate GCP organization. Both organizations use overlapping 10.0.0.0/8 RFC 1918 address space. They need services in both organizations to communicate without re-IP'ing either side. Which GCP networking approach enables communication between overlapping IP spaces?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Two approaches work for overlapping IP space without re-addressing: (1) NAT-at-boundary: deploy NAT appliances (or GCE-based NAT VMs) at the Interconnect/VPN boundary that translate each org's IPs to unique 'transit' ranges for cross-org traffic. Each org sees translated IPs, not actual overlapping ranges. (2) Private Service Connect (PSC): for service-level (not network-level) connectivity, PSC doesn't require non-overlapping IP spaces. The consumer creates a PSC endpoint in their own address space — they only route to the PSC endpoint IP (within their own space) and never directly to the producer's 10.x.x.x. For each specific service needing cross-org access, PSC provides a clean solution. A is wrong: VPC peering EXPLICITLY REQUIRES non-overlapping subnet IP ranges — the GCP documentation states this clearly. Peering with overlapping ranges is rejected at configuration time. C is wrong: The question asks for an approach without re-addressing — though valid, C is excluded by the requirement. D is wrong: NAT-T (NAT Traversal) is a VPN feature for traversing NAT devices in the UDP path — it does NOT translate overlapping IP addresses between two networks.",
+  "options": {
+   "A": "Configure VPC peering between the two organizations' VPCs — VPC peering supports overlapping IP ranges when both sides agree.",
+   "B": "Deploy NAT appliances at the interconnect boundary (translating each org's IPs to unique non-overlapping transit ranges), OR use Private Service Connect (PSC) to expose specific services — PSC doesn't require non-overlapping IP spaces because consumers connect to a PSC endpoint IP from their own address space.",
+   "C": "Re-IP one organization's VPCs to a different RFC 1918 range — overlapping IPs fundamentally cannot communicate without NAT or re-addressing.",
+   "D": "Use Cloud VPN with NAT-T (NAT Traversal) — NAT-T automatically translates overlapping IP addresses."
+  }
+ },
+ {
+  "id": "M08-Q25",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's application on GKE makes HTTPS calls to an external payment processor at https://api.payment.com. They want to implement certificate pinning — the application should ONLY trust the payment processor's specific certificate, rejecting any other certificate. Where should certificate pinning be implemented and what is the GCP-specific consideration with Secure Web Proxy?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Certificate pinning must be implemented in the APPLICATION CODE because TLS certificate validation happens in the TLS client (the application's HTTP library) — not in network infrastructure. Implementation: (1) Extract the payment processor's certificate fingerprint (SHA-256 of the leaf cert or intermediate CA). (2) Configure the HTTP client (Python requests with ssl, Java OkHttp, Go's crypto/tls) to verify the server's certificate fingerprint on each connection. (3) Reject connections where the fingerprint doesn't match. GCP-specific consideration: if a Secure Web Proxy with TLS inspection is deployed in the egress path, SWP performs a man-in-the-middle: it terminates the TLS connection to api.payment.com and presents its own re-signed certificate to the pod — the pod would see the SWP's certificate (not payment.com's) and certificate pinning would reject it. Solution: configure SWP bypass rules for api.payment.com (NO_PROXY or SWP policy exception) so this traffic bypasses TLS inspection entirely. B is wrong: Kubernetes NetworkPolicies operate at L3/4 (IP/TCP) — no concept of TLS certificate fingerprints. C is wrong: Cloud Armor is for INGRESS protection — it cannot inspect outbound TLS from pods. D is wrong: IP firewall rules restrict destination IPs but do NOT validate TLS certificates.",
+  "options": {
+   "A": "Implement certificate pinning in the APPLICATION CODE: hard-code the expected certificate fingerprint (SHA-256) in the HTTP client configuration. The client verifies the server's certificate against the pinned fingerprint before completing the TLS handshake. GCP consideration: if a Secure Web Proxy (SWP) with TLS inspection is in the egress path, SWP re-signs the certificate with its own CA — this breaks certificate pinning. Implement SWP bypass rules for api.payment.com so that traffic goes directly without TLS inspection.",
+   "B": "Configure certificate pinning in the GKE cluster's network policy — add the payment processor's certificate fingerprint to the NetworkPolicy spec.",
+   "C": "Use Cloud Armor on the egress path to validate the payment processor's certificate on outbound connections.",
+   "D": "Configure the VPC egress firewall to only allow traffic to the payment processor's IP range — this implicitly enforces certificate pinning."
+  }
+ },
+ {
+  "id": "M08-Q26",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses BigQuery ML (BQML) to train a classification model on a dataset containing patient records. The dataset includes a 'diagnosis' column which is highly sensitive. Data scientists need to train and evaluate the model but must NOT be able to SELECT the raw 'diagnosis' column values from the training table. They CAN see model outputs (predictions). Which BigQuery configuration enforces this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: BigQuery column-level security via Policy Tags with the Fine-Grained Reader role is the native solution. When a Policy Tag is applied to 'diagnosis': (1) Users without the Fine-Grained Reader role on that tag see NULL values when the column is included in a SELECT — or the query fails depending on configuration. (2) BQML CREATE MODEL statements reference the column internally — if run by a SA with Fine-Grained Reader on the tag, the training job accesses 'diagnosis' for model training. (3) Model predictions (SELECT predicted_label FROM ML.PREDICT(...)) do not expose raw 'diagnosis' column values — they return model output only. Data scientists can use BQML for training and prediction without ever seeing raw diagnosis values. A is wrong: roles/bigquery.dataViewer grants full SELECT access to all columns including 'diagnosis' — the goal is to RESTRICT that specific column. C is wrong: An authorized view excluding 'diagnosis' prevents data scientists from seeing the column directly, but they could still query the base table if they have dataViewer on it. Also, BQML training on a view has limitations. D is wrong: BigQuery CMEK encrypts the dataset's underlying storage — all columns are encrypted together. CMEK does not provide per-column encryption access control.",
+  "options": {
+   "A": "Grant data scientists roles/bigquery.dataViewer on the dataset — they can run BQML training but cannot see the model internals.",
+   "B": "Apply a BigQuery Policy Tag to the 'diagnosis' column with column-level security. Grant data scientists the Fine-Grained Reader role on all other columns but NOT on the 'diagnosis' Policy Tag. Without Fine-Grained Reader on 'diagnosis', any query that includes SELECT diagnosis FROM table returns NULL (masked) or fails — preventing raw value access. BQML training jobs running as a privileged SA with Fine-Grained Reader CAN train on the full column.",
+   "C": "Use a BigQuery authorized view that excludes the 'diagnosis' column — data scientists query the view only.",
+   "D": "Enable BigQuery CMEK on the dataset — the 'diagnosis' column is encrypted separately and data scientists lack the KMS key."
+  }
+ },
+ {
+  "id": "M08-Q27",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement Data Loss Prevention (DLP) scanning for ALL new objects uploaded to ANY Cloud Storage bucket in their GCP organization, not just specific buckets. New buckets are created frequently by various teams. How can DLP scanning be triggered automatically for every new object across all current and future buckets organization-wide without requiring each team to configure triggers?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Cloud Storage DATA_ACCESS audit logs (specifically 'storage.objects.create' events) are emitted for every object creation across all buckets in projects where Data Access audit logging is enabled. An organization-level aggregated log sink routing these events to Pub/Sub captures object creation from ALL current and future buckets — no per-bucket configuration needed. A Cloud Function subscribed to the Pub/Sub topic receives the object resource name and triggers a DLP inspect job (dlp.projects.content.inspect or dlp.projects.dlpJobs.create) for each new object. New buckets created by any team automatically generate object creation audit events covered by the org-level sink. A is wrong: Per-bucket Pub/Sub notification configuration requires each team to set up the trigger — new buckets won't have it unless configured. B is wrong: Cloud Storage does not support Pub/Sub notifications at the organization level — notifications must be configured per-bucket. D is wrong: Cloud DLP Automatic Discovery scans BigQuery tables organization-wide — it does NOT provide automatic scanning of new Cloud Storage objects as they are uploaded. DLP's GCS auto-discovery scans existing data periodically, not on object creation events.",
+  "options": {
+   "A": "Create a Pub/Sub notification on each Cloud Storage bucket routing object creation events to a DLP scanning Cloud Function.",
+   "B": "Use Cloud Storage Pub/Sub notifications at the organization level — a single Pub/Sub topic receives object creation events from all buckets across all projects.",
+   "C": "Configure an Eventarc trigger on Cloud Audit Logs: filter for 'storage.objects.create' DATA_ACCESS audit log events across the organization (using an aggregated log sink routing to Pub/Sub). A Cloud Function subscribed to this Pub/Sub topic receives notification of every new object created in every bucket org-wide and triggers a DLP inspection job for each object. New buckets are automatically covered because audit log events are generated regardless of bucket configuration.",
+   "D": "Enable Cloud DLP organization-wide auto-discovery — it automatically scans new objects as they are uploaded to any bucket."
+  }
+ },
+ {
+  "id": "M08-Q28",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company stores financial records in BigQuery. A compliance audit requires demonstrating that data in specific BigQuery tables has not been modified since it was first written (immutability guarantee). BigQuery tables are mutable by default. Which TWO approaches together provide an immutability guarantee for BigQuery data?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: BigQuery table snapshots create a read-only, point-in-time copy of a table. A snapshot cannot be updated, overwritten, or have rows inserted — it is immutable by design. The snapshot metadata includes the creation time and a reference to the source table at that point. This provides an immutable copy within BigQuery for comparison and audit purposes. B is correct: Exporting to a Cloud Storage bucket with bucket lock (locked retention policy) creates an external immutable archive. The Parquet/Avro files in the locked bucket cannot be deleted, modified, or overwritten before the retention period expires — providing WORM-compliant immutability with cryptographic guarantee (the GCS hash of each file can be recorded as evidence). Together: A provides in-BigQuery immutable snapshots for efficient querying; B provides the external tamper-proof archive for compliance evidence. C is wrong: BigQuery Table Expiration sets a deletion time — it does not prevent data modification before that time. Tables with expiration can still be modified (INSERT, UPDATE, DELETE). D is wrong: Authorized Views create a read-only query interface but the UNDERLYING TABLE can still be modified by users with dataEditor or dataOwner roles.",
+  "options": {
+   "A": "Enable BigQuery table snapshots: create a snapshot of the table immediately after data is written. A snapshot is a read-only, point-in-time copy — it cannot be modified. The snapshot's creation timestamp and contents serve as evidence of the data state at that point.",
+   "B": "Export BigQuery table data to a Cloud Storage bucket with a LOCKED retention policy (bucket lock) in Parquet or Avro format immediately after writing. The locked GCS bucket provides WORM (Write Once Read Many) immutability — objects cannot be modified or deleted before the retention period expires, providing a tamper-proof archive of the original data.",
+   "C": "Enable BigQuery Table Expiration — tables with an expiration date cannot be modified.",
+   "D": "Use BigQuery Authorized Views to expose data read-only — the underlying table cannot be modified through the view."
+  }
+ },
+ {
+  "id": "M08-Q29",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Dataplex to organize their GCP data lake. They want to implement data quality rules that automatically flag records where a 'customer_id' field contains NULL values or duplicates across a BigQuery table, and surface these findings in Security Command Center. Which Dataplex capability provides automated data quality monitoring with SCC integration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Dataplex Data Quality Scans (Auto Data Quality) allow defining data quality rules including: (1) NULL checks: rule type 'NON_NULL_EXPECTATION' on the customer_id column. (2) Uniqueness checks: rule type 'UNIQUENESS_EXPECTATION' on customer_id. Scans can be scheduled (hourly, daily, etc.) and run as managed jobs against BigQuery tables. When rules fail, Dataplex publishes findings to Security Command Center under the 'Data Quality' category — these appear in SCC's findings view alongside security findings. This provides automated, scheduled data quality monitoring with direct SCC integration without custom code. A is wrong: Data Catalog provides metadata management and tagging — it does not perform automated data quality scanning or generate SCC findings. C is wrong: BigQuery does NOT enforce NOT NULL or UNIQUE constraints at write time — BigQuery accepts any data regardless of NULL or duplicate values (these are not enforced constraints like in traditional RDBMS). D is wrong: A custom Cloud Function solution requires development and maintenance — Dataplex Data Quality Scans provide this natively without custom code.",
+  "options": {
+   "A": "Dataplex Data Catalog — catalog the BigQuery table and add a data quality annotation manually.",
+   "B": "Dataplex Auto Data Quality (Data Quality Tasks): define data quality rules (NOT NULL check on customer_id, uniqueness check for duplicates) in a Dataplex Data Quality Scan. Schedule the scan to run daily. Dataplex evaluates the rules against the BigQuery table and generates data quality results. When quality rules fail, findings are published to Security Command Center as data quality findings, enabling security teams to monitor data integrity alongside security posture.",
+   "C": "Use BigQuery Data Quality constraints (NOT NULL and UNIQUE constraints) — BigQuery enforces these at write time and reports violations to SCC.",
+   "D": "Write a Cloud Function that queries BigQuery for NULLs and duplicates on a schedule and calls the SCC API to create findings."
+  }
+ },
+ {
+  "id": "M08-Q30",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's data engineering team accidentally ran 'bq rm -r -f --dataset PROJECT:sensitive_dataset' deleting an entire BigQuery dataset containing 50 tables and 2 years of financial data. The deletion happened 4 hours ago. What recovery options exist in GCP?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: BigQuery's time travel feature retains historical data for each table for up to 7 days (configurable, default 7 days). When a TABLE is deleted (not just the dataset), its data can be recovered via time travel using FOR SYSTEM_TIME AS OF with a timestamp within the retention window. Workflow: (1) Recreate the deleted dataset (bq mk PROJECT:sensitive_dataset). (2) For each deleted table, run: CREATE TABLE sensitive_dataset.table_name AS SELECT * FROM `PROJECT.sensitive_dataset.table_name` FOR SYSTEM_TIME AS OF '4 hours ago'. Since the deletion happened only 4 hours ago (well within the 7-day window), all 50 tables are recoverable this way. Note: time travel must be performed before the 7-day window expires. If BigQuery table snapshots were created before deletion, those can also serve as recovery points. A is wrong: Deletion is recoverable via time travel within the 7-day window — stating 'cannot be recovered' is incorrect. B is wrong: Google does NOT offer a support-based 'backend snapshot restore' for BigQuery datasets — time travel is the customer-self-service mechanism. D is wrong: BigQuery does NOT automatically create daily backups — customers are responsible for their own backup strategy (snapshots, GCS exports, etc.).",
+  "options": {
+   "A": "BigQuery datasets cannot be recovered after deletion — always maintain external backups.",
+   "B": "Contact Google Cloud Support immediately — Google retains deleted BigQuery datasets for 30 days in a backend snapshot and can restore them within 24 hours.",
+   "C": "If the individual tables had table snapshots or the project has BigQuery table-level time travel enabled (up to 7 days default retention), individual tables CAN be recovered using time travel: 'CREATE TABLE recovered AS SELECT * FROM sensitive_dataset.table_name FOR SYSTEM_TIME AS OF TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 4 HOUR)'. However, once the DATASET is deleted, the dataset container must be recreated first, then each table recovered individually via time travel — IF the table data is still within the time travel window (up to 7 days). If external snapshots or GCS exports exist, restore from those.",
+   "D": "BigQuery automatically creates daily backups of all datasets — use the BigQuery backup restore console to recover to the state 4 hours ago."
+  }
+ },
+ {
+  "id": "M08-Q31",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company processes IoT telemetry data through a pipeline: IoT devices → Cloud IoT Core (MQTT) → Pub/Sub → Dataflow → BigQuery. The security team performs a threat model and identifies a risk: a compromised IoT device could send malformed or malicious payloads that exploit a vulnerability in the Dataflow pipeline's parsing logic. Which defense-in-depth controls reduce this risk?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Defense-in-depth requires multiple layers because no single control eliminates the risk: (1) X.509 device authentication (IoT Core) ensures only registered devices publish — reduces the attack surface to compromised registered devices, not arbitrary internet attackers. A compromised registered device can still send malformed payloads. (2) Pub/Sub schema enforcement rejects messages violating the Avro/Protobuf schema structure before they reach Dataflow — structural malformation is caught here. (3) Dataflow pipeline input validation with dead-letter queue handling: even schema-valid messages can contain values designed to exploit parsing logic (e.g., oversized strings, special characters). Strict validation + DLQ prevents pipeline crashes. (4) Private VPC workers limit network-level blast radius if a worker is exploited. A is wrong: Device authentication is ONE layer of defense — a compromised registered device can still send malformed payloads. Authentication ≠ payload validation. C is wrong: CMEK encrypts data at rest — it has no effect on the content of messages during processing. An encrypted malicious payload is decrypted before Dataflow processes it. D is wrong: Cloud Armor is for HTTP/HTTPS traffic to load balancers — it cannot inspect MQTT protocol traffic on Cloud IoT Core.",
+  "options": {
+   "A": "Enable Cloud IoT Core's device authentication (X.509 certificates per device) to ensure only registered devices can publish messages — this eliminates the risk of malicious payloads entirely.",
+   "B": "Implement multiple layers: (1) IoT Core device authentication (X.509 certs per device) ensures only registered devices publish — reducing attacker-controlled device injection. (2) Pub/Sub message size limits and schema validation (Pub/Sub schema enforcement with Avro/Protobuf schema) reject messages not conforming to the expected structure before they reach Dataflow. (3) Dataflow pipeline code performs strict input validation with size limits, type checking, and error handling — malformed messages are routed to a dead-letter queue (DLQ) rather than crashing the pipeline. (4) Run Dataflow workers in a private VPC without external IPs to limit blast radius if a worker is exploited.",
+   "C": "Encrypt all IoT messages with CMEK end-to-end — encrypted malicious payloads cannot execute code in Dataflow.",
+   "D": "Use Cloud Armor on the Cloud IoT Core endpoint to inspect and block malicious MQTT payloads."
+  }
+ },
+ {
+  "id": "M08-Q32",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Firestore in Native mode for their mobile app's user profiles. Each document stores a user's profile including a 'phone_number' field. The security team wants to ensure that the phone_number field is encrypted at the application layer before being stored in Firestore, so that even Firestore admins with full database access cannot read plaintext phone numbers. The encryption must be reversible (authorized services can decrypt). Which approach achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Application-layer encryption using Cloud KMS is the correct pattern for field-level encryption that protects data even from database admins: (1) The application calls Cloud KMS CryptoKey.encrypt() (or uses the Tink cryptography library with a KMS-backed AEAD keyset) to encrypt the phone_number value before writing to Firestore. (2) Only the ciphertext (base64-encoded) is stored in the Firestore document. (3) A Firestore admin with roles/datastore.owner who reads the document sees the ciphertext bytes — without Cloud KMS decrypt permission, they cannot recover the plaintext. (4) Authorized services (with KMS decrypt IAM permission) can call Cloud KMS decrypt() to retrieve the plaintext phone number. This is envelope encryption at the application layer — completely independent of Firestore's own encryption. A is wrong: Firestore CMEK encrypts the database's underlying storage — it protects against Google storage-layer compromise but does not prevent authorized Firestore users from reading field values in plaintext. C is wrong: Firestore security rules control which authenticated clients can read documents — they do not encrypt field values. A Firestore admin bypasses security rules via the Admin SDK or console. D is wrong: Secret Manager is not designed for per-record field storage — storing millions of phone numbers as individual secrets is architecturally inappropriate.",
+  "options": {
+   "A": "Enable Firestore CMEK — the phone_number field is encrypted separately from other fields using a customer key.",
+   "B": "Before writing to Firestore, the application encrypts the phone_number value using a Cloud KMS symmetric key (AES-256-GCM via the Cloud KMS encrypt API or the Tink library with a KMS-backed keyset). The ciphertext is stored in the Firestore document. Authorized services decrypt by calling Cloud KMS decrypt with the same key. A Firestore admin reading the document sees ciphertext, not the plaintext phone number. KMS IAM controls who can decrypt.",
+   "C": "Use Firestore security rules to restrict read access to the phone_number field — only authorized users can query it.",
+   "D": "Store the phone_number in Secret Manager and store only the secret resource name in Firestore."
+  }
+ },
+ {
+  "id": "M08-Q33",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Storage Transfer Service to continuously sync data from Azure Blob Storage to GCS every hour. The transferred data includes customer PII. The security team requires: all data transferred must be scanned for PII by Cloud DLP before being made available to consumers. Consumers read from the destination GCS bucket. How can DLP scanning be inserted into the transfer workflow without modifying the Transfer Service configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The two-bucket pattern is the standard GCP architecture for inserting processing (DLP scanning) between data arrival and consumer access: (1) Staging bucket: Transfer Service writes here; consumers have NO access. (2) Eventarc trigger on 'storage.objects.create' (via Cloud Audit Logs DATA_ACCESS) fires for every object landing in staging. (3) Cloud Function runs DLP inspect job (dlp.projects.dlpJobs.create with GCS content item). (4) DLP result routes the object: clean → production bucket (consumers access here), violations → quarantine + alert. This inserts DLP scanning into the pipeline without modifying Transfer Service configuration. A is wrong: Cloud DLP cannot directly scan Azure Blob Storage — DLP operates on GCP resources (GCS, BigQuery, Datastore). C is wrong: DLP does not provide 'real-time scanning on read' for Cloud Storage — DLP scans are jobs triggered explicitly, not inline with object reads. D is wrong: A lifecycle rule copying objects after 1 hour is time-based, not scan-result-based — objects could be PII-flagged but still copied to production after 1 hour.",
+  "options": {
+   "A": "Configure Cloud DLP to scan Azure Blob Storage directly before the transfer.",
+   "B": "Use a two-bucket pattern: configure the Transfer Service to write to a 'staging' GCS bucket (not accessible to consumers). When objects land in staging, an Eventarc trigger (on Cloud Audit Log 'storage.objects.create' events) fires a Cloud Function that: (1) runs a DLP inspection job on the new object, (2) if no violations found, copies the object to the 'production' GCS bucket (consumer-accessible), (3) if violations found, routes to a quarantine bucket and alerts the security team. Consumers only read from the production bucket — they never see unscanned or flagged data.",
+   "C": "Grant consumers read access to the staging bucket but enable DLP Data Loss Prevention real-time scanning on the bucket — consumers' reads trigger DLP scanning.",
+   "D": "Configure a Cloud Storage lifecycle rule on the staging bucket: objects older than 1 hour are automatically copied to the production bucket (allowing time for DLP scanning)."
+  }
+ },
+ {
+  "id": "M08-Q34",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Vertex AI Feature Store to serve ML features for real-time predictions. Feature values include user behavioral signals that may contain PII (user location, browsing patterns). The security team wants to ensure feature serving is restricted: only authorized ML serving services can read features, and all feature access is audited. Which configuration controls access to Vertex AI Feature Store?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Vertex AI Feature Store access control uses standard GCP IAM: (1) roles/aiplatform.featurestoreDataViewer grants permission to call featurestore.readFeatureValues and featurestore.searchFeatureValuesStats on the feature store. Granting this role ONLY to the serving service's SA (via Workload Identity for GKE) means only that service can read features. (2) Cloud Audit Logs DATA_READ for the Vertex AI API (aiplatform.googleapis.com) records every ReadFeatureValues API call with: principalEmail (the serving SA), the feature store resource name, the entity IDs requested, and timestamp. This provides comprehensive access audit without any custom code. VPC-SC can be added as a perimeter control for additional protection. A is wrong: Vertex AI Feature Store is NOT publicly accessible and does NOT use API keys — it uses GCP IAM for authentication and authorization. C is wrong: VPC Service Controls restrict which networks/identities can reach the Vertex AI API — they don't encrypt feature values (encryption is Google-managed or CMEK). D is wrong: While BigQuery is an alternative, the question asks how to control access to Feature Store specifically.",
+  "options": {
+   "A": "Vertex AI Feature Store is publicly accessible — access control must be implemented at the application layer using API keys.",
+   "B": "Vertex AI Feature Store uses GCP IAM for access control: grant roles/aiplatform.featurestoreDataViewer to ONLY the serving service's service account (using Workload Identity for GKE-hosted serving). All other principals are denied access. Enable Cloud Audit Logs DATA_READ for the Vertex AI API in the project — every featurestore.readFeatureValues API call is logged with the caller's identity, timestamp, feature store name, and entity IDs accessed. This provides both access restriction and audit trail.",
+   "C": "Enable VPC Service Controls around the Vertex AI project — this encrypts feature values in transit.",
+   "D": "Store features in BigQuery instead of Feature Store and use BigQuery row-level security to restrict access."
+  }
+ },
+ {
+  "id": "M08-Q35",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to implement automated sensitive data remediation: when Cloud DLP discovers a file in Cloud Storage containing unmasked credit card numbers (PAN data), the file should be AUTOMATICALLY de-identified (PAN replaced with format-preserving tokens) and the original file deleted — without manual intervention. Which architecture implements this automated remediation pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The automated DLP remediation pipeline: (1) DLP inspection job scans GCS bucket (scheduled or triggered by object creation). (2) DLP publishes job completion with findings to a Pub/Sub topic (configured in the DLP job's actions.publishToPubSub). (3) Cloud Function receives the Pub/Sub message, checks if CREDIT_CARD_NUMBER infoType was found. (4) Function calls DLP de-identify to produce a tokenized copy of the file (FPE preserves format — 16-digit token replacing 16-digit PAN). (5) Function deletes the original PAN-containing file. (6) Function renames the de-identified file to the original name. Fully automated, no human intervention required. A is wrong: Human review in the loop contradicts 'without manual intervention' — this is the baseline process the question wants to automate. C is wrong: Cloud Storage Object Lifecycle Management can DELETE objects based on age, name prefix, or storage class — it cannot inspect file CONTENTS for PAN data or perform de-identification. D is wrong: Cloud Armor is a WAF/DDoS service for HTTP load balancers — it cannot inspect or modify Cloud Storage object contents during upload.",
+  "options": {
+   "A": "Cloud DLP scans find the file → Security Command Center creates a finding → a human reviews the finding and manually triggers de-identification.",
+   "B": "Configure Cloud DLP to run inspection jobs on Cloud Storage buckets on a schedule. When a job finds PAN data, DLP publishes a finding to Pub/Sub (DLP job notification). A Cloud Function subscribed to this Pub/Sub topic: (1) calls dlp.projects.content.deidentify (or dlp.projects.dlpJobs.create with deidentify action) to de-identify the GCS file using CryptoDeterministicConfig (FPE tokenization of CREDIT_CARD_NUMBER infoType), writing the de-identified output to the same bucket with a temporary name. (2) Deletes the original file. (3) Renames the de-identified file to the original name. The entire process is automated with no human intervention.",
+   "C": "Use Cloud Storage Object Lifecycle Management: configure a lifecycle rule that deletes objects containing 'credit card' in their metadata after 7 days.",
+   "D": "Enable Cloud Armor on the Cloud Storage API endpoint to automatically redact PAN patterns from objects as they are uploaded."
+  }
+ },
+ {
+  "id": "M08-Q36",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's Cloud Run service handles payment processing. SCC Event Threat Detection generates a finding: 'Anomalous IAM Grant: Service account payment-sa was granted roles/owner by an external principal.' This is a critical finding. What is the correct IMMEDIATE response following the principle of minimizing impact while preserving evidence?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The response follows the correct incident response sequence — contain, preserve evidence, investigate: (1) CONTAIN: Removing the roles/owner binding immediately revokes the excessive permission — the SA can no longer use owner-level access. (2) PRESERVE: Disabling (not deleting) payment-sa preserves the SA as evidence — audit logs, key metadata, and the account itself remain for forensic analysis. Deleting it would destroy evidence. (3) INVESTIGATE: Cloud Audit Logs reveal what actions were taken with roles/owner since the grant (e.g., creating resources, modifying IAM, accessing data). (4) ROOT CAUSE: The external principal who granted roles/owner is the likely compromised account — needs investigation. A is wrong: Deleting payment-sa destroys evidence and may cause production impact (Cloud Run service using this SA stops working). C is wrong: An anomalous IAM grant of roles/owner should never be muted without investigation — this is a critical security event. D is wrong: Terminating Cloud Run instances causes production outage — the payment-sa can be disabled without taking down the service (Cloud Run can be updated to use a different SA).",
+  "options": {
+   "A": "Immediately delete payment-sa — this removes the overprivileged SA and stops any ongoing misuse.",
+   "B": "(1) Immediately remove the roles/owner binding from payment-sa — this revokes the excessive privilege. Use 'gcloud projects remove-iam-policy-binding' to remove specifically the roles/owner → payment-sa binding without affecting other bindings. (2) Disable payment-sa (not delete) using 'gcloud iam service-accounts disable' — this prevents the SA from authenticating while preserving it as evidence (keys, metadata, audit history remain). (3) Review Cloud Audit Logs to identify what the SA did with roles/owner since the grant was made (protoPayload.authenticationInfo.serviceAccountKeyName or principalEmail = payment-sa). (4) Identify and investigate the external principal who made the grant — was their account compromised? (5) Restore correct permissions to payment-sa after investigation if the SA itself was not compromised.",
+   "C": "Mute the SCC finding — it may be a false positive from a legitimate admin action.",
+   "D": "Terminate all Cloud Run instances of the payment service immediately to prevent further exposure."
+  }
+ },
+ {
+  "id": "M08-Q37",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses GKE Autopilot for their workloads. They want to run a security scanning tool that requires access to the node's filesystem ('/var/log', '/proc') and must run with elevated capabilities. The security team asks: can this tool be deployed as a DaemonSet in GKE Autopilot, and what are the restrictions?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GKE Autopilot is a fully managed GKE mode with opinionated security controls enforced by Google. Autopilot enforces the 'Restricted' Pod Security Standard which prohibits: privileged containers (securityContext.privileged: true), hostPath volumes, host namespace access (hostPID, hostNetwork, hostIPC), and most Linux capabilities beyond a minimal set. A DaemonSet requiring node filesystem access (/var/log, /proc) via hostPath and elevated capabilities is REJECTED at admission by Autopilot — the security tool simply cannot run as described. The alternatives are: (1) GKE Security Posture / Container Threat Detection (Google's built-in node security scanning) which operates at the Autopilot infrastructure level, (2) Switching workloads requiring privileged node access to GKE Standard mode (where customers manage nodes and can configure DaemonSet restrictions). A is wrong: GKE Autopilot explicitly prohibits privileged containers and sensitive hostPath mounts. C is wrong: Namespace placement (kube-system vs others) does not bypass Autopilot's pod security enforcement. D is wrong: The cluster admin role grants Kubernetes API permissions — it does not override Autopilot's admission controllers enforcing pod security standards.",
+  "options": {
+   "A": "GKE Autopilot supports DaemonSets with full node access — privileged containers and hostPath volumes are allowed.",
+   "B": "GKE Autopilot does NOT support user-deployed DaemonSets that require privileged access, hostPath volumes, or host namespace access (hostPID, hostNetwork). Autopilot enforces the 'restricted' Pod Security Standard — DaemonSets requiring node filesystem access or elevated capabilities are rejected at admission. For node-level security scanning in GKE Autopilot, options are: (1) Use GKE's built-in Security Posture scanning (no custom DaemonSet needed), (2) Switch to GKE Standard mode for the security scanning node pool where DaemonSet restrictions are configurable, (3) Use a DaemonSet with the specific Autopilot-allowed capabilities only (no privileged, no hostPath to sensitive paths).",
+   "C": "GKE Autopilot allows DaemonSets but only in the 'kube-system' namespace — deploy the security tool there.",
+   "D": "GKE Autopilot supports privileged DaemonSets if deployed by a cluster admin service account with roles/container.clusterAdmin."
+  }
+ },
+ {
+  "id": "M08-Q38",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team wants to implement a comprehensive 'shift-left security' program for their GCP infrastructure. They want security checks to fail the CI/CD pipeline BEFORE any code or infrastructure reaches production. Specifically: (1) Container images must have no CRITICAL CVEs, (2) Terraform plans must have no policy violations, (3) Application code must have no hardcoded secrets. Which combination of tools addresses all three checks in CI/CD?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: All three shift-left gates implemented in CI/CD pipeline steps: (1) Container CVE scanning: Trivy (open source, widely used) or Artifact Registry's container scanning API can scan images during build and return structured results — a pipeline step fails if any CRITICAL severity CVEs are present in the scan output. This happens BEFORE the image is deployed. (2) Terraform policy: 'gcloud terraform vet' with GCP Policy Library (Constraint Templates) scans the Terraform plan JSON for policy violations — fails the pipeline before 'terraform apply'. (3) Secret detection: gitleaks, truffleHog, or detect-secrets scan git commits and source files for patterns matching credentials (GCP SA key JSON structure, AWS access key format, connection strings, API key patterns) — fails the pipeline before merge. A is wrong: 'gcloud secrets list' lists secrets in Secret Manager — it does not detect hardcoded secrets in source code. The CVE and Terraform gates are correct but item 3 is wrong. C is wrong: Binary Authorization, Org Policy, and SCC SHA are all production-time controls — they catch issues AFTER deployment, not before (not shift-left). D is wrong: Cloud Build does not have a single built-in 'security scanning' toggle that covers all three requirements.",
+  "options": {
+   "A": "(1) Container scanning: run 'gcloud artifacts docker images scan IMAGE_URL --format=json' (Artifact Registry vulnerability scanning) or integrate Trivy in the CI pipeline — fail if CRITICAL CVEs found. (2) Terraform policy: run 'gcloud terraform vet tfplan.json --policy-library=./policy-library' — fail if constraints violated. (3) Secret detection: run 'gcloud secrets list' in the pipeline — this identifies secrets in Secret Manager but not hardcoded ones.",
+   "B": "(1) Container CVE scanning: integrate Trivy or 'gcloud artifacts docker images scan' in the CI pipeline — fail build if CRITICAL severity CVEs detected. (2) Terraform policy gate: run 'gcloud terraform vet' with GCP Policy Library constraints — fail if violations found. (3) Hardcoded secret detection: run a secret scanning tool (e.g., truffleHog, gitleaks, or Google's own 'detect-secrets' compatible tool) against the codebase in CI — fail if secrets matching patterns (API keys, SA keys, connection strings) are found in source code. All three gates run before merge/deploy.",
+   "C": "(1) Enable Binary Authorization in the GKE cluster — images without attestation are blocked at deploy time. (2) Apply Org Policy constraints in the GCP environment. (3) Enable SCC Security Health Analytics to detect hardcoded secrets in running workloads.",
+   "D": "All three checks are handled by Cloud Build's built-in security scanning feature — enable 'security scanning' in the Cloud Build trigger settings."
+  }
+ },
+ {
+  "id": "M08-Q39",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's SRE team is performing capacity planning and wants to determine if any GCE VMs in their organization are significantly over-provisioned (large machine types with very low CPU/memory utilization over the past 30 days). They also want to know if reducing machine types would create security risks. Which GCP tool helps identify over-provisioned VMs and what is the security consideration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP's Active Assist Rightsizing Recommendations (available in the Cloud Console under 'Recommender' and via the Recommender API) automatically analyzes GCE VM CPU and memory utilization using Cloud Monitoring metrics over an 8-day observation window and generates specific recommendations: 'Change machine type from n2-standard-16 to n2-standard-4' with estimated cost savings. Security consideration: (1) Reducing machine type reduces idle attack surface — a compromised VM with fewer CPU cores and less RAM is less effective for cryptomining or lateral movement. (2) However, security monitoring agents (ops agent, endpoint protection, IDS sensors) have minimum resource requirements — an undersized VM may not provide enough CPU/memory for agents to function correctly, causing monitoring gaps that increase security risk. A is wrong: Cloud Monitoring dashboards require manual review and don't generate specific rightsizing recommendations. C is wrong: Cloud Asset Inventory shows current machine types but requires manual correlation with utilization metrics — not a recommendation engine. D is wrong: GKE Autopilot manages container resource allocation — it doesn't right-size GCE VMs, which are a separate compute paradigm.",
+  "options": {
+   "A": "Cloud Monitoring: create a dashboard showing CPU utilization per VM over 30 days — manually identify low-utilization VMs.",
+   "B": "Active Assist / VM Rightsizing Recommendations: GCP automatically analyzes VM CPU and memory utilization over the past 8 days and generates rightsizing recommendations (suggesting smaller machine types). Security consideration: downsizing VMs reduces idle attack surface (fewer resources available if compromised for cryptomining, DDoS amplification). However, ensure VMs running security tools (IDS agents, ops agents) have sufficient CPU/memory to continue operating correctly post-rightsizing — undersized security VMs can cause agent crashes and monitoring gaps.",
+   "C": "Cloud Asset Inventory: export all GCE VM machine types and compare to CPU metrics from Cloud Monitoring — manually calculate utilization.",
+   "D": "Use GKE Autopilot for all workloads — Autopilot automatically right-sizes all containers eliminating over-provisioning."
+  }
+ },
+ {
+  "id": "M08-Q40",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team wants to implement automated threat hunting in their GCP environment. Specifically, they want to periodically run YARA rules against memory dumps of suspicious GCE VMs to detect malware signatures. The process should be automated and should not require SSH access to running VMs. Which architecture enables this agentless, automated YARA-based memory analysis?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D is correct: GCE disk snapshots enable agentless forensic analysis without touching the running VM: (1) Taking a disk snapshot is non-intrusive — it doesn't affect the running VM and preserves disk state at a point in time. (2) Attaching the snapshot to a separate analysis VM provides a controlled environment to examine the suspicious disk. (3) Memory artifacts that may be on disk (Windows hibernation files 'hiberfil.sys', crash dumps 'MEMORY.DMP', Linux swap partitions, core dumps) can be analyzed with YARA rules. (4) The entire process runs in an isolated environment (analysis VM) with no network connection to the suspect VM, preventing potential malware from interfering with the analysis. (5) Automation via Cloud Build/Cloud Run makes this repeatable. Note: live memory (RAM) analysis requires a running memory acquisition agent — disk-based memory analysis covers pagefile/hibernation artifacts. A is wrong: Cloud Functions cannot access GCE VM memory via the Compute API — there is no API endpoint that exposes VM memory contents. B is wrong: Chronicle is a SIEM/SOAR platform for log analysis and detection rules — it does not have the capability to directly extract or scan GCE VM memory. C is wrong: VM Manager OS Config can run scripts IN the VM's OS context — but running YARA against the VM's OWN memory from inside the VM is unreliable (malware may detect and evade in-guest scanning) and still requires agent communication (not truly agentless for memory).",
+  "options": {
+   "A": "Deploy the YARA scanning tool as a Cloud Function — Cloud Functions can access GCE VM memory directly via the Compute API.",
+   "B": "Integrate with Chronicle Security Operations (SOAR) — Chronicle can automatically extract and scan VM memory using built-in YARA rules.",
+   "C": "Use GCE's VM Manager (OS Configuration) to remotely execute YARA scanning scripts on each VM without SSH — the scripts run in the VM's OS context with agent access to memory.",
+   "D": "Use the GCE disk snapshot + Cloud Build pipeline approach: (1) Take a GCE persistent disk snapshot of the suspicious VM. (2) Create a temporary 'analysis VM' and attach the snapshot as a second disk. (3) Run a Cloud Build job (or Cloud Run job) that: mounts the analysis disk, extracts memory artifacts (e.g., from hibernation files, crash dumps, or pagefile on Windows), runs YARA rules against extracted artifacts. (4) Report results to Cloud Logging / SCC. (5) Delete the analysis VM and snapshot. This is agentless — no SSH to the suspect VM."
+  }
+ },
+ {
+  "id": "M08-Q41",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's Cloud Run service is intermittently returning 500 errors. The on-call engineer suspects a recent deployment introduced a bug that causes some requests to panic. The engineer wants to see the full stack traces from panics AND the specific request payloads that caused them, to reproduce the issue. Cloud Run logs are in Cloud Logging. How does the engineer efficiently find correlated panic stack traces and their triggering requests?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Run injects the X-Cloud-Trace-Context header into all incoming requests. When the application creates structured log entries (using the Cloud Logging client library), it can propagate this trace ID in log entries. Cloud Logging automatically correlates: (1) The request log entry (showing HTTP method, path, status code, latency) with (2) All application-generated log entries during that request (including panic stack traces written to stderr/stdout). In the Cloud Logging UI, the 'View trace' or 'Expand nested entries' feature shows all correlated entries for a request trace. For Cloud Run specifically: the platform-generated request log and any app logs with the same trace context are displayed together. The engineer can filter for ERROR severity or 'panic' text, find the correlated request, and see both the panic trace AND the request details. A is wrong: Manual grep and timestamp correlation is error-prone and doesn't scale — the trace ID correlation in Cloud Logging (B) is far more efficient. C is wrong: Cloud Profiler provides continuous CPU and memory profiling — it captures sampling-based profiles, not full panic stack traces triggered by specific requests. D is wrong: Cloud Debugger (now deprecated; replaced by Cloud Debugger/Error Reporting) captures snapshots at specific code lines — it requires attaching to a running instance and is not suited for intermittent panics in Cloud Run.",
+  "options": {
+   "A": "Download all Cloud Run logs to a local file and grep for 'panic' — then manually correlate with request logs by timestamp.",
+   "B": "In Cloud Logging, use a structured log query filtering for Cloud Run logs with severity=ERROR or textPayload containing 'panic'. Use the 'Correlate by Trace' feature: Cloud Run automatically injects a trace ID (X-Cloud-Trace-Context header) into each request. Both the request log entry and any application log entries generated during that request share the same trace ID. Clicking 'View trace' in Cloud Logging shows all log entries for a specific request — including the panic stack trace AND the original request details (method, path, payload if logged) in a single correlated view.",
+   "C": "Enable Cloud Profiler on the Cloud Run service — it captures stack traces from all requests including panics.",
+   "D": "Use Cloud Debugger to set a snapshot on the panic line — it captures the call stack and local variables when the panic occurs."
+  }
+ },
+ {
+  "id": "M08-Q42",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GCP environment uses a hub-and-spoke network topology with 20 spoke VPCs peered to a hub VPC. The security team deploys a Network Policy Enforcement tool (running as a GCE VM in the hub VPC) that needs to inspect and potentially BLOCK traffic between spoke VPCs. However, VPC peering in GCP is non-transitive — traffic between spoke VPCs does not flow through the hub. How can the security team route inter-spoke traffic through the hub VPC's inspection appliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: VPC peering is explicitly non-transitive in GCP — spoke A peered with hub and spoke B peered with hub does NOT mean spoke A can route to spoke B through the hub. To force inter-spoke traffic through a hub inspection appliance: (1) In each spoke VPC, configure custom static routes (or Cloud Router dynamic routes) pointing other spoke CIDRs to an Internal Load Balancer in the hub VPC. The ILB fronts the Network Virtual Appliance (NVA) or inspection VM. (2) The spoke VPC must have 'Export custom routes' enabled on the peering, and the hub must 'Import custom routes'. (3) Traffic from spoke A → spoke B flows: spoke A VM → custom route → hub ILB → NVA (inspection) → spoke B. The NVA can inspect and block traffic. This is a well-known GCP reference architecture for hub-and-spoke with centralized inspection. A is wrong: GCP VPC peering does NOT support transitive routing — it is a fundamental limitation that cannot be enabled via settings. B is the workaround. C is wrong: VPC Service Controls restrict GCP API access — they cannot route TCP/IP network traffic through a hub VPC for inspection. D is wrong: Cloud IDS is an out-of-band passive detection service (uses Packet Mirroring) — it can detect threats but CANNOT block traffic.",
+  "options": {
+   "A": "Enable transitive routing on VPC peering — configure the hub VPC peering settings to allow traffic from spoke A to reach spoke B through the hub.",
+   "B": "Replace VPC peering between spokes with a Network Virtual Appliance (NVA) in the hub VPC acting as a router: (1) Remove direct spoke-to-spoke peering (or rely only on hub peering). (2) In each spoke VPC, add a custom static route: destination = other spokes' CIDRs, next hop = an Internal Load Balancer in the hub VPC fronting the NVA/inspection appliance. (3) Traffic from spoke A destined for spoke B is routed to the hub ILB → inspection appliance → forwarded to spoke B. The appliance can inspect and drop traffic. This is the standard 'hub-and-spoke with NVA' inspection pattern.",
+   "C": "Use VPC Service Controls to route inter-spoke traffic through the hub VPC for inspection.",
+   "D": "Enable Cloud IDS in each spoke VPC — Cloud IDS inspects all inter-spoke traffic automatically."
+  }
+ }
+]

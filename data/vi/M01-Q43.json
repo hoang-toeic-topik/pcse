@@ -1,0 +1,145 @@
+{
+  "id": "M01-Q43",
+  "subdomain": "5.1",
+  "topic": "Assured Workloads & data residency",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty hoạt động tại Đức cần lưu trữ và xử lý toàn bộ dữ liệu khách hàng chỉ trong Liên minh châu Âu (EU) do yêu cầu của GDPR. Họ dùng nhiều dịch vụ GCP gồm Compute Engine, Cloud Storage, BigQuery và Pub/Sub. Họ cũng cần ngăn việc vô tình triển khai tài nguyên bên ngoài EU. Cách tiếp cận nào thực thi data residency một cách toàn diện?",
+  "questionAnalysisVi": {
+    "problem": "Cần một kiểm soát kỹ thuật phòng ngừa ngăn tạo tài nguyên ngoài EU trên nhiều dịch vụ.",
+    "constraints": [
+      "Dữ liệu chỉ ở EU (GDPR)",
+      "Áp dụng cho nhiều dịch vụ: Compute Engine, Cloud Storage, BigQuery, Pub/Sub",
+      "Phải NGĂN triển khai nhầm, không chỉ phát hiện"
+    ],
+    "testedKnowledge": "Org Policy constraint `gcp.resourceLocations` và tính kế thừa trong resource hierarchy."
+  },
+  "keywords": [
+    {
+      "term": "exclusively within the European Union",
+      "noteVi": "→ data residency theo vị trí"
+    },
+    {
+      "term": "prevent accidental deployment",
+      "noteVi": "→ cần kiểm soát phòng ngừa (preventive)"
+    },
+    {
+      "term": "comprehensively",
+      "noteVi": "→ áp dụng cho mọi dịch vụ, mọi project"
+    },
+    {
+      "term": "multiple GCP services",
+      "noteVi": "→ loại giải pháp chỉ áp dụng cho một lớp như firewall"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Constraint `gcp.resourceLocations` chặn ngay tại API việc tạo tài nguyên ở vị trí không được phép, áp dụng cho nhiều dịch vụ hỗ trợ (Compute Engine, Cloud Storage, BigQuery, Pub/Sub...). Đặt ở cấp organization/folder thì mọi project con kế thừa. Có thể dùng value group như `in:eu-locations`.",
+      "whenToUse": "Khi cần giới hạn vị trí tạo tài nguyên một cách phòng ngừa và tập trung cho toàn tổ chức hoặc một nhánh folder."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Đào tạo và review thủ công là kiểm soát hành chính, dễ sai sót và không ngăn được kỹ thuật việc tạo tài nguyên ngoài EU, vi phạm yêu cầu 'prevent'.",
+      "whenToUse": "Như một biện pháp bổ trợ (awareness) bên cạnh kiểm soát kỹ thuật, không bao giờ là kiểm soát duy nhất."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sensitive Data Protection (Cloud DLP) phát hiện loại dữ liệu nhạy cảm trong nội dung, không thực thi vị trí địa lý; và chỉ phát hiện sau khi sự việc xảy ra.",
+      "whenToUse": "Khi cần tìm và phân loại PII (số thẻ, CMND...) trong Cloud Storage/BigQuery để de-identify hoặc gắn nhãn."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Firewall rule kiểm soát lưu lượng mạng của VM, không ngăn việc tạo bucket, dataset BigQuery hay topic Pub/Sub ở region ngoài EU; IP cũng không ánh xạ chính xác tới vị trí lưu dữ liệu.",
+      "whenToUse": "Khi cần giới hạn egress của VM tới các đích mạng cụ thể."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`constraints/gcp.resourceLocations` là list constraint, hỗ trợ value group như `in:eu-locations`, `in:europe-west3-locations`.",
+    "Org Policy kế thừa từ organization → folder → project; chỉ áp dụng cho tài nguyên tạo MỚI, không di chuyển tài nguyên cũ.",
+    "Kiểm soát phòng ngừa (Org Policy) ưu tiên hơn kiểm soát phát hiện (DLP, alert) trong câu hỏi 'prevent'.",
+    "Với yêu cầu chủ quyền mạnh hơn (nhân sự hỗ trợ ở EU, KMS ở EU) có thể dùng Assured Workloads EU Regions and Support."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy resourceLocations vs Sensitive Data Protection",
+      "differenceVi": "Org Policy kiểm soát NƠI tài nguyên được tạo; SDP kiểm soát NỘI DUNG nhạy cảm bên trong dữ liệu."
+    },
+    {
+      "services": "Org Policy vs VPC firewall",
+      "differenceVi": "Org Policy chặn ở control plane (tạo tài nguyên); firewall chặn ở data plane (lưu lượng mạng)."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói data residency + 'prevent' + nhiều dịch vụ → `gcp.resourceLocations` ở org/folder.",
+    "eliminationKeywords": [
+      "train/manual → không phải kiểm soát kỹ thuật",
+      "DLP → nội dung, không phải vị trí",
+      "firewall → mạng, không phải vị trí tài nguyên"
+    ],
+    "traps": [
+      "Nghĩ rằng firewall chặn IP ngoài EU là đủ để bảo đảm residency."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn tạo tài nguyên ngoài EU",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer tạo tài nguyên",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Org Policy gcp.resourceLocations",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Location thuộc EU?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Tạo thành công",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "API call"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Restricting resource locations",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/defining-locations"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S5-427",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "How do you prevent developers from directly accessing production Cloud SQL databases from their workstations?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Preventing direct developer database access: (1) Private IP: sql.restrictPublicIp Org Policy + no public IP on Cloud SQL—removes direct internet access. (2) Auth Proxy: The only authorized connection method, using Cloud IAM authentication. (3) IAM conditions: cloudsql.instances.connect granted ONLY to: CI/CD SA (automated deployments), DBA jump host SA (authorized admin access). Developer workstation SAs are NOT in this list. (4) PAM for emergency: If developer access is urgently needed, PAM with time-limited approval. This forces all database access through controlled, audited pathways.\n\nElimination: A is incorrect: Adding workstations to authorized networks is exactly the problem we're preventing. C is incorrect: Egress IP blocking is fragile and doesn't scale—VPNs, dynamic IPs easily circumvent it. D is incorrect: VPN + IP allowlist essentially grants direct database access through VPN—violates the policy goal.",
+  "options": {
+   "A": "Add developer workstations to the Cloud SQL authorized networks allowlist.",
+   "B": "Configure Cloud SQL with private IP only (sql.restrictPublicIp Org Policy). Require all connections through Cloud SQL Auth Proxy with IAM conditions restricting the cloudsql.instances.connect permission to only approved CI/CD service accounts and DBA jump hosts—not developer workstations.",
+   "C": "Block developer IP addresses using VPC Firewall egress rules.",
+   "D": "Provide VPN access and allow VPN IP ranges to Cloud SQL."
+  }
+ },
+ {
+  "id": "S5-428",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "medium",
+  "question": "How is NIST 800-88 (Media Sanitization / NIST 800-53 MP-6) addressed for GCP deployments?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NIST 800-88 / MP-6 in GCP shared responsibility: Google's responsibility: Physical media in Google data centers. Google applies NIST 800-88 compliant techniques (degaussing, shredding) to decommissioned drives. Evidence: SOC 2 Type II Physical and Environmental Security section—audited control. Customer documentation: In FedRAMP SSP, document as 'Inherited from Google Cloud—see Google's FedRAMP authorization package and SOC 2 Type II report.' Customer does not independently implement this control.\n\nElimination: A is incorrect: Customers have zero access to Google's data center hardware. C is incorrect: Media sanitization applies in cloud—responsibility is shifted to the CSP. D is incorrect: Customers cannot interact with Google's physical storage infrastructure.",
+  "options": {
+   "A": "Customers must arrange physical destruction of Google's servers.",
+   "B": "This is Google's responsibility: Google applies NIST 800-88 compliant media sanitization to all decommissioned storage hardware. Evidence is provided in Google's SOC 2 Type II report. Customers document this as an 'inherited control' in their FedRAMP SSP.",
+   "C": "Media sanitization doesn't apply in cloud environments.",
+   "D": "Customers write scripts to sanitize Google's storage media."
+  }
+ },
+ {
+  "id": "S5-429",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "expert",
+  "question": "A SCC finding detects ADMIN_SERVICE_ACCOUNT_PRIVILEGE_ESCALATION. The automated response must: revoke the binding, alert the CISO, create an audit record, open a ServiceNow ticket. Which is correct?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-action automated incident response: (1) SCC privilege escalation finding created. (2) SCC Notification Channel publishes to Pub/Sub topic in near-real-time. (3) Cloud Function triggers: Parse finding JSON → extract SA identity and project. Action 1: projects.setIamPolicy call removes roles/owner binding. Action 2: Email notification API sends CISO alert with finding details. Action 3: logging.entries.write creates structured audit record. Action 4: ServiceNow REST API POST creates incident ticket. Total execution: <30 seconds. Evidence: Cloud Audit Logs show all four actions attributed to the response function.\n\nElimination: A is incorrect: Manual email response cannot achieve the sub-minute remediation required for privilege escalation. C is incorrect: Owner-level privilege escalation requires immediate automated response. D is incorrect: Customer IAM is the customer's responsibility—Google Support doesn't modify customer IAM.",
+  "options": {
+   "A": "Reply to the SCC email notification manually.",
+   "B": "SCC finding → Pub/Sub (SCC Notification Channel) → Cloud Function: (1) Call IAM API to remove roles/owner from the SA. (2) Send CISO email via notification API. (3) Write structured log entry to Cloud Logging. (4) POST to ServiceNow REST API to create incident. All four actions in one Cloud Function execution within 30 seconds.",
+   "C": "Wait for the next daily security review.",
+   "D": "Contact Google Support to revoke the binding."
+  }
+ },
+ {
+  "id": "S5-430",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company requires TLS 1.2+ for all Cloud SQL connections as a compliance requirement. How is this enforced?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Enforcing TLS 1.2 for Cloud SQL: Instance-level: requireSsl=true rejects unencrypted connections. tls_version_policy: set to TLS_1_2 enforces minimum version. Org Policy: constraints/sql.requireSsl applies requireSsl to all Cloud SQL instances in the organization—new instances also inherit this. Prevention: Without this policy, developers could create Cloud SQL instances that accept unencrypted connections. Evidence: Cloud SQL instance settings showing requireSsl=true and TLS version policy for auditor review.\n\nElimination: A is incorrect: Cloud SQL doesn't enforce TLS by default—requireSsl must be explicitly enabled. C is incorrect: Cloud SQL provides its own server certificate; custom certificates aren't the TLS enforcement mechanism. D is incorrect: Cloud SQL fully supports TLS for client-server connections.",
+  "options": {
+   "A": "Cloud SQL automatically enforces TLS 1.2—no configuration needed.",
+   "B": "Configure Cloud SQL instance with requireSsl=true AND set minimum TLS version policy to TLS 1.2. Apply constraints/sql.requireSsl Organization Policy to enforce SSL for all Cloud SQL instances organization-wide.",
+   "C": "Install a custom certificate on the Cloud SQL instance.",
+   "D": "Cloud SQL doesn't support TLS—use application encryption instead."
+  }
+ },
+ {
+  "id": "S5-431",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A compliance framework requires 'non-human accounts must not have interactive login capability.' How does this apply to GCP service accounts?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SA interactive login control: GCP service accounts authenticate via OAuth 2.0 tokens, service account keys, or Workload Identity—none of which enable Console login. The control is inherently satisfied by GCP's architecture. Residual risk to document: SA impersonation: humans with iam.serviceAccounts.actAs can act as SAs. Prevention: IAM Deny policies restricting actAs permission to specific principals. Evidence for compliance: Document in SSP that GCP SA design satisfies this control by architecture, supported by IAM Deny policies restricting impersonation.\n\nElimination: A is incorrect: Service accounts CANNOT interactively log in to Cloud Console—this is a platform design constraint. C is incorrect: Service accounts have no password mechanism. D is incorrect: Disabling service accounts would break all automated workloads.",
+  "options": {
+   "A": "GCP service accounts can log in to the Cloud Console—this must be blocked.",
+   "B": "GCP service accounts cannot interactively log in to the Cloud Console by design—they have no username/password. This control is inherently satisfied. The actual risk is SA impersonation (iam.serviceAccounts.actAs permission). Prevention: IAM Deny restricting who can impersonate service accounts.",
+   "C": "Create passwords for service accounts to demonstrate the control works.",
+   "D": "Disable all service accounts to prevent interactive login."
+  }
+ },
+ {
+  "id": "S5-432",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "medium",
+  "question": "What is the customer's security responsibility for Google Cloud Composer orchestration environments?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Composer shared responsibility: Google manages: Airflow infrastructure (workers, scheduler, web server), underlying GKE, OS patching, Airflow security updates, networking infrastructure. Customer manages: DAG code: Python pipeline logic—application code is always customer responsibility. IAM: Who can access Composer UI and trigger workflows. Secrets: Database passwords, API keys in DAGs should reference Secret Manager, not be hardcoded. Network: VPC connector, private IP configuration. Downstream SA: Composer's service account needs only specific BigQuery/GCS permissions (least privilege).\n\nElimination: A is incorrect: Application code (DAGs), IAM, and secret management are explicitly customer responsibilities even for PaaS. C is incorrect: Encryption is one aspect; IAM, code security, and secret management are equally important. D is incorrect: PaaS shifts infrastructure responsibility, not application code and access control responsibility.",
+  "options": {
+   "A": "Nothing—Composer is fully managed by Google.",
+   "B": "Customer responsibilities: DAG code security (Python pipeline code is customer application code), IAM for Composer access (who can trigger DAGs, access the UI), secret management in DAG code (use Secret Manager, not hardcoded), network configuration (private IP, authorized networks), downstream service IAM (least-privilege SA for BigQuery/GCS access).",
+   "C": "Only encryption is the customer's Composer responsibility.",
+   "D": "Google manages all Composer security because it is PaaS."
+  }
+ },
+ {
+  "id": "S5-433",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "A company must export sensitive data to a business partner with encryption, integrity verification, and access limited to the partner. Which mechanism satisfies all three?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Three requirements: (1) Encryption: Encrypt with partner's public key—only partner's private key decrypts. GCS HTTPS adds in-transit encryption. (2) Integrity: Cloud Storage objects include MD5 and CRC32C checksums in metadata. Transfer verification: partner validates checksum on receipt. (3) Access limitation: Dedicated export bucket (not production). Partner SA granted objectViewer on export bucket only, with IAM conditions setting expiration date. After transfer: revoke access or bucket expires. VPC-SC can additionally restrict API access.\n\nElimination: A is incorrect: Email is not auditable, lacks integrity verification, and password-protected ZIPs use weak encryption. C is incorrect: Production bucket exposure gives partner access beyond the specific export. D is incorrect: FTP is unencrypted and lacks integrity verification or access controls.",
+  "options": {
+   "A": "Send data via email with a password-protected ZIP.",
+   "B": "Encrypt data with partner's public key before uploading to a dedicated transfer GCS bucket; include HMAC/checksum for integrity verification; grant partner's SA (via WIF or explicit IAM) time-limited roles/storage.objectViewer access ONLY on the transfer bucket.",
+   "C": "Share the production Cloud Storage bucket directly with the partner.",
+   "D": "FTP the data to the partner's server."
+  }
+ },
+ {
+  "id": "S5-434",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "What is the minimum viable security architecture for a new GCP project handling PII?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Minimum viable PII security layers: (1) IAM: Controls who accesses PII—prevents most breaches. (2) Org Policies: Prevent common misconfigurations before they occur. (3) Audit Logging: Compliance evidence of data access—required by GDPR, HIPAA, PCI. (4) CMEK: Regulatory requirement for encryption key control for PII. (5) Private VPC: Reduce network attack surface. (6) DLP: Discover and classify PII—know what you have and where. (7) SCC: Continuous monitoring for deviations from secure baseline. Together these form the minimum framework for defensible PII handling.\n\nElimination: A is incorrect: Default encryption alone doesn't satisfy access control, logging, or compliance framework requirements. C is incorrect: Network security alone doesn't address IAM, logging, encryption, or DLP requirements. D is incorrect: Encryption is one layer; access control, logging, and network security are equally essential.",
+  "options": {
+   "A": "Enable default encryption and create IAM roles.",
+   "B": "IAM (custom least-privilege roles, MFA enforced) + Org Policies (publicAccessPrevention, vmExternalIpAccess deny, disableServiceAccountKeyCreation) + Audit Logging (Data Access enabled, locked-retention log sink) + CMEK (for sensitive stores) + Private VPC + Cloud DLP (PII scanning) + SCC Standard (misconfiguration detection).",
+   "C": "Cloud Armor and VPC Firewall are sufficient.",
+   "D": "Encryption alone satisfies PII protection requirements."
+  }
+ },
+ {
+  "id": "S5-435",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "What is the fundamental difference between Organization Policies and IAM Deny Policies?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Governance dimension distinction: Org Policies: Environmental configuration constraints—'this configuration cannot exist here.' constraints/gcp.resourceLocations blocks US regions for EVERYONE including Org Admins. IAM Deny: Identity access constraints—'this principal cannot perform this action.' Deny iam.setIamPolicy for group:developers prevents developers from modifying IAM, but org admins retain the ability. Combined use: Org Policies define what configurations are possible; IAM Deny defines what specific principals can do within those configurations. Two orthogonal governance dimensions.\n\nElimination: A is incorrect: They have different evaluation logic, syntax, and governance purposes. C is incorrect: Both apply across all GCP services and are evaluated for all principal types. D is incorrect: While IAM Deny does take evaluation precedence over IAM Allow, that's an implementation detail—the fundamental distinction is configuration governance vs. identity access governance.",
+  "options": {
+   "A": "They are the same—IAM Deny is a newer version of Org Policies.",
+   "B": "Organization Policies control WHAT RESOURCE CONFIGURATIONS ARE ALLOWED in the environment (enforced regardless of who tries). IAM Deny Policies control WHAT ACTIONS SPECIFIC PRINCIPALS ARE DENIED (enforced per principal identity). Different governance dimensions: configuration governance vs. identity access governance.",
+   "C": "Org Policies control GCP services; IAM Deny controls user permissions only.",
+   "D": "IAM Deny is evaluated before IAM Allow; Org Policies are evaluated separately from all IAM."
+  }
+ },
+ {
+  "id": "S5-436",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "Under GDPR Article 16 (Right to Rectification), a user requests correction of personal data in Cloud Spanner. Who is responsible and what is the process?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GDPR Article 16 Right to Rectification: Customer (Data Controller) obligation: Implement the correction within 30 days. Process: (1) DLP discovery to locate all instances of the individual's data. (2) Execute DML UPDATE in Cloud Spanner—Cloud Spanner supports UPDATE statements. (3) Verify correction applied. (4) Document: timestamp, requestor reference, data changed. (5) Check replicas, backups, and downstream systems for stale copies. (6) Notify third parties who received the data (Article 19). Cloud Spanner maintains internal change history but current state reflects the UPDATE.\n\nElimination: A is incorrect: Data rectification is the data controller's (customer's) responsibility—Google does not modify customer application data. C is incorrect: Google doesn't monitor or modify customer data in response to data subject requests. D is incorrect: Cloud Spanner is NOT immutable—DML UPDATE statements are fully supported.",
+  "options": {
+   "A": "Contact Google to modify the Spanner data on your behalf.",
+   "B": "The customer (data controller) is responsible: locate the data using Cloud DLP discovery across services, execute UPDATE DML in Cloud Spanner, verify the correction, document with timestamp and request reference, check replicas and backups for outdated data.",
+   "C": "Google automatically corrects Spanner data when notified.",
+   "D": "Cloud Spanner's immutability prevents GDPR Article 16 compliance."
+  }
+ },
+ {
+  "id": "S5-437",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "expert",
+  "question": "A company wants 'zero knowledge' encryption for sensitive BigQuery analytics. What does this mean and how is it technically achieved?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Zero knowledge encryption in BigQuery: Provider Zero Knowledge = Google cannot decrypt without customer cooperation. Options: (1) True client-side encryption: Encrypt before ingestion with customer-held keys. BigQuery stores ciphertext only. Google cannot decrypt. Limitation: Standard SQL analytics on encrypted fields impossible. (2) EKM + KAJ (DENY GOOGLE_INITIATED_SERVICE): Keys in external HSM. Google calls HSM for every operation but HSM policy denies non-customer access. Google cannot decrypt without HSM cooperation. (3) AEAD functions: BigQuery's built-in AEAD encryption functions with KMS-wrapped keys—data encrypted at application layer within BigQuery. Analytics possible on unencrypted fields.\n\nElimination: A is incorrect: Zero knowledge is about the provider's knowledge of plaintext—keys are essential to the approach. C is incorrect: Multiple encrypted columns is just encryption—not zero knowledge without key sovereignty. D is incorrect: While challenging, client-side encryption and EKM+KAJ provide varying degrees of zero knowledge.",
+  "options": {
+   "A": "Zero knowledge means using no encryption keys.",
+   "B": "Zero knowledge means the cloud provider cannot read the plaintext. Implementation options: (1) Client-side encryption before BigQuery ingestion with keys never entering GCP. (2) Cloud EKM + KAJ with policy DENY GOOGLE_INITIATED_SERVICE—keys in customer's external HSM that Google cannot access without HSM cooperation. Trade-off: SQL analytics on encrypted fields becomes complex.",
+   "C": "Zero knowledge means storing data in multiple encrypted columns.",
+   "D": "Zero knowledge encryption is impossible with BigQuery."
+  }
+ },
+ {
+  "id": "S5-438",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "How does GCP implement SOC 2 CC6.6 (Logical Access Controls to Protected Assets) with environment separation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SOC 2 CC6.6 in GCP: CC6.6 requires logical access controls restricting access to production data. (1) Project isolation: Prod in separate GCP project. Dev in separate project. No cross-project IAM. (2) VPC-SC: Prevents dev workloads from accessing prod APIs even with accidentally leaked credentials. (3) IAM Deny: Explicitly deny dev team access to prod resources. (4) No shared SAs: Project-scoped SAs prevent accidental cross-environment access. Evidence: IAM policy showing dev principals absent from prod; VPC-SC violation logs showing blocked access attempts.\n\nElimination: A is incorrect: Naming conventions are documentation—not logical access controls. C is incorrect: Software versioning is configuration management, not access control. D is incorrect: CC6.6 explicitly applies to all systems including cloud environments.",
+  "options": {
+   "A": "Use different file naming conventions for prod and dev resources.",
+   "B": "Separate GCP projects per environment: each has independent IAM, VPC network, billing. VPC Service Controls perimeter around production (dev projects outside cannot access prod APIs). IAM Deny policy preventing dev principals from accessing prod resources. No shared service accounts across environments.",
+   "C": "Install different software versions in each environment.",
+   "D": "SOC 2 CC6.6 only applies to physical environments."
+  }
+ },
+ {
+  "id": "S5-439",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "A pen tester finds a custom IAM role with wildcard (*) permissions on production resources. What is the risk and remediation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Wildcard IAM role risk: A custom role with * effectively grants all permissions on matched resources: reading sensitive data, deleting resources, exfiltrating data, modifying IAM (privilege escalation), disabling audit logs, accessing secrets. Equivalent to or exceeding Owner role. Remediation: Cloud IAM console or Policy Analyzer identifies all principals with the role. Remove role binding from all principals immediately. Redesign: create specific roles with exactly needed permissions. Review process: add IAM Deny preventing future creation of overly broad custom roles.\n\nElimination: A is incorrect: Wildcard permissions are a critical misconfiguration, not standard practice. C is incorrect: Even resource-scoped wildcards grant all actions on those resources. D is incorrect: Custom roles with broad permissions are a well-documented risk in GCP.",
+  "options": {
+   "A": "Wildcard permissions are standard practice—no risk.",
+   "B": "Critical: wildcard permissions grant ALL actions on matched resources—read, write, delete, modify IAM, access secrets. Remediation: (1) Identify all principals holding this role. (2) Immediately remove the wildcard. (3) Replace with specific least-privilege permissions per use case. (4) Audit all historical actions by principals with this role via Cloud Audit Logs. (5) Apply IAM Deny to prevent re-creation.",
+   "C": "Wildcard permissions in custom roles are acceptable if applied to specific resources.",
+   "D": "Google automatically prevents wildcard permissions in custom roles."
+  }
+ },
+ {
+  "id": "S5-440",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "expert",
+  "question": "A secure CI/CD pipeline must satisfy: security-reviewed code only, CVE-free images, only Cloud Build images in GKE, deployment audit trail. Map each to a GCP control.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secure CI/CD mapping: (1) Security-reviewed code: Branch protection prevents direct pushes to main. PR requires approval from code reviewer. Only reviewed code merges. (2) CVE scanning: Container Analysis automatically scans images on Artifact Registry push. Build can fail if critical CVEs detected. (3) Only Cloud Build images: Binary Authorization policy requires attestation from Cloud Build's trusted attestor. Manually pushed images lack attestation—GKE rejects them. (4) Audit trail: Cloud Build logs + GKE Audit Logs capture complete deployment chain with timestamps and identities.\n\nElimination: A is incorrect: Cloud Armor is an edge WAF—no CI/CD security capabilities. C is incorrect: VPC-SC restricts GCP API access—not CI/CD pipeline security. D is incorrect: Cloud SQL is a database—unrelated to deployment security.",
+  "options": {
+   "A": "Cloud Armor handles all four requirements.",
+   "B": "Code review: Cloud Source Repositories branch protection + required PR approvals. CVE scanning: Container Analysis on Artifact Registry. Only Cloud Build images: Binary Authorization policy requiring Cloud Build attestor attestation. Audit trail: Cloud Audit Logs for Cloud Build executions and GKE deployments.",
+   "C": "VPC Service Controls handles all four requirements.",
+   "D": "Cloud SQL is used for deployment security."
+  }
+ },
+ {
+  "id": "S5-441",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "How do you demonstrate NIST 800-53 SC-28 (Protection of Information at Rest) compliance across all GCP data stores?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NIST 800-53 SC-28 documentation package: (1) Cloud Storage: GMEK baseline (Google's responsibility, evidenced by SOC 2). CMEK for sensitive buckets: Cloud KMS key ring, key name, key policy screenshot. (2) BigQuery: Automatic encryption (SOC 2 evidence). CMEK for sensitive datasets: KMS configuration. (3) Cloud SQL: Automatic encryption (SOC 2). CMEK configurable. (4) Compute Engine: Automatic disk encryption (SOC 2). CMEK for sensitive workloads. Evidence package: SOC 2 Type II (infrastructure layer) + CMEK configuration (customer layer). Together satisfy SC-28 for auditors.\n\nElimination: A is incorrect: Not relevant evidence for encryption at rest compliance. C is incorrect: NIST 800-53 SC-28 explicitly applies to cloud environments—cloud customers must demonstrate compliance. D is incorrect: Cloud Armor is a WAF with no encryption-at-rest capabilities.",
+  "options": {
+   "A": "Show that GCP uses electricity—this implies encryption.",
+   "B": "Document per service: Cloud Storage (default GMEK + CMEK policy for sensitive buckets), BigQuery (default encryption + CMEK config), Cloud SQL (automatic encryption + CMEK option), Compute Engine disks (default encryption + CMEK). Evidence: Google SOC 2 Type II (infrastructure encryption controls) + Cloud Console CMEK configuration screenshots.",
+   "C": "SC-28 only applies to on-premises storage.",
+   "D": "Enable Cloud Armor for all data stores."
+  }
+ },
+ {
+  "id": "S5-442",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "How do you demonstrate that security controls are working (operating effectiveness) to auditors, not just configured (design evidence)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Design vs. operating effectiveness: Design: 'We configured it.' Console screenshots, Terraform code. Operating effectiveness: 'It actually worked.' Required evidence: Org Policy denial events in Audit Logs: policy blocked non-compliant resource creation (detective caught a violation). SCC finding history: misconfiguration detected and resolved. Cloud Function execution logs: automated remediation ran successfully. VPC-SC violation logs: perimeter blocked an actual exfiltration attempt. Alert history: monitoring fired when threshold breached. This demonstrates controls operated continuously, not just were configured once.\n\nElimination: A is incorrect: Console screenshots show design—auditors require evidence of actual operation over the audit period. C is incorrect: Configuration (design) and operation (effectiveness) are distinct evidence requirements. D is incorrect: Operating effectiveness is required for ISO 27001 (Annex A), FedRAMP (continuous monitoring), PCI DSS (testing), and SOC 2—not just SOC 2.",
+  "options": {
+   "A": "Show auditors the Cloud Console configuration pages.",
+   "B": "Operating effectiveness requires evidence of controls functioning over the audit period: Cloud Audit Logs showing Org Policy denial events (preventive control fired), SCC finding history (detection fired), Cloud Function remediation execution logs (corrective control ran), VPC-SC violation logs (perimeter blocked actual attempts), Cloud Monitoring alert history (alerting fired for expected events).",
+   "C": "Control configuration alone proves operating effectiveness.",
+   "D": "Operating effectiveness only matters for SOC 2 Type II audits."
+  }
+ },
+ {
+  "id": "S5-443",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "hard",
+  "question": "From a FedRAMP 3PAO perspective, what does Google's platform-level ATO mean for a customer building on GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "FedRAMP inheritance model: Google's ATO: Third-party assessed platform authorization covering infrastructure. Authorization package: SSP, SAR, POA&M documenting Google's controls. Customer's ATO process: Customer's 3PAO reviews: Customer SSP describing their system and control implementation. Inherited controls: ~150 controls inherited from Google's ATO (physical security, hypervisor, network infra). Customer-implemented controls: ~200+ controls the customer implements. 3PAO tests customer-implemented controls; inherits Google's for the platform layer. Both ATOs are required: Google's + customer's.\n\nElimination: A is incorrect: Customer must obtain their own ATO covering application-layer controls. C is incorrect: Customers need their own ATO—Google's doesn't cover customer systems. D is incorrect: FedRAMP explicitly uses the inheritance model to leverage existing cloud provider authorizations.",
+  "options": {
+   "A": "Google's ATO automatically grants the customer's system an ATO.",
+   "B": "Google's ATO covers the infrastructure platform layer (physical security, hypervisor, managed services). Customers inherit ~150+ NIST 800-53 controls from Google's authorization package. Customers still need their own Agency ATO covering application-layer controls (IAM, CMEK configuration, application code, network configuration).",
+   "C": "The 3PAO only assesses Google—customers are automatically authorized.",
+   "D": "FedRAMP doesn't recognize existing cloud provider authorizations."
+  }
+ },
+ {
+  "id": "S5-444",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "hard",
+  "question": "A compliance requirement specifies FIPS 140-2 Level 3 hardware operated by the customer, not the cloud provider. Which GCP option satisfies both criteria?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "FIPS L3 + customer-operated: 'FIPS 140-2 Level 3 hardware': Requires hardware security module certified at Level 3. 'Operated by the customer': The customer must physically control and manage the hardware. Cloud HSM: FIPS L3 certified hardware operated BY GOOGLE in Google's data centers. Fails 'operated by customer.' Customer HSM via EKM: Customer-owned physical HSM (Thales, Utimaco, etc.) certified at FIPS L3. Customer operates it. Google calls via EKM. Satisfies both: hardware is FIPS L3 AND customer-operated.\n\nElimination: A is incorrect: Cloud HSM is operated by Google—fails the 'customer-operated' requirement. C is incorrect: CSEK with Cloud KMS stores keys in Google's infrastructure. D is incorrect: Software keys are FIPS Level 1, not Level 3 hardware.",
+  "options": {
+   "A": "Cloud HSM—Google provides FIPS L3 hardware.",
+   "B": "Cloud EKM integrated with customer's own on-premises FIPS 140-2 Level 3 certified HSM appliance. Customer owns, operates, and maintains the hardware. Google calls the customer's HSM via EKM for each cryptographic operation.",
+   "C": "CSEK with keys stored in Cloud KMS.",
+   "D": "Cloud KMS software keys with FIPS-approved algorithms."
+  }
+ },
+ {
+  "id": "S5-445",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "Under GDPR data minimization (Article 5(1)(c)), how should a company handle Pub/Sub events containing PII such as user email addresses sent to analytics consumers?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GDPR data minimization for event streaming: Article 5(1)(c): Process only PII necessary for the stated purpose. Implementation: Event source publishes: {user_id, email, name, timestamp}. Analytics consumer needs only user_id and timestamp—not email/name. DLP transformation on the Pub/Sub subscription stream: Tokenize email → token (analytics can group but not identify). Mask name → *** (analytics gets aggregates without PII). Analytics consumer receives minimized event. Token vault (separate, restricted access) maps tokens to original PII for authorized use cases.\n\nElimination: A is incorrect: Disabling Pub/Sub eliminates functionality; minimization means using only necessary PII, not eliminating the pipeline. C is incorrect: GDPR data minimization applies to all data processing including event-driven architectures. D is incorrect: CMEK encrypts stored data—it doesn't reduce the PII content of messages in the stream.",
+  "options": {
+   "A": "Disable Pub/Sub for all events containing PII.",
+   "B": "Use Cloud DLP to de-identify Pub/Sub messages in-transit: replace email with token (format-preserving encryption) or mask name fields before forwarding to analytics consumers that don't need the original PII. Only the token vault consumer needs the full PII.",
+   "C": "GDPR data minimization doesn't apply to messaging systems.",
+   "D": "Encrypt Pub/Sub messages with CMEK to satisfy data minimization."
+  }
+ },
+ {
+  "id": "S5-446",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "expert",
+  "question": "When a company adopts Google Cloud, do they need to renegotiate their existing Standard Contractual Clauses (SCCs) with customers?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC implications of GCP adoption: With Google (new obligation): Accept Cloud DPA which includes Google's SCCs covering data transfers to non-EU infrastructure. With your customers: No automatic renegotiation required. However: if your existing customer SCCs describe your processing operations and adding GCP changes them materially, update may be needed. Sub-processor notification: Your customer DPAs may require notification when you add a new sub-processor (Google Cloud). Review each DPA's sub-processor change clause—some require customer approval, some just notification.\n\nElimination: A is incorrect: Adding a cloud provider doesn't automatically trigger all SCC renegotiations. C is incorrect: SCCs are required for transfers outside the EU regardless of Google having EU regions—Google's global infrastructure may still process data. D is incorrect: Only material changes to processing activities in existing SCCs may trigger updates.",
+  "options": {
+   "A": "Yes—all existing SCCs must be renegotiated because cloud is a new processing model.",
+   "B": "Not automatically. You must: (1) Accept Google's Cloud DPA (new SCC with Google as sub-processor). (2) Assess whether adding Google Cloud changes your processing operations described in existing customer SCCs. (3) Notify customers of new sub-processor per Article 28 if required by your DPAs.",
+   "C": "SCCs are not required since Google Cloud has EU data centers.",
+   "D": "All customer SCCs must be renegotiated whenever any new cloud provider is added."
+  }
+ },
+ {
+  "id": "S5-447",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "How do you prove to a GKE auditor that pod workloads cannot escalate privileges to GCP IAM level?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE-to-GCP privilege escalation prevention proof: Without WI: pods call node metadata server → get node SA token (often editor-level) → GCP privilege escalation. With WI: (1) WI enabled on node pool (verifiable in GKE cluster settings). (2) Each K8s SA annotated with GCP SA mapping (verifiable in K8s YAML). (3) GCP SA has minimal permissions (verifiable in Cloud IAM). (4) Cloud Audit Logs show API calls attributed to pod's mapped minimal GCP SA—not node SA. Auditors can verify: WI configuration + IAM permissions on pod SAs + Audit Logs showing only minimal-permission SA activity.\n\nElimination: A is incorrect: K8s RBAC controls access to K8s API—it doesn't prevent pods from accessing the GCE metadata server to obtain GCP credentials. C is incorrect: Cloud Armor is an edge WAF with no effect on internal metadata server communication. D is incorrect: OS Login controls SSH access to nodes—not pod metadata server access.",
+  "options": {
+   "A": "Kubernetes RBAC prevents GCP IAM privilege escalation.",
+   "B": "Enable GKE Workload Identity: each pod's K8s SA is mapped to a minimal GCP SA via projected token volume. The node's SA (which has broader permissions) is no longer accessible to pods. Cloud Audit Logs show GCP API calls attributed to pod-specific minimal SAs—not the node SA.",
+   "C": "Cloud Armor prevents GKE pods from escalating privileges.",
+   "D": "OS Login restricts GKE pod privilege escalation."
+  }
+ },
+ {
+  "id": "S5-448",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "medium",
+  "question": "How does Cloud Run's attack surface compare to Compute Engine from a shared responsibility perspective?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Comparative attack surface: Cloud Run customer attack surface: Container image (CVEs in base image or app dependencies), Application code logic, IAM configuration, Ingress/networking configuration. That's it—Google owns everything else. Compute Engine customer attack surface adds: Guest OS (all CVEs), Installed software stack, SSH key management, OS-level configuration, Firewall rules for the specific VM. PaaS reduces customer attack surface by transferring OS and runtime responsibility to Google. This is a genuine security benefit—smaller customer attack surface = fewer customer-managed vulnerabilities.\n\nElimination: A is incorrect: PaaS transfers significant attack surface to Google, making the customer's portion smaller. C is incorrect: IaaS vs PaaS creates materially different customer attack surfaces. D is incorrect: More control in IaaS means MORE customer responsibility and LARGER customer attack surface.",
+  "options": {
+   "A": "Cloud Run has a larger attack surface than Compute Engine.",
+   "B": "Cloud Run (PaaS): Smaller customer attack surface—Google manages OS, runtime, container host. Customer attack surface: container image content, application code, IAM. Compute Engine (IaaS): Larger customer attack surface—customer manages OS patching, installed software, SSH keys, service configuration, firewall rules.",
+   "C": "Both have identical attack surfaces—service model doesn't matter.",
+   "D": "Compute Engine has a smaller attack surface because customers have more control."
+  }
+ },
+ {
+  "id": "S5-449",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company uses Cloud Storage for 7-year compliance record archival. What guarantees does Google Cloud provide for long-term durability?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Storage durability layered protection: (1) 11 nines durability: Statistical measure covering hardware failure scenarios—data striped across multiple devices/nodes. Does NOT cover accidental deletion by authorized users. (2) Locked Retention Policy (WORM): Prevents object deletion or modification for the retention period—even by Org Admins. Protects against intentional/accidental deletion by customers. (3) Multi-region: Stores data across multiple Google-chosen locations within a region group—geographic disaster resilience. (4) Together: 11 nines hardware durability + WORM deletion protection + multi-region geographic resilience = comprehensive long-term archival guarantee.\n\nElimination: A is incorrect: 100% is not mathematically achievable; 11 nines is the actual SLA and doesn't cover customer-initiated deletion. C is incorrect: Google provides explicit durability SLAs contractually. D is incorrect: Standard storage class has 11 nines durability; it's not limited to archive classes.",
+  "options": {
+   "A": "Google provides 100% data durability guarantees for all storage services.",
+   "B": "Cloud Storage provides 99.999999999% (11 nines) annual durability for hardware failures. Customers must add Locked Retention Policy (WORM) to prevent accidental/intentional deletion and multi-region or dual-region configuration for geographic resilience. Both together satisfy long-term archival requirements.",
+   "C": "No formal durability guarantees exist for cloud storage.",
+   "D": "Durability guarantees only apply to Nearline and Coldline storage classes."
+  }
+ },
+ {
+  "id": "S5-450",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company needs to build a comprehensive GCP security monitoring program. What are the five most critical monitoring streams?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Five critical security monitoring streams: (1) Admin Activity: 'Who changed what'—required for change management evidence (SOX, FedRAMP, PCI Req 10). (2) Data Access: 'Who accessed what data'—required for PCI Req 10, HIPAA, GDPR, SOX compliance evidence. (3) SCC findings: 'What is misconfigured or under threat'—real-time security posture and threat detection. (4) Network logs: 'What connections are happening'—VPC Flow for traffic patterns, Cloud IDS for intrusion patterns. (5) Access Transparency: 'Is Google touching our data'—required for high-compliance environments. Each stream addresses a distinct security and compliance monitoring dimension.\n\nElimination: A is incorrect: Billing and operational metrics are not a security compliance monitoring program. C is incorrect: Billing catches cost anomalies—not compliance evidence. D is incorrect: Cloud Armor logs are one small slice of security monitoring.",
+  "options": {
+   "A": "Monitor only billing, CDN cache rates, VM uptime, BigQuery slots, and Cloud SQL connections.",
+   "B": "(1) Cloud Audit Logs Admin Activity: all configuration changes—exported with locked retention. (2) Cloud Audit Logs Data Access: all data access on sensitive services—3-7 year locked retention. (3) SCC Security Health Analytics + Event Threat Detection: misconfiguration and threat findings with Pub/Sub alerting. (4) VPC Flow Logs + Cloud IDS: network anomaly and intrusion detection. (5) Access Transparency Logs: Google employee access to customer resources.",
+   "C": "Monitor only Cloud Billing for unexpected cost spikes.",
+   "D": "Monitor only Cloud Armor request logs."
+  }
+ },
+ {
+  "id": "S5-451",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "A company's security engineer asks: 'We enabled Org Policy constraints/compute.requireOsLogin but our legacy automation scripts use project-level SSH metadata keys. What breaks and how do we fix it?' What is the correct answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Impact of constraints/compute.requireOsLogin: When enforced, metadata-based SSH key injection is disabled for ALL instances in scope (project-level and instance-level keys both stop working). Migration path: (1) OS Login for automation: Grant the automation SA roles/compute.osAdminLogin (or compute.osLogin). Use the OS Login API to add SSH keys to the SA's profile. (2) Alternatively: Use Cloud IAP tunneling (gcloud compute ssh via IAP) which authenticates via Cloud Identity, no raw SSH keys needed. (3) For scripts needing in-VM commands: use gcloud compute ssh with Cloud Identity authentication.\n\nElimination: A is incorrect: OS Login and metadata SSH keys are mutually exclusive when requireOsLogin is enforced. C is incorrect: Both project-level and instance-level metadata keys are disabled when OS Login is required. D is incorrect: Restarting VMs doesn't reconcile anything—the policy takes effect at connection time.",
+  "options": {
+   "A": "Nothing breaks—OS Login and metadata SSH keys coexist transparently.",
+   "B": "All metadata-based SSH keys (project-level and instance-level) stop working immediately. Fix: migrate automation to use OS Login: create service accounts, grant compute.osAdminLogin, use OS Login API to provision SSH keys programmatically, or use Cloud Identity-Aware Proxy tunneling instead of direct SSH.",
+   "C": "Only instance-level SSH keys break; project-level keys still work.",
+   "D": "Restart all VMs to reconcile the conflicting policies."
+  }
+ }
+]

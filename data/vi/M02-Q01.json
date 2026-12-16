@@ -1,0 +1,149 @@
+{
+  "id": "M02-Q01",
+  "subdomain": "1.1",
+  "topic": "Cloud Identity & Directory Sync",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Identity để quản lý tài khoản người dùng. Một nhân viên rời khỏi tổ chức và tài khoản của họ phải được thu hồi (deprovision). Đội bảo mật yêu cầu: (1) người dùng không thể đăng nhập ngay lập tức, (2) các tệp Google Drive và dữ liệu Gmail của họ được chuyển cho quản lý của họ, (3) tài khoản bị xoá hoàn toàn sau thời gian lưu giữ 30 ngày. Trình tự hành động đúng trong Admin Console là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần một quy trình offboarding vừa chặn đăng nhập tức thì, vừa giữ và chuyển dữ liệu cho quản lý, rồi mới xoá sau 30 ngày.",
+    "constraints": [
+      "Chặn đăng nhập NGAY LẬP TỨC",
+      "Không được mất dữ liệu Drive/Gmail trước khi chuyển cho quản lý",
+      "Chỉ xoá vĩnh viễn sau 30 ngày lưu giữ"
+    ],
+    "testedKnowledge": "Quy trình deprovisioning chuẩn trong Cloud Identity/Google Workspace: Suspend → Data transfer → Delete."
+  },
+  "keywords": [
+    {
+      "term": "cannot log in immediately",
+      "noteVi": "→ cần **suspend** ngay, không phải chỉ đổi mật khẩu"
+    },
+    {
+      "term": "transferred to their manager",
+      "noteVi": "→ dùng công cụ Data transfer trong Admin Console"
+    },
+    {
+      "term": "30-day hold period",
+      "noteVi": "→ xoá sau, không xoá ngay"
+    },
+    {
+      "term": "correct sequence",
+      "noteVi": "→ câu hỏi về THỨ TỰ thao tác"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Xoá tài khoản ngay vi phạm ràng buộc (3) – phải giữ 30 ngày – và tạo rủi ro mất dữ liệu trước khi quản lý nhận được tệp. Việc khôi phục tài khoản đã xoá chỉ có thời hạn ngắn (khoảng 20 ngày) và không phải là cơ chế chuyển dữ liệu.",
+      "whenToUse": "Phù hợp khi tài khoản không có dữ liệu cần giữ (vd: tài khoản test) và chính sách cho phép xoá ngay. Khi đó chỉ cần xoá là xong."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "**Suspend** chặn đăng nhập tức thì (và chấm dứt phiên) nhưng vẫn giữ nguyên dữ liệu. Công cụ Data transfer hoạt động với tài khoản đã bị suspend để chuyển Drive/Gmail cho quản lý. Sau 30 ngày mới xoá vĩnh viễn – đáp ứng đủ cả 3 yêu cầu theo đúng thứ tự.",
+      "whenToUse": "Đây là quy trình offboarding chuẩn Google khuyến nghị: chặn truy cập trước, bảo toàn dữ liệu, chuyển quyền sở hữu, rồi xoá khi hết thời gian lưu giữ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Đổi mật khẩu không cắt được phiên đăng nhập/OAuth token đang tồn tại, và nếu dùng SSO/SAML thì mật khẩu Google không còn ý nghĩa. Hơn nữa C không chuyển dữ liệu cho quản lý và chỉ suspend sau 30 ngày – vi phạm yêu cầu (1) và (2).",
+      "whenToUse": "Đổi mật khẩu phù hợp khi nghi ngờ mật khẩu bị lộ nhưng người dùng vẫn tiếp tục làm việc (không phải offboarding)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tiền đề 'không thể suspend trước khi chuyển dữ liệu' là sai – Data transfer vẫn chạy với tài khoản bị suspend. Chuyển dữ liệu trước rồi mới suspend để người dùng còn đăng nhập trong thời gian chuyển, vi phạm yêu cầu chặn đăng nhập ngay.",
+      "whenToUse": "Thứ tự này chỉ chấp nhận được khi nhân viên vẫn còn làm việc trong giai đoạn bàn giao và chưa cần chặn truy cập."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Suspend** user: chặn đăng nhập, giữ dữ liệu và license; có thể khôi phục.",
+    "Admin Console có công cụ **Data transfer** để chuyển Drive (và một số dịch vụ khác) sang người dùng khác, kể cả khi tài khoản bị suspend.",
+    "**Delete** user: sau khi xoá chỉ có thời gian ngắn để khôi phục; dữ liệu chưa chuyển có thể mất.",
+    "Với SSO/SAML, đổi mật khẩu Google không chặn được đăng nhập – phải suspend hoặc vô hiệu hoá ở IdP."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Suspend vs Delete",
+      "differenceVi": "Suspend chặn truy cập nhưng giữ dữ liệu; Delete xoá tài khoản và dữ liệu sau thời gian khôi phục ngắn."
+    },
+    {
+      "services": "Reset password vs Suspend",
+      "differenceVi": "Reset password không thu hồi session/token và vô nghĩa với SSO; Suspend chặn mọi đăng nhập."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi offboarding nhân viên kèm yêu cầu giữ dữ liệu và thời gian lưu giữ.",
+    "eliminationKeywords": [
+      "delete immediately → loại vì mất dữ liệu",
+      "reset password → không chặn session/SSO",
+      "'not possible' → thường là khẳng định sai"
+    ],
+    "traps": [
+      "Nghĩ rằng phải chuyển dữ liệu trước khi suspend",
+      "Tin rằng đổi mật khẩu là đủ chặn đăng nhập"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quy trình offboarding tài khoản",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Nhân viên nghỉ việc",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Suspend tài khoản",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Data transfer Drive/Gmail",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Quản lý nhận dữ liệu",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Xoá sau 30 ngày",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "ngay lập tức"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "hết hold"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Suspend a user",
+      "url": "https://support.google.com/a/answer/33312"
+    },
+    {
+      "title": "Transfer data when a user leaves",
+      "url": "https://support.google.com/a/answer/1247799"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

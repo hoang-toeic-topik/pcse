@@ -1,0 +1,157 @@
+{
+  "id": "M02-Q49",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Nhóm bảo mật của một công ty đang so sánh hai cách bảo vệ workload GKE khỏi việc chạy container dưới quyền root: (1) Dùng Kubernetes PodSecurity Standards (PSS) với profile 'restricted', và (2) Dùng GKE Autopilot. Phát biểu nào mô tả ĐÚNG một khác biệt chính giữa hai cách này?",
+  "questionAnalysisVi": {
+    "problem": "Phân biệt phạm vi và cách áp dụng của PSS so với các hạn chế bảo mật tích hợp của GKE Autopilot.",
+    "constraints": [
+      "Mục tiêu: ngăn container chạy root",
+      "Tìm phát biểu khác biệt ĐÚNG"
+    ],
+    "testedKnowledge": "Pod Security Admission/PSS theo namespace và chính sách bảo mật do Google quản lý áp dụng toàn cluster trong GKE Autopilot."
+  },
+  "keywords": [
+    {
+      "term": "running containers as root",
+      "noteVi": "→ runAsNonRoot, privileged container"
+    },
+    {
+      "term": "PodSecurity Standards",
+      "noteVi": "→ áp dụng bằng label theo namespace"
+    },
+    {
+      "term": "GKE Autopilot",
+      "noteVi": "→ hạn chế do Google quản lý, toàn cluster"
+    },
+    {
+      "term": "key difference",
+      "noteVi": "→ so sánh phạm vi áp dụng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "PSS được bật bằng label `pod-security.kubernetes.io/enforce` trên từng namespace, nên có thể đặt restricted cho prod và baseline cho dev. Autopilot áp dụng bộ hạn chế bảo mật do Google quản lý cho mọi workload người dùng trên toàn cluster, không tuỳ chỉnh theo namespace — đó là khác biệt về phạm vi.",
+      "whenToUse": "Chọn PSS khi cần mức bảo mật khác nhau theo namespace; chọn Autopilot khi muốn baseline bảo mật thống nhất, do Google quản lý, ít vận hành."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Autopilot không cho chạy privileged container cho workload người dùng chỉ vì deployment yêu cầu; các yêu cầu vi phạm chính sách bị từ chối khi admission. Phát biểu Autopilot cho root theo yêu cầu là sai.",
+      "whenToUse": "Chỉ đúng với GKE Standard không bật PSS/Policy Controller, nơi pod có thể tự khai báo privileged hoặc chạy root."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "PSS là tính năng Kubernetes chuẩn (Pod Security Admission), dùng được trên GKE Standard, Autopilot và GKE Enterprise. Phát biểu PSS chỉ có ở Standard là sai.",
+      "whenToUse": "Không có tình huống nào đúng; nếu cần policy tuỳ biến hơn PSS trên GKE Enterprise thì dùng Policy Controller."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Hai cách khác nhau về cơ chế và phạm vi: PSS dùng Pod Security Admission controller cấu hình theo namespace, Autopilot dùng admission control do Google quản lý cho toàn cluster. Nói rằng chúng giống hệt nhau là sai.",
+      "whenToUse": "Không áp dụng; tuy nhiên có thể kết hợp cả hai, bật PSS restricted trên Autopilot để siết chặt hơn baseline của Autopilot."
+    }
+  },
+  "coreKnowledgeVi": [
+    "PSS có 3 mức: privileged, baseline, restricted; áp dụng bằng label namespace qua Pod Security Admission.",
+    "PSS có 3 chế độ: enforce, audit, warn.",
+    "Autopilot chặn privileged container, hostPath ghi, một số capability cho workload người dùng trên toàn cluster.",
+    "Policy Controller (Gatekeeper) cho phép viết policy tuỳ biến hơn PSS."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PSS vs Autopilot security",
+      "differenceVi": "PSS cấu hình theo namespace bởi người dùng; Autopilot là baseline toàn cluster do Google quản lý."
+    },
+    {
+      "services": "PSS vs Policy Controller",
+      "differenceVi": "PSS là bộ profile cố định; Policy Controller cho phép constraint tuỳ biến và báo cáo audit."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "So sánh PSS với Autopilot → nhớ khác biệt namespace-scoped vs cluster-wide.",
+    "eliminationKeywords": [
+      "only available in Standard → loại",
+      "identically → loại",
+      "allows root if requested → loại"
+    ],
+    "traps": [
+      "Nghĩ Autopilot thay thế hoàn toàn PSS",
+      "Nhầm PSS với PodSecurityPolicy (đã bị gỡ từ Kubernetes 1.25)"
+    ]
+  },
+  "flowDiagram": {
+    "title": "PSS theo namespace vs Autopilot toàn cluster",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer deploy pod",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "PSS label theo namespace",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Autopilot policy toàn cluster",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Pod tuân thủ?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Pod chạy non-root",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Pod bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Autopilot security capabilities",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/autopilot-security"
+    },
+    {
+      "title": "Apply predefined Pod-level security policies using PodSecurity",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/podsecurityadmission"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "A là đáp án tốt nhất. Lưu ý: Autopilot vẫn có ngoại lệ cho workload đối tác được allowlist, và baseline của Autopilot không trùng hoàn toàn với PSS restricted."
+  }
+}

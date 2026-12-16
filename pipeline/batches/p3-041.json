@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-002",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "A developer needs to detect proprietary Employee IDs in the format EMP- followed by exactly 5 digits (e.g., EMP-12345). Which InfoType configuration should they use?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Custom InfoTypes using Regular Expressions are the correct tool when sensitive data follows a predictable format pattern (like IDs, account numbers, or internal codes). The regex EMP-\\d{5} matches the literal 'EMP-' followed by exactly 5 digits. Google's built-in InfoTypes do not include a generic EMPLOYEE_ID pattern since every organization defines their own format. Dictionary-based Custom InfoTypes match specific literal values from a word list, not patterns.\n\nElimination: A: There is no built-in EMPLOYEE_ID InfoType in Cloud DLP—proprietary formats must be custom-defined. C: A Dictionary InfoType works for fixed word lists (like product names or internal codes with known values), not for patterns. D: PERSON_NAME detects names of people using NLP/ML, not structured IDs.",
+  "options": {
+   "A": "Built-in InfoType: EMPLOYEE_ID",
+   "B": "Custom InfoType using a Regular Expression: EMP-\\d{5}",
+   "C": "Custom InfoType using a Dictionary word list",
+   "D": "Built-in InfoType: PERSON_NAME"
+  }
+ },
+ {
+  "id": "S3-003",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A healthcare company needs to share a patient dataset with a research team. Patient names must be replaced, but the Chief Medical Officer must be able to reverse the transformation to identify individuals if critical findings emerge. Which Cloud DLP de-identification method is MOST appropriate?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Deterministic Encryption (a form of Tokenization) is the only Cloud DLP method that is both deterministic (same input = same token) AND reversible (the original value can be recovered using the encryption key). The Cloud KMS-wrapped key model is ideal here: the research team gets the tokenized data with no access to the KMS key, while the CMO holds the KMS key and can re-identify the data. This is the canonical 'pseudonymization' pattern for compliant data sharing in HIPAA/GDPR contexts.\n\nElimination: A (Redaction): Destroys the data completely—replaces with blank or placeholder. Irreversible. Cannot be undone. B (Masking): Replaces characters with symbols (e.g., ****-1234). Irreversible—the masked portion is gone. D (Hashing/SHA-256): A one-way cryptographic function. Practically irreversible (would require brute-force to reverse). Consistent output for same input, but the CMO cannot recover the original name.",
+  "options": {
+   "A": "Redaction",
+   "B": "Masking",
+   "C": "Deterministic Encryption (Tokenization) with a Cloud KMS-wrapped key",
+   "D": "Hashing (SHA-256)"
+  }
+ },
+ {
+  "id": "S3-004",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Which Cloud DLP de-identification method is completely irreversible and destroys the original data?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Redaction completely removes or replaces the sensitive value with an empty string or a generic placeholder (such as [REDACTED]). Once redacted, the original data is destroyed—there is no key or mechanism to recover it. This is the appropriate technique when the data should never be visible to the recipient under any circumstance, such as removing SSNs from public-facing logs.\n\nElimination: A (Tokenization): Reversible—the original value can be recovered using the encryption key. B (Format Preserving Encryption/FPE): Reversible—the token preserves the original data's format (e.g., a 16-digit token for a credit card) and can be decrypted. D (Date Shifting): Shifts dates by a random offset—while not directly reversible without the shift amount, it's not total destruction of information.",
+  "options": {
+   "A": "Tokenization",
+   "B": "Format Preserving Encryption (FPE)",
+   "C": "Redaction",
+   "D": "Date Shifting"
+  }
+ },
+ {
+  "id": "S3-005",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "An exam question mentions 'Format Preserving Encryption (FPE).' Which Cloud DLP de-identification method does this keyword map to?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Format Preserving Encryption (FPE) is a specific implementation of Tokenization in Cloud DLP. The 'format-preserving' property means the token maintains the same structural format as the original data—for example, a 16-digit credit card number is replaced with a 16-digit token. This is critical for systems that validate data format (like payment processors expecting a 16-digit number). The FPE → Tokenization mapping is a key exam fact.\n\nElimination: A (Redaction): Removes/blanks the data. No format is preserved. B (Masking): Partially obscures data (e.g., ****-1234)—this is character masking, not FPE. D (Hashing): A cryptographic hash does not preserve format—a credit card number would become a 64-character hex string.",
+  "options": {
+   "A": "Redaction",
+   "B": "Masking",
+   "C": "Tokenization",
+   "D": "Hashing"
+  }
+ },
+ {
+  "id": "S3-006",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "A team wants to automatically scan all GCS buckets and BigQuery tables across their organization on a daily schedule to discover where PII is stored. Which Cloud DLP capability should they use?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP supports scheduled Storage Inspection Jobs that automatically scan data stored in GCS Buckets, BigQuery Tables, or Cloud Datastore at defined intervals. This is the batch/discovery use case—finding where sensitive data already exists in storage. DLP Discovery scans (also called Data Profiles) provide organization-wide visibility. This is different from Streaming Inspection which inspects data in transit through the API.\n\nElimination: A (Streaming Inspection): Used for real-time inspection of data passing through an API call (e.g., within a Dataflow pipeline before writing to storage)—not for scanning existing stored data on a schedule. C (Dataflow Integration): DLP can be integrated into Dataflow pipelines, but this is a streaming/real-time pattern for data in motion. D (SCC DLP Finding): SCC displays DLP findings, but SCC itself is not the mechanism for scheduling scans.",
+  "options": {
+   "A": "Streaming Inspection via the DLP API",
+   "B": "Storage Inspection Job (Scheduled)",
+   "C": "Dataflow DLP Integration",
+   "D": "Security Command Center DLP Finding"
+  }
+ },
+ {
+  "id": "S3-007",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A company needs to scan a petabyte-scale BigQuery dataset for PII compliance without incurring prohibitive costs from scanning every row. What Cloud DLP feature should they use?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Sampling allows you to inspect a statistically representative subset of a dataset instead of every row. You can configure sampling by percentage (e.g., scan 10% of rows) or by a fixed number of rows. This provides a risk assessment ('this table likely contains SSNs') at a fraction of the cost. It's designed for exactly this use case—large-scale compliance discovery where 100% coverage is cost-prohibitive.\n\nElimination: A (LIMIT clause): DLP jobs don't accept SQL LIMIT clauses. Even if they did, you'd be hard-coding the count. The sampling feature in DLP is designed for this. C (Export to GCS): Exporting a petabyte dataset to GCS to then scan it is more expensive and complex than DLP's built-in sampling feature. D (BigQuery Information Schema): Information Schema provides metadata about table structure, not data content.",
+  "options": {
+   "A": "Add a LIMIT clause to the DLP job SQL query",
+   "B": "Cloud DLP Sampling",
+   "C": "Export to GCS first, then scan only a subset of files",
+   "D": "BigQuery Information Schema queries"
+  }
+ },
+ {
+  "id": "S3-008",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What is the purpose of a Cloud DLP Inspection Template?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Inspection Templates allow you to save a set of inspection configuration parameters—which InfoTypes to detect, minimum likelihood thresholds, maximum findings limits, custom InfoType definitions—and then reference that template across multiple DLP jobs. This promotes consistency (all compliance scans use the same configuration) and reduces maintenance (update the template once instead of updating every job). Templates are distinct from Deidentify Templates which store transformation rules.\n\nElimination: A (Schedule jobs): Triggers and schedules are separate DLP job configurations, not templates. C (Store results): DLP Findings are stored in BigQuery, GCS, or Pub/Sub—not in templates. D (Transformation rules): Deidentify Templates store de-identification transformation configurations (masking, tokenization rules). Inspection Templates store detection configuration.",
+  "options": {
+   "A": "To schedule DLP scan jobs",
+   "B": "To save and reuse DLP scan configuration (InfoTypes, likelihood thresholds, limits) across multiple jobs",
+   "C": "To store the results of a DLP inspection",
+   "D": "To define transformation rules for de-identification"
+  }
+ },
+ {
+  "id": "S3-009",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Your organization stores HR data in BigQuery. All employees can query the Employees table, but only the HR department should be able to see the Salary column. What is the CORRECT approach?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Column-Level Security (CLS) in BigQuery is implemented using Policy Tags from Data Catalog. The process is: (1) Create a Taxonomy in Data Catalog, (2) Create Policy Tags within the taxonomy (e.g., 'Confidential-Salary'), (3) Apply the Policy Tag to the BigQuery column, (4) Grant the 'Data Catalog Fine-Grained Reader' IAM role on that specific Policy Tag to the HR group. Users without this role receive a 'Permission Denied' error when they attempt to SELECT that column.\n\nElimination: A (Separate tables): Operationally complex, creates data duplication, hard to maintain, and not a scalable security solution. B (Authorized View without Salary): This would work for hiding the column but requires query-level configuration and doesn't scale for ad-hoc queries by authorized users who should see the column. D (Row Access Policies): Row Access Policies filter ROWS based on a condition—they cannot hide or protect specific COLUMNS.",
+  "options": {
+   "A": "Create two separate BigQuery tables: one with Salary and one without",
+   "B": "Create an Authorized View that excludes the Salary column",
+   "C": "Create a Policy Tag on the Salary column and grant Data Catalog Fine-Grained Reader to the HR group only",
+   "D": "Use BigQuery Row Access Policies to filter the Salary column"
+  }
+ },
+ {
+  "id": "S3-010",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A global company has a Transactions table. US sales staff should only see transactions where region='US', and EU staff should only see EU transactions. How do you implement this in BigQuery?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Row-Level Security (RLS) in BigQuery is implemented through Row Access Policies, which are defined using DDL statements. Example: CREATE ROW ACCESS POLICY us_only ON project.dataset.Transactions GRANT TO ('group:us-sales@company.com') FILTER USING (region = 'US'). When a user in the us-sales group queries the table, BigQuery silently applies the filter, returning only matching rows. Multiple policies can coexist—each group sees only their permitted rows. Policies are additive for multiple group memberships.\n\nElimination: A (Separate tables): Creates data duplication and management overhead—not the scalable solution. C (Policy Tags): Policy Tags implement COLUMN-level security, not row-level filtering. D (Authorized Views): Views can implement row filtering but require separate view objects and separate grant management. Row Access Policies operate directly on the base table and scale better for multi-group scenarios.",
+  "options": {
+   "A": "Create separate tables for each region and grant regional IAM permissions",
+   "B": "Create Row Access Policies using CREATE ROW ACCESS POLICY DDL statements",
+   "C": "Use Policy Tags on the region column",
+   "D": "Create Authorized Views for each region"
+  }
+ },
+ {
+  "id": "S3-011",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A Marketing team needs to run analytics on customer purchase data. The underlying table contains Credit Card numbers and individual transaction rows. Marketing should only be able to compute aggregates (Total Spend per ZIP code)—never see individual transactions or card numbers. What mechanism provides the STRONGEST isolation?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "An Authorized View is the strongest isolation mechanism when you need to restrict both which rows AND which columns users can see, defined by a specific SQL query. The Authorized View defines exactly what data is accessible (the aggregate query). Marketing receives only BigQuery access to the View, not to the underlying table. The View's dataset is 'authorized' to access the source dataset, creating a clean separation. This simultaneously prevents seeing individual rows (aggregation enforces this) and prevents seeing Credit Card numbers (not in the SELECT).\n\nElimination: A (Column-Level Security only): Policy Tags would block the CC column, but Marketing could still SELECT individual rows (just without the CC). Doesn't satisfy the 'no individual rows' requirement. B (Row Access Policy): Filtering out individual rows would require a policy that filters everyone out, which prevents any useful query. D (Separate table): Works but requires an ETL process to maintain the aggregated table and is not real-time.",
+  "options": {
+   "A": "Column-Level Security (Policy Tags) on Credit Card column",
+   "B": "Row Access Policy filtering out all individual rows",
+   "C": "Authorized View defining SELECT zip_code, SUM(amount) FROM transactions GROUP BY zip_code",
+   "D": "Export aggregated results to a separate table and grant access there"
+  }
+ },
+ {
+  "id": "S3-012",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "When creating an Authorized View in BigQuery, what must you do to allow the View to access data from a source dataset that the View's service account doesn't have direct access to?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The BigQuery Authorization mechanism allows a View to access a source dataset without granting the View's users direct access to the source. In the BigQuery console/API, you navigate to the source dataset's settings and add the view (by project/dataset/view ID) as an 'Authorized View.' This grants the view itself—not the users—access to query the source. Users query the view, the view queries the source, but users cannot directly query the source. This is the key security design of Authorized Views.\n\nElimination: A (Storage Object Viewer): Cloud Storage roles have no bearing on BigQuery dataset access. C (Make public): Making the source public defeats the entire purpose of using an Authorized View. D (Federated queries): Federated queries are for accessing data in external systems (GCS, Bigtable, etc.), not for controlling access within BigQuery.",
+  "options": {
+   "A": "Grant the viewers the Storage Object Viewer role on the source dataset",
+   "B": "Authorize the View (or its dataset) on the source dataset",
+   "C": "Make the source dataset public",
+   "D": "Enable BigQuery federated queries"
+  }
+ },
+ {
+  "id": "S3-013",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What is the primary security benefit of enabling Uniform Bucket-Level Access (UBLA) on a Cloud Storage bucket?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Uniform Bucket-Level Access (UBLA) disables object-level ACLs (Access Control Lists). Without UBLA, individual objects could have their own ACL permissions, creating a complex permission model that's hard to audit. With UBLA enabled, ALL access decisions are made by IAM policies applied at the bucket level. This creates a consistent, auditable security model. The Google-recommended best practice is always to enable UBLA for compliance and security.\n\nElimination: A (CMEK encryption): UBLA has nothing to do with encryption keys. CMEK is a separate configuration. C (Versioning): Object versioning is a separate bucket feature independent of UBLA. D (Prevents public access): While enabling UBLA can help prevent accidental public object access (since object-level public ACLs are disabled), the primary purpose is IAM-only access governance, not specifically blocking public access.",
+  "options": {
+   "A": "It encrypts all objects with a customer-managed key",
+   "B": "It disables legacy ACLs, ensuring access is governed solely by IAM policies on the bucket",
+   "C": "It enables automatic versioning of all objects",
+   "D": "It prevents public access to individual objects"
+  }
+ },
+ {
+  "id": "S3-014",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A web application allows authenticated users to upload profile photos to a specific GCS path (uploads/user-id/profile.jpg) for 10 minutes. The users have no permanent GCS IAM permissions. What is the correct solution?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Signed URLs grant time-limited access to a specific object action. V4 Signed URLs are the current recommended version. The PUT method allows uploading (writing) to a specific object path. The server generates the Signed URL using a service account's private key, embeds an expiry (10 minutes), the allowed HTTP method (PUT), and the target object path. The user receives this URL and can upload directly to GCS without needing any IAM permissions. After 10 minutes, the URL expires.\n\nElimination: A (Signed Cookie with GET): Signed Cookies grant access to a path prefix (multiple objects), are used for GET (read) operations, and are designed for content delivery scenarios (streaming media). GET doesn't allow uploading. C (Public write): Catastrophically insecure—anyone on the internet could write to the bucket. D (Cloud IAP): IAP is for protecting application backends, not for granting temporary GCS object access.",
+  "options": {
+   "A": "Signed Cookie with GET method for the /uploads path prefix",
+   "B": "Signed URL (V4) with PUT method for the specific object path",
+   "C": "Make the bucket publicly writable",
+   "D": "Use Cloud IAP to grant temporary access"
+  }
+ },
+ {
+  "id": "S3-015",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A video streaming service needs to allow subscribers to access a movie's multiple content segments (e.g., 1,000 .ts video chunks) for the duration of their streaming session. Signed URLs per segment are impractical. What is the better solution?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Signed Cookies are designed for exactly this use case—granting time-limited access to a path prefix (multiple objects). Instead of generating 1,000 Signed URLs (one per segment), a single Signed Cookie grants access to all objects matching the path prefix (e.g., /movies/movie-id/*) for the session duration. The cookie is set in the browser and included in all subsequent requests. Signed URLs are per-object; Signed Cookies are per-path-prefix.\n\nElimination: A (Public bucket): Eliminates all access control—anyone could watch any movie. B (IAM bindings): IAM changes take time to propagate, require identity, and would persist after the session. Not practical for temporary subscriber access. D (Single Signed URL for bucket): Signed URLs are scoped to a specific object, not a bucket. You cannot use a single Signed URL for all objects in a bucket.",
+  "options": {
+   "A": "Make the video bucket public",
+   "B": "Use IAM bindings for each subscriber",
+   "C": "Use Signed Cookies with the path prefix for the movie's directory",
+   "D": "Use one Signed URL for the entire bucket"
+  }
+ },
+ {
+  "id": "S3-016",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A financial institution must comply with SEC Rule 17a-4, which requires that records cannot be deleted or overwritten for 7 years. How do you enforce this in Cloud Storage?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Storage Retention Policies implement WORM (Write Once, Read Many) compliance. A Retention Policy prevents deletion or overwriting of objects until the retention period expires. The critical step is Locking the policy: once locked, the retention policy itself cannot be removed or shortened—not even by the Organization Admin or Super Admin. This satisfies regulatory requirements like SEC 17a-4 where immutability must be guaranteed even against insider threat. The lock is permanent until the timer expires.\n\nElimination: A (Versioning + deny delete): Object Versioning keeps history, but an Admin could change IAM to restore delete permissions. This is not WORM-compliant because the protection can be removed. C (IAM Condition): IAM Conditions can be modified by admins, so this doesn't provide the guaranteed immutability required by compliance. D (KMS lock): Cloud KMS doesn't have a 'time-lock' feature, and this doesn't prevent overwriting objects.",
+  "options": {
+   "A": "Enable Object Versioning and deny delete permissions to all users",
+   "B": "Create a Retention Policy for 7 years and then Lock it",
+   "C": "Set an IAM Condition that prevents deletion before 7 years",
+   "D": "Use Cloud KMS to lock the encryption key for 7 years"
+  }
+ },
+ {
+  "id": "S3-017",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "An administrator accidentally enabled a 1-year Retention Policy Lock on a bucket. The actual compliance requirement is only 90 days. What is the outcome?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is a critical concept: a Locked Retention Policy is IRREVERSIBLE. Once locked, you CANNOT: remove the lock, shorten the retention period, or override it even as Organization Admin or Super Admin. You CAN extend (lengthen) the retention period but CANNOT shorten it. This is by design for compliance—regulators require that the immutability guarantee cannot be circumvented. This is why testing the retention policy thoroughly before locking is essential. It's a one-way door.\n\nElimination: A (Google Support): Google cannot override a Locked Retention Policy. The entire security guarantee rests on this being technically impossible. B (Shorten): You can only extend (increase) a locked retention period, never shorten it. D (Org Admin override): No IAM role, including Organization Admin, can unlock a Locked Retention Policy. This is by design.",
+  "options": {
+   "A": "They can unlock it by contacting Google Support",
+   "B": "They can shorten the retention period but not remove it",
+   "C": "The lock is permanent—the 1-year policy cannot be removed or shortened until the locked period expires for existing objects",
+   "D": "The Organization Admin can override it using the Resource Manager API"
+  }
+ },
+ {
+  "id": "S3-018",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Where should a Cloud Run service store database passwords, API keys, and TLS certificates?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager is Google Cloud's dedicated secure vault for sensitive configuration data (API keys, passwords, certificates, connection strings). It provides: (1) automatic encryption at rest and in transit, (2) granular IAM access control (Secret Accessor vs. Secret Viewer roles), (3) secret versioning with rollback capability, (4) audit logging of every access, (5) automatic rotation support. It's the Google-recommended best practice and the answer for any question about where to store secrets.\n\nElimination: A (Environment Variables): Cloud Run environment variables are visible in plaintext to anyone with the 'run.services.get' permission (Viewer role). Any project viewer can extract the secret. B (Source code): Hardcoding secrets is the #1 security anti-pattern—secrets end up in version control systems and are discoverable. D (GCS bucket): While you can restrict IAM on a bucket, it lacks secret-specific features (versioning, automatic rotation, granular accessor vs. viewer IAM, dedicated audit trail).",
+  "options": {
+   "A": "In the Cloud Run service's environment variables",
+   "B": "Hardcoded in the application source code",
+   "C": "In Secret Manager",
+   "D": "In a GCS bucket with restricted IAM"
+  }
+ },
+ {
+  "id": "S3-019",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A developer has the Project Viewer role on a GCP project. Which of the following secrets can they access?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Project Viewer includes 'run.services.get' which allows reading Cloud Run service configurations, including environment variable values in plaintext. However, Secret Manager uses separate, dedicated IAM roles. The 'Secret Manager Secret Accessor' role (roles/secretmanager.secretAccessor) is required to read a secret's value. Project Viewer does NOT include this role. Therefore, a Project Viewer can read environment variables (security risk!) but cannot read Secret Manager values (properly protected).\n\nElimination: B (Secret Manager values): Project Viewer cannot read secret VALUES in Secret Manager—only 'secretmanager.secretAccessor' can do this. The Viewer can see that secrets EXIST (metadata) but not their values. C: Not both—correct answer is only A. D: Not neither—Project Viewer CAN read environment variable values, which is the precise reason they're insecure for storing secrets.",
+  "options": {
+   "A": "Environment variable values in Cloud Run configurations",
+   "B": "Secret values stored in Secret Manager",
+   "C": "Both A and B",
+   "D": "Neither A nor B"
+  }
+ },
+ {
+  "id": "S3-020",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A legacy application running in Cloud Run cannot be modified to call the Secret Manager API—it expects configuration in a file at /config/db_password. How can you securely provide the secret from Secret Manager?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run (and GKE) support mounting Secret Manager secrets as volumes. When configured, Cloud Run automatically fetches the secret value from Secret Manager and presents it to the container as a file at the specified path (e.g., /config/db_password). The application reads it as a regular file with no API code changes. This is the secure solution for legacy apps—the secret never touches environment variables or source code, and access is still governed by Secret Manager's IAM and audit logs.\n\nElimination: B (GCS bucket): Adding an intermediate storage layer adds complexity and potential exposure points. GCS doesn't provide the same security controls as Secret Manager. C (Startup script writing to file): If the file is on the ephemeral filesystem, it persists during the instance's lifetime. More importantly, the startup script itself needs a way to access the secret, and the file could be visible to other processes. D (Bake into container): Embedding secrets in container images is a critical anti-pattern—secrets end up in Artifact Registry, visible to anyone with image pull access.",
+  "options": {
+   "A": "Mount the secret as a volume in Cloud Run",
+   "B": "Copy the secret to a GCS bucket and mount the bucket",
+   "C": "Use a startup script to download the secret and write it to a file",
+   "D": "Embed the secret in the container image at build time"
+  }
+ },
+ {
+  "id": "S3-021",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is the difference between the Secret Manager Secret Accessor and Secret Viewer roles?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is the key distinction in Secret Manager IAM: Secret Accessor (roles/secretmanager.secretAccessor) grants the 'secretmanager.versions.access' permission, which allows reading the actual payload (the password, key, certificate). Secret Viewer (roles/secretmanager.viewer) grants 'secretmanager.secrets.list' and 'secretmanager.secrets.get'—you can see that a secret named 'db-password' exists with 3 versions, but you cannot read the actual password value. This separation allows auditors to verify secrets exist without being able to extract their values.\n\nElimination: A (Delete): Secret deletion requires secretmanager.secrets.delete—neither Viewer nor Accessor includes this by default. C (Create versions): Adding new versions requires secretmanager.versions.add—this is included in the Secret Manager Admin role. D (Same role): They are distinctly different roles with different permission sets.",
+  "options": {
+   "A": "Secret Accessor can delete secrets; Secret Viewer cannot",
+   "B": "Secret Accessor can read the secret VALUE; Secret Viewer can only see secret METADATA (name, versions, labels)",
+   "C": "Secret Accessor can create new secret versions; Secret Viewer cannot",
+   "D": "They are the same role with different names"
+  }
+ },
+ {
+  "id": "S3-022",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "How does Secret Manager support automatic secret rotation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager supports rotation by integrating with Cloud Pub/Sub as a notification channel. You configure a rotation schedule on the secret, and when the rotation is due, Secret Manager publishes a message to a specified Pub/Sub topic. A Cloud Function (or Cloud Run) subscribes to this topic, executes the rotation logic (e.g., generates a new database password, updates the database, writes the new password as a new Secret Manager version, and updates the alias). This event-driven pattern allows fully automated rotation with custom rotation logic.\n\nElimination: A (Internal rotation): Secret Manager does not generate new secret values internally—it doesn't know the appropriate new value for your specific secret (e.g., a database password that must also be updated in the database). C (Cloud Scheduler calling API directly): Scheduler doesn't know how to generate new secret values. D (Auto-rotate toggle): No such simple toggle exists—rotation requires custom logic via Cloud Functions because the rotation process is application-specific.",
+  "options": {
+   "A": "Secret Manager rotates secrets automatically on a user-defined schedule internally",
+   "B": "Secret Manager publishes rotation notifications to Pub/Sub, which triggers a Cloud Function to generate the new secret and write a new version",
+   "C": "Use Cloud Scheduler to call the Secret Manager API directly",
+   "D": "Enable the auto-rotate toggle in the Secret Manager console"
+  }
+ },
+ {
+  "id": "S3-023",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What is the metadata server address used by GCE VMs to access instance metadata, service account tokens, and startup scripts?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The GCE metadata server is always accessible at the link-local IP address 169.254.169.254. Every VM in GCP can reach this address to query instance metadata (project ID, zone, instance name), retrieve service account access tokens, read startup/shutdown scripts, and check network configuration. This address is consistent across all GCP regions and VMs. It's a key address for the exam—both for understanding its security implications and for knowing it as a fact.\n\nElimination: A (10.0.0.1): This would be a VPC gateway or first host in a private subnet. Not the metadata server. C (127.0.0.1): Loopback/localhost—references the VM itself, not an external metadata service. D (172.16.0.1): A private IP in the 172.16.0.0/12 range—not reserved for metadata.",
+  "options": {
+   "A": "10.0.0.1",
+   "B": "169.254.169.254",
+   "C": "127.0.0.1",
+   "D": "172.16.0.1"
+  }
+ },
+ {
+  "id": "S3-024",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "An attacker achieves Remote Code Execution (RCE) on a GCE VM. What is their primary target at 169.254.169.254?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The metadata server stores the OAuth 2.0 access token for the VM's attached service account. An attacker with RCE can execute 'curl http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token' to retrieve the token. This token has the same permissions as the service account (often Editor-level with the default Compute SA). The attacker can then use this token to make GCP API calls, potentially exfiltrating data, creating resources, or escalating privileges throughout the project.\n\nElimination: A (Disk encryption key): The VM's disk encryption key is managed by Google KMS, not exposed via the metadata server. C (VPC topology): While some network metadata is available (interface info, zone), the high-value credential target is the SA token. D (Other VMs' IPs): The metadata server only has information about the current instance, not the broader VPC topology.",
+  "options": {
+   "A": "The VM's disk encryption key",
+   "B": "The service account access token for the VM's attached service account",
+   "C": "The VPC network topology",
+   "D": "Other VMs' IP addresses"
+  }
+ },
+ {
+  "id": "S3-025",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "How does GKE's Workload Identity protect against metadata server credential theft?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Workload Identity modifies the metadata server configuration on GKE nodes so that pods cannot retrieve the node's GCE service account token. Instead, each pod's Kubernetes Service Account (KSA) is mapped to a specific GCP Service Account (GSA). When a pod requests a token from the metadata server, it receives a token for its specifically mapped GSA—not the node's SA. This prevents lateral movement (a compromised pod cannot steal the node SA's broad permissions) and enforces least privilege per workload.\n\nElimination: A (Encrypts traffic): The metadata server traffic is already internal to the node; encryption isn't the mitigation here. B (Removes metadata server): The metadata server is still present—pods still need it for instance information. Workload Identity modifies what the token endpoint returns. D (Network policy): You cannot use Kubernetes NetworkPolicies to block the link-local 169.254.169.254 address as it's not in the cluster network.",
+  "options": {
+   "A": "It encrypts the metadata server traffic",
+   "B": "It removes the metadata server entirely from GKE nodes",
+   "C": "It blocks pod-level access to the node's service account token and maps Kubernetes Service Accounts to GCP Service Accounts instead",
+   "D": "It uses network policies to block port 80 on 169.254.169.254"
+  }
+ },
+ {
+  "id": "S3-026",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "What should you NOT store in GCE instance metadata and why?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Instance metadata is readable by any process running on the VM (via http://169.254.169.254/computeMetadata/v1/instance/attributes/). If a developer stores a database password in custom metadata thinking it's 'hidden,' any code on the VM (including attacker code via RCE, a compromised container, or a malicious package) can read it. The correct approach is to store secrets in Secret Manager and have the VM's service account access them at runtime with the Secret Accessor role.\n\nElimination: A (Hostname): Hostnames are not sensitive—they're public information. Storing them in metadata is fine. B (Startup scripts): Startup scripts in metadata are acceptable and a common pattern, but they should not contain secrets. D (Project ID): The project ID is not a secret—it's required for API calls and visible in the console.",
+  "options": {
+   "A": "The VM's hostname—it is not needed",
+   "B": "Startup scripts—they run as root",
+   "C": "Database passwords or API keys—they are exposed to any code running on the VM with RCE access",
+   "D": "The project ID—it is sensitive"
+  }
+ }
+]

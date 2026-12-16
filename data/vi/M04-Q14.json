@@ -1,0 +1,140 @@
+{
+  "id": "M04-Q14",
+  "subdomain": "1.3",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang triển khai ứng dụng trong môi trường Anthos multi-cloud chạy trên cả GKE trên GCP và GKE trên AWS. Các pod ứng dụng trên AWS cần gọi API GCP (Cloud Spanner). Pod trên AWS có AWS IAM role. Cần cấu hình xác thực GCP như thế nào mà KHÔNG lưu service account key của GCP trên AWS?",
+  "questionAnalysisVi": {
+    "problem": "Workload chạy trên AWS cần truy cập Cloud Spanner bằng danh tính AWS sẵn có, không dùng key GCP.",
+    "constraints": [
+      "Pod trên AWS đã có AWS IAM role",
+      "**Không** lưu SA key GCP"
+    ],
+    "testedKnowledge": "Workload Identity Federation với AWS làm identity provider."
+  },
+  "keywords": [
+    {
+      "term": "WITHOUT storing GCP SA keys in AWS",
+      "noteVi": "→ loại A"
+    },
+    {
+      "term": "AWS IAM roles",
+      "noteVi": "→ dùng AWS provider của WIF"
+    },
+    {
+      "term": "call GCP APIs",
+      "noteVi": "→ cần access token GCP"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Lưu SA key trong AWS Secrets Manager vẫn là lưu key dài hạn trên AWS, vi phạm trực tiếp yêu cầu đề bài.",
+      "whenToUse": "Chỉ cân nhắc khi môi trường không thể dùng federation và đã có quy trình rotation, giám sát key nghiêm ngặt."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Workload Identity Federation hỗ trợ AWS làm provider: pod dùng credential AWS (role) ký request GetCallerIdentity, gửi tới Google STS để đổi lấy federated token, rồi impersonate SA (hoặc dùng trực tiếp) để có access token ngắn hạn gọi Spanner. Có thể giới hạn bằng attribute condition theo ARN role.",
+      "whenToUse": "Phù hợp cho mọi workload trên AWS (EC2, EKS, Lambda) cần truy cập GCP mà không dùng key."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Connect gateway/GKE Connect dùng để quản lý cụm và truy cập API Kubernetes từ Google Cloud, không cung cấp danh tính cho pod gọi API GCP như Spanner.",
+      "whenToUse": "Phù hợp khi quản trị viên cần dùng `kubectl` tới cụm đăng ký fleet ở nơi khác qua Google Cloud."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cấp `allUsers` cho Spanner (nếu có thể) sẽ phơi bày dữ liệu cho bất kỳ ai, vi phạm mọi nguyên tắc bảo mật.",
+      "whenToUse": "Không có tình huống hợp lý cho dữ liệu nghiệp vụ trong Spanner."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Workload Identity Federation hỗ trợ AWS, Azure, OIDC và SAML provider.",
+    "Với AWS, token gửi tới STS là request `GetCallerIdentity` đã ký; attribute mapping dùng `assertion.arn`.",
+    "Dùng attribute condition để chỉ chấp nhận đúng tài khoản/role AWS.",
+    "Cụm GKE multi-cloud đăng ký fleet có thể dùng fleet Workload Identity để đơn giản hoá cấu hình."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Workload Identity Federation vs Connect gateway",
+      "differenceVi": "Federation cấp danh tính cho workload gọi API GCP; Connect gateway cho phép truy cập API Kubernetes của cụm."
+    },
+    {
+      "services": "Federation vs SA key",
+      "differenceVi": "Federation dùng token ngắn hạn; key là credential dài hạn phải bảo vệ và xoay vòng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Workload ở AWS/Azure cần gọi GCP, không dùng key → Workload Identity Federation.",
+    "eliminationKeywords": [
+      "SA key → loại",
+      "allUsers → loại",
+      "Connect → sai mục đích"
+    ],
+    "traps": [
+      "Nghĩ GKE Connect cung cấp đường hầm xác thực tới API GCP"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Pod trên AWS gọi Cloud Spanner",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod trên AWS (IAM role)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "AWS credentials ký request",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "WIF pool + AWS provider",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Google STS → access token",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Gọi Cloud Spanner",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "GetCallerIdentity"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "xác minh ARN"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "token ngắn hạn"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workload Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workload-identity-federation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án vẫn đúng; lưu ý Anthos nay được gọi là GKE Enterprise / GKE multi-cloud."
+  }
+}

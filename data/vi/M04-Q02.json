@@ -1,0 +1,160 @@
+{
+  "id": "M04-Q02",
+  "subdomain": "1.1",
+  "topic": "SSO, SAML & Workforce Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Môi trường GCP của một công ty có cấu hình danh tính phức tạp: Google Workspace cho người dùng HR, Cloud Identity cho người dùng kỹ thuật, và một SAML IdP riêng (Okta) cho nhà thầu. Họ muốn cả ba loại danh tính đều dùng được trong IAM policy của GCP bằng chính danh tính hiện có, mà không tạo tài khoản trùng lặp. Cách tiếp cận nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cần cho ba nguồn danh tính khác nhau (Workspace, Cloud Identity, Okta SAML) cùng truy cập GCP qua IAM mà không nhân bản tài khoản.",
+    "constraints": [
+      "Dùng danh tính **hiện có**",
+      "**KHÔNG** tạo tài khoản trùng lặp",
+      "Nhà thầu chỉ có danh tính trong Okta (SAML)"
+    ],
+    "testedKnowledge": "Các loại principal trong IAM: tài khoản Google (Workspace/Cloud Identity) và principal liên kết qua Workforce Identity Federation."
+  },
+  "keywords": [
+    {
+      "term": "without creating duplicate accounts",
+      "noteVi": "→ loại A (tạo thêm tài khoản Cloud Identity)"
+    },
+    {
+      "term": "existing identities",
+      "noteVi": "→ dùng federation thay vì tạo user mới"
+    },
+    {
+      "term": "separate SAML IdP (Okta)",
+      "noteVi": "→ gợi ý Workforce Identity Federation"
+    },
+    {
+      "term": "IAM policies",
+      "noteVi": "→ cần principal dùng được trực tiếp trong IAM binding"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tạo Cloud Identity cho mọi người sẽ nhân bản danh tính: người dùng Workspace đã có tài khoản Google, còn nhà thầu đã có danh tính Okta. Điều này vi phạm trực tiếp yêu cầu **không tạo tài khoản trùng lặp**.",
+      "whenToUse": "Phù hợp khi tổ chức muốn hợp nhất về một thư mục duy nhất do Google quản lý, ví dụ đồng bộ toàn bộ từ AD bằng Google Cloud Directory Sync và chấp nhận mỗi người có một tài khoản Google."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Tài khoản Google Workspace và Cloud Identity vốn là principal hợp lệ trong IAM. Với nhà thầu dùng Okta SAML, **Workforce Identity Federation** cho phép họ đăng nhập bằng danh tính Okta và được cấp quyền qua `principal://` / `principalSet://` trong IAM mà không cần tài khoản Google. Cả ba cùng tồn tại, không trùng lặp.",
+      "whenToUse": "Đây là lựa chọn tốt nhất khi có nhiều IdP và yêu cầu giữ nguyên danh tính gốc: dùng tài khoản Google cho người đã có, và Workforce Identity Federation cho IdP bên ngoài."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Google Group chỉ chứa được tài khoản Google (hoặc nhóm), không thể chứa trực tiếp người dùng Okta chưa có tài khoản Google. Muốn thêm nhà thầu vào group thì vẫn phải tạo tài khoản trùng lặp; group chỉ giúp quản lý binding, không giải quyết bài toán xác thực.",
+      "whenToUse": "Group là best practice để gom quyền khi mọi người dùng đã có tài khoản Google, ví dụ cấp quyền cho nhóm `gcp-devs@` thay vì từng cá nhân."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Service account impersonation dành cho workload hoặc nâng quyền tạm thời, không phải cơ chế xác thực con người từ IdP bên ngoài. Nhà thầu vẫn cần một danh tính GCP để được quyền impersonate, và việc dùng chung SA làm mất khả năng truy vết từng cá nhân.",
+      "whenToUse": "Phù hợp khi một người dùng/pipeline đã xác thực cần tạm thời hành động với quyền của một service account, ví dụ chạy Terraform qua `--impersonate-service-account`."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Principal trong IAM gồm: Google account, service account, Google Group, domain Cloud Identity/Workspace, và principal liên kết (workforce/workload pool).",
+    "**Workforce Identity Federation** cho phép người dùng từ IdP bên ngoài (Okta, Entra ID, SAML/OIDC) truy cập Google Cloud mà không cần đồng bộ tài khoản vào Cloud Identity.",
+    "Người dùng liên kết được tham chiếu bằng `principal://iam.googleapis.com/locations/global/workforcePools/...` trong IAM binding.",
+    "Workspace và Cloud Identity dùng chung một thư mục người dùng, đều là tài khoản Google được quản lý."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Workforce Identity Federation vs Workload Identity Federation",
+      "differenceVi": "Workforce dành cho **con người** (nhân viên, nhà thầu) từ IdP ngoài; Workload dành cho **ứng dụng/workload** bên ngoài (AWS, GitHub Actions, CI/CD)."
+    },
+    {
+      "services": "Workforce Identity Federation vs SSO với Cloud Identity",
+      "differenceVi": "SSO SAML với Cloud Identity vẫn cần tài khoản Google (thường đồng bộ bằng GCDS); Workforce Identity Federation không cần tài khoản Google nào."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc đến IdP bên ngoài (Okta, Azure AD) + 'không tạo tài khoản trùng lặp' → nghĩ ngay tới Workforce Identity Federation.",
+    "eliminationKeywords": [
+      "duplicate accounts → loại A",
+      "impersonate → loại D vì không dành cho con người từ IdP ngoài",
+      "Google Group → loại C vì group không chứa danh tính Okta"
+    ],
+    "traps": [
+      "Nhầm Workforce với Workload Identity Federation",
+      "Nghĩ rằng Google Group có thể chứa người dùng bên ngoài chưa có tài khoản Google"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ba nguồn danh tính cùng truy cập GCP",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng HR / kỹ thuật / nhà thầu",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Workspace & Cloud Identity",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Okta SAML IdP",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Workforce Identity Federation",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "IAM policy binding",
+        "kind": "control"
+      },
+      {
+        "id": "n6",
+        "label": "Truy cập tài nguyên GCP",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "tài khoản Google"
+      },
+      {
+        "from": "n1",
+        "to": "n3",
+        "label": "nhà thầu"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "SAML assertion"
+      },
+      {
+        "from": "n2",
+        "to": "n5"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "principal://"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workforce Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workforce-identity-federation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

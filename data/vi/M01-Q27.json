@@ -1,0 +1,145 @@
+{
+ "id": "M01-Q27",
+ "subdomain": "2.2",
+ "topic": "VPC Service Controls",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một tổ chức lưu dữ liệu trong Cloud Storage và BigQuery, cả hai được bảo vệ bởi một perimeter VPC Service Controls. Một yêu cầu kinh doanh mới cho phép một số đối tác bên ngoài cụ thể (có tài khoản GCP) đọc một số object GCS nhất định. Các đối tác KHÔNG ở trong perimeter VPC-SC. Bạn nên cấp quyền truy cập này thế nào mà không phải gỡ bỏ perimeter?",
+ "questionAnalysisVi": {
+  "problem": "Cho phép danh tính bên ngoài perimeter đọc dữ liệu cụ thể trong perimeter mà vẫn giữ bảo vệ.",
+  "constraints": [
+   "Không gỡ bỏ perimeter",
+   "Chỉ đối tác cụ thể, chỉ object/bucket nhất định",
+   "Đối tác ở ngoài perimeter"
+  ],
+  "testedKnowledge": "VPC-SC ingress rules (identities, resources, methods) so với access levels và perimeter bridge."
+ },
+ "keywords": [
+  {
+   "term": "specific external partners",
+   "noteVi": "→ chỉ định identity cụ thể trong ingress rule"
+  },
+  {
+   "term": "NOT inside the VPC-SC perimeter",
+   "noteVi": "→ cần quy tắc ingress"
+  },
+  {
+   "term": "without dismantling the perimeter",
+   "noteVi": "→ loại đáp án gỡ bucket khỏi perimeter"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sai: Perimeter không có 'members'; access level (Access Context Manager) dựa trên thuộc tính như IP, thiết bị, và cũng có thể liệt kê identity, nhưng áp cho toàn bộ dịch vụ trong perimeter, không giới hạn được bucket và method cụ thể như yêu cầu.",
+   "whenToUse": "Phù hợp khi muốn cho phép truy cập rộng từ một dải IP công ty hoặc thiết bị được quản lý vào toàn perimeter."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Đúng: Ingress rule cho phép chỉ định identities (tài khoản đối tác), resources (dự án chứa bucket) và operations (storage.googleapis.com, method như google.storage.objects.get). Truy cập được mở hẹp đúng nhu cầu, perimeter vẫn nguyên; đối tác vẫn cần quyền IAM trên bucket.",
+   "whenToUse": "Lựa chọn tốt nhất cho ngoại lệ có kiểm soát, chi tiết theo identity/resource/method."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Sai: Gỡ bucket khỏi perimeter làm mất bảo vệ chống exfiltration, IAM đơn thuần không chặn được việc copy dữ liệu ra ngoài bằng thông tin đăng nhập bị lộ.",
+   "whenToUse": "Phù hợp khi dữ liệu không nhạy cảm và được thiết kế để công khai/chia sẻ rộng."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Sai: Perimeter bridge cho phép dự án ở các perimeter khác nhau giao tiếp với nhau, không dành cho identity bên ngoài; tạo dự án không bảo vệ còn tăng rủi ro.",
+   "whenToUse": "Phù hợp khi hai dự án thuộc hai perimeter khác nhau cần chia sẻ dữ liệu hai chiều (nay thường thay bằng ingress/egress rules)."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Ingress rule**: from (sources, identities) → to (resources, operations/methods).",
+  "**Egress rule**: cho phép tài nguyên trong perimeter truy cập tài nguyên/dịch vụ ngoài.",
+  "VPC-SC bổ sung cho IAM: người dùng cần cả IAM lẫn được perimeter cho phép.",
+  "Dùng **dry-run mode** để thử quy tắc trước khi enforce."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Ingress rule vs Access level",
+   "differenceVi": "Access level cho phép theo thuộc tính ngữ cảnh vào toàn perimeter; ingress rule chi tiết đến identity, dự án và method."
+  },
+  {
+   "services": "Ingress rule vs Perimeter bridge",
+   "differenceVi": "Bridge nối các dự án giữa các perimeter; ingress rule cấp ngoại lệ cho client bên ngoài."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Bên ngoài perimeter cần truy cập dữ liệu cụ thể bên trong → ingress rule.",
+  "eliminationKeywords": [
+   "remove from perimeter → loại",
+   "perimeter bridge cho đối tác ngoài → loại"
+  ],
+  "traps": [
+   "Quên rằng đối tác vẫn cần quyền IAM",
+   "Nhầm bridge là cơ chế chia sẻ ra ngoài"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Đối tác đọc object GCS qua ingress rule",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Tài khoản đối tác",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "VPC-SC ingress rule",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Khớp identity + method?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "Đọc object GCS",
+    "kind": "result"
+   },
+   {
+    "id": "n5",
+    "label": "Bị chặn bởi perimeter",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "storage.objects.get"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Có + có IAM"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "Không"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Ingress and egress rules",
+   "url": "https://cloud.google.com/vpc-service-controls/docs/ingress-egress-rules"
+  },
+  {
+   "title": "VPC Service Controls overview",
+   "url": "https://cloud.google.com/vpc-service-controls/docs/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

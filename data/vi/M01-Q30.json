@@ -1,0 +1,144 @@
+{
+ "id": "M01-Q30",
+ "subdomain": "3.3",
+ "topic": "AI / Vertex AI security",
+ "difficulty": "hard",
+ "questionTranslationVi": "Đội dữ liệu của một công ty muốn huấn luyện các mô hình machine learning dùng dữ liệu PII nhưng mô hình KHÔNG được ghi nhớ hay làm lộ các bản ghi cá nhân. Dữ liệu phải được biến đổi trước khi huấn luyện để không thể tái dựng danh tính cá nhân, nhưng các thuộc tính thống kê tổng hợp phải được giữ nguyên. Nên áp dụng kỹ thuật nào cho dữ liệu huấn luyện?",
+ "questionAnalysisVi": {
+  "problem": "Bảo vệ quyền riêng tư cá nhân trong dữ liệu huấn luyện ML mà vẫn giữ giá trị thống kê.",
+  "constraints": [
+   "Không thể tái định danh cá nhân",
+   "Mô hình không ghi nhớ bản ghi riêng lẻ",
+   "Giữ thuộc tính thống kê tổng hợp"
+  ],
+  "testedKnowledge": "Differential privacy và k-anonymity so với tokenization, pseudonymization, hashing."
+ },
+ "keywords": [
+  {
+   "term": "must NOT memorize or expose individual records",
+   "noteVi": "→ cần differential privacy"
+  },
+  {
+   "term": "identities cannot be reconstructed",
+   "noteVi": "→ loại kỹ thuật reversible (token vault, FPE)"
+  },
+  {
+   "term": "aggregate statistical properties must be preserved",
+   "noteVi": "→ nhiễu được hiệu chỉnh, giữ thống kê"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sai: Token vault cho phép đảo ngược về PII gốc, vi phạm yêu cầu không thể tái dựng danh tính; token nhất quán vẫn có thể bị mô hình ghi nhớ.",
+   "whenToUse": "Phù hợp khi hệ thống nghiệp vụ cần khôi phục giá trị gốc (thanh toán, CSKH) nhưng muốn giảm phạm vi lưu PII."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Sai: FPE là pseudonymization có thể đảo ngược bằng khoá; giá trị mã hoá nhất quán nên mô hình vẫn ghi nhớ được bản ghi, quasi-identifier vẫn cho phép tái định danh.",
+   "whenToUse": "Phù hợp khi cần giữ định dạng và khả năng khôi phục cho người có quyền, như PAN trong hệ thống thanh toán."
+  },
+  "C": {
+   "isCorrect": true,
+   "explanation": "Đúng: Differential privacy thêm nhiễu được hiệu chỉnh để không thể suy ra một cá nhân có trong tập huấn luyện hay không, trong khi thống kê tổng hợp được bảo toàn. Kiểm tra k-anonymity (có thể dùng risk analysis của Sensitive Data Protection) bảo đảm không bản ghi nào duy nhất theo quasi-identifier.",
+   "whenToUse": "Lựa chọn tốt nhất khi cần chia sẻ/huấn luyện trên dữ liệu nhạy cảm với bảo đảm toán học về quyền riêng tư."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Sai: Hash không thêm nhiễu; hash nhất quán vẫn cho phép liên kết bản ghi, và giá trị đầu vào ít (như SSN) có thể bị dò ngược bằng brute-force.",
+   "whenToUse": "Phù hợp khi cần khoá join ổn định giữa các bảng mà không lộ giá trị gốc, tốt nhất dùng HMAC với khoá bí mật."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Differential privacy**: thêm nhiễu hiệu chỉnh (epsilon) để giới hạn thông tin về từng cá nhân.",
+  "**k-anonymity**: mỗi tổ hợp quasi-identifier xuất hiện ít nhất k lần; SDP có risk analysis cho k-anonymity, l-diversity.",
+  "Pseudonymization (token, FPE, hash) không đảm bảo ẩn danh vì có thể liên kết/tái định danh.",
+  "BigQuery có hỗ trợ truy vấn differential privacy (`WITH DIFFERENTIAL_PRIVACY`)."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Anonymization vs Pseudonymization",
+   "differenceVi": "Anonymization (DP, generalization) không thể tái định danh; pseudonymization thay thế định danh nhưng vẫn có thể liên kết/khôi phục."
+  },
+  {
+   "services": "Differential privacy vs k-anonymity",
+   "differenceVi": "DP là bảo đảm toán học bằng nhiễu; k-anonymity là thuộc tính của tập dữ liệu dựa trên nhóm quasi-identifier."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "'not memorize', 'cannot be reconstructed', 'preserve aggregate statistics' → differential privacy.",
+  "eliminationKeywords": [
+   "vault/reversible → loại",
+   "hash/FPE nhất quán → loại"
+  ],
+  "traps": [
+   "Nghĩ hashing là ẩn danh hoá",
+   "Nhầm pseudonymization với anonymization"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Chuẩn bị dữ liệu huấn luyện bảo vệ quyền riêng tư",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Dữ liệu PII gốc",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "Differential privacy (nhiễu)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Kiểm tra k-anonymity",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "Huấn luyện mô hình ML",
+    "kind": "result"
+   },
+   {
+    "id": "n5",
+    "label": "Tăng generalization/nhiễu",
+    "kind": "control"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Đạt"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "Không đạt"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Computing k-anonymity for a dataset",
+   "url": "https://cloud.google.com/sensitive-data-protection/docs/compute-k-anonymity"
+  },
+  {
+   "title": "Use differential privacy (BigQuery)",
+   "url": "https://cloud.google.com/bigquery/docs/differential-privacy"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

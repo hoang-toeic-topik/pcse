@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-177",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Does Cloud Dataproc (Hadoop/Spark) support CMEK for encrypting cluster data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Dataproc supports CMEK at the cluster level. When configuring CMEK for a Dataproc cluster, the persistent disks used by master and worker nodes are encrypted with your Cloud KMS key. This applies to: (a) Boot disks on all nodes, (b) Primary disks containing HDFS data, (c) Local SSD if used. Disabling the CMEK key would render Dataproc cluster data inaccessible, enabling crypto-shredding when cluster data contains sensitive information.\n\nElimination: A (Only default): Incorrect—Dataproc supports CMEK for disk encryption. C (Only Serverless): CMEK is available for both standard Dataproc clusters and Dataproc Serverless. D (Only startup scripts): CMEK applies to all persistent disk data, not just startup scripts.",
+  "options": {
+   "A": "No, Dataproc uses only default encryption",
+   "B": "Yes, Dataproc supports CMEK for persistent disk encryption of worker and master nodes",
+   "C": "Only for Dataproc Serverless",
+   "D": "Only for cluster startup scripts"
+  }
+ },
+ {
+  "id": "S3-178",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is the difference between GCS Pub/Sub notifications and GCS Eventarc triggers?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Two distinct GCS event notification mechanisms: (1) GCS Pub/Sub Notifications—sends notifications to a Pub/Sub topic. Multiple subscribers can receive these messages. Flexible routing. (2) Eventarc—Google's event routing service that translates GCS events into CloudEvents format and delivers them directly to Cloud Run services or Cloud Functions (2nd gen). Eventarc provides a unified event routing model across GCP services. Both support all GCS event types (OBJECT_FINALIZE, OBJECT_DELETE, etc.).\n\nElimination: A (Pub/Sub deprecated): Both are supported and actively used. C (Identical): Different delivery mechanisms and message formats. D (Only creation): Both support all GCS event types.",
+  "options": {
+   "A": "Pub/Sub notifications are deprecated; Eventarc is the new standard",
+   "B": "Pub/Sub notifications send structured JSON messages to a Pub/Sub topic for any subscriber; Eventarc triggers directly invoke Cloud Run or Cloud Functions with CloudEvents format",
+   "C": "They are identical—Eventarc is just an alias for Pub/Sub notifications",
+   "D": "Pub/Sub notifications only work with object creation; Eventarc works with all events"
+  }
+ },
+ {
+  "id": "S3-179",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "What is the LEAST PRIVILEGE service account configuration for a Vertex AI Workbench notebook that only needs to read training data from a specific GCS bucket?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Least Privilege for a notebook that only reads a GCS bucket: (1) Create a user-managed service account (not the default Compute SA with Editor). (2) Grant roles/storage.objectViewer or roles/storage.objectAdmin ONLY on the SPECIFIC training data bucket (not project-wide). (3) No other permissions unless explicitly needed. If the notebook is compromised (malicious notebook extension, compromised package), the blast radius is limited to reading one GCS bucket—not editing the entire project.\n\nElimination: A (Default SA with Editor): Over-privileged—Editor can modify almost all project resources. B is correct. C (BigQuery Admin): Completely unnecessary for GCS-only access and grants excessive BigQuery management permissions. D (All Vertex AI roles): Provides far more permissions than just reading a GCS bucket.",
+  "options": {
+   "A": "Compute Engine default service account with Editor role",
+   "B": "Custom SA with only roles/storage.objectViewer on the specific training data bucket",
+   "C": "Custom SA with roles/bigquery.admin for all BigQuery access",
+   "D": "The default Vertex AI service account with all Vertex AI roles"
+  }
+ },
+ {
+  "id": "S3-180",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "An LLM API endpoint returns structured JSON responses that may contain customer information. You need to automatically redact PII from ALL responses before they reach the client. Where in the architecture do you implement this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Architecture for server-side LLM response sanitization: (1) Client sends request → (2) API layer (API Gateway or Cloud Run) forwards to LLM endpoint → (3) LLM returns response → (4) API layer intercepts, calls Cloud DLP content.deidentify on the response JSON → (5) Sanitized response with PII masked/redacted is returned to client. This is a server-side technical control that cannot be bypassed by the client. Cloud DLP handles the PII detection and transformation. The API layer acts as a security proxy.\n\nElimination: A (Client-side JavaScript): Client-side controls are bypassable—anyone can intercept the raw API response before the JavaScript runs. B (Cloud Armor blocking JSON): Cloud Armor doesn't understand JSON content semantics to identify PII fields. D (System prompt): As stated earlier, system prompts are not reliable technical controls—models can still output PII.",
+  "options": {
+   "A": "Client-side JavaScript that removes PII fields",
+   "B": "Cloud Armor WAF rule blocking JSON responses",
+   "C": "An API Gateway or Cloud Run service that intercepts the LLM response, calls Cloud DLP API for inspection/de-identification, and forwards the sanitized response",
+   "D": "Modify the LLM's system prompt to never output PII"
+  }
+ },
+ {
+  "id": "S3-181",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A developer queries BigQuery's INFORMATION_SCHEMA.TABLES view. What does this reveal and what security concern does it raise?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery's INFORMATION_SCHEMA views expose metadata: table names, column names and types, view definitions, routine names, and other schema information. A user with even basic dataset access can query INFORMATION_SCHEMA to enumerate: which tables exist, their column names (revealing data semantics like 'SSN', 'credit_card_number', 'salary'), row counts, and table sizes. This schema reconnaissance can help an attacker prioritize targets for unauthorized access attempts. Securing BigQuery requires controlling who can enumerate schema information, not just who can read data.\n\nElimination: A (Only public tables): INFORMATION_SCHEMA reveals all tables the user has access to, including those with sensitive names. C (BigQuery Admin only): Any user with dataset access can query INFORMATION_SCHEMA. D (Service accounts only): Human users can also query INFORMATION_SCHEMA.",
+  "options": {
+   "A": "It reveals only public tables—no security concern",
+   "B": "It reveals table names, schemas, row counts, and creation dates—metadata that could help attackers understand data structure even without data access",
+   "C": "It requires BigQuery Admin to query",
+   "D": "It's only accessible to service accounts"
+  }
+ },
+ {
+  "id": "S3-182",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "An organization has 200+ Cloud KMS keys for different applications and environments. What is the recommended key ring organization strategy?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key ring best practices: (1) Naming strategy—include environment (prod/dev/staging), location (us-east1), and service (bigquery/gcs/sql) in the name (e.g., 'prod-us-east1-bigquery'). (2) IAM at key ring level—grant teams access to the appropriate ring rather than individual keys. (3) One ring per environment × location × team to match operational boundaries. (4) Remember: key rings cannot be deleted, so naming conventions are permanent. (5) Keep production and development keys in separate rings with separate IAM.\n\nElimination: A (All in default ring): Impossible to apply per-team IAM without granting access to all keys. C (One per project automatically): Key rings are manually created resources, not auto-created. D (Global only): Regional keys are required for regional resources (CMEK co-location requirement).",
+  "options": {
+   "A": "Put all 200 keys in one 'default' key ring",
+   "B": "Organize key rings by function and environment (e.g., 'prod-us-east1-bigquery', 'dev-us-central1-gcs') and apply IAM at the key ring level for team access management",
+   "C": "Create one key ring per project automatically",
+   "D": "Use only global key rings for simplicity"
+  }
+ },
+ {
+  "id": "S3-183",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Cloud DLP Data Profiles have two risk dimensions. What are they?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Data Profiles assess two independent dimensions: (1) Sensitivity Level (LOW/MODERATE/HIGH/CRITICAL)—based on the types of InfoTypes detected in the data (what sensitive information is present regardless of how well it's protected). (2) Data Risk Level (LOW/MODERATE/HIGH)—combines sensitivity with the accessibility of the data (is it publicly accessible? is there encryption? broad IAM access?). A table with SSNs (HIGH sensitivity) that is privately stored with CMEK might have LOW data risk. The same table publicly accessible would have HIGH data risk. Remediation prioritizes HIGH risk × HIGH sensitivity resources.\n\nElimination: A (Frequency/Volume): Not risk dimensions in Data Profiles. C (Confidence/Coverage): Not risk dimensions. D (Storage/Access): Operational metrics, not Data Profile risk dimensions.",
+  "options": {
+   "A": "Frequency and Volume",
+   "B": "Sensitivity Level (what type of data) and Data Risk Level (how exposed/accessible the data is)",
+   "C": "Confidence Level and Coverage Level",
+   "D": "Storage Cost and Access Frequency"
+  }
+ },
+ {
+  "id": "S3-184",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What is a Secret Manager label and how is it used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager labels are key-value pairs (e.g., 'environment': 'production', 'team': 'backend', 'app': 'payments') attached to secrets for organizational purposes. Uses: (1) Filtering—list all production secrets: gcloud secrets list --filter='labels.environment=production', (2) Billing attribution—labels propagate to billing reports for cost allocation, (3) Organization—group related secrets by project, team, or application. Labels are metadata only—they don't affect secret access, encryption, or functionality.\n\nElimination: A (Version alias): Secret Manager has version aliases (like 'latest') but labels are separate from version aliases. C (Rotation trigger): Rotation is configured via Pub/Sub topic on the secret, not via labels. D (Cryptographic signature): Labels are plain text metadata—no cryptographic function.",
+  "options": {
+   "A": "A label is a version alias for referencing a specific secret version",
+   "B": "A label is a key-value metadata tag attached to secrets for organization, filtering, and billing attribution",
+   "C": "A label is a secret rotation trigger",
+   "D": "A label is a cryptographic signature on the secret value"
+  }
+ },
+ {
+  "id": "S3-185",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "How frequently should a Cloud KMS symmetric encryption key (used for CMEK) be rotated for best security practice?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key rotation best practices: (1) Google's default rotation period suggestion is 90 days for active encryption keys. (2) Compliance requirements may dictate shorter (PCI-DSS recommends annual minimum, some standards require quarterly). (3) More sensitive data warrants more frequent rotation. (4) Automatic rotation can be configured in Cloud KMS with a rotation period. (5) Remember: rotation creates a new primary version but DOES NOT re-encrypt existing data. For data confidentiality improvement from rotation, data must be explicitly re-written. The key value of rotation is limiting the exposure window if a key is compromised.\n\nElimination: A (Never rotate): Stale keys are a security liability—long-lived keys that might be leaked have perpetual value to an attacker. B (Daily): Operationally disruptive—must manually re-encrypt all data after each rotation for rotation to protect existing data. D (Only when compromised): This is emergency rotation. Proactive rotation is scheduled regardless of known compromise.",
+  "options": {
+   "A": "Never—more rotations = more risk",
+   "B": "Daily",
+   "C": "Every 90 days is a common recommendation, though rotation frequency depends on data sensitivity and compliance requirements",
+   "D": "Only when a key is suspected to be compromised"
+  }
+ },
+ {
+  "id": "S3-186",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "An Authorized View in BigQuery references a table that has since been deleted. What happens to queries against the view?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery views (including Authorized Views) reference tables at query time—they are virtual tables defined by SQL. If the underlying source table is deleted, queries against the view fail with a 'Table not found' error because the view's SQL references a non-existent table. BigQuery views are NOT automatically updated or deleted when source tables change. This is a key operational risk: source table deletions, schema changes (renamed/dropped columns referenced in the view SQL), or access revocations will break dependent views.\n\nElimination: A (Empty results): BigQuery returns an error, not silently empty results. C (Auto-update to replacement): Views are static SQL definitions—there's no auto-discovery of replacement tables. D (Auto-deleted): BigQuery doesn't cascade-delete dependent views when a source table is deleted.",
+  "options": {
+   "A": "The view returns empty results",
+   "B": "The view returns an error: 'Table not found' or similar",
+   "C": "The view automatically updates to use a replacement table",
+   "D": "The view is automatically deleted when the source table is deleted"
+  }
+ },
+ {
+  "id": "S3-187",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "A Vertex AI training job is running in Google's tenant project. You discover it's making API calls to an external third-party service (data exfiltration risk). How can you restrict the training job's network egress?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When a Vertex AI training job is configured to use your VPC (via VPC Peering/Service Networking), its network traffic routes through your VPC. You can then apply: (1) Egress firewall rules—deny all egress except to GCP APIs and specific allowed destinations, (2) Cloud NAT with no external IP—prevent direct outbound internet, (3) Secure Web Proxy—allow only approved FQDNs for outbound traffic. Without VPC Peering, the training job's network is entirely in Google's managed project with no customer-controlled egress controls.\n\nElimination: A (Firewall rules on Vertex AI project): The Vertex AI managed project is not accessible for customer firewall configuration. C is the correct approach. B (Private Google Access): Enables private API access but doesn't restrict egress. D (Cloud Armor): Cloud Armor protects ingress to Load Balancers, not egress FROM training jobs.",
+  "options": {
+   "A": "Apply VPC Firewall rules to the Vertex AI managed project",
+   "B": "Configure Private Google Access on your VPC",
+   "C": "Configure the training job to use your VPC via VPC Peering and apply egress firewall rules on your VPC",
+   "D": "Use Cloud Armor to block the external API endpoint"
+  }
+ },
+ {
+  "id": "S3-188",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Your DLP scan is producing too many false positives—an internal code (INT-12345) is being matched as a US phone number. How do you reduce these false positives without disabling phone number detection?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP InfoType configurations support exclusion rules—you can define patterns that should NOT be reported as matches for a specific InfoType. In this case: configure the PHONE_NUMBER InfoType with an ExclusionRule that uses a regex for 'INT-\\d{5}' as an excludeInfoType or a regex match that excludes the INT- prefix pattern. When DLP encounters 'INT-12345', the exclusion rule fires and the match is suppressed. This reduces false positives while maintaining true positive detection of actual phone numbers.\n\nElimination: A (Reduce frequency): Job frequency affects cost and timeliness, not false positives. C (Lower likelihood threshold): Lowering the threshold would show MORE matches (lower confidence), which is the opposite of reducing false positives. D (Custom InfoType): A Custom InfoType defines new detection patterns—it doesn't reduce false positives from existing built-in InfoTypes.",
+  "options": {
+   "A": "Reduce the DLP job frequency",
+   "B": "Configure an Exclusion Rule using a regex for the internal code format to exclude matches that look like INT-##### from phone number findings",
+   "C": "Use a lower likelihood threshold",
+   "D": "Change the InfoType to CUSTOM_PHONE"
+  }
+ },
+ {
+  "id": "S3-189",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "When creating a Cloud KMS key for RSA signing (ASYMMETRIC_SIGN), which key algorithms are available?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS ASYMMETRIC_SIGN keys support: (1) RSA algorithms—RSA_SIGN_PKCS1_2048_SHA256, RSA_SIGN_PKCS1_3072_SHA256, RSA_SIGN_PKCS1_4096_SHA256, RSA_SIGN_PKCS1_4096_SHA512, RSA_SIGN_PSS variants. (2) EC (Elliptic Curve) algorithms—EC_SIGN_P256_SHA256 (NIST P-256), EC_SIGN_P384_SHA384 (NIST P-384). EC keys are faster and produce shorter signatures; RSA keys offer broader compatibility. The choice depends on security requirements and compatibility needs.\n\nElimination: A (AES-256 only): AES-256 is for symmetric ENCRYPT_DECRYPT keys. Signing uses asymmetric RSA or EC. C (HMAC only): HMAC is the MAC key purpose—separate from ASYMMETRIC_SIGN. D (Ed25519 only): While Ed25519 is supported in some KMS implementations, it's not listed in standard Cloud KMS signing algorithms (which use NIST curves).",
+  "options": {
+   "A": "AES-256 only",
+   "B": "RSA_SIGN_PKCS1_2048_SHA256, RSA_SIGN_PKCS1_4096_SHA512, EC_SIGN_P256_SHA256, EC_SIGN_P384_SHA384, and others",
+   "C": "HMAC-SHA256 only",
+   "D": "Ed25519 only"
+  }
+ },
+ {
+  "id": "S3-190",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A company has a GDPR requirement that EU customer data secrets must ONLY reside in EU regions. The default Secret Manager replication policy does not guarantee this. What must be configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager's Automatic Replication policy lets Google choose which regions to store replicas for high availability—Google may choose non-EU regions. For GDPR data residency compliance on secret values, User-Managed Replication must be configured, specifying ONLY EU regions. The secret value is then replicated only to those regions. Note: User-Managed Replication sacrifices some availability (fewer replicas) for data residency compliance. You can specify multiple EU regions for availability within the EU.\n\nElimination: A (Default + DPA): Google's DPA covers data processing but doesn't guarantee physical data residency within EU for automatically replicated secrets. C (Cloud HSM for CMEK): HSM key location affects key residency but doesn't control where the secret VALUE is stored. D (EU project): Project location doesn't control Secret Manager replica locations—the replication policy controls this.",
+  "options": {
+   "A": "Use Default replication and accept Google's EU data processing addendum",
+   "B": "Configure User-Managed (Manual) Replication specifying only EU regions (e.g., ['europe-west1', 'europe-west3', 'europe-west4'])",
+   "C": "Use a Cloud HSM key for the secret CMEK",
+   "D": "Create a separate GCP project in the EU region"
+  }
+ },
+ {
+  "id": "S3-191",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "Which Organization Policy constraint prevents Vertex AI notebooks from having a public IP address?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI Workbench notebooks run on Compute Engine VMs. The Organization Policy constraint 'constraints/compute.vmExternalIpAccess' restricts which Compute Engine VMs can have external IP addresses. When set to 'deny all' or constrained to specific projects/VMs, it prevents public IPs on all VMs including Workbench notebooks. Alternatively, some regions have a specific notebook external IP constraint. The compute.vmExternalIpAccess constraint is the broader Compute Engine mechanism applicable to all VM-based workloads.\n\nElimination: A (requireOsLogin): Enforces OS Login for SSH access management—not related to public IPs. C (aiplatform.disableNotebookPublicIp): This specific constraint may exist in some Google documentation but compute.vmExternalIpAccess is the broader, established constraint. D (storage.publicAccessPrevention): GCS access control—unrelated to VM public IPs.",
+  "options": {
+   "A": "constraints/compute.requireOsLogin",
+   "B": "constraints/compute.vmExternalIpAccess",
+   "C": "constraints/aiplatform.disableNotebookPublicIp (or equivalent notebook external IP constraint)",
+   "D": "constraints/storage.publicAccessPrevention"
+  }
+ },
+ {
+  "id": "S3-192",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "You have 500 Cloud DLP findings from a scan. Some findings reference the same original data element (e.g., the same SSN appears in 10 different log entries). How does DLP handle de-duplication?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP reports each finding independently—if the same SSN appears in 10 different log entries, you get 10 separate findings, each pointing to its specific location. DLP does NOT deduplicate across files or records. This is by design: each occurrence represents a separate data exposure risk (10 log files containing the SSN vs. 1 file). Post-processing in BigQuery (where findings are typically stored) can identify unique values: SELECT COUNT(*) vs. SELECT COUNT(DISTINCT quote) to understand unique sensitive value exposure.\n\nElimination: A (Auto-deduplication): DLP doesn't deduplicate across findings. B is correct. C (Probabilistic deduplication): DLP uses deterministic pattern matching, not probabilistic similarity. D (Scan each file once): DLP scans all configured files—the 10 occurrences ARE in 10 different files, each scanned once.",
+  "options": {
+   "A": "DLP automatically deduplicates and reports each unique SSN only once",
+   "B": "DLP reports each finding occurrence separately—deduplication is the user's responsibility in post-processing",
+   "C": "DLP uses probabilistic deduplication based on similarity",
+   "D": "DLP only scans each file once to avoid duplicates"
+  }
+ },
+ {
+  "id": "S3-193",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "You need to ensure GCS bucket data never leaves a specific geographic region. Which combination of controls achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Data residency for GCS: (1) Regional bucket—create the bucket in the specific region (not US/EU multi-region). Data is stored only in that region's data centers. (2) CMEK with regional key ring—the encryption key is also in the same region (co-location). If the key is regional, decryption only occurs in that region. (3) Organization Policy (constraints/gcp.resourceLocations)—prevents creating buckets in other regions, ensuring future buckets comply. Combining these provides: data storage residency, key residency, and policy enforcement.\n\nElimination: A (UBLA + CMEK): UBLA controls access, CMEK controls encryption—neither controls geographic data placement. C (Object Versioning): Versioning is for data recovery, not geographic residency. D (Signed URL routing): Signed URLs control access, not where data is physically stored.",
+  "options": {
+   "A": "UBLA + CMEK only",
+   "B": "Create a regional bucket (not multi-region), apply CMEK with regional key ring, and enforce location with Org Policy",
+   "C": "Enable Object Versioning in the region",
+   "D": "Use a Signed URL with regional routing"
+  }
+ },
+ {
+  "id": "S3-194",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What does the 'max findings per request' configuration in a Cloud DLP inspection job do?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "maxFindings in Cloud DLP InspectConfig limits the total number of findings returned. For a dataset with 100,000 SSNs, if maxFindings is set to 1,000, DLP stops reporting findings after 1,000 and marks the inspection as having hit the limit. Use cases: (1) Cost control—DLP charges per volume inspected, not per finding returned, but large response payloads have processing costs. (2) Quick risk assessment—for a compliance scan, finding 1,000 SSNs is sufficient to know the table is high risk; you don't need all 100,000 individual records. (3) Scan completion speed—DLP stops after the limit instead of scanning remaining data.\n\nElimination: A (API calls per hour): Rate limits are separate quota management, not InspectConfig settings. C (InfoTypes scanned): InfoTypes are configured in the InfoTypeConfig, not maxFindings. D (Buckets per job): Job scope is configured in the StorageScanConfig.",
+  "options": {
+   "A": "Limits the number of API calls made per hour",
+   "B": "Limits the total number of findings returned in a single inspection call or job—helps control response size and cost for high-density PII datasets",
+   "C": "Limits the number of InfoTypes scanned",
+   "D": "Limits the number of GCS buckets included in one job"
+  }
+ },
+ {
+  "id": "S3-195",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "How do you configure AUTOMATIC key rotation in Cloud KMS?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS supports automatic key rotation when you configure: (1) rotationPeriod—the interval (e.g., '7776000s' for 90 days) after which a new key version is automatically created and set as primary. (2) nextRotationTime—the timestamp of the NEXT rotation event. At each rotation time, Cloud KMS creates a new primary version (previous version remains enabled for decryption of existing data). You configure this on the CryptoKey resource via the API, CLI (--rotation-period and --next-rotation-time flags), or Console. No external scheduler needed.\n\nElimination: A is correct. B ('auto-rotate' toggle): This describes what the configuration does, but the mechanism is setting the API fields. C (Cloud Scheduler): Unnecessary—KMS handles rotation internally when configured. D (Expiry date): Key versions can have destruction scheduled, but rotation is not driven by an expiry date on the key.",
+  "options": {
+   "A": "Set rotationPeriod and nextRotationTime on the CryptoKey",
+   "B": "Enable the 'auto-rotate' toggle in the Cloud Console",
+   "C": "Use Cloud Scheduler to call the Cloud KMS rotateKey API",
+   "D": "Set the key's expiry date"
+  }
+ },
+ {
+  "id": "S3-196",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "What is the purpose of Artifact Registry's SBOM (Software Bill of Materials) feature for AI workloads?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A Software Bill of Materials (SBOM) for container images in Artifact Registry provides a machine-readable inventory of all packages, libraries, and their versions included in the image. When a new critical CVE is published (e.g., a Log4j-type vulnerability), security teams can query SBOMs across all registered images to immediately identify which images contain the vulnerable component and version—without rebuilding or re-scanning each image. This enables rapid response: patch only the affected images, prioritize deployment of fixes.\n\nElimination: A (Programming languages): SBOM lists package names and versions, not just languages. C (AI model weights): Container SBOMs track software dependencies, not ML model weights (which are separate artifacts). D (Cost breakdown): SBOM is a security artifact, not a cost management tool.",
+  "options": {
+   "A": "Lists the programming languages used in the container",
+   "B": "Provides a structured inventory of all software components and dependencies in a container image—enabling vulnerability impact assessment when new CVEs are disclosed",
+   "C": "Lists the AI model weights included in a container",
+   "D": "Provides a cost breakdown of image layers"
+  }
+ },
+ {
+  "id": "S3-197",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A Cloud DLP inspection job encounters a GCS file it cannot read (permission denied). How does the job handle this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP inspection jobs are designed to be resilient: when an individual file or record cannot be accessed (permission denied, corrupted file, unsupported format), DLP logs the error in the job's results under 'inspectDetails.result.processingErrors'. The job continues processing all other in-scope files and reports errors separately from findings. This means: (a) one bad file doesn't abort the entire compliance scan, (b) the error log reveals which files have access issues (which may itself be a security finding if the DLP service account should have access).\n\nElimination: A (Entire job fails): DLP is designed for batch processing resilience. C (Auto-requests permission): DLP doesn't modify IAM policies autonomously. D (Silent skip): Errors are explicitly reported in job results.",
+  "options": {
+   "A": "The entire job fails immediately",
+   "B": "The error is logged and the job continues scanning other files, reporting the failed file in the job's error details",
+   "C": "DLP requests the permission automatically",
+   "D": "DLP skips the file silently without logging"
+  }
+ },
+ {
+  "id": "S3-198",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "Vertex AI Feature Store contains feature vectors derived from customer data. How should access to the Feature Store be secured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI Feature Store security best practices: (1) IAM scoping—use fine-grained IAM roles (roles/aiplatform.user, roles/aiplatform.featurestoreUser) scoped to specific feature stores, not project-wide. Different teams may access different feature stores. (2) CMEK—configure a Cloud KMS key for Feature Store encryption to control key lifecycle and enable crypto-shredding if feature store data must be revoked. (3) VPC-SC—include the AI Platform API in a VPC-SC perimeter to prevent unauthorized data exfiltration via Feature Store APIs. Feature vectors derived from customer data inherit the privacy sensitivity of the original data.\n\nElimination: A (Public Feature Store): Feature vectors derived from customer data cannot be public. C (Public GCS): Same issue—privacy of customer-derived data. D (Automatic security): IAM roles must be explicitly configured; CMEK must be explicitly set.",
+  "options": {
+   "A": "Make Feature Store public for cross-team collaboration",
+   "B": "Use IAM roles (AI Platform User/Admin) scoped to specific feature stores and entity types, combined with CMEK for encryption",
+   "C": "Store feature vectors in public GCS and reference from Feature Store",
+   "D": "Feature Store access control is automatic and requires no configuration"
+  }
+ },
+ {
+  "id": "S3-199",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "Under GDPR Article 25 (Data Protection by Design and Default), which Cloud DLP capability directly enables organizations to demonstrate compliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GDPR Article 25 requires Data Protection by Design—building privacy protections into processing systems from the start. Cloud DLP enables this through: (1) Discovery—automatically finding where PII lives (you can't protect what you can't find), (2) Pseudonymization (Article 4(5))—DLP's tokenization replaces personal data with pseudonymous tokens, explicitly referenced in GDPR as a technical protection measure, (3) Data Minimization—DLP transformations can automatically remove unnecessary PII fields before data is stored in analytics systems, (4) Regular assessment—scheduled DLP scans provide ongoing compliance monitoring. These are the technical controls GDPR references.\n\nElimination: A (Billing transparency): Billing reports are operational, not compliance-technical. C (PDF export): Exporting findings is a reporting mechanism—the discovery and transformation capabilities are the Article 25 compliance mechanism. D (Workspace integration): Product integration is not specific to GDPR technical controls.",
+  "options": {
+   "A": "DLP's billing transparency reports",
+   "B": "Automated PII discovery, pseudonymization, and data minimization transformations that reduce PII exposure by default",
+   "C": "DLP's ability to export findings to a PDF report",
+   "D": "DLP's integration with Google Workspace"
+  }
+ },
+ {
+  "id": "S3-200",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "expert",
+  "question": "Rank the four GCP encryption options from MOST to LEAST customer key control: Default, CMEK, CSEK, EKM.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key control spectrum: (1) EKM (External Key Manager)—key resides in your external HSM. Google never has the key material. Maximum sovereignty. Available with Key Access Justifications for audit and rejection of Google access. (2) CSEK (Customer-Supplied)—you provide raw key bytes per API call. Google uses ephemerally. You control the key exclusively (Google never stores it). (3) CMEK (Customer-Managed in Cloud KMS)—key in Google's Cloud KMS under your management. Google's infrastructure holds the key in KMS but you control rotation, destruction, and access. (4) Default—Google fully manages keys. Zero customer control. EKM > CSEK > CMEK > Default in terms of customer key sovereignty.\n\nElimination: A (Wrong order): Default has least control. B is the correct descending order. C (CMEK > EKM): EKM provides more control than CMEK because the key physically resides outside Google. D (Equal): They are explicitly designed to offer different levels of control.",
+  "options": {
+   "A": "Default > CMEK > CSEK > EKM",
+   "B": "EKM > CSEK > CMEK > Default",
+   "C": "CMEK > EKM > CSEK > Default",
+   "D": "All provide equal key control"
+  }
+ },
+ {
+  "id": "S3-201",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A HIPAA audit requires proof that PHI is not stored in your data analytics pipeline. Cloud DLP Data Profiles show 5 BigQuery tables with CRITICAL sensitivity. The tables have proper CMEK and restricted IAM. Does CMEK+IAM satisfy HIPAA PHI minimization requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "HIPAA's Minimum Necessary Rule requires covered entities to use only the minimum amount of PHI necessary for the intended purpose. For analytics, if aggregate statistics can be computed on de-identified data, maintaining PHI in analytics tables violates this principle—even with strong encryption and IAM. CMEK provides security but doesn't satisfy the minimization obligation. The correct approach: de-identify PHI using Cloud DLP (pseudonymize or redact) before loading into analytics tables, keeping PHI only in systems where it's clinically necessary.\n\nElimination: A (CMEK+IAM sufficient): These are technical safeguards, not substitutes for PHI minimization. C (Inaccessible to most users): Some users DO have access—the minimization question is whether PHI should be in the analytics system at all. D (BAA only): A BAA establishes business relationships but doesn't waive the minimum necessary standard.",
+  "options": {
+   "A": "Yes, CMEK+IAM is sufficient for HIPAA",
+   "B": "No, HIPAA requires PHI minimization—if PHI isn't needed for analytics, it should be de-identified or removed from analytics tables, not just encrypted",
+   "C": "Yes, because the data is inaccessible to most users",
+   "D": "Only if a Business Associate Agreement is signed"
+  }
+ }
+]

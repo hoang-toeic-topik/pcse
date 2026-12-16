@@ -1,0 +1,153 @@
+{
+  "id": "M04-Q36",
+  "subdomain": "4.1",
+  "topic": "Binary Authorization & software supply chain",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Build cho CI/CD. Họ muốn phát hiện khi bất kỳ build step nào trong Cloud Build dùng container image từ registry KHÔNG phải repository Artifact Registry nội bộ đã được phê duyệt. Base image bên ngoài có thể gây rủi ro chuỗi cung ứng. Cách phát hiện nào xác định được việc dùng image bên ngoài trong Cloud Build?",
+  "questionAnalysisVi": {
+    "problem": "Kiểm tra image dùng cho các build step của Cloud Build có nằm trong Artifact Registry được phê duyệt không.",
+    "constraints": [
+      "Áp dụng cho build step của Cloud Build (không phải image deploy)",
+      "Chỉ cho phép registry nội bộ đã phê duyệt"
+    ],
+    "testedKnowledge": "Kiểm soát chuỗi cung ứng trong pipeline CI: validation step trong Cloud Build."
+  },
+  "keywords": [
+    {
+      "term": "build step",
+      "noteVi": "→ image builder trong trường 'name' của cloudbuild.yaml"
+    },
+    {
+      "term": "NOT their approved internal Artifact Registry",
+      "noteVi": "→ kiểm tra tiền tố registry"
+    },
+    {
+      "term": "supply chain risks",
+      "noteVi": "→ kiểm soát tự động trong pipeline"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Rà soát log thủ công không mở rộng được và chỉ phát hiện sau khi build đã chạy image bên ngoài.",
+      "whenToUse": "Khi điều tra một sự cố cụ thể, hồi cứu một vài build."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Binary Authorization kiểm tra image được DEPLOY lên GKE/Cloud Run, không kiểm tra image builder chạy trong các step của Cloud Build.",
+      "whenToUse": "Khi cần đảm bảo chỉ image đã được attest/ký mới được deploy lên GKE hoặc Cloud Run."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Một step kiểm tra chạy đầu mỗi build, phân tích cloudbuild.yaml và đảm bảo mọi trường `name` bắt đầu bằng tiền tố Artifact Registry đã phê duyệt; nếu không thì làm build thất bại. Cách này vừa phát hiện vừa chặn sớm việc dùng image ngoài. Lưu ý step kiểm tra phải được bảo vệ khỏi việc bị chỉnh sửa (vd: config trong repo được bảo vệ).",
+      "whenToUse": "Khi cần áp chính sách nguồn image trong pipeline CI một cách tự động."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Vulnerability scanning tìm CVE trong image đã có trong Artifact Registry; nó không cho biết step Cloud Build nào đã kéo image từ registry ngoài.",
+      "whenToUse": "Khi cần phát hiện lỗ hổng đã biết trong image của bạn trước khi deploy."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Image của build step nằm ở trường `name` trong cloudbuild.yaml.",
+    "Nên mirror/remote repository các base image ngoài vào Artifact Registry.",
+    "Binary Authorization áp dụng ở thời điểm deploy, không phải build.",
+    "SLSA/provenance của Cloud Build giúp truy vết nguồn gốc artifact."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Binary Authorization vs kiểm tra trong pipeline",
+      "differenceVi": "Binary Authorization chặn lúc deploy; validation step chặn ngay trong quá trình build."
+    },
+    {
+      "services": "Artifact Analysis vs policy nguồn image",
+      "differenceVi": "Artifact Analysis quét lỗ hổng; policy nguồn image kiểm soát image đến từ đâu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi về image dùng TRONG Cloud Build, không phải image được deploy.",
+    "eliminationKeywords": [
+      "Binary Authorization → chỉ lúc deploy",
+      "vulnerability scanning → CVE, không phải nguồn"
+    ],
+    "traps": [
+      "Nhầm phạm vi của Binary Authorization"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn image ngoài trong Cloud Build",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer push code",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Build trigger",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Step kiểm tra cloudbuild.yaml",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Image từ registry duyệt?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Build tiếp tục",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Build thất bại",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "push"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "step đầu"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Build build configuration overview",
+      "url": "https://cloud.google.com/build/docs/build-config-file-schema"
+    },
+    {
+      "title": "Artifact Registry overview",
+      "url": "https://cloud.google.com/artifact-registry/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

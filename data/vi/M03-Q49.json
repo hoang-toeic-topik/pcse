@@ -1,0 +1,145 @@
+{
+  "id": "M03-Q49",
+  "subdomain": "2.2",
+  "topic": "Cloud SQL & database security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có một VPC production và một VPC development trong cùng tổ chức. Developer ở VPC dev cần truy cập một instance Cloud SQL trong VPC prod để kiểm thử chỉ đọc. Nhóm bảo mật muốn CHỈ cho phép truy cập cụ thể này, không cho phép bất kỳ giao tiếp nào khác giữa dev và prod, và không tạo bất kỳ network peering rộng nào. Cách nào cung cấp kết nối tối thiểu cần thiết?",
+  "questionAnalysisVi": {
+    "problem": "Cho developer dev truy cập đúng một instance Cloud SQL ở prod với mức kết nối tối thiểu.",
+    "constraints": [
+      "CHỈ truy cập Cloud SQL cụ thể",
+      "Không có giao tiếp khác giữa dev và prod",
+      "Không tạo network peering rộng"
+    ],
+    "testedKnowledge": "Cloud SQL Auth Proxy, IAM `roles/cloudsql.client` và so sánh với Peering/PSC/Shared VPC."
+  },
+  "keywords": [
+    {
+      "term": "read-only testing",
+      "noteVi": "→ quyền tối thiểu"
+    },
+    {
+      "term": "ONLY this specific access",
+      "noteVi": "→ cấp quyền trên đúng instance"
+    },
+    {
+      "term": "without creating any broad network peering",
+      "noteVi": "→ loại VPC Peering và Shared VPC"
+    },
+    {
+      "term": "minimum connectivity",
+      "noteVi": "→ ưu tiên kiểm soát qua IAM thay vì mở mạng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "VPC Peering nối toàn bộ dải mạng hai VPC — chính là 'broad network peering' mà đề cấm; firewall chỉ giảm thiểu nhưng vẫn tạo kết nối mạng rộng giữa dev và prod.",
+      "whenToUse": "Phù hợp khi hai VPC cần giao tiếp rộng rãi với độ trễ thấp và tổ chức chấp nhận mức tin cậy chung giữa hai môi trường."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Theo đáp án gốc, PSC phức tạp hơn và vẫn tạo kết nối cấp mạng. Tuy nhiên trên thực tế PSC chỉ phơi bày một dịch vụ và Cloud SQL hỗ trợ PSC gốc, nên đây là phương án mạnh (xem answerCheck).",
+      "whenToUse": "Phù hợp khi instance Cloud SQL chỉ có private IP và cần đường mạng riêng một chiều tới đúng một dịch vụ mà không peering."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Cloud SQL Auth Proxy xác thực bằng IAM và tạo kênh TLS mã hoá; cấp `roles/cloudsql.client` cho service account dev trên project/instance prod giới hạn truy cập chỉ tới Cloud SQL, không cần peering hay Shared VPC. Kết hợp với user database chỉ đọc để đáp ứng yêu cầu read-only.",
+      "whenToUse": "Tốt nhất khi muốn kiểm soát truy cập database bằng danh tính IAM, mã hoá tự động và tránh mở rộng kết nối mạng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Shared VPC đưa project dev vào mạng của host prod, tạo kết nối mạng rộng và trộn lẫn môi trường dev/prod — vi phạm yêu cầu tách biệt.",
+      "whenToUse": "Phù hợp khi một tổ chức muốn quản lý mạng tập trung cho nhiều project cùng môi trường (vd: nhiều project prod dùng chung VPC)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud SQL Auth Proxy dùng IAM (`cloudsql.instances.connect`) và TLS 1.3, không cần mở authorized networks.",
+    "Proxy vẫn cần **đường mạng** tới IP của instance: public IP, hoặc private IP qua peering/PSC.",
+    "`roles/cloudsql.client` cấp ở cấp project (IAM Conditions có thể thu hẹp theo instance).",
+    "Read-only cần thêm user database chỉ có quyền SELECT; IAM không kiểm soát quyền trong database."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud SQL Auth Proxy vs Private Service Connect",
+      "differenceVi": "Auth Proxy là lớp xác thực/mã hoá dựa trên IAM; PSC là đường kết nối mạng riêng tới một dịch vụ. Hai thứ có thể dùng cùng nhau."
+    },
+    {
+      "services": "VPC Peering vs Shared VPC",
+      "differenceVi": "Peering nối hai VPC độc lập; Shared VPC cho nhiều project dùng chung một VPC của host project. Cả hai đều mở kết nối rộng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Only this specific access' + 'no broad peering' tới Cloud SQL → Cloud SQL Auth Proxy + IAM.",
+    "eliminationKeywords": [
+      "VPC Peering → broad, loại A",
+      "Shared VPC → broad, loại D"
+    ],
+    "traps": [
+      "Quên rằng Auth Proxy cần đường mạng tới instance nếu chỉ có private IP",
+      "Nghĩ firewall làm cho peering trở thành 'hẹp'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy cập Cloud SQL prod qua Auth Proxy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer (dev)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud SQL Auth Proxy",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "IAM: roles/cloudsql.client?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud SQL prod (read-only user)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "SA dev"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có, TLS"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "About the Cloud SQL Auth Proxy",
+      "url": "https://cloud.google.com/sql/docs/mysql/sql-proxy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án C hợp lý nếu instance prod có public IP (proxy xác thực bằng IAM, không cần peering). Nhưng nếu Cloud SQL chỉ có private IP thì Auth Proxy vẫn cần đường mạng, và khi đó B (PSC — Cloud SQL hỗ trợ PSC gốc, chỉ phơi bày đúng một instance) mới là kết nối tối thiểu. Giữ C theo đáp án gốc."
+  }
+}

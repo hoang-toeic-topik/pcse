@@ -1,0 +1,477 @@
+[
+ {
+  "id": "X1-Q27",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "IAP Tunnel",
+  "difficulty": "medium",
+  "question": "You are trying to SSH into a VM using gcloud compute ssh --tunnel-through-iap. It fails. You have the IAP-Secured Tunnel User role.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Firewall for IAP Range)\nWhy: IAP tunnels traffic from 35.235.240.0/20. The VM must allow this range.",
+  "options": {
+   "A": "The VM needs a Public IP.",
+   "B": "The VM needs a firewall rule allowing ingress from 35.235.240.0/20 on tcp:22.",
+   "C": "You need the Owner role.",
+   "D": "The VM needs a firewall rule allowing ingress from your laptop's IP."
+  }
+ },
+ {
+  "id": "X1-Q28",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "Cloud Run Ingress",
+  "difficulty": "medium",
+  "question": "You have a Cloud Run service. You want it to be accessible ONLY via your Global Load Balancer (so Cloud Armor can protect it). It must not be accessible via the default *.run.app URL.",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A (Ingress Settings)\nWhy: This setting forces traffic to come through the Load Balancer (where your security tools are), rejecting direct hits to the public URL.",
+  "options": {
+   "A": "Set Ingress to \"Allow Internal and Cloud Load Balancing\".",
+   "B": "Set Ingress to \"Allow All\".",
+   "C": "Use IAM to remove allUsers.",
+   "D": "Use VPC Service Controls."
+  }
+ },
+ {
+  "id": "X1-Q29",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "DNS Exfiltration",
+  "difficulty": "medium",
+  "question": "You want to block internal VMs from resolving the domain malware.com and prevent them from sending data via DNS queries to it.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Cloud DNS Response Policy)\nWhy: Response Policies can rewrite or block (sinkhole) DNS queries for specific bad domains.",
+  "options": {
+   "A": "Use Cloud Armor.",
+   "B": "Use Cloud DNS Response Policy (Rule type: Deny or Local Data) to sinkhole the domain.",
+   "C": "Use VPC Firewall blocking UDP 53.",
+   "D": "Use Packet Mirroring."
+  }
+ },
+ {
+  "id": "X1-Q30",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "Web Security Scanner",
+  "difficulty": "medium",
+  "question": "You need to scan your custom web application for XSS and Flash injection vulnerabilities. The application uses a custom login form (not Google Auth).",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Test Account)\nWhy: WSS supports scanning authenticated areas by using credentials you provide in the setup.",
+  "options": {
+   "A": "Web Security Scanner cannot scan custom forms.",
+   "B": "Use Web Security Scanner. Configure a \"Test Account\" with user/password credentials in the scan settings.",
+   "C": "Use Binary Authorization.",
+   "D": "Use Security Command Center Health Analytics."
+  }
+ },
+ {
+  "id": "X2-Q01",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": "Hierarchical Firewall Policies",
+  "difficulty": "medium",
+  "question": "You have an Organization Policy enforcing a \"Deny SSH (22) from Internet\" rule. However, one specific project Project-Legacy requires SSH access from the internet for a 3rd party vendor. How do you configure the Hierarchical Firewall Policy at the Folder level to allow this, without breaking the rule for other projects?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D (Delegate via goto_next)\nWhy: Hierarchical Firewall Policies are evaluated top-down. If the Org says \"Deny\", it stops there. To allow a child to override, the Org rule must use goto_next (delegate evaluation to lower levels) for that specific traffic, OR the Folder level policy must be evaluated before the Org policy (which is not how hierarchy defaults work, but goto_next is the specific mechanism to allow \"pass-through\" to child rules). Correction/Refinement: Actually, Hierarchical policies (Org/Folder) are evaluated before VPC rules. To allow a specific project to \"bypass\" a broad Org Deny, you typically use a more specific Hierarchical Allow rule at the Folder level (which overrides the Org Deny if priority logic allows, but usually Org Deny is absolute unless configured to delegate).\nThe \"Google\" Answer: Hierarchy policies support goto_next which means \"Don't decide yet, check the next policy.\" This allows the child policy or VPC rule to make the final decision.",
+  "options": {
+   "A": "Create a VPC Firewall rule in Project-Legacy with Priority 0.",
+   "B": "Use a Hierarchical Firewall Policy on the Folder with action allow, and use the goto_next option on the Organization policy.",
+   "C": "You cannot override a hierarchical deny rule.",
+   "D": "Use goto_next (delegate) on the Organization level rule, and create an allow rule in the Project-Legacy VPC Firewall."
+  }
+ },
+ {
+  "id": "X2-Q02",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": "IAM Deny Policies (The New Standard)",
+  "difficulty": "medium",
+  "question": "You want to ensure that no one, not even the Organization Admin, can grant the Owner role on a specific sensitive Folder Secret-Folder.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (IAM Deny Policy)\nWhy: IAM Deny Policies (V2) are a newer feature designed specifically to prevent permissions (like setIamPolicy) even for high-privilege users like Org Admins. They trump Allow policies.\nWrong: A (Org Policy) restricts domains, not specific permissions on resources.",
+  "options": {
+   "A": "Use a specific Organization Policy constraint constraints/iam.allowedPolicyMemberDomains.",
+   "B": "Use an IAM Deny Policy attached to the Secret-Folder denying the iam.googleapis.com/resourcemanager.projects.setIamPolicy permission for all principals.",
+   "C": "Remove the Org Admin from the IAM policy of the folder.",
+   "D": "Use VPC Service Controls."
+  }
+ },
+ {
+  "id": "X2-Q03",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": "Custom Roles & Hierarchy",
+  "difficulty": "medium",
+  "question": "You are trying to create a Custom Role at the Folder level to allow a user to restart VMs. You get an error. Why?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A (Level Restriction)\nWhy: Custom Roles can be created at the Organization level or the Project level. They cannot be defined at the Folder level (currently).",
+  "options": {
+   "A": "Custom Roles can only be created at the Organization or Project level.",
+   "B": "You need Org Admin permissions.",
+   "C": "Custom Roles cannot contain compute.instances.reset.",
+   "D": "You must use Predefined Roles at the Folder level."
+  }
+ },
+ {
+  "id": "X2-Q04",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": "Service Account Impersonation",
+  "difficulty": "medium",
+  "question": "You want to allow a developer to run a gcloud command as a Service Account my-sa, but you do not want them to download a JSON key. You have granted them Service Account Token Creator. What command do they run?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (gcloud config)\nWhy: This configures the gcloud CLI to use the impersonation workflow for all subsequent commands, using the short-lived credentials generated by the Token Creator role.",
+  "options": {
+   "A": "gcloud auth activate-service-account --key-file=none",
+   "B": "gcloud config set auth/impersonate_service_account my-sa@project.iam.gserviceaccount.com",
+   "C": "gcloud iam service-accounts keys create",
+   "D": "gcloud compute ssh --impersonate"
+  }
+ },
+ {
+  "id": "X2-Q05",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "Cloud Identity & MFAYou want to enforce 2-Step Verification (2SV) for all administrators. However, you have some \"Break Glass\" accounts that use hardware security keys and others that use Authenticator apps. How do you enforce this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Cloud Identity / Admin Console)\nWhy: MFA/2SV enforcement is a Cloud Identity (Google Workspace) setting, not a GCP IAM setting. You configure it in admin.google.com.",
+  "options": {
+   "A": "Enable \"Enforce 2-Step Verification\" in the GCP Console IAM settings.",
+   "B": "Configure 2SV enforcement in the Google Admin Console (Cloud Identity) and place the admins in a specific Organizational Unit (OU) or Group with the \"Any\" method allowed.",
+   "C": "Use Identity Platform.",
+   "D": "Use BeyondCorp Enterprise."
+  }
+ },
+ {
+  "id": "X2-Q06",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": "Private Google Access (PGA) vs. Connect",
+  "difficulty": "medium",
+  "question": "You have a VM in a subnet with no external IP. You enabled Private Google Access. The VM tries to connect to storage.googleapis.com but the connection times out. You check the firewall and Egress 443 is allowed. What is the most likely cause?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A (Route to Gateway)\nWhy: Even for Private Google Access, the VM initiates traffic to the public IP of the Google APIs (e.g., 199.36.153.8). Therefore, the VPC needs a route to the internet (0.0.0.0/0 via default-internet-gateway) so the packet knows where to go. The \"Private\" feature simply means Google intercepts that packet before it leaves Google's network.",
+  "options": {
+   "A": "You need to configure a route to the default internet gateway (0.0.0.0/0).",
+   "B": "You need to configure Cloud NAT.",
+   "C": "PGA requires a specific DNS record private.googleapis.com.",
+   "D": "You must use Private Service Connect."
+  }
+ },
+ {
+  "id": "X2-Q07",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "Shared VPC & GKEYou are deploying a GKE cluster in a Service Project using a Shared VPC. You want to ensure the Kubernetes Load Balancers (Service type: LoadBalancer) are created in a specific subnet in the Host Project.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Subnet User)\nWhy: The GKE Service Agent (Robot) in the Service Project needs to create forwarding rules in the Host Project. It needs Compute Network User on the host subnet to do this.",
+  "options": {
+   "A": "Annotate the Service YAML with networking.gke.io/subnet: my-subnet.",
+   "B": "Grant the GKE Service Agent Compute Network User on the specific subnet in the Host Project.",
+   "C": "Create the Load Balancer manually in the Host Project and point it to the Service Project Instance Group.",
+   "D": "This is not supported; GKE must own its VPC."
+  }
+ },
+ {
+  "id": "X2-Q08",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": "Cloud IDS (Intrusion Detection)",
+  "difficulty": "medium",
+  "question": "You have deployed Cloud IDS. You want to send the detected threat logs to your 3rd party SIEM (Splunk) in real-time.",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C (Log Sink)\nWhy: Cloud IDS logs to Cloud Logging. To get data to Splunk, the standard pattern is Logging -> Pub/Sub -> Splunk (Pull).",
+  "options": {
+   "A": "Configure Cloud IDS to send traffic directly to the Splunk IP.",
+   "B": "Use Packet Mirroring to mirror traffic to a Splunk Collector.",
+   "C": "Cloud IDS logs to Cloud Logging. Create a Log Sink to Pub/Sub, and have Splunk subscribe to the topic.",
+   "D": "Use a Cron job to export logs to GCS."
+  }
+ },
+ {
+  "id": "X2-Q09",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "VPC Peering & TransitivityVPC A is peered to VPC B. VPC B is connected to On-Prem via Cloud VPN. You want VPC A to access On-Prem resources through VPC B.",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D (Transitivity/Proxy)\nWhy: VPC Peering is non-transitive. A cannot reach C via B. You cannot simply \"Export Routes\" to bridge two separate peerings/VPNs transitively. You need a VM acting as a router (Proxy) in B, or use Network Connectivity Center (Hub) / VPN-to-VPN.",
+  "options": {
+   "A": "It works by default.",
+   "B": "Configure Export Custom Routes on VPC B's peering to VPC A, and Import Custom Routes on VPC A.",
+   "C": "Configure Export Custom Routes on VPC B's VPN Gateway.",
+   "D": "You must use a Proxy VM (Hub and Spoke) in VPC B because Peering is non-transitive for custom routes derived from VPNs unless explicitly exported."
+  }
+ },
+ {
+  "id": "X2-Q10",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": "Firewall Rules Logging",
+  "difficulty": "medium",
+  "question": "You need to audit every time a firewall rule denies traffic on your production subnet. You want to minimize log volume.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Firewall Logging)\nWhy: You enable logging per rule. Enabling it on the Deny rule captures exactly what you need. VPC Flow Logs captures accepted traffic flows and denies (but implies sampling and aggregation). Firewall Rule Logging is designed for the \"Audit the decision\" use case.",
+  "options": {
+   "A": "Enable VPC Flow Logs with 100% sampling.",
+   "B": "Enable Firewall Rules Logging specifically on the \"Deny-All\" or specific deny rules, including metadata.",
+   "C": "Use Packet Mirroring.",
+   "D": "Use Security Command Center."
+  }
+ },
+ {
+  "id": "X2-Q11",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "BigQuery Authorized Views",
+  "difficulty": "medium",
+  "question": "You have a table raw_patient_data with PII. You want to give a data analyst access to COUNT(*) statistics by region, but strictly NO access to the individual rows.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Authorized View)\nWhy: This is the classic use case. The user gets access to the result (View) but has zero permission on the source table. RLS (C) is for filtering rows, not aggregation-only access.",
+  "options": {
+   "A": "Grant BigQuery Data Viewer on the dataset.",
+   "B": "Create a View patient_stats with the query. Click \"Authorize View\" in the source dataset. Grant the analyst Data Viewer on the View only.",
+   "C": "Use Row-Level Security.",
+   "D": "Use Column-Level Security."
+  }
+ },
+ {
+  "id": "X2-Q12",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "GCS Uniform Bucket Level Access",
+  "difficulty": "medium",
+  "question": "You are auditing a project and find a bucket where some objects have individual ACLs granting public access. You want to immediately revoke all object-level ACLs and force IAM-only control.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (UBLA)\nWhy: Uniform Bucket-Level Access disables ACLs entirely and forces all access to be governed by IAM. This creates immediate compliance.",
+  "options": {
+   "A": "Run gsutil acl set private gs://bucket/*.",
+   "B": "Enable Uniform Bucket-Level Access on the bucket.",
+   "C": "Use a Denial Org Policy.",
+   "D": "Use VPC Service Controls."
+  }
+ },
+ {
+  "id": "X2-Q13",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "Cloud KMS Import (Wrapping)",
+  "difficulty": "medium",
+  "question": "You are importing a key into Cloud KMS (BYOK). You generated the wrapping key 25 hours ago. You try to import your key material and it fails. Why?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A (Wrapping Key Expiry)\nWhy: The wrapping key provided by Google when you create an Import Job is valid for 24 hours. If you wait 25 hours, you must download a new wrapping key.",
+  "options": {
+   "A": "Wrapping keys expire after 24 hours. You must generate a new wrapping key.",
+   "B": "You used the wrong hashing algorithm.",
+   "C": "The key material is too large.",
+   "D": "Cloud KMS only supports Google-generated keys."
+  }
+ },
+ {
+  "id": "X2-Q14",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "DLP De-identification (Images)",
+  "difficulty": "medium",
+  "question": "You have a collection of scanned PDF forms (images) containing SSNs. You want to redact the SSNs (black them out) and save the clean images.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (ImageTransformations)\nWhy: Cloud DLP supports RedactConfig (Image transformations) to identify infoTypes (SSN) in an image and paint a black box over them.",
+  "options": {
+   "A": "Cloud DLP can only scan text; you must use Vision API first.",
+   "B": "Use the DLP API deidentify method with ImageTransformations (RedactConfig).",
+   "C": "Use the DLP API with InfoType detectors and Masking.",
+   "D": "Use Document AI."
+  }
+ },
+ {
+  "id": "X2-Q15",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": "Signed URL vs. Service Account Impersonation",
+  "difficulty": "medium",
+  "question": "You have a script running on-premise that needs to upload a single large backup file (500GB) to GCS every night. The script should not have permanent credentials.",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C (Workload Identity Federation)\nWhy: The script is on-premise. WIF allows the on-premise system (using OIDC or SAML) to get a short-lived GCP token without a static Service Account Key. (Signed URL is for users; WIF is for workloads).",
+  "options": {
+   "A": "Use a Service Account Key.",
+   "B": "Use a Signed URL generated by a central token service.",
+   "C": "Use Workload Identity Federation.",
+   "D": "Use gcloud storage cp with User credentials."
+  }
+ },
+ {
+  "id": "X2-Q16",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "GKE Autopilot Security",
+  "difficulty": "medium",
+  "question": "You are trying to deploy a DaemonSet on GKE Autopilot that requires the NET_ADMIN capability to modify network interfaces. The deployment fails.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Autopilot Restrictions)\nWhy: GKE Autopilot locks down the nodes. You cannot run Privileged containers or use capabilities like NET_ADMIN that would allow you to alter the host network.",
+  "options": {
+   "A": "GKE Autopilot does not support DaemonSets.",
+   "B": "GKE Autopilot disallows the NET_ADMIN capability and Privileged containers for security. You must use GKE Standard.",
+   "C": "You need to enable \"Autopilot Privileged Mode\".",
+   "D": "You need to use a Windows Node Pool."
+  }
+ },
+ {
+  "id": "X2-Q17",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "Binary Authorization (Dry Run)",
+  "difficulty": "medium",
+  "question": "You are introducing Binary Authorization to a legacy cluster. You are afraid of breaking deployments. You want to see which deployments would fail without actually blocking them.",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C (Dry Run Logs)\nWhy: Dry Run mode logs to Cloud Logging. The log entry BinaryAuthorizationEnforcement will show the decision consequent: dry_run (would block).",
+  "options": {
+   "A": "Set the Policy to Enforce.",
+   "B": "Set the Policy Evaluation Mode to Dry Run. Monitor Cloud Audit Logs for \"Breakglass\" events.",
+   "C": "Set the Policy Evaluation Mode to Dry Run. Monitor Cloud Logging for BinaryAuthorizationEnforcement logs indicating a \"would block\" verdict.",
+   "D": "Use a separate cluster."
+  }
+ },
+ {
+  "id": "X2-Q18",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "Shielded VM Integrity",
+  "difficulty": "medium",
+  "question": "You want to be alerted if the bootloader or kernel of your Shielded VM is modified (e.g., a rootkit installation).",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Cloud Monitoring Alert)\nWhy: Integrity failures are logged to Cloud Logging. You create a metric/alert based on that specific log payload.",
+  "options": {
+   "A": "Use Security Command Center \"Compute Threat Detection\".",
+   "B": "Create a Cloud Monitoring Alert Policy based on the log entry jsonPayload.lateBootReportEvent.policyEvaluationPass = false (Integrity Failure).",
+   "C": "Shielded VMs prevent modification, so no alert is needed.",
+   "D": "Use OS Login audit logs."
+  }
+ },
+ {
+  "id": "X2-Q19",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "Cloud Build Private Pools",
+  "difficulty": "medium",
+  "question": "Your build pipeline needs to access a private artifact repository hosted on a VM in your VPC (No Public IP). The default Cloud Build fails to reach it.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Private Pools)\nWhy: Default Cloud Build workers are in a Google-owned network. To access your private VPC resources, you must use Private Pools and peer the pool's network to your VPC.",
+  "options": {
+   "A": "Enable Public IP on the VM.",
+   "B": "Use Cloud Build Private Pools. Peer the Private Pool network to your VPC.",
+   "C": "Use a VPC Connector.",
+   "D": "Use a custom build step with gcloud compute ssh."
+  }
+ },
+ {
+  "id": "X2-Q20",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": "Container Analysis",
+  "difficulty": "medium",
+  "question": "You want to automatically block the deployment of any container that has a vulnerability with a CVSS score > 7.",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A (Analysis + BinAuth)\nWhy: Container Analysis does the scanning. Binary Authorization enforces the policy (\"No High Severity\").",
+  "options": {
+   "A": "Use Container Analysis to scan, and Binary Authorization with a Vulnerability Check attestor policy.",
+   "B": "Use Cloud Armor.",
+   "C": "Use GKE Sandbox.",
+   "D": "Use a Validating Admission Controller with OPA Gatekeeper."
+  }
+ },
+ {
+  "id": "X2-Q21",
+  "domain": null,
+  "subdomain": null,
+  "sourceTopic": "Access Approval",
+  "difficulty": "medium",
+  "question": "You are a bank using \"Assured Workloads\". You want to ensure that if a Google Engineer needs to debug your BigQuery storage corruption, they must explicitly ask for permission via email, and you must approve it.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B (Access Approval)\nWhy: Access Approval is the specific feature for \"Email me and ask for permission before Support touches my data.\"",
+  "options": {
+   "A": "Enable Access Transparency.",
+   "B": "Enable Access Approval. Configure the notification email settings.",
+   "C": "Use VPC Service Controls.",
+   "D": "This is handled automatically by Assured Workloads."
+  }
+ }
+]

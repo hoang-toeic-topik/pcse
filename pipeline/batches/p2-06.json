@@ -1,0 +1,478 @@
+[
+ {
+  "id": "M04-Q27",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company processes transaction data in Dataproc Spark jobs. The Spark jobs read from Cloud Storage, process data, and write results back to Cloud Storage. The security team discovers that Spark job logs contain plaintext credit card numbers because a developer inadvertently logged a variable that contained PAN data. Which remediation prevents PAN data from appearing in Dataproc/Spark logs going forward?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D is correct: This answer addresses BOTH the immediate fix and the preventive/detective control: (1) The root cause is a logging statement in code — fixing the code (removing the PAN-logging statement) directly prevents future occurrences. (2) A DLP scanning Cloud Function on Dataproc output logs redacts any PAN patterns that survive to logs (defense in depth for future coding mistakes). A is wrong: Encrypting logs at rest protects against unauthorized access to the log storage, but doesn't prevent PAN from appearing in logs — it would still be visible to anyone with decryption access. B is wrong: Adding DLP scanning inside the Spark job for every variable before logging is operationally complex and doesn't prevent a developer from accidentally logging PANs in the future. C is wrong: Cloud Logging exclusion filters DROP entire log entries — this causes loss of legitimate log data.",
+  "options": {
+   "A": "Enable Cloud KMS encryption for all Spark logs so PAN data in logs is encrypted at rest.",
+   "B": "Add a DLP scanning step in the Spark job code that detects credit card numbers in data variables and automatically redacts them before any logging operation.",
+   "C": "Configure a Cloud Logging exclusion filter to drop all log entries from Dataproc that contain credit card number patterns (regex match).",
+   "D": "Code review: update the Spark job code to remove the logging statement that logs the PAN variable. Apply a DLP scanning Cloud Function to Dataproc output logs that redacts any PAN patterns before routing logs to long-term storage."
+  }
+ },
+ {
+  "id": "M04-Q28",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement a data loss prevention strategy for API responses from their Cloud Run microservices. Some API endpoints return customer data (name, phone, email). The company wants to ensure that if a bug causes an API to return more data than intended, PAN, SSN, or other sensitive fields are automatically redacted before the response is sent to the client. Which architectural approach achieves this?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Apigee is Google's API management platform that sits between clients and backend services. Apigee policies execute on both request and response flows. An Apigee Data Masking policy (or a custom JavaScript/DLP-integrated policy) can inspect the response payload from Cloud Run, call the DLP API's deidentify endpoint to redact PAN, SSN, email, etc., and forward the sanitized response to the client. This provides a centralized, API-layer DLP control without modifying individual microservices. B is wrong: Cloud Armor is a WAF/DDoS service designed for REQUEST inspection and blocking. It does not provide response body inspection, content scanning, or response rewriting for DLP purposes. C is wrong: Cloud CDN caches and serves content — it doesn't provide content filtering or DLP scanning of response bodies. D is wrong: Cloud Armor WAF rules operate on HTTP REQUESTS — they cannot inspect or modify HTTP RESPONSES sent from the backend to clients.",
+  "options": {
+   "A": "Deploy an Apigee API proxy in front of the Cloud Run services. Configure an Apigee DataMask policy or a DLP-integrated policy that inspects API RESPONSES and redacts sensitive field values (matching DLP infoTypes) before forwarding the response to the client.",
+   "B": "Enable Cloud Armor response inspection mode, which scans API responses for sensitive data patterns and redacts them.",
+   "C": "Use Cloud CDN with response filtering to remove sensitive data from cached API responses.",
+   "D": "Add a Cloud Armor WAF rule that blocks any response containing credit card number patterns."
+  }
+ },
+ {
+  "id": "M04-Q29",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company stores data in Cloud Storage with CMEK using Cloud KMS. An intern accidentally ran 'gcloud kms keys versions destroy' on the primary key version used for their production Cloud Storage bucket. They didn't enable key destruction scheduling (the key was set to immediate destruction). The data is now inaccessible. What options does the company have for recovery?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud KMS key destruction has two states: 'scheduled for destruction' (within a configurable window) and 'destroyed' (after the window expires or immediately if scheduled to 0 days). Once a key version is actually DESTROYED: (1) If the key was GCP-generated, the key material is permanently deleted from Google's systems — there is no recovery, and data encrypted with that key is permanently inaccessible. (2) If the key was imported, the customer may have the original key material and can re-import it. A is wrong: Google does NOT retain copies of CMEK key material — the entire point of CMEK is that the customer controls the key. C is wrong: Key versions in the 'scheduled for destruction' state CAN be restored, but once destruction executes IMMEDIATELY (as in this case), the key material is destroyed. D is wrong: CMEK key versions that are destroyed cannot be used for decryption.",
+  "options": {
+   "A": "Contact Google Cloud Support — Google retains a copy of all CMEK keys and can restore the destroyed key within 24 hours.",
+   "B": "If the company has a backup of the key material (from when the key was created, exported, or if it was imported), they can re-import the key material to Cloud KMS and re-associate it with the GCS bucket. If no key backup exists and the key was not imported (it was GCP-generated), the data is permanently inaccessible — the encryption key material is not recoverable after destruction.",
+   "C": "Cloud KMS retains all destroyed key versions for 30 days in a recoverable state. Use 'gcloud kms keys versions restore' to recover the key version.",
+   "D": "Decrypt the data using the previous key version rotation (Cloud KMS automatically keeps all versions)."
+  }
+ },
+ {
+  "id": "M04-Q30",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company processes healthcare records in Cloud Dataflow. The pipeline reads raw records from Cloud Storage, transforms and de-identifies them using Cloud DLP, and writes to BigQuery. The security team finds that the intermediate Dataflow worker temporary storage is NOT CMEK-encrypted, even though the source (GCS) and destination (BigQuery) both use CMEK. What must be configured to encrypt all data at rest throughout the pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Dataflow supports CMEK for worker disks and temporary storage through the '--dataflow_kms_key_name' job parameter. When specified, Dataflow: (1) Encrypts worker persistent disks with the KMS key, (2) Encrypts temporary GCS files (shuffle data, stage files) in the temp GCS bucket with the KMS key. This completes the CMEK coverage gap — source GCS (already CMEK), Dataflow processing (CMEK via B), BigQuery destination (already CMEK). A is wrong: Dataflow DOES support CMEK for temporary storage via the parameter described in B. C is wrong: Confidential VMs in Dataflow encrypt in-memory processing (RAM) — this is different from disk-level CMEK for temporary storage. D is wrong: Setting 'tempLocation' to empty would cause Dataflow to fail.",
+  "options": {
+   "A": "There is no way to encrypt Dataflow worker temporary storage — it's managed by Google with Google-managed encryption.",
+   "B": "Specify a Cloud KMS key in the Dataflow job configuration using the '--dataflow_kms_key_name' parameter. This encrypts the Dataflow worker's persistent disk, temporary GCS storage, and shuffle data with the customer's KMS key.",
+   "C": "Use Dataflow Flex Templates with Confidential VMs, which automatically encrypts all temporary storage.",
+   "D": "Configure the Dataflow pipeline to not write any temporary data by setting 'tempLocation' to an empty string."
+  }
+ },
+ {
+  "id": "M04-Q31",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants ALL Cloud Audit Logs from ALL GCP projects in their organization to be exported in real-time to their Splunk SIEM (hosted on-premises). New projects added to the organization should automatically have their logs exported. Which configuration achieves this with minimal ongoing operational overhead?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: An organization-level aggregated log sink with 'Include children: true' automatically captures logs from ALL current and FUTURE child projects, folders, and resources without any per-project configuration. The Pub/Sub topic receives all logs in real-time. Splunk's GCP add-on is specifically designed to consume from GCP Pub/Sub topics. New projects automatically have their logs forwarded. A is wrong: Per-project log sinks require manual creation for every existing and new project — not scalable. C is wrong: Hourly exports create up to 1-hour latency for security events — not 'real-time'. D is wrong: Splunk Universal Forwarders on VMs collect OS-level logs from VMs, not Cloud Audit Logs.",
+  "options": {
+   "A": "Configure individual log sinks in each GCP project pointing to a Pub/Sub topic. Configure Splunk's GCP add-on to consume from the Pub/Sub topic.",
+   "B": "Create an AGGREGATED log sink at the organization level (with 'Include children' = true) routing ALL audit logs to a single Pub/Sub topic. Configure Splunk's GCP add-on to consume from the Pub/Sub topic. New projects are automatically included without additional configuration.",
+   "C": "Configure a Cloud Logging export job that runs hourly, exporting logs from all projects to a GCS bucket, which Splunk reads via its S3-compatible connector.",
+   "D": "Install the Splunk Universal Forwarder on every GCE VM in the organization to collect system logs and send them to Splunk."
+  }
+ },
+ {
+  "id": "M04-Q32",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses GKE and has enabled Container Threat Detection (CTD) via Security Command Center Premium. The CTD generates a finding: 'Suspicious Binary Executed: /tmp/cryptominer.' The security incident response process requires: (1) The affected pod must be terminated immediately, (2) The node must be cordoned and drained, (3) Evidence must be preserved. Which automated response pipeline achieves all three in the correct order?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: This implements all three requirements in the correct order and automatically: (1) Pod deletion via Kubernetes API stops the cryptominer immediately, (2) Node cordon and drain via Kubernetes API isolates the compromised node, (3) GCE disk snapshot of the node's boot disk preserves the filesystem state with potential malware artifacts for forensic analysis. The Pub/Sub + Cloud Function architecture provides near-real-time automated response. B is wrong: Email notification requiring manual action fails the automation requirement and introduces significant latency. C is wrong: Eventarc with 'GKE Autopilot incident response workflow' is not a built-in GKE feature. D is wrong: Deleting the entire cluster is catastrophically destructive and destroys evidence.",
+  "options": {
+   "A": "Configure a Pub/Sub notification for SCC findings. Subscribe a Cloud Function that: (1) Calls the Kubernetes API to delete the specific pod, (2) Calls the Kubernetes API to cordon the node, (3) Takes a GCE disk snapshot of the node's boot disk for evidence preservation.",
+   "B": "Configure a Cloud Monitoring alert on the CTD finding. Send an email to the SRE team to manually perform steps 1-3.",
+   "C": "Configure a SCC finding notification to Pub/Sub. Subscribe an Eventarc trigger that calls a pre-built GKE Autopilot incident response workflow.",
+   "D": "Delete the entire GKE cluster when any CTD finding appears to ensure no compromised nodes remain."
+  }
+ },
+ {
+  "id": "M04-Q33",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's security team wants to use Cloud Logging to detect when a privileged Cloud Identity user (superadmin) signs in to the Admin Console from an unusual location — specifically, from a country different from their registered location. Which combination achieves this detection?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Google Workspace/Cloud Identity admin activity logs (including Admin Console logins) can be exported to Cloud Logging via the Google Workspace Audit Logs integration. These login activity logs include the source IP address, geo_city, and geo_country fields. By creating a log-based metric filtering for login events where the geo_country doesn't match expected locations, combined with a Cloud Monitoring alerting policy, the team gets automated alerts on unusual geographic logins. A is wrong: While Cloud Audit Logs do include IP addresses, B's approach using the built-in geo_country field is simpler than calling a third-party IP geolocation service. C is wrong: Context-Aware Access with location-based access levels BLOCKS logins from unexpected countries — this is a preventive control, not detection. D is wrong: Google Cloud does not have a built-in 'impossible travel' detection service for Cloud Identity admin logins.",
+  "options": {
+   "A": "Cloud Audit Logs for Google Admin Console (Admin SDK activity) contain login events including source IP. Use IP geolocation with a third-party database in a Cloud Function to identify unusual country-of-origin, then trigger an alert.",
+   "B": "Cloud Identity Audit Logs (Login events) are exported to Cloud Logging as part of the Google Workspace Audit Logs integration. These logs include the IP address and geographic location of each login. Create a log-based metric and Cloud Monitoring alert for login events with unexpected geo_city or geo_country fields.",
+   "C": "Enable Google Workspace Context-Aware Access with location-based access levels, which automatically blocks logins from unexpected countries.",
+   "D": "Use Google Cloud's built-in 'impossible travel' detection in Cloud Identity, which automatically alerts on suspicious login patterns."
+  }
+ },
+ {
+  "id": "M04-Q34",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's platform team is responsible for maintaining 15 GKE clusters across 3 environments in 5 regions. They use Anthos Config Management (ACM) to deploy security policies as code. A new security requirement needs to be rolled out: all namespaces across all clusters must have a specific LimitRange applied. How should ACM be used to accomplish this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Anthos Config Management (ACM) with the Config Sync feature synchronizes Kubernetes manifests from a Git repository to multiple clusters. By placing the LimitRange manifest with appropriate ClusterSelectors and NamespaceSelectors in the ACM repo, ACM automatically applies the LimitRange to all matching namespaces across all synced clusters. New namespaces are also automatically covered if the NamespaceSelector matches. A is wrong: Manual SSH and kubectl apply is not scalable across 15 clusters and doesn't maintain continuous compliance. B is wrong: LimitRange is a namespace-scoped resource, not a cluster-scoped resource. Placing it in 'cluster/' doesn't correctly scope it to namespaces. D is wrong: Terraform is for managing GCP infrastructure resources, not Kubernetes in-cluster objects like LimitRange.",
+  "options": {
+   "A": "SSH into each cluster master node and kubectl apply the LimitRange manifest to each namespace manually.",
+   "B": "Create a LimitRange manifest in the ACM Git repository under the 'cluster/' directory so it applies to the cluster scope, not individual namespaces.",
+   "C": "Create a LimitRange manifest in the ACM Git repository with a ClusterSelectors configuration that matches all clusters, and place it in the 'namespaces/' directory with a NamespaceSelector that matches all namespaces. ACM syncs the manifest to all clusters and applies it to all namespaces automatically.",
+   "D": "Use Terraform to iterate over all 15 clusters and all namespaces, applying the LimitRange manifest to each."
+  }
+ },
+ {
+  "id": "M04-Q35",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a production Cloud Spanner database. They need to implement a monitoring solution that detects unusually large data exports — specifically, if any user or SA reads more than 1 million rows from Spanner in a 1-hour window. Which monitoring approach achieves this detection?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud Spanner Data Access Audit Logs (DATA_READ) record every read operation. Log-based metrics in Cloud Logging can aggregate values from log fields — specifically, by extracting the row count from each read operation's log entry and creating a distribution/sum metric grouped by principal email. A Cloud Monitoring alerting policy on this metric with a 1-hour evaluation window and a threshold of 1 million rows provides the real-time detection required. B is wrong: 'spanner.googleapis.com/api/request_count' counts API requests but doesn't tell you HOW MANY ROWS were returned in each request. C is wrong: Query Insights tracks slow queries by latency, not by volume of data returned. D is wrong: Daily BigQuery analysis introduces up to 24-hour latency — not suitable for detecting active data theft.",
+  "options": {
+   "A": "Enable Cloud Spanner Data Access Audit Logs (DATA_READ). Each read operation is logged with the number of rows returned. Create a log-based metric that sums rows returned per principal over a sliding 1-hour window. Alert when the sum exceeds 1 million.",
+   "B": "Use Cloud Monitoring to track the 'spanner.googleapis.com/api/request_count' metric and alert when it exceeds a threshold.",
+   "C": "Enable Cloud Spanner Query Insights to track slow queries, then alert when a principal runs more than 100 queries per hour.",
+   "D": "Use BigQuery to query Spanner export logs daily and identify principals who read more than 1 million rows."
+  }
+ },
+ {
+  "id": "M04-Q36",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Build for CI/CD. They want to detect when any Cloud Build build step uses a container image from a registry that is NOT their approved internal Artifact Registry repository. External base images could introduce supply chain risks. Which detection approach identifies external image usage in Cloud Build?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Adding a validation build step at the START of each Cloud Build job that parses the build configuration file (cloudbuild.yaml) and checks that all step 'name' fields start with the approved Artifact Registry URL prefix is a preventive control that blocks builds using external images before they can run. A is wrong: Manual log review doesn't scale and only detects after the build has run. B is wrong: Binary Authorization validates images deployed to GKE, not the build environment itself. D is wrong: Container Analysis vulnerability scanning scans for CVEs in images already in Artifact Registry — it doesn't identify whether Cloud Build steps used external images.",
+  "options": {
+   "A": "Review Cloud Build build logs manually for each build to check the 'name' field of each build step.",
+   "B": "Enable Binary Authorization in audit-only mode for the GKE deployment target, which captures information about unapproved images.",
+   "C": "Create a Cloud Build trigger that runs a validation step at the START of each build, parsing the cloudbuild.yaml configuration file and checking that all 'name' fields in build steps reference only the approved Artifact Registry repository prefix. Fail the build if any external images are detected.",
+   "D": "Use Container Analysis vulnerability scanning on all images, which identifies images sourced from external registries."
+  }
+ },
+ {
+  "id": "M04-Q37",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's production GKE cluster is running a containerized application. A security engineer reviews the cluster configuration and notices that several pods are running with 'hostPID: true' in their pod specs. Which statement correctly describes the risk and remediation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: hostPID: true removes the PID namespace isolation between the container and the host node. Without this isolation, a process inside the container can see ALL processes running on the node — including processes in other containers, the kubelet, and other system processes. An attacker with code execution in the container can: (1) Use 'ptrace' to inspect or inject code into other processes, (2) Kill system processes causing node instability, (3) Read /proc/[pid]/environ of other processes to steal secrets. This is a HIGH-severity misconfiguration. A is wrong: hostPID is a HIGH-severity security risk, not 'low-risk'. C is wrong: Kubernetes networking does NOT require hostPID: true. D is wrong: The risk exists regardless of cluster size.",
+  "options": {
+   "A": "hostPID: true is a low-risk setting that allows pods to see other pod processes on the same node. Remediation: add a comment in the spec explaining the necessity.",
+   "B": "hostPID: true allows the container to see and interact with ALL processes on the HOST NODE (not just within the container's PID namespace). A compromised container with hostPID access could kill host processes, ptrace other containers' processes, or access sensitive information from other process memory. Remediation: remove hostPID: true from pod specs. If not possible, use Gatekeeper/PodSecurity admission controller to block new pods with hostPID: true.",
+   "C": "hostPID: true is required for all Kubernetes networking to function correctly. Do not remove it.",
+   "D": "hostPID: true is only a risk on nodes with more than 100 pods. For smaller clusters, the risk is negligible."
+  }
+ },
+ {
+  "id": "M04-Q38",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team wants to implement comprehensive detection for identity-based attacks in their GCP environment using Security Command Center Event Threat Detection (ETD). Which TWO threat detectors available in SCC ETD are MOST relevant for detecting compromised service accounts?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: SCC ETD includes a 'Service Account Self-Investigation' detector that flags when a service account queries its own permissions. This is a strong indicator of adversarial reconnaissance — an attacker who has stolen SA credentials will test what the SA can do before taking further action. B is correct: ETD's 'Unusual IAM Grants' detects when service accounts create new IAM bindings or grant themselves/others elevated permissions. This is a key indicator of privilege escalation after SA compromise. C is wrong: BigQuery data exfiltration detection is relevant for compromised SAs with BigQuery access, but the question asks MOST relevant for detecting compromised SAs in general. D is wrong: Cryptomining: VM Manager detects mining on VMs — it's more relevant for compromised GCE VMs than for detecting compromised SA credentials used remotely.",
+  "options": {
+   "A": "'Service Account Self-Investigation' — detects when a service account queries its own IAM permissions, which may indicate an attacker testing the SA's capabilities.",
+   "B": "'Anomalous SA Activity' / 'Unusual IAM Grants' — detects when a service account creates new IAM bindings or grants roles, which may indicate privilege escalation by a compromised SA.",
+   "C": "'Data Exfiltration: BigQuery' — detects unusually large BigQuery data reads that may indicate data exfiltration by a compromised SA.",
+   "D": "'Cryptomining: VM Manager' — detects cryptocurrency mining processes on GCE VMs associated with compromised SA credentials."
+  }
+ },
+ {
+  "id": "M04-Q39",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to enable real-time anomaly detection for their GCP workloads using a managed service. They want to automatically detect: unusual geographic login locations, brute force attacks, API anomalies, and cryptomining in their GCP environment. They want minimal setup. Which SCC capability provides this out-of-the-box?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Event Threat Detection is SCC Premium's managed threat intelligence service that continuously analyzes Cloud Audit Logs and other log sources using Google's threat intelligence. It provides built-in detectors for: unusual geographic logins, brute force SSH, cryptomining, API call anomalies, and more. It requires no configuration beyond enabling SCC Premium. A is wrong: SCC Security Health Analytics identifies misconfigurations (static security posture) not runtime threat behaviors. C is wrong: Web Security Scanner scans web application endpoints for vulnerability types — not runtime attack behaviors. D is wrong: Compliance Dashboard maps findings to compliance frameworks — not threat detection.",
+  "options": {
+   "A": "SCC Security Health Analytics — scans for misconfigurations like public buckets and unencrypted disks.",
+   "B": "SCC Event Threat Detection (ETD) — a managed, near-real-time threat detection service that analyzes Cloud Audit Logs and Cloud Logging for threat indicators including unusual logins, brute force, cryptomining, and API anomalies. Enabled with one click in SCC for organizations with SCC Premium.",
+   "C": "SCC Web Security Scanner — scans web applications for OWASP Top 10 vulnerabilities.",
+   "D": "SCC Compliance Dashboard — maps security findings to compliance frameworks."
+  }
+ },
+ {
+  "id": "M04-Q40",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is subject to HIPAA and wants to use Cloud Healthcare API to store and process ePHI. They have signed a Google HIPAA Business Associate Agreement (BAA). The security team asks which statement correctly describes a customer responsibility under the shared responsibility model for Cloud Healthcare API.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Under the shared responsibility model, even with a signed Google HIPAA BAA, the CUSTOMER remains responsible for: (1) Access control configuration — correctly configuring IAM to ensure only authorized workforce members can access ePHI, (2) Audit logging — enabling and monitoring Cloud Audit Logs for ePHI access, (3) Using only HIPAA-eligible GCP services. A is wrong: Google provides infrastructure encryption and CMEK options, but the customer is responsible for CHOOSING appropriate encryption and managing keys for CMEK. C is wrong: The HIPAA BAA doesn't transfer ALL liability to Google — the customer retains responsibility for their use of the services. D is wrong: HIPAA does not specify US data residency requirements.",
+  "options": {
+   "A": "Google is responsible for encrypting all ePHI data stored in Cloud Healthcare API — the customer has no encryption responsibilities.",
+   "B": "The customer is responsible for configuring appropriate IAM access controls to restrict who can read, write, and de-identify ePHI in Cloud Healthcare API. The customer must also ensure proper audit logging configuration and that only HIPAA-covered services are used for ePHI processing.",
+   "C": "Under the HIPAA BAA, Google assumes ALL liability for any PHI breach that occurs in their cloud infrastructure, so the customer has no additional security responsibilities.",
+   "D": "The customer must host all ePHI in Cloud Healthcare API's US-EAST1 region to comply with HIPAA data residency requirements."
+  }
+ },
+ {
+  "id": "M04-Q41",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A global company uses GCP and needs to comply with multiple regulations simultaneously: GDPR (EU customer data), CCPA (California residents' data), and LGPD (Brazil data). Their data is stored in BigQuery. The compliance team asks: which GCP capability can help identify which BigQuery tables contain data subject to each regulation and automatically classify it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud DLP Data Profiles with custom infoTypes can be configured to detect regulation-specific data: EU national IDs for GDPR, California-specific identifiers for CCPA, and Brazilian CPF numbers for LGPD. When configured at the organization level, DLP Data Profiles continuously scan BigQuery tables and classify them based on detected data types. A is wrong: Manual labels require humans to correctly classify every table — error-prone and doesn't detect misclassified data. C is wrong: Separate datasets per regulation is an organizational approach, not an automated classification system. D is wrong: Google Workspace is for productivity tools — it has no capability to manage BigQuery data compliance.",
+  "options": {
+   "A": "Apply manual BigQuery table labels ('regulation: GDPR', 'regulation: CCPA') to each table and use BigQuery Information Schema to query labels.",
+   "B": "Use Cloud DLP Data Profiles with custom infoTypes that detect regulation-specific data types (EU national IDs for GDPR, California addresses for CCPA, Brazilian CPF numbers for LGPD). DLP Data Profiles automatically classify BigQuery tables containing these data types and assign data sensitivity scores, providing an organization-wide map of regulated data.",
+   "C": "Create a separate BigQuery dataset per regulation and require teams to load data into the appropriate dataset based on the data's regulatory scope.",
+   "D": "Use Google Workspace's compliance features to manage BigQuery data subject to each regulation."
+  }
+ },
+ {
+  "id": "M04-Q42",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GCP organization operates under a strict security policy: all changes to organization-level IAM policies must be reviewed and approved by the security team before they take effect. Currently, organization admins can make org-level IAM changes instantly. How can the company implement a formal approval workflow for org-level IAM changes?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: PAM (Privileged Access Manager) is specifically designed for just-in-time privileged access with approval workflows. By removing permanent org-level IAM change permissions from org admins and replacing them with PAM entitlements, admins must: (1) Submit a PAM request justifying the need for org-level IAM changes, (2) Wait for security team approval, (3) The permission is temporarily granted with an expiration. Every grant is logged. This implements the required formal approval workflow. A is wrong: Revoking org admin roles entirely prevents legitimate org management. C is wrong: An honor-system ticket process is an administrative control, not a technical enforcement. D is wrong: Reverting changes within 5 minutes is a detective+reactive approach — B prevents unauthorized changes before they occur.",
+  "options": {
+   "A": "Revoke the org admin role from all current org admins, requiring them to call the security team to make changes.",
+   "B": "Use Privileged Access Manager (PAM) entitlements for the specific IAM permissions needed for org-level policy changes (resourcemanager.organizations.setIamPolicy). PAM requires an approver from the security team before the permission is temporarily granted to the requesting admin.",
+   "C": "Require all org admins to submit a ticket in the ticketing system before making IAM changes, relying on the honor system for compliance.",
+   "D": "Use Cloud Audit Logs to detect org-level IAM changes and trigger a Cloud Function to revert unauthorized changes within 5 minutes."
+  }
+ },
+ {
+  "id": "M04-Q43",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company stores classified government data in GCP under an Assured Workloads 'DoD Impact Level 4' control package. The compliance team receives an audit request asking for evidence that no Google support staff have accessed their data without authorization. Which GCP feature provides this evidence?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: There are two distinct logging mechanisms for different actors: (1) Cloud Audit Logs capture actions performed via GCP API calls — primarily customer-initiated actions. (2) Access Transparency logs specifically capture when Google personnel access customer content during support or operations activities, including the business justification, the specific resource accessed, and the ticket/case reference. Access Transparency is the explicit mechanism for monitoring Google's own administrative access. A is wrong: VPC-SC audit logs record which API calls were blocked by the perimeter — they don't record Google staff access to customer data. C is wrong: Cloud Audit Logs Admin Activity records API calls by customers and their principals — they don't comprehensively capture all internal Google support staff access. D is wrong: SCC does not have a 'Google access' finding category.",
+  "options": {
+   "A": "VPC Service Controls audit logs, which record all attempts by external parties to access perimeter-protected resources.",
+   "B": "Access Transparency logs, which provide near-real-time audit records of when Google personnel access customer content, including the justification for the access and the specific resources accessed.",
+   "C": "Cloud Audit Logs Admin Activity, which records changes made to customer configurations by Google's infrastructure.",
+   "D": "Security Command Center findings, which include a 'Google access' finding category for unauthorized staff access."
+  }
+ },
+ {
+  "id": "M04-Q44",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A financial services company is deploying a new trading platform on GCP. The CTO wants confirmation that GCP's infrastructure meets FIPS 140-2 Level 3 requirements for the cryptographic modules used to protect sensitive trading data. Which GCP feature uses FIPS 140-2 Level 3 validated hardware?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud HSM uses hardware security modules that are FIPS 140-2 Level 3 validated. When customers create Cloud KMS keys backed by Cloud HSM (by creating HSM-backed key rings), all cryptographic operations are performed within these validated HSMs. FIPS 140-2 Level 3 provides physical tamper evidence, tamper resistance, and role-based authentication. A is wrong: Cloud KMS software keys use FIPS 140-2 Level 1 validated software implementations, not Level 3 hardware. C is wrong: AMD SEV provides memory encryption but is not specifically certified as FIPS 140-2 Level 3 for all cryptographic operations. D is wrong: Google's default at-rest encryption may use FIPS-validated implementations, but this isn't specifically FIPS 140-2 Level 3.",
+  "options": {
+   "A": "Cloud KMS software keys — all Cloud KMS keys are FIPS 140-2 Level 3 validated.",
+   "B": "Cloud HSM (Hardware Security Module) — Cloud HSM keys are stored in FIPS 140-2 Level 3 validated hardware security modules. When using Cloud KMS with Cloud HSM backing, cryptographic operations use these validated HSMs.",
+   "C": "Confidential VMs — the AMD SEV technology used provides FIPS 140-2 Level 3 certification for memory encryption.",
+   "D": "Google's default at-rest encryption — all data encrypted by GCP at rest uses FIPS 140-2 Level 3 validated modules."
+  }
+ },
+ {
+  "id": "M04-Q45",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company processing payment card data needs to demonstrate PCI-DSS Requirement 6 compliance: 'Develop and maintain secure systems and applications.' They use Cloud Run for their payment processing application. Which evidence demonstrates compliance with PCI-DSS Req 6 for the Cloud Run environment?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: PCI-DSS Requirement 6 covers developing and maintaining secure systems. Under shared responsibility for Cloud Run: (1) The CUSTOMER is responsible for the APPLICATION CODE security (code review, secure coding practices, vulnerability testing of the application). (2) Artifact Registry Container Analysis provides vulnerability scanning evidence showing that deployed container images were scanned for known vulnerabilities (Req 6.3). (3) GOOGLE is responsible for patching the underlying Cloud Run infrastructure — this is evidenced by Google's PCI-DSS Attestation of Compliance (AoC). A is wrong: Google's GCP PCI compliance certificate covers Google's INFRASTRUCTURE responsibilities but does NOT cover customer APPLICATION code security. C is wrong: HTTPS satisfies Req 4 (protect cardholder data in transit) — not Req 6. D is wrong: Training satisfies Req 12 — not Req 6.",
+  "options": {
+   "A": "Google's GCP PCI-DSS compliance certificate covers all customer workloads on Cloud Run, fulfilling Req 6 entirely.",
+   "B": "Evidence should include: (1) The company's secure SDLC policy and code review practices for the Cloud Run application code, (2) Vulnerability scanning reports from Artifact Registry Container Analysis for the container images deployed to Cloud Run, (3) Google's responsibility for the underlying Cloud Run infrastructure patching (covered by Google's PCI Attestation of Compliance).",
+   "C": "Show that all Cloud Run services use HTTPS, which satisfies Req 6's encryption requirements.",
+   "D": "Provide evidence that all developers have completed PCI awareness training, satisfying the training component of Req 6."
+  }
+ },
+ {
+  "id": "M04-Q46",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses a Global HTTPS Load Balancer with Cloud Armor. They want to block all requests where the HTTP 'User-Agent' header contains specific known scanner/exploit tool strings (like 'nikto', 'sqlmap', 'nessus'). Which Cloud Armor rule type and match condition achieves this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Cloud Armor custom rules support matching on HTTP header values using regular expressions. A rule with: action=deny(403), priority=1000, match=request.headers['user-agent'].matches('(?i).*(nikto|sqlmap|nessus|masscan|acunetix).*') blocks requests with those scanner tool User-Agent strings. This is a straightforward custom rule using the available CEL expression capabilities for header inspection. A is wrong: Cloud Armor Threat Intelligence provides IP reputation lists (Tor, malicious IPs) — it doesn't filter based on User-Agent string content. B is wrong: While Cloud Armor does have preconfigured WAF rule sets, 'scannerdetection-v33-stable' is not a real Cloud Armor expression name. D is wrong: The XSS rule set detects XSS payload patterns in request parameters, not scanner User-Agent strings.",
+  "options": {
+   "A": "A Cloud Armor Threat Intelligence rule using 'evaluateThreatIntelligence(\"scanners\")' expression.",
+   "B": "A Cloud Armor custom rule with a 'evaluatePreConfiguredExpr(\"scannerdetection-v33-stable\")' expression, which matches known scanner User-Agent strings using the preconfigured WAF rule set.",
+   "C": "A Cloud Armor custom rule with a request header match condition: header name = 'User-Agent', matches value = 'nikto|sqlmap|nessus' using regex match.",
+   "D": "A Cloud Armor security policy with a WAF rule using the 'XSS' rule set, which includes scanner detection."
+  }
+ },
+ {
+  "id": "M04-Q47",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company has a Shared VPC with a host project and 10 service projects. All 10 service projects share subnets from the host project. The security team discovers that a VM in service project A is sending traffic to a VM in service project B. There is no explicit firewall rule allowing this. Why is the traffic flowing, and how should it be restricted?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: In a Shared VPC, ALL VMs in ALL service projects that share the same VPC network are effectively in the same flat L3 network. By default, GCP VPC networks have an 'allow all internal' implied rule that permits traffic between all VMs with RFC 1918 IP addresses in the same network — this applies across service projects. To restrict traffic between specific service projects, the host project's admin must create explicit VPC firewall rules to deny or allow specific traffic flows. B is wrong: Traffic between service projects sharing the same Shared VPC is NOT blocked by default — they're in the same VPC network. C is wrong: Shared VPC doesn't use VPC Peering — all service projects connect to the same host VPC network directly. D is wrong: Billing account association has no bearing on network connectivity in Shared VPC.",
+  "options": {
+   "A": "In Shared VPC, all VMs in all service projects sharing the same VPC network can communicate with each other by default because they're in the same VPC. Firewall rules in the host project must explicitly restrict inter-service-project traffic. Add an ingress firewall rule denying traffic from service project A's VM network tags to service project B's VM network tags.",
+   "B": "In Shared VPC, traffic between service projects is blocked by default and requires explicit peering between service projects.",
+   "C": "The traffic is flowing through a VPC Peering connection that was automatically created when the service projects joined the Shared VPC.",
+   "D": "In Shared VPC, service projects in different billing accounts can communicate freely but service projects in the same billing account cannot."
+  }
+ },
+ {
+  "id": "M04-Q48",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement microsegmentation for their production VPC where each application tier's VMs can ONLY communicate with the next tier — NOT with each other in the same tier. They also want to ensure that firewall rule changes are audit-logged and require approval. Which combination of GCP controls achieves both goals?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: VPC Firewall Rules with service account-based conditions provide identity-based microsegmentation. Rules can enforce: (1) Allow tier-2-SA → tier-3-SA (cross-tier communication), (2) Deny tier-1-SA → tier-1-SA (same-tier communication). All firewall rule create/modify/delete events are captured in Cloud Audit Logs (Admin Activity), providing the audit trail. Managing firewall rules as IaC (Terraform) with Git branch protection and PR approval processes adds the formal approval workflow. B is wrong: Cloud NAT is for outbound internet translation — it doesn't control VM-to-VM traffic within the VPC. C is wrong: Separate VPCs per tier is a valid approach but PSC is complex for this use case and changes the architecture significantly. D is wrong: Kubernetes NetworkPolicies are Kubernetes-specific and only apply to pods in GKE clusters — they cannot control network traffic for non-Kubernetes GCE VMs.",
+  "options": {
+   "A": "Use VPC Firewall Rules with service account-based rules (instead of network tags), restricting same-tier and cross-tier traffic. All firewall rule changes are captured in Admin Activity Audit Logs. Use a Change Management process backed by the approval workflows in the code repository (IaC for firewall rules).",
+   "B": "Use Cloud NAT with egress policies to restrict traffic between subnets.",
+   "C": "Deploy separate VPC networks per tier and use Private Service Connect to allow only specific service endpoints across tiers.",
+   "D": "Use Kubernetes NetworkPolicies — even for non-GKE VMs — to control network traffic between application tiers."
+  }
+ },
+ {
+  "id": "M04-Q49",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to allow on-premises users to access an internal web application running on GKE inside a GCP VPC, without exposing the application to the public internet. The on-premises network is connected via Cloud Interconnect. The application uses HTTP on port 80. Which load balancer configuration provides private access from on-premises via Interconnect?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: An Internal HTTP(S) Load Balancer (regional internal Application Load Balancer) gets a private IP address from your VPC subnet. Since it has a private VPC IP, it's accessible from on-premises networks that are connected via Cloud Interconnect — the Cloud Router advertises the internal LB's subnet to the on-premises network via BGP. On-premises users route HTTP traffic to the ILB's private IP over the Interconnect, which carries the traffic privately to GCP. A is wrong: Global HTTPS LBs are external (internet-facing) and use anycast public IPs — they're not private. C is wrong: External LBs + VPN from on-premises to the LB IP doesn't make sense architecturally. D is wrong: Cloud Armor with IP allowlist still exposes the application externally — an ILB (B) has NO public IP.",
+  "options": {
+   "A": "Deploy a Global HTTPS Load Balancer with an SSL certificate. Advertise the LB's public IP to on-premises via BGP over Interconnect.",
+   "B": "Deploy an Internal HTTP(S) Load Balancer (ILB) in the VPC. The ILB gets a private IP from the VPC subnet. Ensure the Cloud Router advertises this private IP subnet to on-premises via BGP over the Interconnect VLAN attachment. On-premises users route HTTP traffic to the ILB's private IP.",
+   "C": "Deploy an External HTTPS Load Balancer and configure a VPN tunnel from on-premises to the LB's anycast IP.",
+   "D": "Use Cloud Armor to restrict the Global HTTPS LB to only accept connections from the on-premises IP range."
+  }
+ },
+ {
+  "id": "M04-Q50",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is completing a cloud security risk assessment. The risk assessor asks: 'Given that your data is stored on Google's shared infrastructure, how do you prevent other Google Cloud customers from accessing your data?' Which response correctly describes the technical isolation mechanisms in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP uses multiple layers of isolation to prevent cross-tenant data access: (1) Encryption at rest — all customer data is encrypted, and with CMEK, only the customer's keys can decrypt it. (2) IAM — strict identity and access management enforced at the API layer means only principals with explicit IAM grants can access resources. (3) Hypervisor isolation — VMs run in hardware-enforced isolation (VM memory is not accessible to other VMs on the same physical host). Other GCP customers cannot access your data — they would need valid GCP credentials with IAM permissions on your specific resources. A is wrong: GCP uses SHARED physical infrastructure (multi-tenancy) with logical and cryptographic isolation — not physical isolation per customer. C is wrong: ToS acceptance doesn't technically prevent cross-tenant access — the technical isolation mechanisms (B) do. D is wrong: GCP data centers serve multiple customers from multiple organizations.",
+  "options": {
+   "A": "Google provides physical isolation — each GCP customer has dedicated physical hardware that is not shared with other customers.",
+   "B": "GCP uses cryptographic and logical isolation: data is encrypted at rest using per-customer encryption keys, projects provide IAM-enforced access isolation, and VMs run in hardware-enforced hypervisor isolation (with Confidential VMs adding memory encryption). Other Google Cloud customers cannot access your data without your IAM-granted credentials — the shared physical infrastructure doesn't grant cross-tenant data access.",
+   "C": "GCP customers implicitly trust each other because all customers have agreed to Google's Terms of Service, which includes data isolation guarantees.",
+   "D": "Each GCP organization is in a separate physical data center from other organizations, providing geographic isolation."
+  }
+ },
+ {
+  "id": "M05-Q01",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team is auditing service account usage. They discover a service account key that was created 2 years ago and has never been used (no API calls, no token exchanges). The key is still active. What does this situation indicate, and what is the appropriate action?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: An unused SA key is a security risk because: (1) The key may have been exfiltrated at creation time and is being held for future use by an attacker. (2) 'Never used' doesn't mean 'never stolen' — the key exists as a persistent credential. (3) There's no operational justification for keeping a key that has never been used. The key should be deleted immediately (eliminating the risk). IAM Recommender can flag SA keys past their recommended age. A is wrong: An unused key represents an unmonitored, persistent credential risk — 'not currently used' doesn't mean 'not dangerous'. C is wrong: The SA itself may be needed for future automated tasks — only the specific unused key should be deleted. D is wrong: Waiting 30 more days while a potentially compromised key remains active introduces unnecessary risk.",
+  "options": {
+   "A": "An unused SA key is harmless — if no one is using it, there's no risk. Leave it in place.",
+   "B": "An unused SA key represents a persistent, unmonitored attack surface. If the key file was ever exfiltrated but not yet used, it remains a valid credential. The appropriate action is to delete the unused key immediately. Additionally, implement IAM Recommender monitoring for SA keys and enable an alert for SA keys older than 90 days.",
+   "C": "An unused SA key means the service account itself is not needed. Delete the entire service account.",
+   "D": "Enable Cloud Audit Logs for the SA and wait 30 days to confirm it's truly unused before deleting."
+  }
+ }
+]

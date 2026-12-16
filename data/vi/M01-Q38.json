@@ -1,0 +1,146 @@
+{
+ "id": "M01-Q38",
+ "subdomain": "1.2",
+ "topic": "Service accounts & keys",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty đang chạy một VM Compute Engine cũ dùng default compute service account có quyền editor ở cấp project. Đội bảo mật muốn gia cố cấu hình này mà ít gây gián đoạn nhất cho ứng dụng đang chạy. HAI hành động nào trực tiếp giảm rủi ro bảo mật? (Chọn 2)",
+ "questionAnalysisVi": {
+  "problem": "Giảm quyền quá mức của default compute service account trên VM cũ mà không làm gián đoạn ứng dụng.",
+  "constraints": [
+   "Ít gián đoạn nhất cho ứng dụng đang chạy",
+   "Default compute SA đang có roles/editor",
+   "Phải trực tiếp giảm rủi ro"
+  ],
+  "testedKnowledge": "Least privilege cho service account và vai trò của access scopes trên VM."
+ },
+ "keywords": [
+  {
+   "term": "default compute service account",
+   "noteVi": "→ mặc định thường có roles/editor"
+  },
+  {
+   "term": "project editor permissions",
+   "noteVi": "→ quyền quá rộng, cần least privilege"
+  },
+  {
+   "term": "minimal disruption",
+   "noteVi": "→ loại vô hiệu hoá SA toàn project (B)"
+  },
+  {
+   "term": "directly reduce the security risk",
+   "noteVi": "→ loại Shielded VM vì không liên quan IAM"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Thay roles/editor bằng custom role chỉ chứa quyền ứng dụng thật sự dùng (có thể dựa vào role recommendations) giảm mạnh blast radius nếu SA bị chiếm. Không cần dừng VM.",
+   "whenToUse": "Khi một service account đang có basic role và cần áp dụng least privilege."
+  },
+  "C": {
+   "isCorrect": true,
+   "explanation": "Access scopes giới hạn token do metadata server cấp, tạo thêm lớp giới hạn trên IAM: kể cả SA có quyền rộng, token chỉ gọi được API trong scope. Lưu ý đổi scope yêu cầu dừng VM tạm thời, và Google khuyến nghị lâu dài dùng SA riêng với IAM tối thiểu thay vì dựa vào scope.",
+   "whenToUse": "Khi cần giới hạn nhanh API mà VM được gọi trong lúc chưa tách được service account riêng."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Vô hiệu hoá default compute SA ảnh hưởng mọi VM và dịch vụ khác trong project đang dùng nó, gây gián đoạn trái với yêu cầu đề.",
+   "whenToUse": "Trong project mới chưa có workload, dùng Org Policy `iam.automaticIamGrantsForDefaultServiceAccounts` và SA do người dùng quản lý ngay từ đầu."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Shielded VM bảo vệ chống rootkit, bootkit lúc khởi động, không giảm rủi ro quyền IAM quá mức của SA.",
+   "whenToUse": "Khi mối lo là toàn vẹn boot và firmware của VM."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Default compute SA trong project cũ thường được cấp **roles/editor** tự động; nên thay bằng SA riêng và quyền tối thiểu.",
+  "**Access scopes** là cơ chế legacy giới hạn token OAuth của VM; quyền hiệu lực = giao của IAM và scope.",
+  "Đổi service account hoặc scope của VM yêu cầu dừng VM.",
+  "Org Policy `iam.automaticIamGrantsForDefaultServiceAccounts` ngăn cấp editor tự động cho default SA.",
+  "IAM Recommender đề xuất thu hẹp quyền dựa trên mức sử dụng thực tế."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Access scopes vs IAM roles",
+   "differenceVi": "IAM quyết định SA được làm gì; scope giới hạn token của VM gọi được API nào. Quyền thực tế là phần giao."
+  },
+  {
+   "services": "Shielded VM vs IAM hardening",
+   "differenceVi": "Shielded VM bảo vệ toàn vẹn boot; IAM hardening giảm quyền khi bị chiếm quyền."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề có default compute SA + editor + minimal disruption → giảm quyền IAM và thu hẹp scope, không vô hiệu hoá SA.",
+  "eliminationKeywords": [
+   "Disable ... entirely → loại do gián đoạn",
+   "Shielded VM → loại vì không liên quan quyền"
+  ],
+  "traps": [
+   "Nghĩ vô hiệu hoá default SA là an toàn nhất mà quên tác động tới workload khác"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Gia cố quyền của VM cũ",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Ứng dụng trên VM",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Metadata server cấp token",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Access scope hẹp",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Custom role tối thiểu",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Chỉ gọi được API cần thiết",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Service accounts for Compute Engine",
+   "url": "https://cloud.google.com/compute/docs/access/service-accounts"
+  },
+  {
+   "title": "Best practices for using service accounts",
+   "url": "https://cloud.google.com/iam/docs/best-practices-service-accounts"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Đáp án A+C chấp nhận được. Lưu ý access scopes là cơ chế legacy và việc đổi scope cần dừng VM; khuyến nghị hiện tại là dùng service account riêng với IAM tối thiểu."
+ }
+}

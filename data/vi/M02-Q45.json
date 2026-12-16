@@ -1,0 +1,136 @@
+{
+  "id": "M02-Q45",
+  "subdomain": "5.1",
+  "topic": "Shared responsibility model",
+  "difficulty": "medium",
+  "questionTranslationVi": "Theo mô hình trách nhiệm chia sẻ (shared responsibility model) của GCP, một khách hàng đang triển khai workload trên Cloud SQL (dịch vụ cơ sở dữ liệu PaaS được quản lý hoàn toàn). Điều nào sau đây là trách nhiệm của khách hàng? (Chọn đáp án KHÔNG thuộc trách nhiệm của Google.)",
+  "questionAnalysisVi": {
+    "problem": "Xác định phần việc bảo mật thuộc về khách hàng khi dùng dịch vụ PaaS Cloud SQL.",
+    "constraints": [
+      "Dịch vụ được quản lý hoàn toàn (PaaS)",
+      "Chọn việc KHÔNG phải trách nhiệm của Google"
+    ],
+    "testedKnowledge": "Ranh giới trách nhiệm giữa Google và khách hàng với dịch vụ managed: Google lo hạ tầng, OS, engine; khách hàng lo dữ liệu, quyền truy cập, cấu hình."
+  },
+  "keywords": [
+    {
+      "term": "shared responsibility model",
+      "noteVi": "→ phân định trách nhiệm Google/khách hàng"
+    },
+    {
+      "term": "fully managed database PaaS",
+      "noteVi": "→ Google lo OS, patch, hạ tầng"
+    },
+    {
+      "term": "NOT Google's responsibility",
+      "noteVi": "→ tìm việc liên quan dữ liệu và quyền truy cập"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud SQL là dịch vụ managed: Google vá OS và nâng cấp engine cho VM bên dưới (khách hàng chỉ chọn maintenance window). Vì vậy đây là trách nhiệm của Google, không phải đáp án.",
+      "whenToUse": "Vá OS là trách nhiệm của khách hàng khi tự chạy database trên Compute Engine (IaaS)."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Quyền ở cấp database (user SQL, GRANT, SELECT-only cho người dùng báo cáo) do DBA của khách hàng cấu hình. Google không biết ai cần quyền gì trong schema của bạn, nên áp dụng least privilege trong database hoàn toàn là trách nhiệm khách hàng.",
+      "whenToUse": "Đúng cho mọi dịch vụ managed: khách hàng luôn chịu trách nhiệm về dữ liệu, danh tính và quyền truy cập, kể cả khi hạ tầng do Google quản lý."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "An ninh vật lý data center luôn là trách nhiệm của Google với mọi dịch vụ GCP, bất kể IaaS, PaaS hay SaaS.",
+      "whenToUse": "Không có tình huống nào trên GCP mà khách hàng chịu trách nhiệm an ninh vật lý; chỉ đúng khi khách hàng tự vận hành data center on-premises."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cơ chế HA failover sang standby là tính năng managed do Google phát hiện lỗi và tự chuyển đổi. Lưu ý HA của Cloud SQL là theo zone trong một region; khách hàng chỉ cần bật HA, còn việc failover vận hành do Google đảm nhận.",
+      "whenToUse": "Khách hàng chịu trách nhiệm cho DR khi chọn kiến trúc: bật HA, tạo cross-region read replica và tự thực hiện promote replica khi cả region gặp sự cố."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IaaS: khách hàng lo OS, patch, mạng; PaaS: Google lo OS và runtime; khách hàng luôn lo dữ liệu và quyền truy cập.",
+    "Cloud SQL: Google vá, backup tự động theo cấu hình, HA failover; khách hàng quản lý user database, IAM, mạng (Private IP), SSL.",
+    "An ninh vật lý luôn thuộc Google.",
+    "Khách hàng chọn cấu hình (bật HA, backup, CMEK) nhưng Google vận hành cơ chế."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud SQL IAM vs database user privileges",
+      "differenceVi": "IAM (roles/cloudsql.client...) kiểm soát truy cập vào instance; GRANT trong SQL kiểm soát quyền trên bảng/schema."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi shared responsibility với dịch vụ managed → chọn việc liên quan dữ liệu, user, quyền truy cập, cấu hình.",
+    "eliminationKeywords": [
+      "physical security → luôn của Google",
+      "OS patches trên PaaS → Google",
+      "managed failover → Google"
+    ],
+    "traps": [
+      "Nhầm HA failover là việc khách hàng phải tự vận hành",
+      "Đọc lướt bỏ qua chữ NOT trong đề"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Trách nhiệm trên Cloud SQL",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Google",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Hạ tầng, OS patch, HA failover",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Khách hàng (DBA)",
+        "kind": "actor"
+      },
+      {
+        "id": "n4",
+        "label": "User và GRANT trong database",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Least privilege trong SQL",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "quản lý"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "cấu hình"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Shared responsibilities and shared fate on Google Cloud",
+      "url": "https://cloud.google.com/architecture/framework/security/shared-responsibility-shared-fate"
+    },
+    {
+      "title": "Cloud SQL for MySQL users",
+      "url": "https://cloud.google.com/sql/docs/mysql/users"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án B đúng. Lưu ý nhỏ: đáp án D nói 'regional outage' nhưng HA của Cloud SQL là failover giữa các zone; sự cố cả region cần cross-region replica do khách hàng chủ động promote."
+  }
+}

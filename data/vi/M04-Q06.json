@@ -1,0 +1,140 @@
+{
+  "id": "M04-Q06",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "medium",
+  "questionTranslationVi": "Môi trường GCP của một công ty dùng Org Policy 'iam.automaticIamGrantsForDefaultServiceAccounts' ở trạng thái enforce (tắt việc tự cấp quyền). Một kỹ sư báo rằng App Engine default service account mới tạo KHÔNG được tự động cấp quyền editor. Vì mục đích migration, họ cần bật lại hành vi cũ này cho CHỈ một project. Làm thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần ngoại lệ cho một project duy nhất đối với một boolean Org Policy đang enforce ở cấp tổ chức.",
+    "constraints": [
+      "Chỉ **một** project",
+      "Khôi phục **hành vi tự động** cũ",
+      "Không thay đổi phần còn lại của tổ chức"
+    ],
+    "testedKnowledge": "Kế thừa và override Organization Policy trong resource hierarchy."
+  },
+  "keywords": [
+    {
+      "term": "for JUST one project",
+      "noteVi": "→ override ở cấp project"
+    },
+    {
+      "term": "re-enable this legacy behavior",
+      "noteVi": "→ khôi phục hành vi tự động, không phải gán thủ công"
+    },
+    {
+      "term": "set to enforce",
+      "noteVi": "→ boolean constraint"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Boolean constraint có thể được override ở node con. Đặt `iam.automaticIamGrantsForDefaultServiceAccounts` là not enforced ở cấp project giúp đúng project đó quay lại hành vi tự cấp roles/editor, các project khác vẫn giữ enforce. Người thực hiện cần `roles/orgpolicy.policyAdmin`.",
+      "whenToUse": "Phù hợp mỗi khi cần ngoại lệ có kiểm soát cho một project/folder trong khi vẫn giữ policy mặc định toàn tổ chức."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Gán thủ công roles/editor cho SA cho kết quả quyền tương tự nhưng không khôi phục **hành vi tự động** như đề yêu cầu; đồng thời là cấp quyền rộng một cách thủ công, khó theo dõi.",
+      "whenToUse": "Phù hợp khi ứng dụng chỉ cần một số quyền cụ thể: tốt hơn nữa là gán role hẹp thay vì roles/editor, và giữ Org Policy enforce."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Project mới vẫn nằm dưới organization và kế thừa cùng Org Policy, nên xoá và tạo lại không thay đổi gì; còn gây gián đoạn và mất tài nguyên.",
+      "whenToUse": "Hầu như không bao giờ đúng; chỉ cân nhắc tạo project ngoài tổ chức (không khuyến nghị) nếu hoàn toàn tách biệt quản trị."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Org Policy do chính khách hàng quản lý; Google Support không tắt policy hộ. Người có quyền Organization Policy Administrator tự override được.",
+      "whenToUse": "Liên hệ Support chỉ hợp lý với vấn đề nền tảng, quota hoặc khi không còn ai có quyền quản trị tổ chức."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Org Policy được kế thừa từ organization → folder → project, và có thể override ở node con nếu có quyền.",
+    "Boolean constraint: enforce true/false; list constraint: allow/deny values, có thể merge với cha (inheritFromParent).",
+    "`iam.automaticIamGrantsForDefaultServiceAccounts` ngăn default SA tự nhận roles/editor; tổ chức mới tạo sau 2024 bật sẵn (secure-by-default).",
+    "Quyền quản lý Org Policy: `roles/orgpolicy.policyAdmin`."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs IAM",
+      "differenceVi": "Org Policy giới hạn cấu hình/hành vi tài nguyên; IAM quyết định ai được làm gì."
+    },
+    {
+      "services": "Override vs Exemption bằng tag",
+      "differenceVi": "Override đặt policy riêng ở project; conditional policy theo tag cho phép ngoại lệ dựa trên tag gắn vào tài nguyên."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'chỉ một project cần ngoại lệ với Org Policy' → override ở cấp project (hoặc conditional policy theo tag).",
+    "eliminationKeywords": [
+      "Google Support → loại",
+      "recreate project → loại vì vẫn kế thừa"
+    ],
+    "traps": [
+      "Chọn B vì kết quả quyền giống nhau nhưng không đúng yêu cầu 'khôi phục hành vi tự động'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Override Org Policy cho một project",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Organization: enforce",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Folder",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Project migration: not enforced",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Default SA nhận roles/editor",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Các project khác vẫn enforce",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "kế thừa"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "override"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n2",
+        "to": "n5",
+        "label": "kế thừa"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Organization Policy Service overview",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

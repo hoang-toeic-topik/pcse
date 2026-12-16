@@ -1,0 +1,62 @@
+{
+  "id": "M04-Q47",
+  "subdomain": "2.2",
+  "topic": "VPC design, Shared VPC & VPC peering",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty có Shared VPC với một host project và 10 service project. Cả 10 service project dùng chung subnet từ host project. Nhóm bảo mật phát hiện một VM trong service project A đang gửi lưu lượng tới một VM trong service project B. Không có firewall rule nào cho phép rõ ràng điều này. Tại sao lưu lượng vẫn đi được, và nên hạn chế nó như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Giải thích vì sao VM ở hai service project khác nhau giao tiếp được trong Shared VPC và cách chặn.",
+    "constraints": ["Không có rule allow tường minh", "Các service project dùng chung một mạng VPC của host project"],
+    "testedKnowledge": "Bản chất Shared VPC (một mạng duy nhất) và firewall rule quản lý ở host project."
+  },
+  "keywords": [
+    {"term": "Shared VPC", "noteVi": "→ một VPC duy nhất, các service project không bị cô lập mạng"},
+    {"term": "no explicit firewall rule allowing this", "noteVi": "→ có rule cho phép nội bộ (vd: default-allow-internal) hoặc rule rộng"},
+    {"term": "how should it be restricted", "noteVi": "→ firewall rule ở host project"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "Trong Shared VPC, mọi VM của các service project nằm trên cùng một mạng VPC của host project nên không có ranh giới mạng giữa các project. Cần firewall rule ở host project (theo network tag hoặc tốt hơn là service account) để chặn A → B. Lưu ý: thực tế implied ingress rule là deny; lưu lượng đi được thường do rule kiểu default-allow-internal hoặc rule nội bộ rộng.", "whenToUse": "Khi cần phân đoạn lưu lượng giữa các nhóm workload dùng chung Shared VPC."},
+    "B": {"isCorrect": false, "explanation": "Lưu lượng giữa service project không bị chặn theo project; chúng dùng chung một mạng, và không thể peering giữa các service project trong cùng Shared VPC.", "whenToUse": "Mô tả này chỉ gần đúng khi mỗi nhóm có VPC riêng biệt, khi đó cần VPC Peering hoặc kết nối khác để giao tiếp."},
+    "C": {"isCorrect": false, "explanation": "Shared VPC không tự tạo VPC Peering; service project gắn trực tiếp vào mạng của host project.", "whenToUse": "VPC Peering phù hợp khi cần kết nối hai VPC riêng biệt (có thể khác tổ chức) qua IP nội bộ."},
+    "D": {"isCorrect": false, "explanation": "Billing account không ảnh hưởng gì đến kết nối mạng trong Shared VPC.", "whenToUse": "Không có tình huống nào billing account quyết định kết nối mạng; billing chỉ liên quan đến chi phí."}
+  },
+  "coreKnowledgeVi": [
+    "Shared VPC: host project sở hữu mạng; service project chạy tài nguyên trên subnet được chia sẻ.",
+    "Firewall rule của Shared VPC được quản lý ở **host project** (hoặc qua hierarchical/network firewall policy).",
+    "Implied rules: allow egress, deny ingress; mạng default có thêm rule **default-allow-internal**.",
+    "Nên dùng firewall rule theo **service account** thay vì network tag để phân đoạn chặt chẽ hơn."
+  ],
+  "confusingServicesVi": [
+    {"services": "Shared VPC vs VPC Peering", "differenceVi": "Shared VPC: một mạng dùng chung giữa nhiều project; VPC Peering: nối hai mạng riêng biệt, không bắc cầu (non-transitive)."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về lưu lượng giữa service project trong Shared VPC → nhớ rằng chúng cùng một mạng, kiểm soát bằng firewall.",
+    "eliminationKeywords": ["peering between service projects → loại", "billing account → loại"],
+    "traps": ["Nghĩ ranh giới project là ranh giới mạng."]
+  },
+  "flowDiagram": {
+    "title": "Phân đoạn lưu lượng trong Shared VPC",
+    "nodes": [
+      {"id": "n1", "label": "VM service project A", "kind": "resource"},
+      {"id": "n2", "label": "Shared VPC (host project)", "kind": "service"},
+      {"id": "n3", "label": "Firewall deny A → B", "kind": "control"},
+      {"id": "n4", "label": "VM service project B", "kind": "resource"},
+      {"id": "n5", "label": "Lưu lượng bị chặn", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n5", "label": "khớp rule"},
+      {"from": "n3", "to": "n4", "label": "chỉ khi được phép"}
+    ]
+  },
+  "references": [
+    {"title": "Shared VPC overview", "url": "https://cloud.google.com/vpc/docs/shared-vpc"},
+    {"title": "VPC firewall rules", "url": "https://cloud.google.com/firewall/docs/firewalls"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án A đúng về bản chất. Lưu ý chi tiết: implied ingress rule của VPC là deny; 'allow all internal' chỉ là rule default-allow-internal trong mạng default hoặc rule do admin tạo."
+  }
+}

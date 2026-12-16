@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-402",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Run - Data Access Logs",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Logging Data Access Log' for Cloud Run and what security information does it provide?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run Data Access Logs (run.googleapis.com DATA_READ/DATA_WRITE): (1) Must be explicitly enabled in IAM Audit Config; (2) Records: invoker identity (service account or user), HTTP path, response status; (3) Security use: 'which service accounts are calling my Cloud Run service?' 'Were there any 403 errors indicating unauthorized access attempts?'; (4) Combined with Admin Activity Logs (service deployment events), provides full Cloud Run audit trail; (5) Critical for compliance: demonstrates who accessed production services and when.\n\nElimination: A is wrong — CPU/memory are Cloud Monitoring metrics; Data Access Logs capture invocation audit trails. C is wrong — Cloud Run Data Access Logs are off by default; they must be enabled in the IAM Audit Config section. D is wrong — Data Access Logs capture all invocations, not just errors.",
+  "options": {
+   "A": "Cloud Run Data Access Logs show CPU and memory usage",
+   "B": "Cloud Run Data Access Logs record every service invocation including: who called the service (principal), HTTP method and path, response code, and latency — enabling audit trails for service-to-service calls and detecting unauthorized access attempts",
+   "C": "Cloud Run Data Access Logs are automatically enabled",
+   "D": "Cloud Run Data Access Logs only capture errors"
+  }
+ },
+ {
+  "id": "S4-403",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Artifact Registry - Regional Repositories",
+  "difficulty": "medium",
+  "question": "What is the security benefit of 'Artifact Registry - Regional Repositories' versus global repositories?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Regional Artifact Registry security: (1) Data residency: container images stored only in specified GCP region (e.g., europe-west1); (2) Compliance: GDPR, data sovereignty laws requiring data stays in specific jurisdiction; (3) Latency: reduced pull time for regional deployments; (4) Network control: VPC Service Controls can be applied per-region; (5) Disaster recovery: multi-region repositories spread data across regions for resilience. For security-sensitive environments: use regional repositories in the same region as your GKE clusters and enforce via Organization Policy.\n\nElimination: A is wrong — while regional repos may be faster for local deployments, the primary security benefit is data residency and compliance. C is wrong — vulnerability scanning applies equally to regional and multi-region repositories. D is wrong — Binary Authorization works with any Artifact Registry repository regardless of region type.",
+  "options": {
+   "A": "Regional repositories are faster than global ones",
+   "B": "Regional repositories ensure container images are stored and served from a specific geographic region — satisfying data residency requirements (e.g., EU data must stay in EU) and reducing the attack surface of image distribution",
+   "C": "Regional repositories automatically apply stricter vulnerability scanning",
+   "D": "Regional repositories are required for Binary Authorization"
+  }
+ },
+ {
+  "id": "S4-404",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Log-Based Alerts vs ETD - Selection Criteria",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Logging - Log-based Alerting vs SCC ETD' — when should you use each?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When to use each: Log-Based Alerts: (1) 'Alert me when bucket is deleted' — one log entry type, precise filter; (2) 'Alert me when Owner role is granted' — specific protoPayload.methodName; (3) Custom business-specific events ('alert when this specific API endpoint returns 500'); (4) Very low latency (seconds). ETD: (1) 'Detect cryptomining' — requires threat intel IP list, pattern across multiple log sources; (2) 'Unusual geography' — requires behavioral baseline and historical comparison; (3) 'Brute force' — pattern of multiple events over time window; (4) Google continuously updates ETD rules with new threat intelligence.\n\nElimination: A is wrong — they serve fundamentally different purposes; the choice depends on detection complexity. C is wrong — Log-Based Alerts are available to all tiers; ETD is a Premium feature. D is wrong — Log-Based Alerts can be faster for single events; ETD may have slightly higher latency for pattern-based detection.",
+  "options": {
+   "A": "They are interchangeable; use whichever is cheaper",
+   "B": "Log-Based Alerts: for SPECIFIC, WELL-DEFINED single-event detections (bucket deleted, Owner role granted) with precise log filters; ETD: for COMPLEX BEHAVIORAL PATTERNS across log sources that require Google threat intelligence and ML (cryptomining, unusual geography, brute force)",
+   "C": "Log-Based Alerts require Premium tier; ETD is free",
+   "D": "ETD has lower latency than Log-Based Alerts"
+  }
+ },
+ {
+  "id": "S4-405",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Artifact Registry Integration",
+  "difficulty": "medium",
+  "question": "What is the purpose of 'Cloud Build - Artifact Export' to Artifact Registry and its security implications?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build → Artifact Registry flow: (1) Build SA has roles/artifactregistry.writer; (2) Build step 'docker push' or Cloud Build built-in 'images:' field pushes to registry; (3) Push event triggers Container Analysis scan automatically; (4) Scan results stored as Occurrences in Container Analysis; (5) Attestation script queries findings, creates attestation if clean; (6) Developers have read-only access to registry — cannot bypass pipeline by pushing directly; (7) Every push generates an Admin Activity Log entry (who pushed what, when).\n\nElimination: A is wrong — build logs are stored in Cloud Logging; Artifact Export is about pushing container images. C is wrong — Container Analysis scans are triggered by the push; there's no automatic Cloud Storage backup. D is wrong — images pushed to Artifact Registry can be used by Cloud Run, GCE, and other platforms too.",
+  "options": {
+   "A": "Artifact Export backs up build logs",
+   "B": "After building a container image, Cloud Build pushes it to Artifact Registry — this push triggers Container Analysis scanning and makes the image available for Binary Authorization attestation; the Artifact Registry IAM controls ensure only the build SA can push, not developers directly",
+   "C": "Artifact Export creates a backup in Cloud Storage automatically",
+   "D": "Artifact Export is required only for GKE deployments"
+  }
+ },
+ {
+  "id": "S4-406",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC SHA - SSL Policy Finding",
+  "difficulty": "medium",
+  "question": "What is the SCC finding 'WEAK_SSL_POLICY' and how should it be remediated?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "WEAK_SSL_POLICY remediation: (1) SHA scans Cloud Load Balancer SSL policies; (2) Flags policies allowing: TLS 1.0, TLS 1.1, weak cipher suites (RC4, 3DES); (3) Remediation: create/update SSL policy with MODERN profile (TLS 1.2 min, current cipher suites) or RESTRICTED (TLS 1.2 min, most secure cipher suites); (4) Apply to all load balancers; (5) Test: verify existing clients can still connect (may break IE 11 or very old mobile clients); (6) Compliance: PCI-DSS, HIPAA require TLS 1.2+ minimum.\n\nElimination: A is wrong — SSH key strength is a separate security concern; this is about HTTPS/TLS on load balancers. C is wrong — WEAK_SSL_POLICY applies to Cloud Load Balancers; Cloud SQL uses a separate connection security mechanism. D is wrong — weak TLS configurations are significant vulnerabilities enabling downgrade attacks.",
+  "options": {
+   "A": "It indicates a VM has weak SSH key encryption",
+   "B": "SCC SHA detects Google Cloud load balancers using SSL/TLS policies that allow deprecated protocols (TLS 1.0/1.1) or weak cipher suites — remediated by updating the SSL policy to use MODERN or RESTRICTED preset (TLS 1.2+ minimum, strong cipher suites only)",
+   "C": "WEAK_SSL_POLICY applies only to Cloud SQL",
+   "D": "TLS policy on load balancers is not a security concern"
+  }
+ },
+ {
+  "id": "S4-407",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Registry Allowlist Patterns",
+  "difficulty": "hard",
+  "question": "What is 'Binary Authorization - Image Allowlist by Registry Path Pattern' and when is it used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization allowlist patterns: (1) Format: 'gcr.io/google-containers/**' permits any image from that path; (2) Use cases: Kubernetes system components (kube-proxy, CoreDNS) — Google manages these, customer cannot attest them; third-party cert-manager, external-dns operators from trusted sources; (3) Best practice: be as specific as possible (prefer 'quay.io/jetstack/cert-manager-controller:v1.13.0' over 'quay.io/**'); (4) Trade-off: every allowlist entry is a gap in the attestation requirement — minimize allowlist entries; (5) Review allowlist entries regularly.\n\nElimination: A is wrong — allowlist patterns PERMIT images without attestation, not block them. C is wrong — allowlist patterns bypass attestation requirements; they are different mechanisms. D is wrong — allowlist patterns support any registry (gcr.io, quay.io, docker.io, Artifact Registry).",
+  "options": {
+   "A": "Registry path patterns block images from specific registries",
+   "B": "Allowlist patterns permit deployment of images from specific registry paths without requiring attestations — used for: Google-managed system images (gcr.io/google-containers/**), trusted third-party operators (quay.io/jetstack/**), or emergency scenarios where attestation infrastructure is unavailable",
+   "C": "Registry path allowlists are the same as attestation requirements",
+   "D": "Registry path patterns are only for Google Container Registry (GCR)"
+  }
+ },
+ {
+  "id": "S4-408",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Audit Logs - gRPC Status Codes",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Logging - protoPayload.status.code' and how is it used in security investigations?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "gRPC status codes in audit logs: (1) 0 = OK (success); (2) 7 = PERMISSION_DENIED; (3) 5 = NOT_FOUND; (4) 3 = INVALID_ARGUMENT; (5) Security query: protoPayload.status.code=7 AND protoPayload.authenticationInfo.principalEmail='user@example.com' — find all PERMISSION_DENIED errors for a specific user (indicates they're attempting to access things they're not authorized to access); (6) Pattern: many PERMISSION_DENIED from the same principal in a short time = potential privilege escalation attempt or attacker probing permissions.\n\nElimination: A is wrong — HTTP response codes are in HTTP access logs; gRPC status codes are in Cloud Audit Logs protoPayload. C is wrong — status.code is present in all Cloud Audit Log entries (Admin Activity and Data Access). D is wrong — status codes appear in Admin Activity Logs (always on) as well as Data Access Logs.",
+  "options": {
+   "A": "status.code is the HTTP response code of API calls",
+   "B": "In Cloud Audit Logs, protoPayload.status.code is the gRPC status code of the API call — code 0 means SUCCESS; non-zero means FAILURE (7=PERMISSION_DENIED, 5=NOT_FOUND, 3=INVALID_ARGUMENT) — filtering for PERMISSION_DENIED reveals unauthorized access attempts",
+   "C": "status.code is only relevant for BigQuery audit logs",
+   "D": "status.code requires Data Access Logs to be enabled"
+  }
+ },
+ {
+  "id": "S4-409",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Run - Min Instances Security",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'Cloud Run - Min Instances' from a security perspective?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run min instances security considerations: (1) Always warm = always potential attack target; (2) With min=0: service scales to zero when idle (reduces attack surface during quiet periods, but cold start on first request); (3) With min>0: predictable latency but constant attack surface; (4) Security mitigation: combine with ingress controls (internal-only or load-balancer ingress), authentication (IAM invocation control), and Binary Authorization; (5) For incident response: min>0 means services respond immediately to containment commands without cold-start delays.\n\nElimination: A is wrong — min instances have security implications regarding attack surface exposure and incident response readiness. C is wrong — Container Threat Detection is configured at the cluster level, not at the Cloud Run service level. D is wrong — Binary Authorization checks happen on each new revision deployment regardless of min instances.",
+  "options": {
+   "A": "Min instances prevent cold starts but have no security relevance",
+   "B": "Setting min instances > 0 ensures a Cloud Run service is always 'warm' — security implication: predictable startup behavior (no cold-start delay during incident response), but also means an attack vector is always listening; should be combined with proper ingress controls",
+   "C": "Min instances automatically enable Container Threat Detection",
+   "D": "Min instances bypass Binary Authorization checks"
+  }
+ },
+ {
+  "id": "S4-410",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - False Positive Handling",
+  "difficulty": "medium",
+  "question": "What is the 'SCC - Mark as False Positive' workflow and when is it appropriate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC false positive workflow: (1) Finding appears: 'PUBLIC_BUCKET' for a CDN/public-assets bucket; (2) Security engineer reviews: this bucket SHOULD be public (website assets); (3) Action: mute the specific finding (or create a mute rule for 'PUBLIC_BUCKET on buckets labeled public-cdn=true'); (4) Result: finding removed from active dashboard; SHA continues running; if the bucket ACL changes to wrong settings, a NEW finding appears; (5) Audit: all mutes are recorded with who muted them and when. Muting ≠ deleting; the finding remains in history.\n\nElimination: A is wrong — muting is the SCC mechanism for false positives; it doesn't delete findings. C is wrong — muted findings don't automatically unmute; they stay muted until manually unmuted or the mute rule is removed. D is wrong — customers can mute their own findings.",
+  "options": {
+   "A": "False positive marking permanently deletes the finding",
+   "B": "SCC's 'Mute' feature effectively handles false positives — a security engineer reviews a finding, determines it's a known acceptable exception (not a real risk), mutes it with a justification, and it disappears from active findings without deleting the finding record",
+   "C": "False positives in SCC automatically expire after 30 days",
+   "D": "Only Google can mark findings as false positives"
+  }
+ },
+ {
+  "id": "S4-411",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Secret Manager Integration",
+  "difficulty": "medium",
+  "question": "What is the security significance of 'Cloud Build - Inline Secrets from Secret Manager'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build + Secret Manager: (1) In cloudbuild.yaml: availableSecrets section references Secret Manager secret versions; (2) Secret is mounted as environment variable (not logged) in the build step; (3) Security: secret value is never in plaintext in source code, build config, or build logs; (4) Access control: Cloud Build SA must have secretmanager.versions.access permission; (5) Rotation: update the Secret Manager secret version; next build automatically uses the new version; (6) Audit: every secret access is logged in Cloud Audit Logs (KMS/Secret Manager data access logs).\n\nElimination: A is wrong — Secret Manager is the SECURE method; environment variables in build config risk leakage in logs. C is wrong — Secret Manager has its own pricing but doesn't require a separate billing account. D is wrong — Secret Manager secrets can be rotated; Cloud Build uses the latest version automatically.",
+  "options": {
+   "A": "Inline secrets from Secret Manager are less secure than environment variables",
+   "B": "Cloud Build can access Secret Manager secrets and inject them as environment variables or files during a build — eliminating the need to store credentials in the build configuration, source code, or substitution variables (which appear in build logs)",
+   "C": "Secret Manager integration requires a separate billing account",
+   "D": "Cloud Build inline secrets cannot be rotated"
+  }
+ },
+ {
+  "id": "S4-412",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - _Required Bucket",
+  "difficulty": "hard",
+  "question": "What is the 'Cloud Logging - _Required log bucket' and what logs does it contain?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "_Required bucket properties: (1) Automatically created for every GCP project; (2) Contains: cloudaudit.googleapis.com/activity (Admin Activity) and cloudaudit.googleapis.com/system_event; (3) Cannot be deleted; (4) Retention locked at 400 days; (5) Cannot be excluded from this bucket; (6) Security guarantee: even if a malicious admin tries to disable all logging, these critical audit records persist; (7) Data Access Logs go to _Default bucket (not _Required) — only Admin Activity and System Events are in _Required.\n\nElimination: A is wrong — _Required contains only Admin Activity and System Event logs; application logs, Data Access logs, and VPC Flow logs go to _Default or custom buckets. C is wrong — _Required bucket retention is permanently locked at 400 days and cannot be modified. D is wrong — _Required bucket is created for every GCP project regardless of SCC tier.",
+  "options": {
+   "A": "_Required bucket contains all logs from all GCP services",
+   "B": "The _Required bucket stores Admin Activity Audit Logs and System Event Audit Logs — these CANNOT be excluded, routed away, or have retention modified (locked at 400 days); this ensures critical audit records are always available regardless of customer configuration",
+   "C": "_Required bucket can be configured with custom retention",
+   "D": "_Required bucket is only created for projects with SCC Premium"
+  }
+ },
+ {
+  "id": "S4-413",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Kubernetes RBAC - Complementing Binary Authorization",
+  "difficulty": "medium",
+  "question": "What is 'Kubernetes RBAC' and how does it complement Binary Authorization in GKE security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "RBAC + Binary Authorization complementarity: (1) RBAC: restrict who can create/delete pods, access Secrets, manage Services — limits the attack surface if a user account or service account is compromised; (2) Binary Authorization: ensure images being deployed have passed security checks — prevents deploying a vulnerable or malicious image even if the deployer has RBAC permission to create pods; (3) Together: RBAC says 'user X can create pods'; Binary Authorization says 'but only if the image has attestations'; both must pass. (4) Without RBAC: anyone can deploy (social engineering risk); without Binary Authorization: legitimate users can still deploy bad images.\n\nElimination: A is wrong — RBAC controls API resource access; Binary Authorization controls image deployment; they address different aspects. C is wrong — RBAC and Binary Authorization are fundamentally different controls (actor vs. artifact). D is wrong — RBAC and Binary Authorization checks are independent; both must be satisfied for a deployment to succeed.",
+  "options": {
+   "A": "Kubernetes RBAC controls which container images can run",
+   "B": "Kubernetes RBAC controls WHAT actions can be performed on Kubernetes API resources by which users/service accounts (who can create pods, access secrets, list nodes); Binary Authorization controls WHICH container images can be deployed; RBAC controls the actors, Binary Authorization controls the artifacts",
+   "C": "RBAC and Binary Authorization are the same control",
+   "D": "RBAC can override Binary Authorization decisions"
+  }
+ },
+ {
+  "id": "S4-414",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Log Injection Risk",
+  "difficulty": "expert",
+  "question": "What is 'Cloud Logging - Direct Writer Access' and why is it a security concern?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Log injection security risk: (1) roles/logging.logWriter grants ability to write any log entry to Cloud Logging; (2) Attack: compromised service with logWriter could inject fake audit entries (e.g., fake 'admin logged in from approved IP' to mask real unauthorized login); (3) Mitigation: grant logWriter only to legitimate application SAs that need to log; (4) Cloud Audit Logs (Admin Activity) are protected — they can only be written by GCP infrastructure, not by users with logWriter; (5) Monitor: regularly audit who has logWriter to detect unauthorized grants.\n\nElimination: A is wrong — log writing performance is not significantly affected by access controls. C is wrong — applications typically use the Cloud Logging client libraries which use the project's default SA; explicit logWriter grants should be minimal. D is wrong — while Cloud Logging provides secure transport, the content of logs can be fake if someone with write access injects entries.",
+  "options": {
+   "A": "Direct writer access improves log ingestion speed",
+   "B": "If a service account or user has roles/logging.logWriter, they can write ARBITRARY log entries to Cloud Logging — potentially injecting fake audit logs to confuse investigators or cover tracks; restrict log writing to only legitimate services and audit who has this permission",
+   "C": "Direct writer access is required for all applications to log",
+   "D": "Direct log writing is automatically encrypted and tamper-proof"
+  }
+ },
+ {
+  "id": "S4-415",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Repository Access Control",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Build - Approved Repositories' and how does it restrict which source repositories can trigger builds?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Repository restriction security: (1) IAM: grant roles/cloudbuild.builds.editor only to platform team (controls who can create/modify triggers); (2) Org Policy: constraints/cloudbuild.allowedIntegrations can restrict which repositories can connect to Cloud Build; (3) Developer workflow: developers push code to approved repos → triggers fire; they cannot create ad-hoc triggers; (4) Security benefit: prevents a developer from: connecting a personal repo with malicious build steps, creating a trigger that deploys unauthorized code; (5) Platform team maintains the approved repo → trigger mapping.\n\nElimination: A is wrong — Cloud Build does not automatically approve all repos; explicit connection and trigger setup is required. C is wrong — repository restrictions apply to both public and private repositories. D is wrong — GitHub repos must be explicitly connected to Cloud Build via GitHub App installation or mirroring.",
+  "options": {
+   "A": "Cloud Build automatically approves all repository connections",
+   "B": "Cloud Build triggers can be restricted to specific source repositories via IAM and trigger configuration — only approved repos (managed by platform/security team) can trigger production CI/CD pipelines; developers cannot create triggers for arbitrary repos without infrastructure team approval",
+   "C": "Repository restrictions only apply to public repositories",
+   "D": "All GitHub repositories automatically have Cloud Build access"
+  }
+ },
+ {
+  "id": "S4-416",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging vs GCS - Retention for Compliance",
+  "difficulty": "hard",
+  "question": "What is the difference between 'Cloud Logging Log Retention' and 'Cloud Storage WORM retention' for compliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Layered retention for compliance: Cloud Logging Bucket (locked): (1) Logs searchable via Logs Explorer and Log Analytics; (2) Custom retention up to 3650 days (10 years); (3) Locked = cannot reduce retention; (4) Higher cost than GCS. GCS Bucket Lock (locked retention policy): (1) Very cheap (Archive storage class); (2) Maximum retention flexibility (unlimited); (3) Objects cannot be deleted/modified until expiry; (4) Satisfies regulatory WORM requirements explicitly. Best: 90-day hot retention in locked Logging bucket (investigation use) + 7-year cold retention in locked GCS Archive (compliance).\n\nElimination: A is wrong — they operate at different layers with different cost/access tradeoffs. C is wrong — both are cryptographically locked and equally enforceable; GCS Bucket Lock is actually a stronger WORM guarantee. D is wrong — defense in depth with both ensures both accessibility and long-term compliance.",
+  "options": {
+   "A": "They are identical for compliance purposes",
+   "B": "Cloud Logging retention: configurable, can be LOCKED to prevent reduction (WORM-like for logs in Logging); Cloud Storage Bucket Lock: applies WORM to objects in GCS buckets; for maximum compliance, use BOTH — locked Cloud Logging bucket for hot search access AND locked GCS bucket for long-term archival",
+   "C": "Cloud Storage WORM is weaker than Cloud Logging retention",
+   "D": "Only one retention mechanism is needed for compliance"
+  }
+ },
+ {
+  "id": "S4-417",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Attestation Gap",
+  "difficulty": "hard",
+  "question": "What is the 'Attestation Gap' problem in Binary Authorization and how is it mitigated?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Attestation gap mitigation: (1) Container Analysis scan takes 1-5 minutes to complete after push; (2) If pipeline immediately tries to deploy, Binary Authorization blocks (no attestation yet); (3) Mitigation patterns: (a) Pipeline waits: poll Container Analysis API until scan completes → check no Critical findings → create attestation → then deploy; (b) Event-driven: subscribe to Container Analysis Pub/Sub topic, only proceed when findings event received; (c) Build-time scanning: run scan in Cloud Build BEFORE push, only push if clean; (4) timeout/retry logic in attestation scripts handles race conditions.\n\nElimination: A is wrong — the gap is about scan completion timing, not Binary Authorization performance. C is wrong — attestation gaps affect any deployment that happens before scan completion. D is wrong — Break Glass is for bypassing the policy in emergencies, not for normal attestation timing.",
+  "options": {
+   "A": "Attestation gaps occur when Binary Authorization is too slow",
+   "B": "The attestation gap is the window between when an image is pushed to the registry and when the Container Analysis scan completes and the attestation is created — during this window, the image cannot be deployed; mitigated by pipeline sequencing (wait for scan completion before proceeding)",
+   "C": "Attestation gaps only affect production deployments",
+   "D": "Attestation gaps require Break Glass to resolve"
+  }
+ },
+ {
+  "id": "S4-418",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Scope vs Data Access Logs",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Logging - Log Scope vs Data Access'? When do you need both?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Independent features serving different purposes: Log Scope: (1) Enables a single Logs Explorer query to search across 500 project log buckets; (2) No data movement; (3) Query access control. Data Access Logs: (1) Configures which API operations generate audit log entries (DATA_READ, DATA_WRITE, ADMIN_READ); (2) These entries flow into existing log buckets; (3) Only valuable if you can then FIND them in investigations. Need BOTH for: 'I want to search for ALL Data Access Log entries for our PII dataset across all 500 projects' → Data Access Logs must be enabled (so the entries exist) + Log Scope (so you can query across all projects).\n\nElimination: A is wrong — Log Scope is a query configuration; Data Access Logs is a log generation configuration. C is wrong — both are important; Data Access Logs without Log Scope means you can't efficiently search them across projects. D is wrong — enabling Data Access Logs doesn't create a Log Scope; they are independent configurations.",
+  "options": {
+   "A": "They are the same feature",
+   "B": "Log Scope: defines WHICH log buckets/projects are included in a query interface (enables cross-project searching); Data Access Logs: defines WHAT API operations are logged for auditing; both are needed when: (a) you want to SEARCH across many projects' logs AND (b) you need to audit READ/WRITE operations on sensitive data",
+   "C": "You only need Log Scope for compliance",
+   "D": "Data Access Logs automatically create a Log Scope"
+  }
+ },
+ {
+  "id": "S4-419",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Packer - Golden Image Pipeline Integration",
+  "difficulty": "medium",
+  "question": "What is 'Packer' used for in the Golden Image pipeline and how does it integrate with Cloud Build?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Packer in Golden Image pipeline: (1) Packer HCL/JSON template defines: source image (Ubuntu 22.04 LTS), builders (googlecompute), provisioners (shell scripts for patching, Ansible for CIS hardening), post-processors; (2) Cloud Build step: runs 'packer build image.pkr.hcl'; (3) Packer creates temporary builder VM in GCP; (4) Provisioners run: apt-get upgrade, CIS Level 2 hardening scripts, install Cloud Ops agent, install EDR agent; (5) Packer saves the resulting disk as a Compute Engine Custom Image; (6) Builder VM deleted; (7) Image name/family tagged for use in Instance Templates.\n\nElimination: A is wrong — Packer builds VM disk images; Docker builds container images. C is wrong — Packer builds images; vulnerability scanning is done by separate tools (Trivy or VM Manager after deployment). D is wrong — Packer is HashiCorp's open-source tool; it's not GCP-native but integrates well with Cloud Build.",
+  "options": {
+   "A": "Packer is a container build tool like Docker",
+   "B": "Packer (by HashiCorp) is a VM image builder tool; in the Golden Image pipeline: Cloud Build triggers Packer which starts a builder VM, runs provisioners (shell scripts, Ansible) to install packages and apply CIS hardening, creates a Compute Engine Custom Image, and deletes the builder VM",
+   "C": "Packer is used to scan VM images for vulnerabilities",
+   "D": "Packer is GCP-native and part of Cloud Build"
+  }
+ },
+ {
+  "id": "S4-420",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Monitoring - Alert Notification Channels",
+  "difficulty": "easy",
+  "question": "What is a 'Cloud Monitoring Alert Channel' and which options are available for security alerting?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Alert notification channels for security: (1) Email: direct notification to security team distribution list; (2) Pub/Sub: flexible integration — Cloud Function can forward to Slack, create Jira ticket, call PagerDuty; (3) Google Chat: post to security operations channel; (4) Mobile app: push notifications on-call engineers' phones; (5) PagerDuty direct integration: built-in channel type; (6) Security on-call: configure escalation policy — low severity to email, high severity to PagerDuty + Slack simultaneously; (7) Test alerts periodically to verify channels work.\n\nElimination: A is wrong — Cloud Monitoring supports many channel types beyond email. C is wrong — standard notification channels are available in all monitoring tiers. D is wrong — Pub/Sub is explicitly supported as a notification channel and is widely used for security automation.",
+  "options": {
+   "A": "Alert channels are only email addresses",
+   "B": "Cloud Monitoring supports multiple alert notification channels: Email, SMS, Pub/Sub (enables integration with Slack, PagerDuty, custom webhooks via Cloud Functions), Google Chat, Cloud Mobile App, and custom webhooks — enabling multi-channel security alerting",
+   "C": "Alert channels require a paid tier of Cloud Monitoring",
+   "D": "Pub/Sub is not supported as a Cloud Monitoring alert channel"
+  }
+ },
+ {
+  "id": "S4-421",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Deploy - Canary Analysis Security",
+  "difficulty": "hard",
+  "question": "What is the 'Canary Analysis' feature in Cloud Deploy and its security relevance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Deploy Canary Analysis security: (1) Configured with: success criteria (error rate < 1%, latency < 200ms), Cloud Monitoring metrics as data source; (2) If canary metrics exceed thresholds: automatic rollback to previous stable version; (3) Security scenario: a supply chain attack that subtly modified behavior (e.g., added a covert channel) might show elevated latency or unusual error patterns detectable by canary analysis; (4) Automates what would otherwise require manual monitoring during canary window; (5) Reduces the risk of fully deploying a compromised version.\n\nElimination: A is wrong — vulnerability scanning is Container Analysis's role; Canary Analysis evaluates runtime metrics. C is wrong — Canary Analysis applies to any GKE/Cloud Run deployment target in Cloud Deploy. D is wrong — Binary Authorization still applies; Canary Analysis evaluates runtime behavior, not image attestations.",
+  "options": {
+   "A": "Canary Analysis tests images for vulnerabilities during deployment",
+   "B": "Cloud Deploy Canary Analysis automatically evaluates metrics of the canary deployment against baselines (error rate, latency, custom metrics) and automatically rolls back if the metrics indicate problems — preventing a compromised or buggy version from fully rolling out",
+   "C": "Canary Analysis is only for Spanner databases",
+   "D": "Canary Analysis replaces Binary Authorization for canary deployments"
+  }
+ },
+ {
+  "id": "S4-422",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - BigQuery Export Analytics",
+  "difficulty": "medium",
+  "question": "What is 'SCC - Bulk Export of Findings' to BigQuery and what security analytics does it enable?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC BigQuery export use cases: (1) Mean Time to Remediate (MTTR): SELECT AVG(TIMESTAMP_DIFF(state_change_time, create_time, HOUR)) WHERE state='INACTIVE'; (2) Finding trends: count by severity per week; (3) Longest-open findings: what CRITICAL finding has been open the longest?; (4) Team ownership: which project has most unresolved HIGH findings?; (5) Framework compliance: map findings to PCI-DSS controls, track compliance % over time; (6) Looker Studio dashboard: executive security posture report. BigQuery enables custom analytics beyond SCC's built-in dashboard.\n\nElimination: A is wrong — continuous export transfers all findings of all severities; you can filter in BigQuery queries. C is wrong — SCC BigQuery continuous export is available in Standard and Premium tiers. D is wrong — BigQuery export uses INSERT operations; updated findings are appended as new rows allowing historical tracking.",
+  "options": {
+   "A": "Bulk export only transfers Critical findings",
+   "B": "SCC continuous export to BigQuery (configured via the Security Command Center API) streams all findings to a BigQuery dataset — enabling: SQL-based trend analysis, cross-finding correlation, mean-time-to-remediate tracking, compliance reporting with custom SQL, and Looker Studio dashboards",
+   "C": "BigQuery export requires SCC Enterprise tier",
+   "D": "Bulk export overwrites findings when they are updated"
+  }
+ },
+ {
+  "id": "S4-423",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "IaC Security - Terraform Sensitive Variables",
+  "difficulty": "hard",
+  "question": "What is 'Terraform - Sensitive Variables' and how should they be protected in a CI/CD pipeline?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Terraform sensitive variable handling: (1) In Terraform: mark variable as sensitive = true → value is redacted in terraform plan output and logs; (2) Source: never commit values to .tfvars files in Git; (3) CI/CD: Cloud Build step uses Secret Manager integration to inject the value as environment variable (TF_VAR_my_secret); (4) Terraform reads TF_VAR_ environment variables automatically; (5) Secret Manager secret is version-controlled independently of infrastructure code; (6) Rotation: update Secret Manager secret → next build uses new value automatically.\n\nElimination: A is correct — this is the recommended pattern. B is wrong — substitution variables appear in build logs and are not secure for sensitive values. C is wrong — Terraform marks them as sensitive (hidden from output) but doesn't encrypt them in state; use backend encryption (CMEK on GCS). D is wrong — developer local environment variables don't work in automated CI/CD pipelines.",
+  "options": {
+   "A": "Mark variables as 'sensitive = true' in Terraform and store values in Secret Manager — Cloud Build retrieves them from Secret Manager at build time; never commit sensitive values to source code",
+   "B": "Store all Terraform variables in cloudbuild.yaml substitution variables for easy access",
+   "C": "Sensitive Terraform variables are automatically encrypted by Terraform",
+   "D": "Use environment variables set by developers locally for sensitive values"
+  }
+ },
+ {
+  "id": "S4-424",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Exclusion vs Sink Negation",
+  "difficulty": "expert",
+  "question": "What is 'Cloud Logging - Exclusion vs Sink Negation' and when should each be used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Decision matrix: Exclusion: 'I never want these DEBUG logs anywhere — drop them completely.' Sink negation: 'I want these operational logs in Cloud Logging for day-to-day use, but I don't want them cluttering my Security BigQuery dataset.' Example: health check traffic (e.g., GCP health check IPs) — exclusion drops completely; noisy application INFO logs — sink negation keeps them in Cloud Logging but out of BigQuery. Critical distinction: exclusions are IRREVERSIBLE (logs gone forever); sink negation keeps logs in Cloud Logging's _Default bucket.\n\nElimination: A is wrong — they operate at different stages (ingestion vs. routing) with different permanence implications. C is wrong — exclusions SAVE cost (logs never ingested); sink negation has no cost saving since logs are still ingested to _Default. D is wrong — exclusions can target any log type (VPC Flow Logs, Data Access Logs, application logs, etc.).",
+  "options": {
+   "A": "They are interchangeable techniques",
+   "B": "Exclusion: permanently DROP logs before ingestion (saves ingestion/storage cost for logs you NEVER want); Sink negation (NOT in filter): a sink's inclusion filter excludes certain logs from going to that destination, but logs still ingest to _Default bucket — use when you don't want certain logs in BigQuery but still want them in Cloud Logging",
+   "C": "Sink negation is more expensive than exclusions",
+   "D": "Exclusions can only target Admin Activity Logs"
+  }
+ },
+ {
+  "id": "S4-425",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Webhook Trigger Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Build - Source Repository Webhook Trigger' and its security consideration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Build Webhook trigger security: (1) Each trigger has a unique URL and secret token; (2) Caller must include the secret in the request header (e.g., X-Webhook-Secret); (3) Without secret validation, anyone who discovers the URL could trigger production builds; (4) Store webhook secret in Secret Manager; (5) Webhook URL should be private (not embedded in public repos); (6) Log all trigger invocations (Cloud Audit Logs record trigger activations); (7) Use for integrating with external systems that don't support native Cloud Build integration.\n\nElimination: A is wrong — neither trigger type is inherently more secure; both require proper security configuration. C is wrong — webhook triggers DO require a secret token for authentication. D is wrong — webhook triggers only ensure the trigger fired; source code integrity verification is separate (handled by commit signing and branch protection).",
+  "options": {
+   "A": "Webhook triggers are always more secure than repository triggers",
+   "B": "Webhook triggers fire Cloud Build on any HTTP POST to a trigger URL — security consideration: the URL must include a secret token to prevent unauthorized trigger activations; anyone who knows the URL could trigger builds without the secret token",
+   "C": "Webhook triggers don't require any authentication",
+   "D": "Webhook triggers automatically verify source code integrity"
+  }
+ },
+ {
+  "id": "S4-426",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Throughput Management",
+  "difficulty": "expert",
+  "question": "What is 'Cloud Logging - Throughput Limits' and how do they affect security log pipelines?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Logging rate limits: (1) Default limits: ~60 MB/s write throughput per project; (2) If exceeded: logs may be rate-limited/dropped; (3) Admin Activity Logs bypass rate limits (they are always accepted); (4) Strategy: use exclusion filters to drop DEBUG/INFO application logs, reducing total volume and ensuring capacity for security-relevant logs (Data Access, VPC Flow); (5) Monitor: ingestion/exclusion metrics in Cloud Monitoring; alert if exclusion rate spikes unexpectedly; (6) For high-volume environments: request quota increases or restructure logging to multiple projects.\n\nElimination: A is wrong — Cloud Logging has documented per-project ingestion rate limits. C is wrong — rate limits apply to all log types; VPC Flow Logs with high sampling rates can contribute heavily to overall volume. D is wrong — there's no automatic prioritization; you must use exclusion filters to manage capacity.",
+  "options": {
+   "A": "Cloud Logging has no throughput limits",
+   "B": "Cloud Logging has per-project ingestion rate limits — high-volume log sources (busy VMs, noisy apps) can hit these limits, causing log entries to be dropped; security-critical logs should be prioritized using log exclusions to drop low-value logs first, freeing capacity for critical audit logs",
+   "C": "Throughput limits only apply to VPC Flow Logs",
+   "D": "Throughput limits are automatically raised for security logs"
+  }
+ }
+]

@@ -1,0 +1,149 @@
+{
+ "id": "M01-Q06",
+ "subdomain": "1.4",
+ "topic": "IAM roles & least privilege",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một tổ chức muốn cho phép các đội cụ thể tự tạo và quản lý Cloud KMS key trong project của họ, nhưng phải ngăn mọi đội không được huỷ hoặc lên lịch huỷ các key bảo vệ dữ liệu dùng chung. Đội platform sẽ phụ trách toàn bộ việc huỷ key. Cấu hình IAM nào đạt được điều này theo least privilege?",
+ "questionAnalysisVi": {
+  "problem": "Cho phép tạo/quản lý KMS key nhưng loại bỏ quyền huỷ key version.",
+  "constraints": [
+   "Các đội phải tạo và quản lý được key",
+   "KHÔNG được huỷ / lên lịch huỷ key",
+   "Least privilege"
+  ],
+  "testedKnowledge": "Custom role trong IAM, phạm vi các role có sẵn của Cloud KMS, so sánh với Deny policy."
+ },
+ "keywords": [
+  {
+   "term": "create and manage their own Cloud KMS keys",
+   "noteVi": "→ cần quyền create, không chỉ encrypt/decrypt"
+  },
+  {
+   "term": "prevent any team from being able to destroy",
+   "noteVi": "→ loại quyền cryptoKeyVersions.destroy"
+  },
+  {
+   "term": "least privilege",
+   "noteVi": "→ custom role chỉ chứa quyền cần thiết"
+  },
+  {
+   "term": "platform team will handle all key destruction",
+   "noteVi": "→ quyền huỷ chỉ cho platform team"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "roles/cloudkms.admin chứa nhiều quyền vượt nhu cầu (kể cả set IAM policy trên key) và việc vá bằng Deny policy là thêm một lớp phức tạp thay vì cấp đúng quyền từ đầu, trái với tinh thần least privilege.",
+   "whenToUse": "Deny policy hợp lý làm guardrail tập trung ở Organization/folder, ví dụ chặn destroy cho mọi principal trừ một group, ngay cả khi ai đó lỡ được cấp admin."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "cryptoKeyEncrypterDecrypter chỉ cho phép dùng key để mã hoá/giải mã, không tạo hay quản lý key được, nên không đáp ứng yêu cầu tự quản lý key.",
+   "whenToUse": "Cấp cho service account của ứng dụng (vd service agent của Cloud Storage dùng CMEK) chỉ cần dùng key."
+  },
+  "C": {
+   "isCorrect": true,
+   "explanation": "Custom role gồm các quyền tạo, xem, liệt kê key và tạo key version, cố ý bỏ `cloudkms.cryptoKeyVersions.destroy`, cho phép đội làm đúng việc của mình mà không thể huỷ key. Đây là least privilege chính xác; quyền huỷ giữ cho platform team.",
+   "whenToUse": "Dùng custom role khi các role có sẵn hoặc quá rộng hoặc quá hẹp so với nhu cầu, đặc biệt để tách nhiệm vụ (separation of duties) trong quản lý key."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "roles/cloudkms.viewer chỉ đọc, các đội không tạo được key, vi phạm yêu cầu cho đội tự quản lý key.",
+   "whenToUse": "Phù hợp cho kiểm toán viên hoặc đội giám sát chỉ cần xem cấu hình key."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Huỷ key version dùng quyền `cloudkms.cryptoKeyVersions.destroy`; key version qua trạng thái scheduled for destruction trước khi bị huỷ.",
+  "Custom role cho phép chọn chính xác permission, phục vụ separation of duties.",
+  "Các role KMS có sẵn: admin (quản lý, không dùng key), cryptoKeyEncrypterDecrypter (dùng key), viewer.",
+  "Tách vai trò quản lý key và vai trò dùng key là best practice của Cloud KMS."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Custom role vs IAM Deny policy",
+   "differenceVi": "Custom role thu hẹp quyền ngay từ khi cấp; Deny policy chặn quyền bất kể role nào cấp, thường dùng làm guardrail."
+  },
+  {
+   "services": "cloudkms.admin vs cryptoKeyEncrypterDecrypter",
+   "differenceVi": "admin quản lý vòng đời key; encrypterDecrypter chỉ dùng key cho mã hoá/giải mã."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Yêu cầu 'được làm X nhưng không được làm Y' mà không role có sẵn nào khớp → custom role.",
+  "eliminationKeywords": [
+   "viewer → không quản lý được",
+   "encrypterDecrypter → không tạo key",
+   "admin + Deny → không least privilege"
+  ],
+  "traps": [
+   "Chọn admin + Deny vì có vẻ 'mạnh hơn'; đề hỏi least privilege."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Phân quyền quản lý KMS key",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Đội ứng dụng",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Custom role (không destroy)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Tạo / quản lý key",
+    "kind": "result"
+   },
+   {
+    "id": "n4",
+    "label": "Yêu cầu huỷ key",
+    "kind": "threat"
+   },
+   {
+    "id": "n5",
+    "label": "Platform team (cloudkms.admin)",
+    "kind": "actor"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "cho phép"
+   },
+   {
+    "from": "n2",
+    "to": "n4",
+    "label": "bị từ chối"
+   },
+   {
+    "from": "n5",
+    "to": "n4",
+    "label": "được phép huỷ"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Cloud KMS permissions and roles",
+   "url": "https://cloud.google.com/kms/docs/reference/permissions-and-roles"
+  },
+  {
+   "title": "Create and manage custom roles",
+   "url": "https://cloud.google.com/iam/docs/creating-custom-roles"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

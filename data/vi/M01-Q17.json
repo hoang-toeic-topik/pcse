@@ -1,0 +1,161 @@
+{
+ "id": "M01-Q17",
+ "subdomain": "2.1",
+ "topic": "Cloud NGFW / VPC firewall rules & policies",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty muốn triển khai tường lửa thế hệ mới (NGFW) Layer 7 có trạng thái (stateful) trên GCP để kiểm tra toàn bộ traffic vào và ra khỏi VPC, bao gồm cả traffic được mã hoá TLS. NGFW phải được quản lý như một dịch vụ GCP-native và KHÔNG được yêu cầu triển khai virtual appliance của bên thứ ba. Họ nên dùng dịch vụ GCP nào?",
+ "questionAnalysisVi": {
+  "problem": "Chọn dịch vụ NGFW L7 managed, gốc GCP, kiểm tra cả traffic TLS vào/ra VPC.",
+  "constraints": [
+   "Stateful Layer 7, có IPS",
+   "Kiểm tra traffic TLS",
+   "GCP-native, không dùng appliance bên thứ ba",
+   "Cả ingress lẫn egress của VPC"
+  ],
+  "testedKnowledge": "Khác biệt giữa Cloud NGFW Enterprise, Cloud Armor, Cloud IDS và Secure Web Proxy."
+ },
+ "keywords": [
+  {
+   "term": "Layer 7 Next-Generation Firewall",
+   "noteVi": "→ Cloud NGFW Enterprise"
+  },
+  {
+   "term": "TLS-encrypted traffic",
+   "noteVi": "→ cần TLS inspection"
+  },
+  {
+   "term": "GCP-native service",
+   "noteVi": "→ loại appliance bên thứ ba"
+  },
+  {
+   "term": "entering and leaving their VPC",
+   "noteVi": "→ loại Cloud Armor (chỉ ingress LB) và SWP (chỉ egress web)"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Cloud Armor chỉ bảo vệ ở biên trước load balancer cho ứng dụng HTTP(S); không kiểm tra traffic nội bộ VPC hay egress ra internet.",
+   "whenToUse": "Phù hợp để bảo vệ ứng dụng web public khỏi OWASP Top 10 và DDoS L7 phía sau External Application Load Balancer."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Cloud NGFW Enterprise là firewall managed của Google với IPS (dựa trên công nghệ Palo Alto Networks), threat intelligence và TLS inspection, áp dụng cho traffic VM trong VPC mà không cần appliance. Lưu ý: thuật ngữ 'Gateway Security Policy' trong đáp án thực ra thuộc Secure Web Proxy; NGFW Enterprise dùng security profile và firewall policy rule (L7 inspection).",
+   "whenToUse": "Phù hợp khi cần IPS/L7 inspection cho traffic east-west và north-south của VM, dịch vụ hoàn toàn managed."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Cloud IDS chỉ phát hiện (detection) dựa trên Packet Mirroring, không chặn traffic và không phải firewall stateful.",
+   "whenToUse": "Phù hợp khi chỉ cần giám sát/phát hiện xâm nhập phục vụ compliance mà không muốn đặt thiết bị inline."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Secure Web Proxy chỉ xử lý traffic HTTP/HTTPS đi ra (egress) từ workload; không kiểm tra ingress hay giao thức không phải HTTP.",
+   "whenToUse": "Phù hợp khi cần kiểm soát truy cập web outbound theo URL/host, có TLS inspection, cho VM hoặc on-prem."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Cloud NGFW** có 3 tier: Essentials, Standard (FQDN, geo, threat intel), Enterprise (IPS, TLS inspection).",
+  "NGFW Enterprise dùng **firewall endpoint** theo zone và **security profile group** được gắn vào firewall policy rule.",
+  "**Cloud IDS** chỉ phát hiện, không chặn.",
+  "**Cloud Armor** là WAF/DDoS ở edge cho load balancer.",
+  "**Secure Web Proxy** là proxy egress HTTP(S) với Gateway Security Policy."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Cloud NGFW Enterprise vs Cloud IDS",
+   "differenceVi": "NGFW Enterprise chặn inline (IPS); Cloud IDS chỉ phát hiện từ traffic mirror."
+  },
+  {
+   "services": "Cloud NGFW vs Secure Web Proxy",
+   "differenceVi": "NGFW áp dụng cho mọi traffic VM ở L3-L7; SWP chỉ proxy HTTP(S) outbound."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "'NGFW', 'IPS', 'TLS inspection', 'không appliance' → Cloud NGFW Enterprise.",
+  "eliminationKeywords": [
+   "IDS → chỉ phát hiện, loại",
+   "WAF / load balancer → chỉ ingress web, loại",
+   "explicit proxy outbound → chỉ egress web, loại"
+  ],
+  "traps": [
+   "Nhầm Cloud IDS có thể chặn.",
+   "Nhầm thuật ngữ Gateway Security Policy (SWP) với NGFW."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Kiểm tra L7 bằng Cloud NGFW Enterprise",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Traffic vào/ra VPC",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Firewall policy rule (L7)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Firewall endpoint + TLS inspection",
+    "kind": "service"
+   },
+   {
+    "id": "n4",
+    "label": "Phát hiện mối đe doạ?",
+    "kind": "decision"
+   },
+   {
+    "id": "n5",
+    "label": "Cho phép",
+    "kind": "result"
+   },
+   {
+    "id": "n6",
+    "label": "Chặn (IPS)",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "chuyển kiểm tra"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "Không"
+   },
+   {
+    "from": "n4",
+    "to": "n6",
+    "label": "Có"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Cloud NGFW overview",
+   "url": "https://cloud.google.com/firewall/docs/about-firewalls"
+  },
+  {
+   "title": "Cloud IDS overview",
+   "url": "https://cloud.google.com/intrusion-detection-system/docs/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "needs-review",
+  "noteVi": "Đáp án B vẫn đúng về dịch vụ (Cloud NGFW Enterprise), nhưng cụm 'Gateway Security Policy' là thuật ngữ của Secure Web Proxy. Cloud NGFW Enterprise dùng firewall policy rule với security profile group, firewall endpoint và TLS inspection policy. Nên chỉnh lại câu chữ của đáp án."
+ }
+}

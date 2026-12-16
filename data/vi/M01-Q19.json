@@ -1,0 +1,144 @@
+{
+ "id": "M01-Q19",
+ "subdomain": "2.1",
+ "topic": "Cloud Armor & load balancer security",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty bán lẻ vận hành API thương mại điện tử quan trọng được public qua Global HTTPS Load Balancer. Trong một đợt sale, họ thấy traffic tăng đột biến có vẻ là tấn công HTTP flood Layer 7, gồm nhiều request với user agent trông hợp lệ nhưng có mẫu đáng ngờ. Họ cần chặn cuộc tấn công mà KHÔNG chặn khách hàng thật. Chiến lược Cloud Armor TỐT NHẤT là gì?",
+ "questionAnalysisVi": {
+  "problem": "Giảm thiểu HTTP flood L7 mà không gây false positive cho khách thật trong đợt sale.",
+  "constraints": [
+   "Tấn công L7 khó phân biệt (user agent hợp lệ)",
+   "KHÔNG chặn khách hàng thật",
+   "API sau Global HTTPS Load Balancer"
+  ],
+  "testedKnowledge": "Cloud Armor Adaptive Protection, suggested rule, preview mode, rate limiting, geo-based rule."
+ },
+ "keywords": [
+  {
+   "term": "Layer 7 HTTP flood attack",
+   "noteVi": "→ Adaptive Protection"
+  },
+  {
+   "term": "legitimate-looking user agents",
+   "noteVi": "→ rule đơn giản theo header không đủ"
+  },
+  {
+   "term": "WITHOUT blocking real customers",
+   "noteVi": "→ preview trước khi enforce"
+  },
+  {
+   "term": "Global HTTPS Load Balancer",
+   "noteVi": "→ áp dụng security policy Cloud Armor"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Tự động deploy rule DENY ngay khi có alert không qua kiểm tra có thể chặn nhầm khách thật đang mua hàng, vi phạm ràng buộc chính của đề.",
+   "whenToUse": "Phù hợp khi đã kiểm chứng độ chính xác của mô hình trên traffic của mình, ngưỡng tin cậy cao và chấp nhận rủi ro false positive để phản ứng tức thì."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Adaptive Protection dùng ML phát hiện tấn công L7 và đề xuất rule. Chạy rule ở Preview mode để xem request nào sẽ bị chặn, tinh chỉnh tránh false positive rồi mới Enforce là cách cân bằng giữa chặn tấn công và bảo vệ khách thật.",
+   "whenToUse": "Quy trình chuẩn khi đưa rule mới vào production: preview, theo dõi log, tinh chỉnh, enforce."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Giới hạn cứng 100 request/phút/IP cho toàn bộ sẽ ảnh hưởng khách thật, đặc biệt nhiều người dùng sau NAT/proxy chung IP trong đợt sale.",
+   "whenToUse": "Phù hợp cho endpoint nhạy cảm (ví dụ login) với ngưỡng được đo đạc, hoặc dùng rate-based ban kết hợp key phù hợp."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Chặn theo quốc gia là biện pháp thô, chặn cả khách hợp lệ và không hiệu quả với botnet phân tán.",
+   "whenToUse": "Phù hợp khi doanh nghiệp chỉ phục vụ một số quốc gia hoặc có yêu cầu pháp lý hạn chế vùng địa lý."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Adaptive Protection** dùng ML phát hiện bất thường L7 và tạo **suggested rule** kèm alert.",
+  "Mọi rule Cloud Armor có **preview mode**: ghi log hành động mà không thực thi.",
+  "Rate limiting có `throttle` và `rate_based_ban`, cấu hình theo key (IP, header, ...).",
+  "Cloud Armor áp dụng cho backend service của External Application Load Balancer."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Adaptive Protection vs Rate limiting",
+   "differenceVi": "Adaptive Protection phát hiện mẫu tấn công bằng ML và đề xuất rule; rate limiting là ngưỡng cố định do bạn đặt."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "'Không chặn khách thật' + rule mới → luôn nghĩ tới preview mode trước khi enforce.",
+  "eliminationKeywords": [
+   "automatically deploy in DENY → rủi ro false positive, loại",
+   "block countries → quá thô, loại"
+  ],
+  "traps": [
+   "Chọn tự động hoá hoàn toàn vì nghe 'nhanh hơn'."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Xử lý HTTP flood với Adaptive Protection",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Traffic tới Global HTTPS LB",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Adaptive Protection (ML)",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Suggested rule ở Preview",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Có false positive?",
+    "kind": "decision"
+   },
+   {
+    "id": "n5",
+    "label": "Enforce rule DENY",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "alert + đề xuất"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "xem log"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "Không"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Adaptive Protection overview",
+   "url": "https://cloud.google.com/armor/docs/adaptive-protection-overview"
+  },
+  {
+   "title": "Cloud Armor overview",
+   "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

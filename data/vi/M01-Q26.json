@@ -1,0 +1,143 @@
+{
+ "id": "M01-Q26",
+ "subdomain": "3.3",
+ "topic": "AI / Vertex AI security",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty đang chuyển workload mô hình tài chính sang Vertex AI. Các mô hình được huấn luyện trên dữ liệu tài chính độc quyền không bao giờ được rời khỏi ranh giới VPC của công ty. Trong quá trình huấn luyện, các training job của Vertex AI phải truy cập một bucket Cloud Storage riêng chứa dữ liệu huấn luyện. Công ty dùng VPC Service Controls. Cấu hình nào bảo đảm các training job ở trong ranh giới VPC?",
+ "questionAnalysisVi": {
+  "problem": "Chạy Vertex AI custom training sao cho truy cập dữ liệu GCS riêng mà không thoát khỏi ranh giới mạng/perimeter.",
+  "constraints": [
+   "Dữ liệu không được rời ranh giới VPC",
+   "Training job phải đọc bucket GCS riêng",
+   "Đang dùng VPC Service Controls"
+  ],
+  "testedKnowledge": "Vertex AI custom training với VPC peering (tham số network), Private Google Access, VPC-SC."
+ },
+ "keywords": [
+  {
+   "term": "must never leave the company's VPC boundary",
+   "noteVi": "→ chạy job trong VPC, chặn Internet"
+  },
+  {
+   "term": "private Cloud Storage bucket",
+   "noteVi": "→ truy cập qua Private Google Access, không qua public IP"
+  },
+  {
+   "term": "VPC Service Controls",
+   "noteVi": "→ dự án/VPC phải nằm trong perimeter"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sai/không chính xác: 'private endpoint' là khái niệm cho serving (online prediction), không phải cơ chế cách ly mạng cho training job. Thiếu yếu tố chạy job trong VPC peered và chặn Internet.",
+   "whenToUse": "Phù hợp khi đề hỏi về bảo vệ endpoint phục vụ dự đoán (private endpoint/PSC) trong perimeter VPC-SC."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Sai: Truy cập GCS qua public IP đi ngược mục tiêu giữ dữ liệu trong ranh giới; IAM của bucket cũng không lọc theo dải IP. Điều này phá vỡ ý nghĩa của VPC-SC.",
+   "whenToUse": "Không có tình huống bảo mật tốt nào nên dùng; chỉ có thể chấp nhận trong môi trường thử nghiệm không nhạy cảm."
+  },
+  "C": {
+   "isCorrect": true,
+   "explanation": "Đúng: Đặt tham số network cho custom training job để chạy qua VPC peering với VPC của công ty, không cấp truy cập Internet, VPC bật Private Google Access để tới GCS qua mạng nội bộ của Google, và dự án nằm trong perimeter VPC-SC để chặn exfiltration.",
+   "whenToUse": "Lựa chọn tốt nhất khi cần huấn luyện managed trên Vertex AI nhưng dữ liệu phải giữ trong ranh giới mạng và perimeter."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Sai: Khả thi về kỹ thuật nhưng bỏ mất lợi ích managed của Vertex AI, phải tự vận hành hạ tầng huấn luyện; đề hỏi cấu hình cho Vertex AI training job.",
+   "whenToUse": "Phù hợp khi workload cần phần mềm/phần cứng đặc thù mà Vertex AI không hỗ trợ, hoặc công ty muốn tự quản lý hoàn toàn."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Vertex AI custom training hỗ trợ tham số `network` (VPC Network Peering) hoặc **Private Service Connect interface** để chạy trong mạng riêng.",
+  "**Private Google Access** cho phép tài nguyên không có IP ngoài truy cập Google APIs như Cloud Storage.",
+  "Đặt cả dự án Vertex AI và Cloud Storage trong cùng **VPC-SC perimeter** để chống exfiltration.",
+  "Có thể dùng CMEK cho dữ liệu/mô hình Vertex AI để tăng kiểm soát."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "VPC peering cho training vs Private endpoint cho prediction",
+   "differenceVi": "Peering/PSC interface đưa training job vào mạng riêng; private endpoint cho phép gọi dự đoán mà không qua Internet."
+  },
+  {
+   "services": "Private Google Access vs Private Service Connect",
+   "differenceVi": "PGA cho VM không có IP ngoài truy cập Google APIs; PSC tạo endpoint IP nội bộ tới Google APIs hoặc dịch vụ."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Vertex AI training + dữ liệu không rời VPC → network peering/PSC + PGA + VPC-SC.",
+  "eliminationKeywords": [
+   "public IP → loại",
+   "tự dựng trên Compute Engine → loại khi đề yêu cầu Vertex AI"
+  ],
+  "traps": [
+   "Nhầm private endpoint (serving) với cách ly training",
+   "Nghĩ IAM bucket lọc được theo IP"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Vertex AI training trong ranh giới VPC",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Vertex AI custom training",
+    "kind": "service"
+   },
+   {
+    "id": "n2",
+    "label": "VPC peering (không Internet)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "VPC có Private Google Access",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "VPC-SC perimeter",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Bucket GCS dữ liệu huấn luyện",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "Truy cập riêng"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Use VPC Network Peering with custom training",
+   "url": "https://cloud.google.com/vertex-ai/docs/training/using-private-ip"
+  },
+  {
+   "title": "VPC Service Controls with Vertex AI",
+   "url": "https://cloud.google.com/vertex-ai/docs/general/vpc-service-controls"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "C vẫn đúng. Hiện Google cũng khuyến nghị Private Service Connect interface cho Vertex AI training như phương án thay thế VPC peering."
+ }
+}

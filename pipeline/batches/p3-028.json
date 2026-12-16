@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S2-176",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'GCP subnet flow log filter: metadata=INCLUDE_ALL_METADATA vs EXCLUDE_ALL_METADATA'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Flow Logs metadata configuration: metadata=INCLUDE_ALL_METADATA (default): adds GCE metadata fields — instance name, zone, network SA, tags, VPC name, subnet name. metadata=EXCLUDE_ALL_METADATA: minimal fields only. For security forensics: INCLUDE gives context to correlate connections to specific VMs without IP lookups.\n\nElimination: A: Flow Logs never include packet payloads. C: Rejected vs accepted is separate from metadata filtering. D: Metadata filtering is specifically for flow logs.",
+  "options": {
+   "A": "Controls whether packet payloads are included in logs",
+   "B": "Metadata controls which additional fields are included in flow log records. INCLUDE_ALL_METADATA: adds VM name, SA, tags, subnet name. EXCLUDE_ALL_METADATA: only basic 5-tuple + bytes. INCLUDE gives more context but larger log volume",
+   "C": "Controls whether rejected packets are logged",
+   "D": "Metadata filters apply to DNS logs, not flow logs"
+  }
+ },
+ {
+  "id": "S2-177",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC Perimeter: Restricted services vs Accessible services'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC service configuration: Restricted services: defines which Google APIs (BigQuery, GCS, Pub/Sub, etc.) are PROTECTED by the perimeter. Accessible services (in egress policies): services in EXTERNAL projects that projects inside the perimeter need to reach.\n\nElimination: A: The terminology is more nuanced. C: Both apply within the same perimeter configuration. D: Current VPC-SC terminology.",
+  "options": {
+   "A": "Restricted = external access blocked, Accessible = internal access only",
+   "B": "Restricted services: Google APIs inside the perimeter — calls to these APIs from outside the perimeter are blocked. Accessible services: Google APIs that projects inside the perimeter are EXPLICITLY ALLOWED to access OUTSIDE the perimeter via egress policies",
+   "C": "They apply to different types of perimeters",
+   "D": "These are legacy terms replaced by ingress/egress rules"
+  }
+ },
+ {
+  "id": "S2-178",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC Service Controls: Service Accounts and Perimeters'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC SA context: SA identity determines perimeter crossing: (1) SA in project inside perimeter calling BigQuery in same perimeter → allowed. (2) SA in project OUTSIDE perimeter calling BigQuery INSIDE perimeter → blocked (unless Ingress Rule allows it). The SA's project membership determines inside/outside status.\n\nElimination: A: SA perimeter status = SA's project status. C: SAs are subject to VPC-SC like any other principal. D: VPC-SC specifically applies to API calls including those made by SAs.",
+  "options": {
+   "A": "Service accounts are always inside perimeters",
+   "B": "Service accounts are principals, not projects. A SA from an external project accessing resources in a perimeter is 'outside the perimeter' unless granted via Ingress Rules. A SA inside a perimeter accessing external resources needs Egress Rules",
+   "C": "Service accounts bypass VPC-SC perimeters",
+   "D": "VPC-SC doesn't apply to service account API calls"
+  }
+ },
+ {
+  "id": "S2-179",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'GCP Organizational Policy: constraints/compute.restrictVpcPeering'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "restrictVpcPeering constraint: custom constraint or list-type constraint that restricts peering to approved VPC combinations. Use cases: (1) Prevent dev VPCs from peering with prod VPCs. (2) Enforce that all peering goes through the hub VPC. (3) Prevent external/partner peering without approval.\n\nElimination: A: The constraint restricts specific peering — not all peering. C: Not a count limit. D: The constraint restricts who can peer.",
+  "options": {
+   "A": "Prevents all VPC Peering in the organization",
+   "B": "Restricts which VPCs can peer with each other — prevents unauthorized VPC peering between projects (e.g., preventing development projects from peering with production VPCs)",
+   "C": "Limits the number of VPC peering connections",
+   "D": "Forces all VPC Peering through a central hub"
+  }
+ },
+ {
+  "id": "S2-180",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "expert",
+  "question": "What is 'Cloud NAT Endpoint Independent Mapping' (EIM) and when should it be enabled?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Endpoint Independent Mapping: standard Cloud NAT maps (internal IP:port, destination IP:port) → (NAT IP:port). Different destinations get different NAT ports. EIM maps (internal IP:port) → (NAT IP:port) regardless of destination. Needed for: WebRTC, SIP, and other protocols that use NAT traversal techniques.\n\nElimination: A: EIM doesn't assign permanent IPs — it maintains consistency per session. C: Only needed for specific protocols. D: Cloud NAT (with or without EIM) doesn't allow inbound connections.",
+  "options": {
+   "A": "Maps each VM to exactly one external IP permanently",
+   "B": "EIM ensures the same internal IP:port always maps to the same external IP:port regardless of destination — required for NAT traversal, STUN/TURN protocols, and applications that verify source IP consistency",
+   "C": "EIM is required for all Cloud NAT deployments",
+   "D": "EIM enables VMs to receive inbound connections"
+  }
+ },
+ {
+  "id": "S2-181",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC Flow Logs: detect lateral movement' use case?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Lateral movement detection via Flow Logs: indicators: (1) A VM that normally only connects to specific services suddenly connecting to many other internal IPs. (2) Connections on unusual ports (e.g., 445 SMB, 1433 MSSQL) between VMs that shouldn't communicate. (3) High volume of REJECT events from one source.\n\nElimination: A: Flow Logs can reveal connection patterns. C: NGFW Enterprise provides better threat detection but Flow Logs is the metadata-level indicator. D: SCC can integrate findings but Flow Log analysis is independent.",
+  "options": {
+   "A": "VPC Flow Logs cannot detect internal threat patterns",
+   "B": "Detect lateral movement by analyzing flow log patterns: a single VM suddenly making connections to many other VMs (inside the VPC) on unusual ports — indicates a compromised host performing internal reconnaissance/exploitation",
+   "C": "Lateral movement detection requires Cloud NGFW Enterprise",
+   "D": "Only SCC can detect lateral movement"
+  }
+ },
+ {
+  "id": "S2-182",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC Flow Logs: detect port scanning' use case?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Port scan detection via Flow Logs: characteristics: (1) Same source IP. (2) Many different destination ports on target VM. (3) REJECTED connections (firewall deny). (4) Very small bytes per flow (SYN packets only). (5) Short time window. Query: SELECT src_ip, COUNT(DISTINCT dest_port) WHERE action='REJECT' GROUP BY src_ip.\n\nElimination: A: Flow Logs contain enough metadata to detect port scan patterns. C: Cloud IDS provides deeper inspection but Flow Logs can detect the pattern. D: Cloud Armor is for LB-fronted traffic.",
+  "options": {
+   "A": "VPC Flow Logs cannot detect port scans",
+   "B": "High volume of connection attempts (small bytes, REJECTED) from one source IP to many destination ports on one VM — a port scan pattern detectable via Flow Logs analysis in BigQuery or SIEM",
+   "C": "Only Cloud IDS can detect port scans",
+   "D": "Port scans are a Cloud Armor use case only"
+  }
+ },
+ {
+  "id": "S2-183",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is the recommended VPC design for a GKE cluster with thousands of pods?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE IP planning: GKE default: each node gets a /24 from the pod CIDR secondary range = 256 pod IPs per node. For 100 nodes: need 100 x /24 = a /16 minimum for pods. Services ClusterIP: allocates from services secondary range — a /20 provides 4096 service IPs.\n\nElimination: A: Primary subnet is for node IPs — pods use secondary ranges. C: /32 per pod is not how GKE works. D: Pods have their own IPs from secondary ranges.",
+  "options": {
+   "A": "Use the VPC's primary subnet range for pods",
+   "B": "Pre-plan large secondary IP ranges for pods: at least a /16 (65,536 IPs) for pods and /20 for services — GKE allocates a /24 per node from the pod range, so a /16 supports ~256 nodes each with 110 pods",
+   "C": "Use a /32 range for each pod's IP",
+   "D": "Pods share IPs with nodes — no extra planning needed"
+  }
+ },
+ {
+  "id": "S2-184",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Shared VPC: org-level policy for auto-attaching service projects' and the risk?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shared VPC governance: attachment requires roles/compute.xpnAdmin at org level. Risk: an org-level admin with xpnAdmin can attach ANY project (including dev or external projects) to a production host VPC. Mitigation: (1) Limit who has xpnAdmin. (2) Use Org Policy constraints/compute.sharedVpcHostProjects.\n\nElimination: A: No automatic attachment. C: While Org Policy can restrict host projects, it doesn't auto-attach. D: Projects cannot self-attach.",
+  "options": {
+   "A": "Projects auto-attach to Shared VPC when created",
+   "B": "There is no automatic attachment — service project attachment to a host project requires explicit xpnAdmin action. The risk is unauthorized manual attachment by admins granting network access to untrusted projects",
+   "C": "Auto-attachment is controlled by Org Policy",
+   "D": "Service projects can self-attach to any host project"
+  }
+ },
+ {
+  "id": "S2-185",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC Firewall rule logging metadata annotation' benefit for forensics?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Firewall log metadata when logging enabled: instance name and zone — instant VM identification. Network tags and SA — identifies the security group the VM belongs to. This makes post-incident forensics much faster: 'this blocked connection came from web-vm-001 running as web-sa in the prod-subnet'.\n\nElimination: A: Geographic location is not in firewall logs. C: Metadata is highly valuable for forensics. D: The insight value is significant.",
+  "options": {
+   "A": "Adds geographic location to every log entry",
+   "B": "Firewall rule logs include: VM metadata (instance name, zone, SA/tags), network metadata (VPC, subnet, direction), connection metadata (5-tuple, bytes, packets). Enables correlating a blocked connection with a specific VM instance name",
+   "C": "Annotations are optional and add no security value",
+   "D": "Metadata annotation provides no additional insight"
+  }
+ },
+ {
+  "id": "S2-186",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "A VPC has an auto-mode subnet (10.128.0.0/20) in us-central1. Team wants to peer this VPC with another VPC that also has 10.128.0.0/20. What must be done first?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Resolving auto-mode VPC peering conflicts: (1) Convert to custom mode: gcloud compute networks switch-to-custom-subnet-mode [NETWORK]. Existing subnets are preserved. (2) Change CIDRs: you need non-overlapping CIDR ranges between the two VPCs. (3) Then configure peering.\n\nElimination: A: Peering fails with overlapping CIDRs regardless of VPC mode. C: Deleting subnets with running VMs is disruptive. D: VPN works but PSC is better for CIDR overlap scenarios.",
+  "options": {
+   "A": "Nothing — peering works with overlapping CIDRs if auto-mode",
+   "B": "Convert the auto-mode VPC to custom mode and change the overlapping subnet CIDR — peering requires non-overlapping CIDRs and auto-mode VPCs cannot be used in Shared VPC",
+   "C": "Delete both subnets and recreate with non-overlapping CIDRs",
+   "D": "Use VPN instead of peering to handle the overlap"
+  }
+ },
+ {
+  "id": "S2-187",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "Shared VPC 'Compute Shared VPC Admin' role — who has it and what does it do?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "roles/compute.xpnAdmin (Compute Shared VPC Admin): organization-level role required to: (1) Enable a project as a Shared VPC host project. (2) Attach/detach service projects to a host project. (3) Manage high-level Shared VPC structure. Separate from compute.networkAdmin (manages VPC resources within a project).\n\nElimination: A: App developers need compute.networkUser. C: VM creation requires different roles. D: Different roles with different scopes.",
+  "options": {
+   "A": "Role for app developers to manage shared resources",
+   "B": "Organization-level role granted to network administrators to configure Shared VPC: enables/disables host projects, attaches service projects, and manages shared subnet permissions — controls the Shared VPC configuration itself",
+   "C": "A project-level role for creating VMs in shared subnets",
+   "D": "The same as roles/compute.networkAdmin"
+  }
+ },
+ {
+  "id": "S2-188",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "Cloud SQL has Private IP in a VPC via Private Services Access. A VM in the same VPC needs to connect. What firewall rule is needed?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud SQL private IP firewall: when using Private Services Access, Cloud SQL has a private IP in a Google-managed VPC peered with your VPC. VPC firewall rules apply to this traffic. You need: egress allow from VM SA/IP to Cloud SQL CIDR on the database port.\n\nElimination: A: Internet access is unrelated to Cloud SQL private IP. C: Opening internet ingress to Cloud SQL is a security violation. D: Cloud SQL private IP traffic DOES go through VPC firewall rules.",
+  "options": {
+   "A": "Allow all traffic from the VM to the internet",
+   "B": "Allow egress from the VM's IP (or SA) to the Cloud SQL private IP on TCP 3306/5432. Since VPC Firewalls are stateful, only the egress allow rule is needed (return traffic is automatically allowed)",
+   "C": "Allow ingress from 0.0.0.0/0 on TCP 3306",
+   "D": "No firewall rule needed — Cloud SQL private IP bypasses VPC firewalls"
+  }
+ },
+ {
+  "id": "S2-189",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: perimeter type: REGULAR vs BRIDGE'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Perimeter type distinction: REGULAR perimeter: contains projects and protected services. Standalone security boundary. BRIDGE perimeter: special type that creates a bidirectional link between two REGULAR perimeters. A Bridge cannot independently contain projects — it references two existing REGULAR perimeters.\n\nElimination: A: Types are architectural distinctions. C: BRIDGE creates trust — REGULAR is more isolated. D: BRIDGE perimeters have their own access rules.",
+  "options": {
+   "A": "REGULAR is for small projects; BRIDGE is for large enterprises",
+   "B": "REGULAR: standard service perimeter around projects. BRIDGE: connects two REGULAR perimeters, enabling bidirectional access. Bridge perimeters cannot directly contain projects — they reference projects in both REGULAR perimeters",
+   "C": "BRIDGE perimeters are more secure than REGULAR",
+   "D": "BRIDGE perimeters don't support ingress/egress rules"
+  }
+ },
+ {
+  "id": "S2-190",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is the 'GCP Lien' mechanism and how does it protect production VPCs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Project liens: a lien is a restriction placed on a project that prevents deletion. Format: gcloud alpha resource-manager liens create --restrictions=resourcemanager.projects.delete --project=my-project. Use case: production VPCs in projects with active infrastructure can be protected from accidental deletion.\n\nElimination: A: Liens are not billing mechanisms. C: Liens protect the project from deletion — not individual network resources. D: Not a quota mechanism.",
+  "options": {
+   "A": "A billing mechanism for VPC usage",
+   "B": "A project-level protection that prevents accidental deletion — applying a lien on a project prevents deletion until the lien is removed. A VPC in a project with a lien is protected from accidental deletion",
+   "C": "A network lock preventing firewall rule changes",
+   "D": "A quota reservation for VPC resources"
+  }
+ },
+ {
+  "id": "S2-191",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "expert",
+  "question": "What is 'GCP Organization Policy constraint/compute.requireVpcFlowLogs'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Custom Org Policy for Flow Logs: constraints/compute.requireVpcFlowLogs is a CUSTOM constraint that organizations can create to enforce Flow Log enablement. Implementation: (1) Create custom constraint definition. (2) Apply as Org Policy at org/folder level. (3) All new subnet creations must have Flow Logs enabled.\n\nElimination: A: While not built-in, custom constraints can enforce this. C: The policy enforces the requirement — admins must enable logs. D: Applies to all subnets.",
+  "options": {
+   "A": "This Org Policy doesn't exist",
+   "B": "A custom Org Policy constraint can enforce that VPC Flow Logs are enabled on all subnets — created via custom Organization Policy constraint. Ensures all subnets have the visibility required for security monitoring and compliance",
+   "C": "VPC Flow Logs are automatically enabled by this policy",
+   "D": "This constraint only applies to GKE subnets"
+  }
+ },
+ {
+  "id": "S2-192",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'Cloud NAT: static vs dynamic NAT IP allocation'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NAT IP allocation modes: MANUAL: you specify specific external IP addresses. Best for: partners that allowlist your outbound IPs, compliance requirements for static source IPs, auditability. AUTO_ONLY: Cloud NAT automatically manages the IP pool. Best for: simplicity.\n\nElimination: A: NAT doesn't assign one IP per VM — multiple VMs share NAT IPs via port mapping. C: Security is equivalent. D: No dependency on Interconnect.",
+  "options": {
+   "A": "Static NAT assigns one external IP per VM",
+   "B": "MANUAL (static): you specify which external IPs Cloud NAT uses — provides predictable, fixed source IPs (for IP allowlisting at partners). AUTO_ONLY (dynamic): Cloud NAT automatically allocates IPs from a pool — simpler but IPs can change when scaling",
+   "C": "Dynamic NAT is more secure than static",
+   "D": "Static NAT requires Dedicated Interconnect"
+  }
+ },
+ {
+  "id": "S2-193",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC Security Best Practice: separate host projects per environment'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Environment isolation in Shared VPC: separate host projects per environment: (1) Dev host: app dev team can request network changes without risking prod. (2) Prod host: locked down — only senior network engineers make changes. (3) Staging host: mirrors prod network config for pre-prod testing.\n\nElimination: A: Sharing host projects between environments risks accidental cross-environment changes. C: Staging and prod sharing a host is risky. D: Separate host projects significantly improve environment isolation.",
+  "options": {
+   "A": "Use one host project for all environments to simplify management",
+   "B": "Use separate host VPC projects per environment (dev, staging, prod): different network teams, different firewall policies, different CIDR ranges, complete network isolation between environments",
+   "C": "Share the host project between staging and prod but not dev",
+   "D": "The number of host projects doesn't affect security"
+  }
+ },
+ {
+  "id": "S2-194",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'GCP subnet minimum usable IPs' calculation for a /29 subnet?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCP subnet IP calculation: /29 = 2^(32-29) = 2^3 = 8 total IPs. Reserved: .0 (network), .1 (gateway), second-to-last (Google), .255 (broadcast) = 4 reserved. 8 - 4 = 4 usable. Note: GCP reserves 4 IPs per subnet.\n\nElimination: A: 8 is total — not accounting for GCP's 4 reserved IPs. C: 6 would be for 2 reserved IPs (other cloud providers). D: 2 is too few.",
+  "options": {
+   "A": "8 usable IPs",
+   "B": "4 usable IPs: /29 = 8 total IPs minus 4 reserved (network, gateway, Google future use, broadcast) = 4 usable for VMs",
+   "C": "6 usable IPs",
+   "D": "2 usable IPs"
+  }
+ },
+ {
+  "id": "S2-195",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "A start-up needs to expand from 1 GCP project to 50 projects over the next year. What network architecture should they design NOW?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Designing for growth: starting with Shared VPC: (1) Creates clear separation between network infrastructure and application projects from day 1. (2) New projects added as service projects — automatically get network access without new VPN/peering configuration. (3) Centralized firewall rules in host project.\n\nElimination: A: Single project for 50 teams violates separation of concerns. C: 50 VPCs peered to a hub hits the 25-peering limit. D: VPN between every pair is O(n²) complexity.",
+  "options": {
+   "A": "Keep using a single project with multiple VPCs",
+   "B": "Design a Shared VPC architecture from the start: one host project per environment (dev/prod), all other projects as service projects — centralizes network governance and scales cleanly to 50+ projects",
+   "C": "Create 50 VPCs all peered to a central hub",
+   "D": "Use Cloud VPN between each project pair"
+  }
+ },
+ {
+  "id": "S2-196",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Armor + Internal Load Balancer' for internal application protection?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Armor for internal applications: Internal Application LB (HTTP/S) supports Cloud Armor security policies. Use cases: (1) Internal APIs accessed by service-to-service calls that need WAF protection. (2) Apps deployed in Shared VPC accessible only internally. (3) Defense against lateral movement.\n\nElimination: A: Cloud Armor now supports internal LBs. C: Cloud Armor works with both external and internal LBs. D: Cloud Armor provides L7 protection that VPC firewall rules cannot.",
+  "options": {
+   "A": "Cloud Armor only works with external LBs",
+   "B": "Internal HTTP(S) Load Balancers support Cloud Armor security policies — enabling WAF protection for internal-only applications that are only accessible from within the VPC or via VPN/Interconnect",
+   "C": "Cloud Armor requires a public IP to function",
+   "D": "Internal LBs use VPC firewall rules instead of Cloud Armor"
+  }
+ },
+ {
+  "id": "S2-197",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'Network Intelligence Center Connectivity Tests' vs VPC Flow Logs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key difference: Connectivity Tests = pre-flight check (no traffic). Flow Logs = post-facto audit (real traffic). Use Connectivity Tests when: debugging why a VM can't reach another VM. Use Flow Logs when: investigating who connected to what and when.\n\nElimination: A: Distinct tools with different purposes. C: Neither captures packet payloads. D: No Premium VPC tier concept.",
+  "options": {
+   "A": "They are the same service",
+   "B": "Connectivity Tests: static analysis simulating whether a packet WOULD be allowed/blocked by routes and firewall rules — no traffic generated. VPC Flow Logs: records metadata of ACTUAL traffic flows. Use Connectivity Tests to debug rules, Flow Logs for forensic investigation",
+   "C": "Connectivity Tests capture packet payloads; Flow Logs capture metadata",
+   "D": "Connectivity Tests require Premium VPC tier"
+  }
+ },
+ {
+  "id": "S2-198",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'GCP VPC Firewall: connection tracking table' timeout values?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC stateful firewall timeouts: TCP: 600-second timeout after last packet. TCP half-open: shorter timeout. UDP: 30-second timeout. ICMP: 30 seconds. After timeout, a new session initiation is required, subject to firewall rule evaluation again. These timeouts affect long-running idle connections.\n\nElimination: A: Connection entries do expire. C: UDP and ICMP are also tracked. D: Connection tracking is at the VPC network level.",
+  "options": {
+   "A": "Connection tracking persists indefinitely until explicitly cleared",
+   "B": "VPC firewalls maintain a stateful connection tracking table. TCP established sessions: tracked for 600 seconds (10 min) after the last packet. For UDP: 30 seconds. After timeout, a new session establishment is required, subject to firewall rule evaluation again",
+   "C": "Connection tracking only applies to TCP",
+   "D": "Each VM has its own separate connection tracking table"
+  }
+ },
+ {
+  "id": "S2-199",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is the key risk when a GKE cluster node pool's default service account has the Editor role?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE default SA Editor role risk: without Workload Identity, all pods on a node share the node pool SA. If the default SA has Editor, a malicious or compromised pod can: (1) Query the metadata server for the Editor-scope OAuth token. (2) Use the token to access any GCP API with Editor permissions.\n\nElimination: A: Editor on node SA is a critical security risk. C: Editor includes create/modify/delete on most resources. D: GKE doesn't automatically remove it without Org Policy enforcement.",
+  "options": {
+   "A": "No risk — Editor is a basic role that's appropriate for production",
+   "B": "Any pod on any node that can access the metadata server can obtain an OAuth token with Editor permissions for the entire project — enabling any compromised pod to modify/delete any project resource",
+   "C": "The Editor role only allows reading data",
+   "D": "GKE automatically removes the Editor role from node SAs"
+  }
+ },
+ {
+  "id": "S2-200",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'Cloud NAT: minimum ports per VM' parameter and what is the tradeoff?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Port allocation tradeoff: each Cloud NAT public IP has 65535 ports. min_ports_per_vm=64: one NAT IP supports 65535/64 = ~1024 VMs. min_ports_per_vm=1024: one NAT IP supports 65535/1024 = ~64 VMs. For VMs with many concurrent outbound connections: increase min_ports.\n\nElimination: A: Default is 64 but it's configurable. C: More ports = more resources — not always needed. D: Port allocation applies to TCP and UDP.",
+  "options": {
+   "A": "Minimum ports must always be 64",
+   "B": "min_ports_per_vm: minimum NAT ports pre-allocated per VM (default 64, max 65535). Higher value = more ports guaranteed per VM (for high-concurrency apps) but fewer VMs can share a NAT IP. Lower value = more VMs can share an IP but risk port exhaustion",
+   "C": "More ports per VM always improves performance",
+   "D": "Minimum ports only affects UDP traffic"
+  }
+ }
+]

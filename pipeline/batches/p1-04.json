@@ -1,0 +1,195 @@
+[
+ {
+  "id": "M01-Q31",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A security engineer needs to detect if any new IAM bindings granting owner or editor roles are added to any project in the organization, and trigger an automated remediation workflow within 5 minutes. Which combination of services achieves this? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "D"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Cloud Asset Inventory (CAI) real-time feeds push notifications when specified assets change — including IAM policy assets. Filtering for changes that include roles/owner or roles/editor provides near-real-time (seconds) notification of binding changes, meeting the 5-minute requirement. D is correct: The CAI feed delivers notifications to a Pub/Sub topic. A Cloud Function subscribing to that topic can immediately trigger automated remediation (e.g., removing the binding). This is the event-driven architecture required for < 5-minute response. B is also a valid real-time detection approach using Admin Activity Audit Logs, but A+D is the canonical CAI-based pipeline the question describes. C is wrong: Polling every 5 minutes doesn't guarantee detection within 5 minutes — changes could happen 1 second after a poll. Real-time feeds (A) are push-based.",
+  "options": {
+   "A": "Configure a Cloud Asset Inventory real-time feed on IAM policy assets, filtered for changes to policy bindings containing roles/owner or roles/editor.",
+   "B": "Use Cloud Audit Logs (Admin Activity) to detect 'SetIamPolicy' events, create a log sink to Pub/Sub filtered for these events.",
+   "C": "Create a Cloud Monitoring alert policy that polls Cloud Asset Inventory every 5 minutes for IAM policy changes.",
+   "D": "Subscribe a Cloud Function or Pub/Sub push subscriber to the notification channel, which triggers the remediation workflow when the binding change is detected."
+  }
+ },
+ {
+  "id": "M01-Q32",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses GKE Autopilot for their containerized workloads. A new deployment needs to run a container that requires access to the host network namespace to capture raw network packets for a legitimate security monitoring use case. The security team asks whether this is possible and what the implication is.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GKE Autopilot enforces strict pod security standards — it prohibits privileged containers, host network access (hostNetwork: true), host PID access, and other capabilities that could break the managed node security model. For workloads that require host network access (like raw packet capture), GKE Standard mode must be used instead. A is wrong: hostNetwork: true in an Autopilot pod spec will cause the pod creation to be rejected by Autopilot's admission controller. C is wrong: The kube-system namespace pods in Autopilot are managed by Google and have specific capabilities, but user workloads cannot be placed there to gain host network access. D is wrong: There is no such annotation. Autopilot security restrictions cannot be bypassed via annotations.",
+  "options": {
+   "A": "GKE Autopilot allows host network access if the pod spec includes 'hostNetwork: true' and the deployment is in a dedicated namespace.",
+   "B": "GKE Autopilot does NOT allow host network access, privileged containers, or access to the host namespace by design. The workload must be migrated to GKE Standard if host network access is required.",
+   "C": "GKE Autopilot allows host network access for pods in the 'kube-system' namespace only, managed by Google.",
+   "D": "Host network access in GKE Autopilot can be enabled by adding a node pool annotation 'cloud.google.com/hostnet: enabled' in the cluster configuration."
+  }
+ },
+ {
+  "id": "M01-Q33",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A security team receives a Security Command Center finding indicating a GCE virtual machine in their production environment is potentially compromised due to unexpected crypto-mining processes. The VM contains forensic evidence that must be preserved. What is the correct incident response sequence?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The canonical incident response sequence is: (1) Preserve evidence by taking a disk snapshot FIRST, (2) Isolate the VM to stop ongoing damage (remove from load balancers, modify firewall rules to block inbound/outbound, remove from managed instance groups), (3) Investigate the snapshot and running state. A is wrong: Deleting the VM immediately destroys forensic evidence — memory state, process list, network connections, and logs on disk are lost. C is wrong: 'Live migrate' in GCP terms is a GCE infrastructure operation to move a VM between physical hosts — it's not a security isolation mechanism. D is wrong: Rotating SA keys is a good step, but without snapshotting and isolating first, the VM can continue exfiltrating data and evidence is at risk.",
+  "options": {
+   "A": "Immediately delete the VM to stop the crypto-mining, then restore from the last known-good backup.",
+   "B": "Snapshot the VM disk to preserve forensic evidence, then isolate the VM (remove from load balancer, block network via firewall tags, remove from auto-healing groups), then investigate.",
+   "C": "Live-migrate the VM to an isolated project for investigation, then delete the original VM.",
+   "D": "Immediately rotate all service account keys associated with the VM's service account, then terminate the VM."
+  }
+ },
+ {
+  "id": "M01-Q34",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Build for their CI/CD pipeline. The security team wants to ensure that all container images built by Cloud Build are signed and that only signed images from their internal registry can be deployed to production GKE clusters. Any unsigned or externally sourced images must be blocked. Which combination of services achieves this? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Binary Authorization is the GKE admission controller that enforces attestation policies at deployment time. Configuring it to require attestations from a specific attestor means only images with a valid cryptographic signature from the trusted KMS key can be deployed. This is the enforcement layer. B is correct: Adding a Cloud Build step to sign images and create attestations is the signing workflow. Cloud Build signs the image after a successful build, and the attestation is stored in Container Analysis. Together, A (enforcement) and B (signing) form the complete pipeline. C is wrong: Vulnerability scanning blocks images with known CVEs — it's about vulnerability management, not code provenance or signature verification. D is wrong: 'IfNotPresent' is a Kubernetes image pull policy — it has nothing to do with image signing or provenance verification.",
+  "options": {
+   "A": "Configure Binary Authorization on the GKE cluster with a policy that requires attestations. Create an attestor that verifies signatures from a trusted Cloud KMS asymmetric key.",
+   "B": "Add a Cloud Build step that uses 'cosign' or 'gcloud container images sign' to sign each built image with a Cloud KMS key and create a Binary Authorization attestation after a successful build.",
+   "C": "Configure Artifact Registry vulnerability scanning to block images with HIGH severity CVEs, and only allow clean images to be pulled by GKE.",
+   "D": "Set the GKE cluster's container image pull policy to 'IfNotPresent' to reduce the number of image pulls and minimize exposure to unsigned images."
+  }
+ },
+ {
+  "id": "M01-Q35",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to export all Cloud Audit Logs from their GCP organization to a centralized BigQuery dataset for long-term analysis and compliance reporting. They want to ensure logs from newly created projects are automatically included without manual configuration. Which log sink configuration achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: An aggregated log sink at the ORGANIZATION level with 'Include children: true' automatically captures logs from ALL projects, folders, and resources under the organization, including newly created projects. No manual configuration is needed for new projects. Filtering for cloudaudit.googleapis.com captures all Audit Log types. A is wrong: Project-level sinks require manual creation for each project. New projects still require running Terraform first — there's a gap between project creation and sink creation. C is wrong: Folder-level sinks cover projects within existing folders, but don't cover projects in folders that don't exist yet. An org-level sink is comprehensive. D is wrong: SCC doesn't have a direct 'export audit logs to BigQuery' feature — SCC exports findings (security issues), not raw audit logs.",
+  "options": {
+   "A": "Create a log sink on each project individually, routing audit logs to the centralized BigQuery dataset. Use a Terraform module to automate this for new projects.",
+   "B": "Create an aggregated log sink at the ORGANIZATION level targeting the centralized BigQuery dataset, with 'Include children' set to true. Filter for logName containing 'cloudaudit.googleapis.com'.",
+   "C": "Create a log sink at the FOLDER level for each top-level folder, targeting the BigQuery dataset, with 'Include children' enabled.",
+   "D": "Use Security Command Center's Export feature to export all audit logs to BigQuery automatically."
+  }
+ },
+ {
+  "id": "M01-Q36",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A security operations team wants to detect when a Cloud Storage bucket's uniform bucket-level access is DISABLED (reverting to legacy ACL mode, which can create security gaps). The detection must trigger within 2 minutes of the change occurring. Which approach is MOST effective?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Audit Logs (Admin Activity) records every GCS bucket configuration change, including disabling uniform bucket-level access. A log sink filtering for 'storage.buckets.update' events routing to Pub/Sub gives near-real-time (typically within seconds) notification. A Cloud Function subscribed to the Pub/Sub topic can inspect the request payload for the uniformBucketLevelAccess field and trigger alerts or automated remediation. A is wrong: Polling every 2 minutes creates latency of up to 2 minutes plus function execution time. Event-driven approaches (B) are faster and more efficient. C is wrong: SCC Security Health Analytics runs periodic scans — it does NOT provide sub-minute or 2-minute detection. D is wrong: 'storage.googleapis.com/api/request_count' is a generic API call counter — it doesn't reveal whether uniform bucket-level access was enabled or disabled.",
+  "options": {
+   "A": "Schedule a Cloud Function every 2 minutes that lists all GCS buckets and checks the iamConfiguration.uniformBucketLevelAccess.enabled field.",
+   "B": "Create a log sink to Pub/Sub filtering for Cloud Audit Log entries where methodName = 'storage.buckets.update' and the request body contains 'uniformBucketLevelAccess: false'. Subscribe a Cloud Function to trigger remediation.",
+   "C": "Enable Security Command Center's Security Health Analytics, which generates a finding when a bucket's uniform access is disabled.",
+   "D": "Create a Cloud Monitoring metric alert on the 'storage.googleapis.com/api/request_count' metric filtered for 'PUT bucket' operations."
+  }
+ },
+ {
+  "id": "M01-Q37",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "Your company uses Security Command Center Premium. The CISO wants to understand which high-severity SCC findings represent the most LIKELY paths an attacker could use to reach sensitive data in BigQuery. Which SCC Premium feature provides this analysis?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: SCC Premium's Attack Path Simulation is specifically designed to model multi-step attack scenarios. It identifies 'valued resources' (like sensitive BigQuery datasets), then simulates how an attacker could chain together misconfigurations, over-privileged accounts, and public exposure to reach those resources. It assigns an Exposure Score to findings based on their position in attack paths. A is wrong: The Compliance Dashboard shows which compliance controls are satisfied or failing — it doesn't model attack chains. C is wrong: Vulnerability Assessment for VMs is a CVE scanner for OS-level vulnerabilities — it doesn't model attack paths or specifically target BigQuery as a valued resource. D is wrong: Security Health Analytics generates individual findings in isolation — it doesn't chain findings into attack paths.",
+  "options": {
+   "A": "SCC Compliance Dashboard — maps findings to compliance frameworks like PCI-DSS and shows which controls are failing.",
+   "B": "SCC Attack Path Simulation — models how an adversary could chain vulnerabilities and misconfigurations to reach high-value targets, showing the attack path and exposure score.",
+   "C": "SCC Vulnerability Assessment for VMs — scans VMs for known CVEs that could allow an attacker to escalate privileges to reach BigQuery.",
+   "D": "SCC Security Health Analytics — generates findings for each individual misconfiguration in isolation without modeling attack chains."
+  }
+ },
+ {
+  "id": "M01-Q38",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a legacy Compute Engine VM that has the default compute service account with project editor permissions. The security team wants to harden this setup with minimal disruption to the running application. Which TWO actions directly reduce the security risk? (Choose 2)",
+  "correctAnswers": [
+   "A",
+   "C"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: The default compute SA with roles/editor is a critical over-privilege issue. Creating a custom role with least-privilege permissions and removing the editor binding directly reduces the blast radius if the SA is compromised. C is correct: VM service account scopes act as an additional permission boundary on top of IAM. Even if the SA has broad IAM roles, OAuth scopes on the VM limit which APIs the VM's metadata server tokens can call. Setting narrow scopes means the application cannot make unauthorized API calls even if an attacker gains code execution on the VM. B is wrong: Disabling the default compute SA entirely could break other VMs and GCP services in the project that rely on it — this causes disruption. D is wrong: Shielded VM protects against boot-time attacks — it doesn't reduce the IAM permission risk of an over-privileged SA.",
+  "options": {
+   "A": "Remove the default compute SA's roles/editor binding at the project level, replacing it with a custom role containing only the specific permissions the application actually uses.",
+   "B": "Disable the default compute service account entirely, forcing all VMs to use user-managed service accounts.",
+   "C": "Set the VM's service account scopes to restrict the OAuth access tokens issued to the VM (e.g., remove 'cloud-platform' scope, add only 'storage.read_only' if that's all the app needs).",
+   "D": "Enable Shielded VM on the VM to protect against boot-level tampering and firmware attacks."
+  }
+ },
+ {
+  "id": "M01-Q39",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is implementing a CI/CD pipeline for a containerized microservices application. The security team requires that every container image be scanned for vulnerabilities before being deployed to production GKE. Images with CRITICAL severity CVEs must be blocked, while HIGH severity CVEs trigger a review workflow but don't block deployment. Which combination of GCP services implements this policy?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Artifact Registry + Container Analysis provides native GCP vulnerability scanning. Binary Authorization with a custom attestor that validates vulnerability scan results (via CRITICAL CVE check) blocks deployment of non-attested images at the Kubernetes admission layer. Pub/Sub notifications from Container Analysis findings can trigger the HIGH CVE review workflow. This is a fully GCP-native, complete implementation. B is wrong: Failing the Cloud Build for CRITICAL CVEs only blocks the BUILD — it doesn't prevent pulling and deploying a previously built image with CRITICAL CVEs discovered post-build. Binary Authorization enforcement at deployment time (A) is more robust. C is wrong: GKE node auto-repair repairs nodes based on health checks, not CVEs in container images. D is wrong: GCR/Artifact Registry lifecycle policies delete images based on age or tag patterns, not CVE severity.",
+  "options": {
+   "A": "Enable Artifact Registry vulnerability scanning (Container Analysis API). Configure Binary Authorization with a custom attestor that creates attestations only for images passing the CRITICAL CVE check. Block deployment for non-attested images. Separately, configure a Pub/Sub notification for HIGH CVE findings to trigger a review workflow.",
+   "B": "Enable Cloud Build vulnerability scanning step using open-source tools (trivy). Fail the build for any CRITICAL CVE. Continue the build (with a notification) for HIGH CVEs.",
+   "C": "Enable GKE node auto-repair, which automatically removes pods running containers with CRITICAL CVEs.",
+   "D": "Use Google Container Registry with automatic scanning and configure a lifecycle policy to delete images with CRITICAL CVEs before they can be pulled."
+  }
+ },
+ {
+  "id": "M01-Q40",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is required by their compliance framework to maintain immutable audit logs that cannot be modified or deleted by anyone, including organization administrators, for a minimum of 7 years. Which Cloud Logging configuration satisfies this requirement?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud Storage Bucket Lock with a Retention Policy creates immutable (WORM) storage. Once a retention policy is locked, even the bucket owner and organization administrators CANNOT delete, modify, or shorten the retention period. Combined with a 7-year retention period and versioning, this satisfies the immutability and 7-year retention requirement. B is wrong: BigQuery table expiration controls when tables are DELETED, not when data is made immutable. An admin with appropriate permissions can still delete BigQuery tables or modify data before the expiration date. BigQuery doesn't have a WORM mechanism equivalent to Bucket Lock. C is wrong: The _Required log bucket retains logs for only 400 days (~13 months) — far less than the 7-year requirement. D is wrong: Restricting access via IAM doesn't make logs immutable — an admin of the target project with sufficient permissions could still delete the logs.",
+  "options": {
+   "A": "Configure a log sink to export logs to a Cloud Storage bucket with object versioning enabled and bucket lock (Retention Policy) set to a 7-year retention period with lock enabled.",
+   "B": "Configure a log sink to BigQuery with a table expiration policy set to 2562 days (7 years).",
+   "C": "Enable Cloud Logging's _Required log bucket, which retains logs for 400 days by default and cannot be modified.",
+   "D": "Export logs to a Cloud Pub/Sub topic and archive them in a separate GCP project where only the compliance team has access."
+  }
+ }
+]

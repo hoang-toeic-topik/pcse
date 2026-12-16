@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-077",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "Which encryption protocol protects data in transit between end users and Google Cloud services (e.g., HTTPS connections to GCS or BigQuery APIs)?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "TLS (formerly SSL) is the standard protocol for encrypting data in transit over the internet. All Google Cloud public-facing API endpoints (GCS, BigQuery, Compute Engine, etc.) are accessible via HTTPS, which is HTTP over TLS. TLS provides: (1) Authentication of the server (via certificates), (2) Negotiation of encryption keys, (3) Symmetric encryption of the data stream (AES-GCM). Google Cloud supports TLS 1.2 and TLS 1.3. TLS protects the 'external' communication path—end user to Google.\n\nElimination: A (ALTS): Google's internal protocol for service-to-service communication within their data centers, not for external clients. B (MACsec): Layer 2 encryption for physical network links, used for Dedicated Interconnect encryption. C is for internet-facing external traffic. D (IPsec): Network-layer tunneling protocol, used for VPN connections. Not the standard for web API access.",
+  "options": {
+   "A": "ALTS",
+   "B": "MACsec",
+   "C": "TLS (Transport Layer Security)",
+   "D": "IPsec"
+  }
+ },
+ {
+  "id": "S3-078",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "When creating a Cloud KMS key for CMEK use with GCS or BigQuery, what key purpose should be selected?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK uses symmetric encryption via the envelope encryption pattern: the KMS key (KEK) wraps the Data Encryption Key (DEK). This requires a symmetric key with the ENCRYPT_DECRYPT purpose. The key algorithm is typically AES-256-GCM. Asymmetric keys (RSA or EC) are used for signing or asymmetric encryption operations—not for wrapping DEKs in CMEK configurations. MAC keys are for generating message authentication codes. When creating a KMS key specifically for CMEK with storage services, always select symmetric/ENCRYPT_DECRYPT.\n\nElimination: A (ASYMMETRIC_SIGN): Used for digital signature operations (signing JWTs, code artifacts). Cannot be used for ENCRYPT_DECRYPT CMEK. C (ASYMMETRIC_DECRYPT): Used for RSA/EC asymmetric decryption—not for symmetric CMEK key wrapping. D (MAC): Message Authentication Code generation—used for integrity verification, not encryption.",
+  "options": {
+   "A": "ASYMMETRIC_SIGN",
+   "B": "ENCRYPT_DECRYPT (Symmetric)",
+   "C": "ASYMMETRIC_DECRYPT",
+   "D": "MAC"
+  }
+ },
+ {
+  "id": "S3-079",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "How do you enable Confidential Computing for a GKE node pool?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE supports 'Confidential GKE Nodes'—when enabled for a node pool, all worker nodes in that pool are deployed as Confidential VMs (using AMD SEV hardware memory encryption). This encrypts the nodes' memory, ensuring that pod workloads running on those nodes benefit from hardware-based memory encryption. Container workloads (AI training, financial processing, healthcare data) that require memory confidentiality use this feature. The machine type must support Confidential VMs (N2D series with AMD EPYC processors).\n\nElimination: A (Secure Boot): Secure Boot is part of Shielded VMs, which protects boot integrity. Not the same as Confidential VMs for memory encryption. C (Network Policy): Kubernetes Network Policies control pod-to-pod traffic flow (allow/deny). They don't encrypt memory. D (Workload Identity): Workload Identity manages service account mappings for pods—not related to memory encryption.",
+  "options": {
+   "A": "Enable 'Secure Boot' in the node pool settings",
+   "B": "Enable 'Confidential GKE Nodes' when creating the node pool—this uses Confidential VMs as worker nodes",
+   "C": "Apply a Kubernetes Network Policy to encrypt pod communications",
+   "D": "Enable Workload Identity on the cluster"
+  }
+ },
+ {
+  "id": "S3-080",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "Which encryption option allows Google's Key Access Justifications feature, providing a log of every reason Google services access your encryption key?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key Access Justifications (KAJ) is a Cloud EKM feature available with the Assured Controls tier. When Google services need to access your externally-managed key (to encrypt/decrypt data), they send a justification code explaining WHY they're accessing the key. Your external KMS can log these justifications and even programmatically reject key access requests it deems unjustified. This gives customers unprecedented visibility and control over when and why Google services use their keys—the highest level of key sovereignty available in GCP.\n\nElimination: A (Default): Google-managed keys have no customer-visible key access mechanism. B (CMEK with Cloud KMS): Cloud KMS logs key usage via Cloud Audit Logs, but doesn't provide justification codes that the customer's system can evaluate and reject. D (CSEK): CSEK keys are transmitted to Google's API—no access justification mechanism.",
+  "options": {
+   "A": "Default Google-managed encryption",
+   "B": "CMEK with Cloud KMS software keys",
+   "C": "Cloud EKM (Assured Controls tier)",
+   "D": "CSEK"
+  }
+ },
+ {
+  "id": "S3-081",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Which Cloud KMS key ring location is suitable for protecting resources that are deployed globally (no specific region)?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS supports three location types: (1) Regional (e.g., us-east1)—for resources in that region, (2) Multi-regional (e.g., us, europe)—for multi-region resources, (3) Global—for truly global resources or for use cases where the key should be accessible regardless of region. For CMEK with global resources, or for signing keys used in globally-distributed systems, the 'global' key ring location is appropriate. Note: for most storage resources (GCS, BigQuery, Persistent Disk), you should use a regional or multi-regional key matching the resource's location.\n\nElimination: A (us-central1): Regional key—only suitable for resources in us-central1. B (eu-west1): EU regional key—data residency in EU. D (multi-region:us): For resources stored in the US multi-region. Global is broader.",
+  "options": {
+   "A": "us-central1",
+   "B": "eu-west1",
+   "C": "global",
+   "D": "multi-region:us"
+  }
+ },
+ {
+  "id": "S3-082",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "How does CSEK differ from CMEK in terms of where the key is managed?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key distinction: CMEK (Customer-Managed Encryption Keys) stores the key IN Cloud KMS—you own and manage it there, but it remains within Google's infrastructure. Every encrypt/decrypt operation calls Cloud KMS. CSEK (Customer-Supplied Encryption Keys) never enters Cloud KMS—you provide the raw AES-256 key material as a header in each GCS API call. Google uses it ephemerally in memory and never stores it. CSEK is 'bring your own key on every request.' If you don't provide the key on a GET request for an object, you get denied.\n\nElimination: A (Reversed): CMEK is in Cloud KMS; CSEK is provided externally per request. C (Both in KMS): CSEK is not in KMS at all. D (Symmetric vs asymmetric): Both CMEK and CSEK can use symmetric AES-256 keys. The key management location is the differentiator.",
+  "options": {
+   "A": "CSEK is managed in Cloud KMS; CMEK is managed by the customer externally",
+   "B": "CMEK is managed in Cloud KMS by the customer; CSEK is provided by the customer directly in each API call and never stored by Google",
+   "C": "Both are managed in Cloud KMS but at different access levels",
+   "D": "CSEK uses symmetric keys; CMEK uses asymmetric keys"
+  }
+ },
+ {
+  "id": "S3-083",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A Cloud SQL for PostgreSQL instance stores financial records. The compliance team requires that the encryption keys be under customer control. What should be configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud SQL supports CMEK (Customer-Managed Encryption Keys) via Cloud KMS. When configured, the Cloud SQL service uses your KMS key to encrypt the database storage (and backups). This gives you control over: key rotation, key disabling for instant access revocation, and an audit trail of when the key is used. This is the standard approach for 'customer-controlled encryption keys' for Cloud SQL.\n\nElimination: A (Require SSL): SSL/TLS protects data in transit. The requirement is about key control for data at rest. C (pg_crypto columns): Application-level column encryption is an option but puts the key management burden on the application, not a GCP-native solution. D (GCS backup with CSEK): Backing up to GCS with CSEK doesn't control the encryption of the primary database storage, only the backup files.",
+  "options": {
+   "A": "Enable 'Require SSL' on the instance",
+   "B": "Configure CMEK for the Cloud SQL instance using a Cloud KMS key",
+   "C": "Use pg_crypto extension to encrypt individual columns",
+   "D": "Use Cloud Storage to store database backups encrypted with CSEK"
+  }
+ },
+ {
+  "id": "S3-084",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What Cloud Audit Log type captures when a Cloud KMS key is used for an encrypt or decrypt operation?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Audit Logs captures three types: (1) Admin Activity—captures configuration changes (creating/deleting keys, modifying key policies). Enabled by default. (2) Data Access—captures data read/write operations including KMS encrypt and decrypt calls. MUST be explicitly enabled (not on by default). (3) System Events—Google-initiated events. For compliance that requires an audit trail of every key usage (when was the key used, by whom, for which operation), Data Access logs for the cloudkms.googleapis.com service must be enabled.\n\nElimination: A (System Events): These are Google-initiated infrastructure events, not user-initiated key operations. B (Admin Activity): Admin Activity captures key management operations (create, destroy, update policy) not the actual encrypt/decrypt usage. D (VPC Flow Logs): Network packet logs—completely unrelated to KMS key operations.",
+  "options": {
+   "A": "System Event logs",
+   "B": "Admin Activity logs",
+   "C": "Data Access logs (for cloudkms.googleapis.com)",
+   "D": "VPC Flow logs"
+  }
+ },
+ {
+  "id": "S3-085",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "Does Cloud Spanner support CMEK encryption?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Spanner fully supports CMEK. You can configure CMEK when creating a Spanner instance or database. For single-region instances, a single KMS key is used. For multi-region instances, you provide a set of KMS keys—one per region where Spanner replicates data—to maintain data residency compliance. Spanner also encrypts data by default with Google-managed keys, so CMEK is an upgrade for key control scenarios.\n\nElimination: A (Only default): Incorrect—Cloud Spanner, like most major GCP services, supports CMEK. C (Only single-region): Multi-region Spanner also supports CMEK with multiple regional keys. D (Only US): CMEK is available for Spanner in all supported regions globally.",
+  "options": {
+   "A": "No, only default Google-managed encryption is available",
+   "B": "Yes, Cloud Spanner supports CMEK via Cloud KMS",
+   "C": "Only for single-region Spanner instances",
+   "D": "Only for Spanner instances in the US region"
+  }
+ },
+ {
+  "id": "S3-086",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A company has a Dedicated Interconnect and needs to encrypt traffic at Layer 2 (Ethernet frame level) between their on-premises router and the Google colocation facility. What technology should they use?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "MACsec (Media Access Control Security, IEEE 802.1AE) is a Layer 2 encryption protocol that encrypts the entire Ethernet frame payload between two network nodes. For Dedicated Interconnect, MACsec encrypts traffic between the customer's premises equipment (or colocation router) and Google's edge router at the colocation facility—essentially encrypting the physical/data-link layer of the Interconnect. MACsec is transparent to higher network layers and doesn't add IP overhead. It's Google's recommended solution for Layer 2 Interconnect encryption.\n\nElimination: A (TLS 1.3): Application-layer encryption—suitable for specific app protocols, not for bulk Interconnect Layer 2 encryption. B (IPsec): Layer 3 tunnel encryption. Valid option but operates at a higher layer than MACsec. IPsec adds overhead. MACsec is the Layer 2 answer. D (ALTS): Google's internal protocol—not applicable to customer Interconnect connections.",
+  "options": {
+   "A": "TLS 1.3",
+   "B": "IPsec over Interconnect",
+   "C": "MACsec (IEEE 802.1AE)",
+   "D": "ALTS"
+  }
+ },
+ {
+  "id": "S3-087",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A company wants to use their own pre-generated AES-256 key material in Cloud KMS (key import) for CMEK. What is this feature called?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS supports 'Key Import'—the ability to import your own cryptographic key material into Cloud KMS. This is called Bring Your Own Key (BYOK). You generate the key material on your own HSM or key generator, then securely import it into Cloud KMS. Once imported, it behaves like any other KMS key (supports CMEK, key versions, audit logs, IAM). This satisfies requirements like: 'We must generate keys ourselves on certified hardware' combined with 'We want to use CMEK with KMS for management convenience.'\n\nElimination: A (CSEK): CSEK provides the key per API call—not stored in KMS. Different mechanism. B (Cloud EKM): EKM keeps the key OUTSIDE of GCP entirely. Key Import brings the key INTO KMS. D (Cloud HSM BYOK): Cloud HSM doesn't have a specific 'BYOK' feature label. The general KMS Key Import feature covers this.",
+  "options": {
+   "A": "CSEK",
+   "B": "Cloud EKM",
+   "C": "Key Import in Cloud KMS",
+   "D": "Cloud HSM BYOK"
+  }
+ },
+ {
+  "id": "S3-088",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What does the vTPM in Shielded VMs measure and why is this useful?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The virtual Trusted Platform Module (vTPM) in Shielded VMs performs Remote Attestation: during each boot, it measures (hashes) each component of the boot chain—from UEFI firmware through the bootloader to the kernel. These measurements are stored in PCR (Platform Configuration Registers). Integrity Monitoring compares the current boot measurements against a known-good baseline. If any component changes (e.g., a rootkit modifies the bootloader), the measurement doesn't match the baseline, triggering an alert in Cloud Monitoring. This provides cryptographic proof that the VM booted in a trusted state.\n\nElimination: A (Memory usage): Memory usage monitoring is a Cloud Monitoring/resource metric. vTPM records cryptographic measurements of boot components. C (Disk I/O for ransomware): This would be anomaly detection via Security Command Center or Cloud Monitoring. D (Network traffic exfiltration): VPC Flow Logs or Cloud IDS handle network analysis.",
+  "options": {
+   "A": "Memory usage to detect malware in RAM",
+   "B": "Boot sequence integrity—it measures each component of the boot chain (firmware, bootloader, kernel) and stores the measurements for attestation",
+   "C": "Disk I/O patterns to detect ransomware",
+   "D": "Network traffic to detect exfiltration"
+  }
+ },
+ {
+  "id": "S3-089",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Can you perform crypto-shredding with Google's default encryption (Google-managed keys)?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Crypto-shredding requires the ability to destroy the encryption key to render data permanently inaccessible. With default (Google-managed) encryption, the keys are managed entirely by Google—you have no access to the keys, cannot identify which key encrypts your specific data, and cannot request key destruction. Google rotates these keys on their own schedule. To perform crypto-shredding, you NEED CMEK—you control the key in Cloud KMS and can schedule key version destruction at will.\n\nElimination: A (Deleting the bucket): Deleting a bucket deletes the data objects, but the data could be recoverable at the physical level before being overwritten. Crypto-shredding makes data irrecoverable even without deletion. B (Cloud KMS API): The Cloud KMS API can only destroy keys YOU own (CMEK keys). It cannot destroy Google's internal managed keys. D (Cloud DLP redaction): DLP redaction modifies data content—it's not crypto-shredding.",
+  "options": {
+   "A": "Yes, by deleting the GCS bucket",
+   "B": "Yes, by calling the Cloud KMS API to destroy the key",
+   "C": "No, because you cannot control or destroy Google-managed keys",
+   "D": "Yes, using Cloud DLP to redact all data"
+  }
+ },
+ {
+  "id": "S3-090",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A BigQuery dataset is stored in the US multi-region. You want to encrypt it with CMEK. What KMS key ring location should be used?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK co-location applies to multi-region resources as well. A BigQuery dataset in the 'US' multi-region location must be encrypted with a Cloud KMS key ring in the 'us' multi-region location. You cannot use a regional key ring (us-east1, us-central1) for a US multi-region BigQuery dataset. Similarly, 'EU' multi-region BigQuery requires the 'eu' multi-region key ring. Using the 'global' key ring would also work as a fallback, but the 'us' multi-region key ring is the appropriate match.\n\nElimination: A (Any US region): A regional key (us-east1) cannot be used for a US multi-region resource—they must match in co-location. B (Global): While global key rings can be used for multi-region resources, the specific 'us' multi-region key ring is the co-located match. D (EU): EU is a completely different geographic region—EU data in US BigQuery would violate data residency requirements.",
+  "options": {
+   "A": "us-east1 (any US region)",
+   "B": "global",
+   "C": "us (multi-region key ring)",
+   "D": "eu (for redundancy)"
+  }
+ },
+ {
+  "id": "S3-091",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A data scientist's Vertex AI Workbench notebook has no public IP. They need to install Python packages from PyPI. What enables this outbound internet access?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud NAT (Network Address Translation) provides outbound internet access for VMs that have no external (public) IP addresses. For a private Vertex AI Workbench notebook that needs to reach PyPI.org (an external internet destination), Cloud NAT translates the notebook's private IP to a shared public IP for outbound requests. The notebook can reach the internet to download packages, but the internet cannot initiate connections to the private notebook. Note: Private Google Access enables access to Google APIs (not internet); Cloud NAT enables general internet access.\n\nElimination: A (Private Google Access): Enables VMs without public IPs to access Google APIs and services (BigQuery, GCS, etc.) over Google's private network. NOT for accessing the public internet (PyPI.org). C (VPC Peering to Google APIs): This is not a service; Private Service Connect or Private Google Access handles API access. D (Cloud Interconnect): For connecting on-premises network to GCP—not for enabling internet access from private VMs.",
+  "options": {
+   "A": "Private Google Access",
+   "B": "Cloud NAT",
+   "C": "VPC Peering to Google APIs",
+   "D": "Cloud Interconnect"
+  }
+ },
+ {
+  "id": "S3-092",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A private Vertex AI Workbench notebook needs to query BigQuery without having a public IP. What enables this access to Google APIs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Private Google Access (PGA) allows instances with only private IPs to access Google APIs and services (BigQuery, Cloud Storage, Cloud KMS, etc.) without a public IP or internet gateway. PGA must be enabled on the subnet where the VM (notebook) resides. With PGA, traffic to Google API IP ranges (*.googleapis.com) is routed through Google's private network instead of the public internet. This is the correct solution for private notebooks that need to interact with GCP services.\n\nElimination: A (Cloud NAT): Cloud NAT provides internet access (reaching PyPI, GitHub, etc.), not specifically Google API access. For Google APIs on private VMs, PGA is the targeted and more efficient solution. C (Cloud VPN): Cloud VPN connects on-premises to GCP. Not needed for internal GCP network-to-API communication. D (Make public): Violates the security policy requiring no public IPs.",
+  "options": {
+   "A": "Cloud NAT",
+   "B": "Private Google Access on the notebook's subnet",
+   "C": "Cloud VPN to Google's API endpoint",
+   "D": "Make the notebook public"
+  }
+ },
+ {
+  "id": "S3-093",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "Data scientists have Vertex AI notebooks with corporate GCS access. The security team wants to prevent data scientists from downloading training data to their personal laptops through the notebook interface. What is the MOST robust solution?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Service Controls (VPC-SC) creates a security perimeter around Google Cloud APIs. When GCS and Vertex AI are inside the perimeter, data can only flow between services within the perimeter. When a data scientist's personal laptop (outside the perimeter) tries to download data through the Vertex AI notebook interface, the data would need to cross the perimeter boundary. An Access Level can require the user to be on a managed device or corporate VPN to access services within the perimeter, preventing personal device access. This is the robust architectural solution.\n\nElimination: A (Trust-based): No technical enforcement—completely bypassable. B (Remove storage.objects.get): If you remove this permission, the data scientists cannot even do their work (training models requires reading data). The goal is to prevent external exfiltration, not all access. D (Cloud Armor WAF): Cloud Armor protects HTTP load balancers—not GCS API endpoints accessed directly. Not applicable here.",
+  "options": {
+   "A": "Trust-based policy: inform data scientists not to download",
+   "B": "IAM deny: remove the storage.objects.get permission",
+   "C": "VPC Service Controls perimeter including GCS and Vertex AI, requiring data scientists to be within the perimeter (managed device / VPN) to access",
+   "D": "Cloud Armor WAF rule blocking download HTTP methods"
+  }
+ },
+ {
+  "id": "S3-094",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A Vertex AI training job uses the default Compute Engine service account. What is the primary security risk?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The default Compute Engine service account has the 'Editor' role at the project level by default. Editor can modify almost everything in the project—create/delete VMs, read all storage, modify IAM to some extent. Using this for a training job violates the Least Privilege principle. If the training job's container has a vulnerability and gets compromised (RCE, malicious package in the training environment), the attacker inherits Editor-level access to the entire project. Best practice: create a custom SA with only the required permissions (Storage Object Viewer on training bucket, AI Platform permissions).\n\nElimination: A (No permissions): The default SA has too MANY permissions, not none. C (Cannot access GCS): With Editor permissions, the default SA can absolutely access GCS—that's part of the problem. D (Expires after 24h): Service account tokens expire after 1 hour by default, but the SA itself doesn't expire.",
+  "options": {
+   "A": "The default SA has no permissions and the job will fail",
+   "B": "The default SA has Editor permissions at the project level—if the training job is compromised, an attacker gains broad project access",
+   "C": "The default SA cannot access GCS for training data",
+   "D": "The default SA expires after 24 hours"
+  }
+ },
+ {
+  "id": "S3-095",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "You want to ensure Vertex AI training datasets, models, and pipeline artifacts are encrypted with keys you control. What should you configure?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI supports CMEK for datasets, training pipelines, models, and endpoints. When CMEK is configured, Vertex AI uses your Cloud KMS key to encrypt the underlying data. You can specify the KMS key when creating Vertex AI resources. This gives you control over: instant crypto-shredding (disable key = data inaccessible), key usage audit trail, and custom rotation schedules. CSEK is not supported for Vertex AI as managed services require asynchronous access to keys.\n\nElimination: A (Default): Default encryption doesn't provide key control. B is required. C (CSEK): Vertex AI is a managed, asynchronous service—CSEK requires providing the key with each API call, which doesn't work for background managed operations. D (Application-level): Custom encryption in training code adds complexity and doesn't protect the model artifacts and metadata stored by Vertex AI.",
+  "options": {
+   "A": "Default Google encryption is sufficient",
+   "B": "CMEK for Vertex AI resources using a Cloud KMS key",
+   "C": "CSEK for each Vertex AI artifact",
+   "D": "Application-level encryption in the training code"
+  }
+ },
+ {
+  "id": "S3-096",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "Users are sending API requests to an LLM deployed on Vertex AI. You detect that some requests contain prompt injection patterns designed to bypass the model's safety guidelines. Which GCP service can detect and block these attacks?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Armor has evolved to include WAF (Web Application Firewall) rules specifically targeting LLM-specific attacks, including Prompt Injection and Jailbreak patterns. When your Vertex AI endpoint is behind a Cloud Load Balancer with Cloud Armor attached, incoming requests are inspected for known prompt injection patterns in the HTTP request payload. Cloud Armor can block or flag suspicious requests before they reach the model. This is Google's current recommended defense for LLM endpoint security.\n\nElimination: A (Cloud IDS): Cloud IDS detects network-level threats based on traffic patterns (malware C2, port scans, exploits). It doesn't inspect HTTP request payloads for AI prompt patterns. C (VPC Firewall): Firewall rules operate at IP/port level. They cannot inspect the content of HTTP request bodies for prompt injection. D (Cloud Logging anomaly detection): Logging captures events after the fact. It can alert but cannot block attacks in real time.",
+  "options": {
+   "A": "Cloud IDS (Intrusion Detection System)",
+   "B": "Cloud Armor with WAF rules for LLM Prompt Injection",
+   "C": "VPC Firewall Rules",
+   "D": "Cloud Logging anomaly detection"
+  }
+ },
+ {
+  "id": "S3-097",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "How can you prevent an LLM's API response from containing PII (e.g., SSNs, email addresses) before it reaches end users?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A reliable technical control for LLM output PII prevention: after the LLM generates a response but before it's sent to the user, pass the response text through the Cloud DLP API's content.deidentify method. DLP scans the text for PII InfoTypes (SSN, credit cards, emails) and applies configured transformations (masking, redaction). The sanitized text is then returned to the user. This provides a deterministic, auditable control regardless of what the LLM might have learned from training data.\n\nElimination: A (IAM to restrict output): IAM controls access to the model API—it cannot inspect or modify the content of model responses. C (Cloud Armor on responses): Cloud Armor inspects incoming requests, not outgoing responses from your backend service. D (System prompt): Instructing the model not to output PII is a 'best effort' prompt engineering technique—not a reliable technical control. Models can still output PII despite instructions.",
+  "options": {
+   "A": "Use IAM to restrict the model's output",
+   "B": "Call the Cloud DLP API on the model's response text to inspect and de-identify any PII before returning it to the user",
+   "C": "Use Cloud Armor to block responses containing PII",
+   "D": "Configure the LLM system prompt to never output PII"
+  }
+ },
+ {
+  "id": "S3-098",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "Data scientists are accessing Vertex AI Workbench notebooks from both corporate laptops and personal devices. You want to allow ONLY corporate managed devices. What is the solution?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Context-Aware Access combines IAP (Identity-Aware Proxy) and Access Context Manager. IAP enforces identity authentication before allowing access to the application (notebook). Access Context Manager defines Access Levels that can include device policy attributes (Google-verified, Chrome OS Verified Access, JAMF/Intune managed device certificate). The IAP access policy can require that users both authenticate AND come from a device matching the 'corp-managed' Access Level. Personal devices that don't have the MDM certificate would be denied even if the user has valid credentials.\n\nElimination: A (Cloud VPN): VPN access can be restricted, but managing device enrollment to corporate VPN requires MDM configuration—it's similar in effect but IAP provides more granular, application-level control. C (VPC Firewall by IP): Personal devices may share the same corporate IP (NAT, shared WiFi). IP-based firewall doesn't differentiate device types. D (MFA): MFA verifies user identity, not device compliance. A user could pass MFA from a personal device.",
+  "options": {
+   "A": "Use Cloud VPN and restrict VPN to corporate devices only",
+   "B": "Put the Vertex AI Workbench behind Identity-Aware Proxy (IAP) and configure an Access Level requiring 'corp-managed device' attribute",
+   "C": "Disable Vertex AI access for personal IP addresses using VPC Firewall",
+   "D": "Use MFA to verify device identity"
+  }
+ },
+ {
+  "id": "S3-099",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "Before deploying a custom AI training container from Artifact Registry, how do you verify it doesn't contain known vulnerabilities?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Artifact Registry integrates with Container Analysis (the Vulnerability Scanning service). When enabled, it automatically scans container images pushed to the registry for known CVEs (Common Vulnerabilities and Exposures) using the OS vulnerability database and language package databases. Findings are surfaced in the Artifact Registry UI and as notes in the Grafeas API. You can configure Binary Authorization to prevent deployment of images with critical vulnerabilities. This is the GCP-native automated vulnerability scanning solution.\n\nElimination: A (Manual Dockerfile review): Manual review is time-consuming, error-prone, and doesn't detect runtime library vulnerabilities not visible in the Dockerfile. C (Cloud Armor): Cloud Armor is a WAF/DDoS service—it cannot scan container images. D (Secret Manager): Secret Manager stores secrets—it doesn't scan containers.",
+  "options": {
+   "A": "Manually review the Dockerfile",
+   "B": "Enable Container Analysis (Artifact Registry) to automatically scan images for CVEs",
+   "C": "Use Cloud Armor to scan the container image",
+   "D": "Use Secret Manager to scan secrets in the image"
+  }
+ },
+ {
+  "id": "S3-100",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A company has a strict requirement that all AI training data must remain in the europe-west4 region. How do you enforce this at the infrastructure level?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Organization Policy's 'gcp.resourceLocations' constraint enforces data residency by preventing GCP resources from being created in non-compliant regions. When set to 'europe-west4' for the relevant folder or project, any attempt to create Vertex AI datasets, training jobs, models, or endpoints outside europe-west4 will be blocked at the API level with a 'Policy Violation' error. This is proactive enforcement—resources simply cannot be created in wrong regions, regardless of user intent.\n\nElimination: A (Training/procedure): No technical enforcement—easily bypassed by mistake or intentional violation. C (Monitoring/alerting): Reactive—resources are already created in the wrong region before the alert fires. D (IAM Conditions with location): IAM Conditions can include resource location attributes for some services, but Organization Policy is the comprehensive, service-agnostic solution for data residency enforcement.",
+  "options": {
+   "A": "Train the team to only create resources in europe-west4",
+   "B": "Set an Organization Policy constraint (constraints/gcp.resourceLocations) to restrict resource creation to europe-west4",
+   "C": "Use Cloud Monitoring to alert when resources are created outside europe-west4",
+   "D": "Use IAM Conditions with location attributes"
+  }
+ },
+ {
+  "id": "S3-101",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "When Column-Level Security is applied to a BigQuery column via a Policy Tag, what happens to a user who runs a query that selects that column without the Fine-Grained Reader role?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery Column-Level Security enforced via Policy Tags blocks the entire query when a protected column is selected and the user lacks Fine-Grained Reader. The engine evaluates column-access permissions before execution—if any selected column is protected and the user lacks the role, the query is rejected. To query a table with Policy Tagged columns, users must either (a) have Fine-Grained Reader on the tag, or (b) explicitly exclude the column using SELECT * EXCEPT (protected_column).\n\nElimination: A (NULL): BigQuery returns an error, not NULL. C (Auto-excluded): The column is not silently skipped—the query errors. D (Access request prompt): No built-in IAM request workflow in BigQuery query execution.",
+  "options": {
+   "A": "The column returns NULL",
+   "B": "The entire query fails with an access denied error",
+   "C": "The column is automatically excluded from results",
+   "D": "The user is prompted to request access"
+  }
+ }
+]

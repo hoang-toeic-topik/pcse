@@ -1,0 +1,137 @@
+{
+  "id": "M02-Q37",
+  "subdomain": "1.4",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty triển khai một dịch vụ Cloud Run mới. Sau khi triển khai, dịch vụ Cloud Run truy cập được bởi bất kỳ ai trên internet mà không cần xác thực. Đội bảo mật muốn yêu cầu chỉ người dùng đã xác thực (có tài khoản Google hợp lệ trong domain Cloud Identity của công ty) mới có thể gọi dịch vụ. Thay đổi TỐI THIỂU cần thiết là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần chuyển dịch vụ Cloud Run từ public sang chỉ cho người dùng trong domain công ty gọi, với thay đổi ít nhất.",
+    "constraints": [
+      "Chỉ người dùng trong domain Cloud Identity",
+      "Thay đổi tối thiểu"
+    ],
+    "testedKnowledge": "IAM roles/run.invoker, allUsers và member kiểu domain."
+  },
+  "keywords": [
+    {
+      "term": "without authentication",
+      "noteVi": "→ đang có binding allUsers + run.invoker"
+    },
+    {
+      "term": "company's Cloud Identity domain",
+      "noteVi": "→ member domain:company.com"
+    },
+    {
+      "term": "MINIMUM change",
+      "noteVi": "→ chỉ sửa IAM, không thêm hạ tầng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai. Ingress internal chặn truy cập từ internet nhưng không thêm xác thực, và người dùng công ty ở ngoài VPC cũng không gọi được.",
+      "whenToUse": "Phù hợp khi dịch vụ chỉ dành cho client trong VPC/Shared VPC."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng. Gỡ binding allUsers khiến mọi request phải có ID token hợp lệ; cấp roles/run.invoker cho domain:company.com chỉ cho người trong domain gọi. Chỉ là thay đổi IAM.",
+      "whenToUse": "Phù hợp khi cần xác thực dựa trên IAM cho Cloud Run với client gửi ID token."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Cloud Armor không xác thực danh tính Google; nó lọc theo IP/chữ ký tầng 7 và cần load balancer.",
+      "whenToUse": "Phù hợp khi cần WAF/chặn IP cho Cloud Run qua load balancer."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. IAP hoạt động tốt cho người dùng trình duyệt nhưng cần thêm load balancer (hoặc cấu hình IAP) và thay đổi lớn hơn so với sửa IAM.",
+      "whenToUse": "Phù hợp khi người dùng truy cập qua trình duyệt và cần SSO, context-aware access."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Run kiểm tra IAM run.invoker cho mọi request khi không có allUsers.",
+    "Member domain: cấp quyền cho mọi tài khoản trong domain Google Workspace/Cloud Identity.",
+    "Org Policy Domain restricted sharing có thể chặn binding allUsers.",
+    "Client phải gửi ID token (Authorization: Bearer)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Run IAM vs IAP",
+      "differenceVi": "IAM: client tự gửi ID token; IAP: đăng nhập trình duyệt, context-aware."
+    },
+    {
+      "services": "Ingress settings vs IAM",
+      "differenceVi": "Ingress giới hạn nguồn mạng; IAM giới hạn danh tính."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Cloud Run public + 'minimum change' + domain users → sửa IAM run.invoker.",
+    "eliminationKeywords": [
+      "Ingress 'Internal' → loại A",
+      "Cloud Armor ... identity → loại C"
+    ],
+    "traps": [
+      "Chọn IAP vì nghe 'đầy đủ' nhưng không tối thiểu"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xác thực gọi Cloud Run",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng domain công ty",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "ID token Google",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "IAM run.invoker (domain:)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Run service",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Chỉ user domain gọi được",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "kiểm tra"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Run authentication overview",
+      "url": "https://cloud.google.com/run/docs/authenticating/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

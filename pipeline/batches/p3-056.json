@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-377",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "After Cloud DLP de-identifies a dataset using pseudonymization (tokenization), can the analytics team perform SUM and COUNT operations on the tokenized columns?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Analytics on tokenized data: Deterministic tokenization produces CONSISTENT tokens: SSN '123-45-6789' always becomes 'XYZ-AB-CDEF'. Analytical operations: COUNT(*) works — counts all rows regardless of token values. COUNT(DISTINCT token_ssn) works — counts unique individuals without knowing their real SSNs. GROUP BY token_customer_id, SUM(amount) works — aggregates purchase amounts per customer using consistent token IDs. SUM(token_value) DOES NOT work — token values are arbitrary strings/numbers with no mathematical relationship to the original values. AVG(token_age) is meaningless. The key insight: token values are opaque identifiers for grouping/counting, not numeric values for mathematical aggregation.\n\nElimination: A (No analytics possible): COUNT and GROUP BY work on tokenized columns. C (Destroys all analytics): Deterministic tokenization preserves grouping and counting capabilities. D (Only COUNT): GROUP BY also works.",
+  "options": {
+   "A": "No, analytics cannot be performed on tokenized data",
+   "B": "Yes for SUM/COUNT on non-tokenized numeric columns. COUNT and GROUP BY work on tokenized columns (since tokens are consistent — same value always same token). SUM on tokenized columns is meaningless since tokens are not numeric.",
+   "C": "Tokenization destroys all analytical capability",
+   "D": "Only COUNT works; GROUP BY is impossible on tokens"
+  }
+ },
+ {
+  "id": "S3-378",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A company is choosing between Cloud HSM-backed keys and software-backed Cloud KMS keys for protecting financial transaction encryption keys. Which factors favor choosing HSM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "HSM vs Software key selection: CHOOSE CLOUD HSM when: (1) REGULATORY REQUIREMENT: PCI-DSS, FedRAMP High, some SOC 2 requirements mandate hardware-backed keys. (2) FIPS 140-2 LEVEL 3: government contracts or regulated financial services require this certification. (3) NON-EXPORTABLE: the key material is never extracted from hardware, providing stronger guarantees against key theft. (4) AUDIT EVIDENCE: HSM provides hardware attestation that key operations occurred in certified hardware. CHOOSE SOFTWARE KEYS when: cost sensitivity matters (HSM keys are more expensive per operation), the regulatory requirement is only for CMEK (not specifically hardware), or the application's risk profile does not require hardware-level protection.\n\nElimination: A (Lower cost favors HSM): HSM is MORE expensive than software keys per operation. C (Always better): HSM has higher cost and sometimes lower throughput; software keys are sufficient for many use cases. D (Software always sufficient): Regulated industries may require HSM.",
+  "options": {
+   "A": "Lower cost always favors HSM",
+   "B": "Factors favoring HSM: FIPS 140-2 Level 3 compliance requirement, regulatory mandate for hardware-backed key storage, risk appetite for key extraction (HSM keys are non-exportable), or audit requirements for demonstrating hardware key protection",
+   "C": "HSM is always better than software keys",
+   "D": "Software keys are always sufficient for financial data"
+  }
+ },
+ {
+  "id": "S3-379",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Cloud DLP findings are stored in BigQuery. A compliance analyst needs to find all tables where Social Security Numbers were found with HIGH or VERY_HIGH sensitivity AND the table is publicly accessible. Which BigQuery query structure achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Advanced DLP findings analysis in BigQuery: (1) DLP FINDINGS TABLE: contains columns like project_id, dataset_id, table_id, info_type.name, likelihood. (2) DLP DATA PROFILES TABLE: contains sensitivity_score, data_risk_score, resource_visibility fields. (3) JOIN: SELECT f.table_id, p.sensitivity_score, p.data_risk_score FROM dlp_findings f JOIN dlp_profiles p ON f.table_id = p.table_id WHERE f.info_type.name = 'US_SOCIAL_SECURITY_NUMBER' AND p.data_risk_score = 'HIGH' AND p.resource_visibility = 'PUBLIC'. This compound query identifies the highest priority remediation targets: tables with SSNs that are also publicly accessible.\n\nElimination: A (Simple WHERE on findings): Doesn't correlate with accessibility/risk metadata. C (Export and grep): Inefficient for BigQuery-native data analysis. D (Cloud Monitoring): Monitoring queries metrics, not detailed DLP findings data.",
+  "options": {
+   "A": "SELECT * FROM findings WHERE finding_type = 'SSN'",
+   "B": "JOIN the DLP findings table with a resource metadata table (from Cloud Asset Inventory or DLP Data Profiles) filtering on info_type = 'US_SOCIAL_SECURITY_NUMBER' AND data_risk >= 'HIGH' AND accessibility = 'PUBLIC'",
+   "C": "Export findings to Cloud Storage and use grep",
+   "D": "Use Cloud Monitoring to query findings"
+  }
+ },
+ {
+  "id": "S3-380",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A Cloud Functions (2nd gen) function processes medical records. What CMEK components should be configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Functions 2nd gen CMEK comprehensive coverage: Cloud Functions (2nd gen) is built on Cloud Run. CMEK must be configured at multiple layers: (1) ARTIFACT REGISTRY: the container image built from the function code is stored in Artifact Registry. Configure CMEK on the Artifact Registry repository. (2) SOURCE CODE GCS BUCKET: the function source code zip is stored in GCS. Configure CMEK on the source bucket. (3) CLOUD RUN SERVICE: the underlying Cloud Run service that executes the function. Configure CMEK on the Cloud Run service. All three components may be in scope for medical record compliance (PHI in function code could include business logic revealing data structures, PHI in execution state).\n\nElimination: A (Not available): Cloud Functions 2nd gen does support CMEK. C (Only Cloud Run): Multiple components store function data requiring CMEK. D (CMEK is automatic): CMEK must be explicitly configured; it is not automatic.",
+  "options": {
+   "A": "CMEK is not available for Cloud Functions 2nd gen",
+   "B": "Configure CMEK for: (1) Artifact Registry repository storing the function container image, (2) Cloud Storage bucket storing the function source code, (3) Cloud Run service (which underlies Cloud Functions 2nd gen)",
+   "C": "Only the Cloud Run service needs CMEK",
+   "D": "CMEK is automatic for Gen 2"
+  }
+ },
+ {
+  "id": "S3-381",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A company runs monthly DLP scans. Month 1 finds 100 SSN occurrences in Table X. Month 2 finds 50,000 SSN occurrences in the same Table X. What investigation is warranted?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP finding trend anomaly analysis: Month-over-month DLP finding count changes can surface data ingestion problems: (1) DATA MERGING INCIDENT: a developer may have accidentally joined Table X with a production PHI table, loading 49,900 new SSN-containing records. (2) IMPROPER DATA MIGRATION: PHI from a source system was migrated to the wrong destination table (should have gone to a PHI-protected table, not this one). (3) APPLICATION BUG: a bug in an ETL pipeline is writing PHI to the wrong table. (4) INVESTIGATION: check BigQuery Job History for large INSERT/MERGE/LOAD operations on Table X between month 1 and month 2 scans. Check Data Access audit logs for who modified Table X.\n\nElimination: A (No investigation): A 500x increase is a strong anomaly signal. C (Scanner bug): DLP scans are deterministic; a bug wouldn't cause a 500x count increase. D (Decrease frequency): Reducing scan frequency would miss future anomalies earlier.",
+  "options": {
+   "A": "No investigation needed; more data is normal",
+   "B": "A 500x increase in SSN findings warrants investigation: was a large PHI dataset accidentally merged into this table? Was a test dataset with production data loaded? Was data from multiple sources incorrectly combined?",
+   "C": "DLP scanner may have a bug",
+   "D": "Decrease the DLP scan frequency to reduce false alarms"
+  }
+ },
+ {
+  "id": "S3-382",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What is a recommended naming convention for Cloud KMS key rings in an enterprise with multiple environments and services?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "KMS key ring naming best practices: Key rings are PERMANENT (cannot be deleted or renamed), so naming conventions must be planned carefully. Recommended pattern: {environment}-{region}-{service}. Examples: prod-us-central1-bigquery: production BigQuery CMEK keys in us-central1. dev-europe-west1-gcs: development GCS CMEK keys in europe-west1. staging-asia-east1-cloud-sql: staging Cloud SQL keys. This convention: (1) Immediately communicates purpose, scope, and environment. (2) Enables folder-level IAM: grant the production team access to all prod-* rings. (3) Supports compliance reporting: identify all production encryption keys by ring name prefix. (4) Avoids collisions: adding region prevents conflicts if the same service/environment is used in multiple regions.\n\nElimination: A (Sequential numbers): Meaningless names give no context — critical since rings are permanent. C (Random UUIDs): Unmanageable; compliance auditors cannot understand key purpose. D (Match SA name): Service account names are not related to the key management scope.",
+  "options": {
+   "A": "Numbered sequentially: kr-001, kr-002",
+   "B": "Include environment, region, and service: prod-us-central1-bigquery, dev-europe-west1-gcs. Since key rings cannot be renamed or deleted, descriptive names are critical.",
+   "C": "Use random UUIDs to avoid conflicts",
+   "D": "Match the service account name"
+  }
+ },
+ {
+  "id": "S3-383",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is the output of Cloud DLP Data Profiles used for beyond compliance reporting?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Data Profiles multi-purpose value: (1) DATA DISCOVERY: first and most obvious — find where sensitive data lives. (2) DATA CATALOG INTEGRATION: DLP can annotate Data Catalog entries with sensitivity tags, enabling data consumers to know what a dataset contains before accessing it. (3) ACCESS GOVERNANCE: use Data Profile findings to trigger quarterly IAM reviews: who has access to CRITICAL sensitivity datasets? (4) INCIDENT RESPONSE PREPAREDNESS: knowing in advance that Table X contains 1M SSNs helps responders correctly scope a breach before investigation. (5) DATA MINIMIZATION: identify datasets where sensitive data is present but not needed — opportunities to delete or de-identify. (6) ENCRYPTION COMPLIANCE: verify all HIGH sensitivity tables use CMEK.\n\nElimination: A (Only compliance): Data Profiles have many operational and security uses. C (Billing optimization): Data Profiles focus on data sensitivity, not cost. D (Performance tuning): Not a Data Profile use case.",
+  "options": {
+   "A": "Data Profiles are only for compliance reports",
+   "B": "Data Profiles enable: data discovery (find all sensitive data), data cataloging (annotate Data Catalog entries with sensitivity), access governance (trigger IAM reviews for high-risk assets), incident response (know which tables contain PII before an incident occurs), and data minimization (identify and eliminate unnecessary PII copies)",
+   "C": "Only for billing optimization",
+   "D": "Only for performance tuning"
+  }
+ },
+ {
+  "id": "S3-384",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "During an audit, you need to prove that ONLY the BigQuery service agent (and no human) can use the CMEK key to decrypt BigQuery data. How do you demonstrate this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Demonstrating CMEK access control to auditors: The Cloud KMS key IAM policy is the definitive record of who can use the key. To prove only the BigQuery service agent can decrypt: gcloud kms keys get-iam-policy KEY --keyring RING --location REGION --project PROJECT. The output should show only: bindings: [{ role: 'roles/cloudkms.cryptoKeyEncrypterDecrypter', members: ['serviceAccount:bq-PROJECT_NUMBER@bigquery-encryption.iam.gserviceaccount.com'] }]. No human users (user:someone@company.com), no broad service accounts (serviceAccount:project-editor@), no allUsers. This demonstrates that only BigQuery's automated encryption service has cryptographic access.\n\nElimination: A (Algorithm settings): Algorithm shows key type, not access control. C (In an HSM): HSM shows hardware protection, not access control. D (Creation date): Temporal metadata, not access policy.",
+  "options": {
+   "A": "Show the KMS key's algorithm settings",
+   "B": "Pull the IAM policy for the KMS key: it should show ONLY service-PROJECT_NUMBER@bigquery-encryption.iam.gserviceaccount.com with CryptoKey Encrypter/Decrypter. No human accounts, no broad service accounts should have this role.",
+   "C": "Show that the key is in an HSM",
+   "D": "Show the key's creation date"
+  }
+ },
+ {
+  "id": "S3-385",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "expert",
+  "question": "What is Differential Privacy and how does it relate to Cloud DLP outputs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Differential Privacy (DP) vs Cloud DLP de-identification: CLOUD DLP DE-IDENTIFICATION: replaces, masks, or transforms specific PII values. The resulting dataset may still enable re-identification via quasi-identifiers or inference attacks. DIFFERENTIAL PRIVACY: adds calibrated random noise (Laplace or Gaussian mechanism) to query results (not individual records). The noise amount is calibrated by privacy budget (epsilon). Mathematical guarantee: any single record's presence or absence changes the query result by at most a bounded amount. COMPLEMENTARY USE: (1) Use DLP to de-identify a dataset (remove direct identifiers). (2) Apply DP to analytical queries on the de-identified dataset (prevent quasi-identifier inference). Google's open-source library (google/differential-privacy) and BigQuery's ANON_SUM functions implement DP.\n\nElimination: A (Same as tokenization): Fundamentally different mathematical approach. C (Prevents all access): DP enables access with mathematical guarantees, not prevention. D (DLP auto-applies DP): Cloud DLP does not apply Differential Privacy automatically.",
+  "options": {
+   "A": "Differential Privacy is another name for tokenization",
+   "B": "Differential Privacy adds mathematically calibrated noise to statistical query results, providing provable privacy guarantees that individual records cannot be identified even with many queries. Cloud DLP's de-identification produces pseudonymous or anonymized data; DP adds an additional mathematical privacy layer for statistical analysis.",
+   "C": "Differential Privacy prevents all data access",
+   "D": "Cloud DLP automatically applies Differential Privacy"
+  }
+ },
+ {
+  "id": "S3-386",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Does Cloud Data Fusion (an ETL service) support CMEK for encrypting pipeline execution data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Data Fusion CMEK: Data Fusion ETL pipelines may process sensitive data. CMEK support covers: (1) PIPELINE DEFINITIONS: the pipeline configuration stored in GCS is encrypted. (2) EXECUTION METADATA: run history, profiles, and logs. (3) TEMPORARY DATA: intermediate datasets written during pipeline execution. Data Fusion CMEK is configured at the instance level; specify the Cloud KMS key when creating the Data Fusion instance. All pipeline and execution data for that instance uses the specified key.\n\nElimination: A (Default only): Data Fusion does support CMEK. C (Only Enterprise): CMEK is available for multiple Data Fusion tiers. D (Only output GCS): CMEK covers multiple Data Fusion data stores, not just output.",
+  "options": {
+   "A": "No, Data Fusion uses default encryption only",
+   "B": "Yes, Cloud Data Fusion supports CMEK for encrypting pipeline definitions, execution metadata, and log data stored in GCS and Pub/Sub",
+   "C": "Only for Data Fusion Enterprise",
+   "D": "Only the output GCS bucket supports CMEK"
+  }
+ },
+ {
+  "id": "S3-387",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "An LLM-powered customer service chatbot receives user messages that may contain PII (SSN, credit cards in support requests). The PII should not be sent to the LLM. Where and how do you scrub it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Pre-LLM PII scrubbing architecture: (1) MIDDLEWARE LAYER: a Cloud Run service or API Gateway plugin sits between the user and the LLM API endpoint. (2) RECEIVE USER MESSAGE: middleware receives the raw customer message. (3) DLP DEIDENTIFY: calls Cloud DLP content.deidentify, replacing detected PII with format-preserving redactions: 'My SSN is 123-45-6789' becomes 'My SSN is [REDACTED_SSN]'. (4) FORWARD CLEAN: the de-identified message is sent to the LLM for response generation. (5) AUDIT LOGGING: log original message to a secure, restricted audit store; log de-identified version to standard application logs. The LLM never sees actual PII; the chatbot still understands the context from the redacted placeholder.\n\nElimination: A (System prompt to ignore): LLMs can still process and potentially leak PII in their responses even if instructed to ignore it. C (Cookie storage): PII in cookies is a different security problem, not a scrubbing solution. D (Cloud Armor blocking): Blocking all messages with PII would break the chatbot's purpose (support requests legitimately involve account numbers).",
+  "options": {
+   "A": "Instruct the LLM via system prompt to ignore PII",
+   "B": "Implement a pre-processing middleware layer: receive user message, call Cloud DLP content.deidentify to replace PII with placeholders like [REDACTED_SSN], forward the de-identified message to the LLM, log the original and de-identified versions separately",
+   "C": "Store the PII in a cookie and strip it from the LLM request",
+   "D": "Use Cloud Armor to block messages containing PII"
+  }
+ },
+ {
+  "id": "S3-388",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "How do you exclude a specific BigQuery dataset from Cloud DLP Organization Discovery scanning?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Organization Discovery exclusion rules: When configuring Organization Discovery, you can specify exclusion rules to skip: (1) Specific PROJECTS by project ID. (2) Specific FOLDERS by folder ID. (3) Specific resource labels (e.g., skip all resources tagged dlp-excluded: true). (4) For BigQuery specifically: exclude specific dataset IDs within otherwise included projects. This is useful for: excluding test/development datasets from compliance reports, excluding known-empty datasets, excluding datasets already handled by separate compliance processes. The exclusion is persistent and applies to all future Discovery runs.\n\nElimination: A (Delete dataset): Destructive; the dataset may be needed. C (Revoke DLP access): Revoking access would cause DLP errors, not clean exclusions. D (Different region): Changing region doesn't exclude from Discovery.",
+  "options": {
+   "A": "Delete the dataset before running Discovery",
+   "B": "Configure an exclusion rule in the Discovery scan configuration specifying the project ID and dataset ID to exclude. DLP will skip this dataset in all future scans.",
+   "C": "Revoke DLP service agent access to that specific dataset",
+   "D": "Move the dataset to a different region"
+  }
+ },
+ {
+  "id": "S3-389",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Both AlloyDB and Cloud SQL support CMEK. What is a key difference in CMEK configuration between the two?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK configurability difference: CLOUD SQL: supports adding CMEK to an existing Cloud SQL instance. You can update the instance's disk encryption key after creation (via gcloud sql instances patch --disk-encryption-key). This provides more flexibility for migrations. ALLOYDB: CMEK must be configured at CLUSTER CREATION time. The encryption configuration is immutable after the cluster is created. To add CMEK to an existing AlloyDB cluster, you must create a new CMEK cluster and migrate data. This difference matters for planning: AlloyDB CMEK must be decided upfront, while Cloud SQL allows gradual CMEK adoption.\n\nElimination: A (Identical configuration): They differ in the timing of CMEK configuration (existing instance vs creation only). C (CSEK vs CMEK): Both use CMEK. D (Different service agents): They do use different service agents but that is not the key differentiator described.",
+  "options": {
+   "A": "They have identical CMEK configuration",
+   "B": "Cloud SQL supports enabling CMEK on an EXISTING instance (via instance update); AlloyDB requires CMEK to be configured at CLUSTER CREATION time (immutable after creation)",
+   "C": "AlloyDB uses CSEK while Cloud SQL uses CMEK",
+   "D": "Cloud SQL uses a different service agent than AlloyDB for CMEK"
+  }
+ },
+ {
+  "id": "S3-390",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A GCP project owner receives a compliance audit request asking for a report of all PII found in their GCP storage in the last quarter. What is the fastest way to generate this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Generating a PII compliance report: (1) SCC DATA PROFILES: go to Security Command Center > Findings, filter by Source=Sensitive Data Protection, time range=last quarter, project=your project. This gives a high-level summary of sensitive assets discovered. Export as CSV or PDF. (2) BIGQUERY FINDINGS: if DLP storage jobs were configured to save findings to BigQuery, run: SELECT info_type.name, COUNT(*) as count, resource_name FROM dlp_findings WHERE timestamp BETWEEN START_DATE AND END_DATE AND project_id = 'YOUR_PROJECT' GROUP BY 1, 2 ORDER BY 2 DESC. This gives detailed InfoType counts per resource for the quarter. (3) COMBINE: the SCC view for management summary, BigQuery for detailed audit evidence.\n\nElimination: A (Manual review): Not feasible and lacks the structured evidence format auditors need. C (Support request): Google support doesn't generate compliance reports for customers. D (Cloud Monitoring metrics): Storage metrics show access patterns, not PII content findings.",
+  "options": {
+   "A": "Manually review all GCS and BigQuery resources",
+   "B": "Query the DLP Data Profiles in Security Command Center filtered by project and time range, supplemented by DLP job findings stored in BigQuery if detailed findings are needed",
+   "C": "File a support request with Google",
+   "D": "Use Cloud Monitoring to export storage metrics"
+  }
+ },
+ {
+  "id": "S3-391",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A GKE pod needs to read a Secret Manager secret at startup. Using Workload Identity, what is the EXACT IAM binding required?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Workload Identity for Secret Manager: (1) CREATE GSA: create a Google Service Account specifically for this pod workload (e.g., my-app-sa@PROJECT.iam.gserviceaccount.com). (2) GRANT SECRET ACCESS: gcloud secrets add-iam-policy-binding SECRET_NAME --member=serviceAccount:GSA_EMAIL --role=roles/secretmanager.secretAccessor. Note: grant on the SPECIFIC SECRET, not project-wide. (3) BIND KSA TO GSA: gcloud iam service-accounts add-iam-policy-binding GSA_EMAIL --member=serviceAccount:PROJECT.svc.id.goog[NAMESPACE/KSA_NAME] --role=roles/iam.workloadIdentityUser. (4) ANNOTATE KSA: kubectl annotate serviceaccount KSA_NAME iam.gke.io/gcp-service-account=GSA_EMAIL. The pod can now access the specific secret using ADC.\n\nElimination: A (Grant KSA directly): Kubernetes service accounts cannot directly have GCP IAM permissions; they need to be mapped to a GSA via Workload Identity. C (Node SA access): Granting the node SA gives ALL pods on the node access — violates least privilege. D (External secrets operator): A valid alternative pattern but the question asks about the direct Workload Identity approach.",
+  "options": {
+   "A": "Grant the Kubernetes service account (KSA) Secret Manager access",
+   "B": "(1) Map KSA to a Google Service Account (GSA) via Workload Identity annotation. (2) Grant the GSA roles/secretmanager.secretAccessor on the SPECIFIC secret resource. (3) Annotate the KSA with iam.gke.io/gcp-service-account=GSA_EMAIL",
+   "C": "Grant the GKE node service account Secret Manager access",
+   "D": "Mount the secret as a Kubernetes Secret using an external secrets operator"
+  }
+ },
+ {
+  "id": "S3-392",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is the maximum payload size for a single Cloud DLP content.deidentify API call?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP API content size limits: The Cloud DLP content.inspect and content.deidentify APIs have a maximum content size of approximately 1 MB (1,048,576 bytes) per request. For content exceeding this: (1) CHUNKING: split the content into sub-1MB chunks, process each separately, reassemble. (2) STORAGE DE-IDENTIFY: for large GCS files or BigQuery tables, use the Cloud DLP Storage De-identify action which handles large volumes natively. (3) DATAFLOW: for streaming large datasets, Dataflow pipeline splits content into appropriate chunk sizes before calling the API. The 1 MB limit applies to the BODY of the content, not including API overhead.\n\nElimination: A (100 KB): The limit is approximately 1 MB, not 100 KB. C (10 MB): Exceeds the API limit. D (Unlimited): API content is size-limited.",
+  "options": {
+   "A": "100 KB",
+   "B": "Approximately 1 MB of content per API call; larger content must be split into chunks or use storage-based de-identification",
+   "C": "10 MB",
+   "D": "Unlimited size"
+  }
+ },
+ {
+  "id": "S3-393",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "SynthID is Google's model watermarking technology. How does it relate to AI security and data protection?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SynthID and AI content security: (1) WHAT IT DOES: SynthID adds a statistically imperceptible watermark to AI-generated images, text, audio, and video produced by Google models. (2) WHY IT MATTERS: as AI-generated content becomes indistinguishable from human-created content, watermarking enables: (a) PROVENANCE VERIFICATION: identify that content was AI-generated. (b) TRANSPARENCY: disclose AI involvement per EU AI Act transparency requirements. (c) MISINFORMATION DETECTION: identify AI-generated deepfakes or synthetic media. (d) COPYRIGHT/ATTRIBUTION: track which AI model generated content. (3) SECURITY USE: if an AI system leaks confidential model outputs, watermarks can help trace which model/version produced the content.\n\nElimination: A (Encrypts model weights): SynthID is about output watermarking, not model encryption. C (DLP InfoType): SynthID is not a DLP InfoType; it is a watermarking technology. D (Replaces CMEK): SynthID and CMEK address completely different security concerns.",
+  "options": {
+   "A": "SynthID encrypts model weights",
+   "B": "SynthID embeds imperceptible watermarks into AI-generated content (images, text, audio). This enables provenance tracking: watermarked content can be identified as AI-generated, supporting transparency requirements, copyright attribution, and detection of AI-generated misinformation",
+   "C": "SynthID is a DLP InfoType for detecting AI content",
+   "D": "SynthID replaces CMEK for Vertex AI"
+  }
+ },
+ {
+  "id": "S3-394",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A German employee's work email address is found by Cloud DLP in a corporate CRM database scan. Is this a GDPR compliance finding that requires action?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GDPR and work email addresses: GDPR defines personal data as 'any information relating to an identified or identifiable natural person.' A work email address like firstname.lastname@company.com: (1) DIRECTLY IDENTIFIES THE PERSON by name. (2) IS PERSONAL DATA under GDPR Article 4(1). (3) The fact that it is a work address does not exclude it from GDPR scope; GDPR protects natural persons including in their professional capacity. (4) COMPLIANCE REQUIREMENT: ensure there is a legal basis for processing (legitimate interest for employment relationship, Article 6(1)(b)/(f)). (5) GDPR RIGHTS: employees have rights of access, correction, and in some cases erasure. (6) SECURITY: appropriate access controls on CRM databases containing employee contact data.\n\nElimination: A (Work emails not personal data): GDPR explicitly covers personal data including in professional contexts. C (Only personal emails): GDPR does not distinguish between work and personal email addresses if they identify an individual. D (Only from personal accounts): EU citizenship and account type are not the determining factors.",
+  "options": {
+   "A": "No, work emails are not personal data under GDPR",
+   "B": "Yes, under GDPR, a work email address (name@company.com) that identifies an individual IS personal data. The organization must ensure it has a legal basis for processing it (legitimate interest for employment) and that access is appropriately controlled per GDPR Article 5",
+   "C": "Only personal (not work) emails are GDPR-protected",
+   "D": "Only EU citizen emails from personal accounts are GDPR-protected"
+  }
+ },
+ {
+  "id": "S3-395",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "expert",
+  "question": "Rank these technologies from LEAST to MOST protection for data while it is being processed (data in use): Default VM, Shielded VM, Confidential VM with AMD SEV, Confidential VM with AMD SEV-SNP.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Data-in-use protection spectrum: DEFAULT VM: no memory encryption; hypervisor can access VM memory. Shielded VM: adds boot integrity (Secure Boot, vTPM, Integrity Monitoring) but NO memory encryption; hypervisor can still access memory. Confidential VM with AMD SEV: encrypts VM memory with a key generated by the AMD Secure Processor; hypervisor CANNOT access plaintext memory content. Confidential VM with AMD SEV-SNP: adds memory integrity protection on top of SEV encryption (prevents page substitution and remapping attacks by a malicious hypervisor); strongest protection available. The progression represents increasing isolation from hypervisor-level access to VM memory.\n\nElimination: A (Equal protection): Four distinct protection levels exist. C (Shielded < Default): Shielded VM adds boot integrity on top of default protections. D (Reversed order): The order is from least to most protection.",
+  "options": {
+   "A": "All provide equal protection",
+   "B": "Default VM < Shielded VM < Confidential VM (AMD SEV) < Confidential VM (AMD SEV-SNP)",
+   "C": "Shielded VM < Default VM < Confidential VM (AMD SEV) < Confidential VM (AMD SEV-SNP)",
+   "D": "Confidential VM (AMD SEV-SNP) < Confidential VM (AMD SEV) < Shielded VM < Default VM"
+  }
+ },
+ {
+  "id": "S3-396",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A custom DLP InfoType uses a very complex regex with many nested groups and backreferences. The DLP scan is extremely slow. What is the primary cause and fix?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP regex performance: Re2 engine used by DLP is generally fast but highly complex patterns can cause performance issues: (1) BACKREFERENCES: DLP/RE2 does not support backreferences in the traditional sense (RE2 is designed to be linear time). However, complex alternation and nested groups can still cause performance issues. (2) OPTIMIZATION TIPS: use specific character classes ([A-Z0-9] vs .) to reduce backtracking. Add anchors (\\b) to limit where matching starts. Use possessive quantifiers where supported. Flatten nested groups. Test regex performance with representative data before production deployment. (3) BENCHMARK: test the regex using DLP Inspection on a 1 MB sample before deploying at scale.\n\nElimination: A (More expensive): DLP pricing is data-volume based, not regex complexity. C (Reduce bucket): Less data reduces scan time but does not fix the underlying regex performance issue. D (Higher API tier): DLP performance is not tiered by regex complexity.",
+  "options": {
+   "A": "DLP charges more for complex regex",
+   "B": "Complex regex with backreferences causes catastrophic backtracking. Simplify the regex using anchors, specific character classes, and removing unnecessary nested groups to improve scan performance.",
+   "C": "Reduce the GCS bucket size",
+   "D": "Use a higher DLP API tier"
+  }
+ },
+ {
+  "id": "S3-397",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "In a Terraform plan for a new GCS bucket, how do you validate that CMEK is correctly configured before applying?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Terraform CMEK pre-apply validation: (1) TERRAFORM PLAN: run terraform plan -out=plan.tfplan and terraform show -json plan.tfplan | jq to inspect planned resource attributes. Verify google_storage_bucket resources show encryption.0.default_kms_key_name is set. (2) OPA CONFTEST: write an OPA policy (Conftest) that evaluates the Terraform plan JSON: deny[msg] { resource := input.resource_changes[_]; resource.type == 'google_storage_bucket'; not resource.change.after.encryption; msg := sprintf('Bucket %v missing CMEK encryption block', [resource.address]) }. Run conftest test plan.json before terraform apply. (3) CI GATE: integrate into CI/CD pipeline so any Terraform PR without CMEK fails the pipeline before merge.\n\nElimination: A (Apply and check): Post-apply validation means non-compliant infrastructure was deployed. C (Check after creation): Same issue — CMEK must be configured at creation for most services. D (Email security team): Manual review is error-prone and slow.",
+  "options": {
+   "A": "Run terraform apply and check the results",
+   "B": "Use terraform plan and check the planned resource shows encryption.default_kms_key_name set; use terraform validate or OPA/Conftest policy to assert the encryption block is present before plan approval",
+   "C": "Check the bucket after creation",
+   "D": "Email the security team the Terraform file"
+  }
+ },
+ {
+  "id": "S3-398",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "A company is building an enterprise AI governance framework on GCP. Which combination of GCP services forms the technical foundation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Enterprise AI Governance framework on GCP: (1) MODEL CATALOG: Vertex AI Model Registry catalogs all models with versions, metadata, and deployment status. (2) LINEAGE: ML Metadata tracks training data sources, pipeline runs, and model-to-deployment relationships. (3) DOCUMENTATION: Model Cards document intended use, limitations, and training data characteristics for each model version. (4) TRANSPARENCY: Vertex Explainable AI generates feature attributions for predictions, supporting audit and regulatory explanation. (5) MONITORING: Vertex AI Model Monitoring detects prediction drift and data skew in production. (6) AUDIT: Cloud Audit Logs capture all model training and serving events for compliance audit trails. (7) PRIVACY: Cloud DLP ensures training data de-identification and ongoing data privacy compliance. (8) DEPLOYMENT GATING: Binary Authorization ensures only scanned, attested model containers reach production.\n\nElimination: A (Only Cloud Armor and Firewall): Network security tools do not provide model governance capabilities. C (BigQuery only): Storage does not provide governance, lineage, or monitoring. D (Cloud Storage versioning): Version control for files, not AI governance.",
+  "options": {
+   "A": "Cloud Armor and VPC Firewall only",
+   "B": "Vertex AI Model Registry (centralized model catalog) + ML Metadata (lineage tracking) + Model Cards (documentation) + Explainable AI (transparency) + Model Monitoring (drift detection) + Cloud Audit Logs (audit trail) + DLP (training data privacy) + Binary Authorization (deployment gating)",
+   "C": "BigQuery only for model storage",
+   "D": "Cloud Storage with versioning"
+  }
+ },
+ {
+  "id": "S3-399",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "expert",
+  "question": "An organization has 50 GCP projects, 5 PB of data, and must demonstrate continuous PII compliance to auditors. What is the target architecture?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Enterprise continuous PII compliance architecture: (1) ORG-LEVEL DISCOVERY: single Cloud DLP Organization Discovery configuration covers all 50 projects automatically. New projects auto-included. (2) CENTRAL FINDINGS WAREHOUSE: DLP findings exported to a dedicated compliance BigQuery dataset with partitioning by date. 5 years retention for audit history. (3) SCC INTEGRATION: all Data Profile findings surface in SCC with severity levels for security operations triage. (4) ALERTING: Pub/Sub + Cloud Function triggers when CRITICAL sensitivity + HIGH risk findings appear. Slack notification + PagerDuty alert + automatic Jira ticket creation. (5) AUTOMATED REMEDIATION: Cloud Function triggers remove broad IAM grants on newly discovered PUBLIC + HIGH sensitivity resources. (6) QUARTERLY REPORTS: BigQuery queries generate compliance evidence: count of sensitive assets by sensitivity tier, remediation actions taken, trend analysis.\n\nElimination: A (One manual job per project): 50 projects times manual jobs equals unmanageable and non-continuous. C (CMEK on all buckets): Encryption is one control; discovery and monitoring are separate. D (Delete all PII): Operationally infeasible; PII is needed for business processes.",
+  "options": {
+   "A": "One DLP job per project run manually",
+   "B": "Org-level DLP Data Profiles (continuous discovery) + DLP findings to BigQuery (central findings warehouse) + SCC integration (centralized risk dashboard) + Pub/Sub alerts for CRITICAL findings + automated remediation Cloud Functions + quarterly compliance reports from BigQuery",
+   "C": "CMEK on all buckets",
+   "D": "Delete all PII from all projects"
+  }
+ },
+ {
+  "id": "S3-400",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "expert",
+  "question": "A PCSE exam question asks: For maximum data protection across the entire GCP data lifecycle (at rest, in transit, in use), which combination of technologies provides complete coverage?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete data lifecycle protection on GCP: AT REST: CMEK with Cloud HSM provides customer-controlled, hardware-backed encryption. DLP classifies data to ensure appropriate controls are applied to sensitive data. IN TRANSIT: TLS 1.3 (external GCP API calls), ALTS (inter-service within Google), MACsec (Interconnect Layer 2). IN USE: Confidential VMs (AMD SEV-SNP) encrypt memory during processing; Confidential GKE extends this to containerized workloads. CREDENTIALS: Secret Manager with CMEK stores secrets securely with versioning and rotation. PERIMETER: VPC-SC prevents data exfiltration across project boundaries. VISIBILITY: Cloud Audit Logs provide the audit trail across all data access and key operations. This combination addresses all three data states and the operational security requirements around them.\n\nElimination: A (CMEK alone): CMEK only covers at-rest; in-transit and in-use require separate technologies. C (Default encryption): Only covers basic at-rest; no in-transit or in-use protection. D (VPC Firewall): Network-layer control, not data-layer protection.",
+  "options": {
+   "A": "CMEK alone is sufficient",
+   "B": "At rest: CMEK with Cloud HSM (FIPS 140-2 Level 3) + data classification (DLP). In transit: TLS 1.3 for external + ALTS for internal + MACsec for Interconnect. In use: Confidential VMs (AMD SEV-SNP) + Confidential GKE. Plus: Secret Manager for credentials, VPC-SC for perimeter, Audit Logs for visibility.",
+   "C": "Default encryption covers all three states",
+   "D": "VPC Firewall provides complete data protection"
+  }
+ },
+ {
+  "id": "S3-401",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Which Cloud DLP feature provides the most comprehensive organization-wide visibility into where PII exists across GCS and BigQuery?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Organization-level Data Profiles automatically scan all BigQuery tables and GCS resources across all projects in the organization, producing a centralized sensitivity and risk dashboard surfaced in Security Command Center. This single configuration provides comprehensive visibility without per-project setup.\n\nElimination: A (Per-project jobs): Requires N configurations for N projects, no central view. C (Cloud Logging filters): Captures access events, not data content analysis. D (BigQuery information schema): Reveals schema/structure but not whether columns contain actual PII.",
+  "options": {
+   "A": "Per-project DLP jobs",
+   "B": "Organization-level Data Profiles with SCC integration",
+   "C": "Cloud Logging metric filters",
+   "D": "BigQuery information schema"
+  }
+ }
+]

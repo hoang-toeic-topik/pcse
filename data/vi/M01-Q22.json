@@ -1,0 +1,142 @@
+{
+ "id": "M01-Q22",
+ "subdomain": "3.1",
+ "topic": "Sensitive Data Protection (DLP)",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty xử lý giao dịch thẻ tín dụng và dùng Cloud DLP để quét các bucket Cloud Storage tìm PAN (Primary Account Number – số thẻ). Họ cần bảo đảm dữ liệu PAN không bao giờ được lưu dạng plaintext trong GCS, kể cả tạm thời, đồng thời vẫn cho phép dịch vụ xử lý thanh toán khôi phục PAN gốc cho các giao dịch hoàn tiền (reversal) được phép. Kỹ thuật DLP nào đáp ứng CẢ HAI yêu cầu?",
+ "questionAnalysisVi": {
+  "problem": "Cần de-identify PAN sao cho không lưu plaintext nhưng vẫn khôi phục được (reversible) cho dịch vụ được uỷ quyền.",
+  "constraints": [
+   "PAN không bao giờ lưu plaintext trong GCS",
+   "Dịch vụ thanh toán được phép phải khôi phục được PAN gốc"
+  ],
+  "testedKnowledge": "Phân biệt các phép biến đổi de-identification của Sensitive Data Protection: reversible (FPE, deterministic encryption) và irreversible (redaction, hashing, generalization)."
+ },
+ "keywords": [
+  {
+   "term": "never stored in plaintext",
+   "noteVi": "→ phải biến đổi/mã hoá trước khi lưu"
+  },
+  {
+   "term": "recover the original PAN",
+   "noteVi": "→ phải reversible: loại redaction, hashing, generalization"
+  },
+  {
+   "term": "BOTH requirements",
+   "noteVi": "→ đáp án phải thoả cả bảo vệ lẫn khôi phục"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sai: Redaction là không thể đảo ngược, PAN bị thay bằng [REDACTED] nên không khôi phục được. Việc tra 'vault riêng' nghĩa là PAN gốc vẫn được lưu ở chỗ khác, không phải kỹ thuật DLP đáp ứng yêu cầu.",
+   "whenToUse": "Phù hợp khi dữ liệu chỉ cần hiển thị/phân tích và không bao giờ cần giá trị gốc (ví dụ log, báo cáo)."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Đúng: Format-Preserving Encryption (FF1) hoặc deterministic encryption (AES-SIV) dùng khoá được wrap bằng Cloud KMS. Giá trị mã hoá vẫn giữ định dạng số thẻ, không lưu plaintext, và dịch vụ có quyền dùng khoá KMS có thể gọi reidentifyContent để lấy lại PAN gốc.",
+   "whenToUse": "Lựa chọn tốt nhất khi cần pseudonymization có thể đảo ngược, kiểm soát quyền khôi phục qua quyền truy cập khoá Cloud KMS."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Sai: Hashing SHA-256 (CryptoHashConfig) là một chiều, không khôi phục được PAN gốc nên không đáp ứng yêu cầu hoàn tiền.",
+   "whenToUse": "Phù hợp khi chỉ cần so khớp/join dữ liệu theo token ổn định mà không bao giờ cần giá trị gốc."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Sai: Generalization (bucketing) thay giá trị bằng khoảng, mất số thẻ cụ thể và không đảo ngược được.",
+   "whenToUse": "Phù hợp khi phân tích thống kê chỉ cần nhóm (loại thẻ, dải tuổi) và muốn giảm rủi ro tái định danh."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Reversible: **FPE (FfxFpeConfig)** và **deterministic encryption (CryptoDeterministicConfig)**; khôi phục bằng `reidentifyContent`.",
+  "Irreversible: redaction, masking, **CryptoHashConfig**, bucketing/generalization.",
+  "Khoá nên là **KMS-wrapped key** (`kmsWrapped`), quyền khôi phục kiểm soát qua IAM trên khoá Cloud KMS.",
+  "Cloud DLP nay thuộc **Sensitive Data Protection**."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "FPE vs Deterministic encryption",
+   "differenceVi": "Cả hai đều reversible; FPE giữ đúng định dạng/độ dài (hợp với hệ thống cũ cần số thẻ hợp lệ), deterministic encryption (AES-SIV) cho output có surrogate, không giữ định dạng."
+  },
+  {
+   "services": "Crypto hash vs Crypto encryption",
+   "differenceVi": "Hash là một chiều (chỉ để so khớp); encryption có thể giải mã bằng khoá."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề có 'recover/re-identify the original' → chọn FPE hoặc deterministic encryption.",
+  "eliminationKeywords": [
+   "redaction/hash/generalization khi cần khôi phục → loại"
+  ],
+  "traps": [
+   "Nhầm SHA-256 là 'mã hoá' có thể đảo ngược",
+   "Chọn redaction + vault vì nghe có vẻ an toàn"
+  ]
+ },
+ "flowDiagram": {
+  "title": "De-identify PAN có thể khôi phục",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Dữ liệu giao dịch chứa PAN",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "SDP de-identify (FPE)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Cloud KMS wrapped key",
+    "kind": "service"
+   },
+   {
+    "id": "n4",
+    "label": "GCS lưu PAN đã mã hoá",
+    "kind": "result"
+   },
+   {
+    "id": "n5",
+    "label": "Dịch vụ thanh toán re-identify",
+    "kind": "actor"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n3",
+    "to": "n2",
+    "label": "Unwrap key"
+   },
+   {
+    "from": "n2",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "reidentifyContent"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Pseudonymization (Sensitive Data Protection)",
+   "url": "https://cloud.google.com/sensitive-data-protection/docs/pseudonymization"
+  },
+  {
+   "title": "De-identifying sensitive data",
+   "url": "https://cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "outdated",
+  "noteVi": "Đáp án B vẫn đúng. Tên 'Cloud DLP' đã đổi thành Sensitive Data Protection (Cloud DLP API vẫn tồn tại bên trong). Ngoài ra FPE hiện dùng FF1 (FfxFpeConfig), không phải FF3-1 như giải thích gốc."
+ }
+}

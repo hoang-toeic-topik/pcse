@@ -1,0 +1,152 @@
+{
+ "id": "M01-Q25",
+ "subdomain": "3.2",
+ "topic": "Default encryption & CMEK (Cloud KMS)",
+ "difficulty": "hard",
+ "questionTranslationVi": "Đội bảo mật của một công ty muốn dùng CMEK (Customer-Managed Encryption Keys) cho tất cả dataset BigQuery. CIO hỏi phát biểu nào sau đây về CMEK cho BigQuery là KHÔNG đúng.",
+ "questionAnalysisVi": {
+  "problem": "Tìm phát biểu SAI về CMEK trong BigQuery.",
+  "constraints": [
+   "Câu hỏi dạng NOT true – chọn phát biểu sai",
+   "Phạm vi: CMEK với BigQuery"
+  ],
+  "testedKnowledge": "Hành vi của CMEK: kiểm soát khoá, hậu quả khi disable/destroy, phạm vi mã hoá, yêu cầu vị trí khoá."
+ },
+ "keywords": [
+  {
+   "term": "NOT true",
+   "noteVi": "→ tìm phát biểu sai"
+  },
+  {
+   "term": "CMEK (Customer-Managed Encryption Keys)",
+   "noteVi": "→ khách hàng kiểm soát khoá trong Cloud KMS"
+  },
+  {
+   "term": "BigQuery datasets",
+   "noteVi": "→ áp dụng cho dữ liệu lưu trữ của BigQuery"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Phát biểu đúng nên không phải đáp án: disable hoặc destroy khoá CMEK khiến BigQuery không giải mã được, dữ liệu không truy cập được (crypto-shredding).",
+   "whenToUse": "Đây là tính chất dùng khi cần cắt quyền truy cập dữ liệu hoặc xoá bằng mật mã."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Phát biểu đúng (theo đề): CMEK bảo vệ dữ liệu at rest của bảng, và có thể áp dụng cho bảng kết quả/đích của truy vấn khi cấu hình khoá.",
+   "whenToUse": "Là lý do chọn CMEK khi chính sách yêu cầu mọi dữ liệu BigQuery được mã hoá bằng khoá do mình quản lý."
+  },
+  "C": {
+   "isCorrect": true,
+   "explanation": "Đây là phát biểu SAI nên là đáp án: với CMEK, khoá nằm trong Cloud KMS dưới quyền kiểm soát của khách hàng (IAM, disable, destroy) và mọi lần dùng khoá được ghi audit log. Không có chuyện 'Google quản lý key material' và nhân viên Google tuỳ ý giải mã.",
+   "whenToUse": "Chọn khi nhận ra mô tả nhầm giữa Google-managed encryption và CMEK."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Phát biểu đúng: khoá CMEK cho BigQuery phải tạo trong Cloud KMS (software, HSM hoặc EKM) và vị trí khoá phải khớp với location của dataset.",
+   "whenToUse": "Ghi nhớ khi thiết kế: dataset ở `US` multi-region cần khoá ở `us`, dataset regional cần khoá cùng region."
+  }
+ },
+ "coreKnowledgeVi": [
+  "CMEK: khoá KEK nằm trong **Cloud KMS** do khách hàng kiểm soát; BigQuery service agent cần `roles/cloudkms.cryptoKeyEncrypterDecrypter`.",
+  "Disable/destroy khoá → dữ liệu không đọc được.",
+  "Vị trí khoá phải khớp với location của dataset.",
+  "Có thể đặt **default CMEK** cho dataset; dùng Org Policy `constraints/gcp.restrictNonCmekServices` để bắt buộc."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Google default encryption vs CMEK",
+   "differenceVi": "Default encryption: Google quản lý toàn bộ khoá; CMEK: khách hàng kiểm soát vòng đời và quyền dùng khoá trong Cloud KMS."
+  },
+  {
+   "services": "CMEK vs Cloud EKM",
+   "differenceVi": "CMEK thông thường lưu key material trong Google (KMS/HSM); EKM lưu key material ngoài Google."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Câu NOT true về CMEK → tìm phát biểu nói Google kiểm soát/có thể giải mã tuỳ ý.",
+  "eliminationKeywords": [
+   "'Google manages the key material' với CMEK → phát biểu sai"
+  ],
+  "traps": [
+   "Đọc lướt bỏ sót chữ NOT",
+   "Nghĩ ràng buộc location khoá là sai"
+  ]
+ },
+ "flowDiagram": {
+  "title": "BigQuery đọc dữ liệu được bảo vệ bởi CMEK",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Người dùng truy vấn",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "BigQuery",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Cloud KMS (khoá khách hàng)",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Khoá còn enabled?",
+    "kind": "decision"
+   },
+   {
+    "id": "n5",
+    "label": "Giải mã, trả kết quả",
+    "kind": "result"
+   },
+   {
+    "id": "n6",
+    "label": "Dữ liệu không truy cập được",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "Unwrap DEK"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "Có"
+   },
+   {
+    "from": "n4",
+    "to": "n6",
+    "label": "Không"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Customer-managed Cloud KMS keys (BigQuery)",
+   "url": "https://cloud.google.com/bigquery/docs/customer-managed-encryption"
+  },
+  {
+   "title": "Customer-managed encryption keys (CMEK)",
+   "url": "https://cloud.google.com/kms/docs/cmek"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

@@ -1,0 +1,64 @@
+{
+  "id": "M04-Q41",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty toàn cầu sử dụng GCP và cần tuân thủ đồng thời nhiều quy định: GDPR (dữ liệu khách hàng EU), CCPA (dữ liệu cư dân California) và LGPD (dữ liệu Brazil). Dữ liệu của họ được lưu trong BigQuery. Nhóm compliance hỏi: khả năng nào của GCP có thể giúp xác định những bảng BigQuery nào chứa dữ liệu thuộc phạm vi từng quy định và tự động phân loại chúng?",
+  "questionAnalysisVi": {
+    "problem": "Cần tìm và phân loại tự động các bảng BigQuery chứa dữ liệu chịu điều chỉnh của GDPR, CCPA, LGPD trên toàn tổ chức.",
+    "constraints": ["Phải **tự động** phân loại, không dựa vào con người", "Phạm vi: nhiều bảng BigQuery, nhiều quy định khác nhau"],
+    "testedKnowledge": "Sensitive Data Protection (Cloud DLP) data profiling (discovery) cho BigQuery, infoType tích hợp sẵn và custom infoType."
+  },
+  "keywords": [
+    {"term": "automatically classify", "noteVi": "→ loại phương án gắn nhãn thủ công hoặc quy trình tổ chức"},
+    {"term": "identify which BigQuery tables contain data", "noteVi": "→ cần cơ chế quét/khám phá dữ liệu (discovery)"},
+    {"term": "GDPR", "noteVi": "→ dữ liệu cá nhân EU, ví dụ số định danh quốc gia EU"},
+    {"term": "LGPD", "noteVi": "→ dữ liệu Brazil, ví dụ số CPF"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Nhãn bảng gắn thủ công phụ thuộc vào việc con người phân loại đúng; không phát hiện được bảng bị gắn sai hoặc dữ liệu nhạy cảm xuất hiện sau này. Đề yêu cầu phân loại **tự động**.", "whenToUse": "Phù hợp khi đã biết rõ phân loại từ trước và chỉ cần metadata để tra cứu, quản lý chi phí hoặc lọc bảng qua INFORMATION_SCHEMA."},
+    "B": {"isCorrect": true, "explanation": "DLP data profiles (Sensitive Data Protection discovery) quét liên tục BigQuery ở cấp org/folder/project, phát hiện infoType (có sẵn như BRAZIL_CPF_NUMBER hoặc custom infoType) và gán mức độ nhạy cảm/rủi ro cho từng bảng, tạo bản đồ dữ liệu chịu điều chỉnh toàn tổ chức.", "whenToUse": "Khi cần khám phá và phân loại dữ liệu nhạy cảm tự động trên diện rộng trong BigQuery, Cloud SQL hoặc Cloud Storage để phục vụ compliance."},
+    "C": {"isCorrect": false, "explanation": "Tách dataset theo quy định chỉ là quy ước tổ chức, dựa vào việc các nhóm nạp dữ liệu đúng chỗ; không xác định được dữ liệu thực tế nằm ở đâu và không tự động phân loại.", "whenToUse": "Hữu ích như một biện pháp bổ sung để áp IAM hoặc vị trí lưu trữ (data residency) khác nhau cho từng nhóm dữ liệu sau khi đã phân loại."},
+    "D": {"isCorrect": false, "explanation": "Các tính năng compliance của Google Workspace (Vault, DLP cho Gmail/Drive) áp dụng cho dữ liệu Workspace, không quét hay phân loại bảng BigQuery.", "whenToUse": "Khi cần lưu giữ, eDiscovery hoặc DLP cho email, tài liệu Drive, Chat của người dùng Workspace."}
+  },
+  "coreKnowledgeVi": [
+    "Cloud DLP nay là **Sensitive Data Protection**; tính năng discovery tạo **data profiles** cho BigQuery, Cloud SQL, Cloud Storage.",
+    "Data profile cho biết infoType phát hiện được, mức **sensitivity** và **data risk** của từng bảng/cột.",
+    "Có hơn 150 infoType tích hợp sẵn theo quốc gia (vd: BRAZIL_CPF_NUMBER); có thể bổ sung **custom infoType** (dictionary, regex).",
+    "Discovery có thể cấu hình ở cấp organization để có bức tranh toàn cục và xuất kết quả sang BigQuery, SCC, Dataplex."
+  ],
+  "confusingServicesVi": [
+    {"services": "DLP inspection job vs DLP data profiling", "differenceVi": "Inspection job quét sâu một nguồn cụ thể theo yêu cầu; data profiling quét liên tục, tổng quan toàn tổ chức và chấm điểm rủi ro."},
+    {"services": "Sensitive Data Protection vs Workspace DLP", "differenceVi": "Sensitive Data Protection dành cho dữ liệu trên Google Cloud; Workspace DLP dành cho Gmail, Drive, Chat."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về 'tìm ở đâu có dữ liệu nhạy cảm/chịu điều chỉnh' và 'tự động phân loại' → nghĩ ngay đến Sensitive Data Protection discovery.",
+    "eliminationKeywords": ["manual labels → loại vì không tự động", "Google Workspace → loại vì sai phạm vi sản phẩm"],
+    "traps": ["Nghĩ rằng gắn nhãn hoặc tách dataset là 'phân loại' – thực chất không phát hiện được dữ liệu thực tế."]
+  },
+  "flowDiagram": {
+    "title": "Phân loại dữ liệu chịu điều chỉnh trong BigQuery",
+    "nodes": [
+      {"id": "n1", "label": "Bảng BigQuery toàn tổ chức", "kind": "resource"},
+      {"id": "n2", "label": "SDP discovery (data profiles)", "kind": "service"},
+      {"id": "n3", "label": "infoType: EU ID, CPF, địa chỉ CA", "kind": "control"},
+      {"id": "n4", "label": "Điểm sensitivity theo bảng", "kind": "result"},
+      {"id": "n5", "label": "Bản đồ dữ liệu cho compliance", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "quét liên tục"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Data profiles", "url": "https://cloud.google.com/sensitive-data-protection/docs/data-profiles"},
+    {"title": "Sensitive Data Protection overview", "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B vẫn đúng về bản chất, nhưng Cloud DLP đã được đổi tên thành **Sensitive Data Protection**; data profiles nay thuộc tính năng discovery của Sensitive Data Protection."
+  }
+}

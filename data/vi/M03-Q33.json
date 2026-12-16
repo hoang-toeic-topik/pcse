@@ -1,0 +1,155 @@
+{
+  "id": "M03-Q33",
+  "subdomain": "4.1",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai các kiểm soát bảo mật tự động cho organization GCP bằng Infrastructure as Code. Họ muốn MỌI thay đổi Terraform phải qua một vòng review bảo mật: (1) Kiểm tra vi phạm policy trước khi apply, (2) Yêu cầu con người phê duyệt với các thay đổi đụng tới IAM policy, (3) Chặn deploy nếu có finding bảo mật mức critical trong SCC. Tổ hợp công cụ nào đáp ứng cả ba yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Chọn bộ công cụ tự động hoá kiểm tra policy, phê duyệt thủ công cho thay đổi IAM và chặn deploy theo finding SCC.",
+    "constraints": [
+      "Kiểm tra policy TRƯỚC apply",
+      "Phê duyệt của con người cho thay đổi IAM",
+      "Chặn deploy khi có finding CRITICAL trong SCC",
+      "Tự động trong pipeline"
+    ],
+    "testedKnowledge": "Policy validation cho Terraform (`gcloud terraform vet`), review trong repo và tích hợp SCC API vào CI/CD."
+  },
+  "keywords": [
+    {
+      "term": "Checks for policy violations before apply",
+      "noteVi": "→ `gcloud terraform vet` + policy library"
+    },
+    {
+      "term": "Requires human approval",
+      "noteVi": "→ PR review bắt buộc"
+    },
+    {
+      "term": "Blocks deployment if critical security findings exist in SCC",
+      "noteVi": "→ bước CI gọi SCC API"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: `gcloud terraform vet` kiểm tra plan theo policy library trước khi apply; quy tắc PR review (vd: CODEOWNERS) bắt buộc người duyệt cho file IAM; một bước CI gọi SCC API để dừng pipeline khi còn finding CRITICAL. Đáp ứng cả ba yêu cầu một cách tự động.",
+      "whenToUse": "Khi xây dựng pipeline IaC có cổng kiểm soát bảo mật (policy-as-code) cho landing zone."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai vì review plan thủ công, email thông báo và báo cáo SHA hàng tuần đều không tự động chặn apply/deploy.",
+      "whenToUse": "Chỉ phù hợp với nhóm nhỏ chưa có CI/CD, như biện pháp tạm thời."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì Forseti Security đã ngừng phát triển, và báo cáo BigQuery hằng ngày không chặn được deploy.",
+      "whenToUse": "Export finding SCC sang BigQuery phù hợp cho phân tích xu hướng và báo cáo, không phải cổng chặn."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì Config Connector chỉ là cách quản lý tài nguyên Google Cloud qua Kubernetes manifest, không tự cung cấp kiểm tra policy, phê duyệt hay chặn theo SCC.",
+      "whenToUse": "Phù hợp khi đội muốn quản lý tài nguyên Google Cloud theo mô hình GitOps trên Kubernetes."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`gcloud terraform vet` kiểm tra Terraform plan theo các constraint trong policy library.",
+    "Policy-as-code nên chạy trong CI trước bước apply.",
+    "SCC API cho phép truy vấn finding theo severity để làm cổng chặn.",
+    "Forseti đã ngừng phát triển; thay bằng SCC và policy validation."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "terraform vet vs Organization Policy",
+      "differenceVi": "terraform vet kiểm tra trước khi apply (shift-left); Org Policy chặn tại thời điểm gọi API."
+    },
+    {
+      "services": "Forseti vs SCC",
+      "differenceVi": "Forseti là công cụ mã nguồn mở đã ngừng phát triển; SCC là dịch vụ được quản lý của Google."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có nhiều yêu cầu đánh số cần tự động hoá trong pipeline IaC.",
+    "eliminationKeywords": [
+      "weekly / daily report → không chặn được",
+      "Forseti → đã ngừng phát triển"
+    ],
+    "traps": [
+      "Chọn đáp án có công cụ cũ nghe quen tai"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Pipeline Terraform có cổng bảo mật",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer mở PR",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "gcloud terraform vet",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "PR review (IAM)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Kiểm tra SCC CRITICAL",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "terraform apply",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Chặn deploy",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "pass"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "approved"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Không có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Validate Terraform with gcloud terraform vet",
+      "url": "https://cloud.google.com/docs/terraform/policy-validation"
+    },
+    {
+      "title": "Security Command Center overview",
+      "url": "https://cloud.google.com/security-command-center/docs/security-command-center-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "id": "M04-Q30",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty xử lý hồ sơ y tế bằng Cloud Dataflow. Pipeline đọc bản ghi thô từ Cloud Storage, biến đổi và khử định danh chúng bằng Cloud DLP, rồi ghi vào BigQuery. Đội bảo mật phát hiện bộ nhớ tạm của Dataflow worker KHÔNG được mã hoá bằng CMEK, mặc dù nguồn (GCS) và đích (BigQuery) đều dùng CMEK. Cần cấu hình gì để mã hoá toàn bộ dữ liệu at rest xuyên suốt pipeline?",
+  "questionAnalysisVi": {
+    "problem": "Lấp khoảng trống CMEK ở phần xử lý trung gian của Dataflow (disk worker, file tạm, shuffle).",
+    "constraints": [
+      "Nguồn và đích đã dùng CMEK",
+      "Phải mã hoá CMEK cho mọi dữ liệu at rest trong pipeline",
+      "Pipeline vẫn phải chạy được"
+    ],
+    "testedKnowledge": "Hỗ trợ CMEK của Dataflow qua tham số job."
+  },
+  "keywords": [
+    {
+      "term": "temporary storage",
+      "noteVi": "→ disk worker và file tạm/shuffle"
+    },
+    {
+      "term": "NOT CMEK-encrypted",
+      "noteVi": "→ cần chỉ định KMS key cho job"
+    },
+    {
+      "term": "all data at rest",
+      "noteVi": "→ khác với mã hoá in-memory (Confidential VM)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Dataflow có hỗ trợ CMEK cho disk worker, file tạm và state của pipeline thông qua tham số KMS key của job. Phát biểu \"không có cách nào\" là sai.",
+      "whenToUse": "Chỉ đúng với một số dữ liệu metadata nội bộ do Google quản lý, không phải dữ liệu tạm của pipeline."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Chỉ định Cloud KMS key cho job (`--dataflow_kms_key_name` trong Python, `--dataflowKmsKey` trong Java) khiến Dataflow mã hoá persistent disk của worker, file tạm/staging trên GCS và dữ liệu shuffle/state bằng khoá của khách hàng. Khoảng trống CMEK giữa GCS và BigQuery được lấp kín.",
+      "whenToUse": "Khi một pipeline Dataflow xử lý dữ liệu nhạy cảm cần CMEK end-to-end, kể cả dữ liệu trung gian."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Confidential VM mã hoá bộ nhớ (in-use) bằng khoá do phần cứng sinh ra, không phải CMEK do khách hàng kiểm soát cho dữ liệu at rest. Nó không đáp ứng yêu cầu CMEK.",
+      "whenToUse": "Khi cần bảo vệ dữ liệu đang xử lý trong RAM khỏi host/hypervisor (data-in-use)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Dataflow cần `tempLocation` để staging và lưu file tạm; đặt rỗng làm job thất bại. Đây không phải biện pháp mã hoá.",
+      "whenToUse": "Không có tình huống thực tế nào; nên dùng một bucket tạm riêng được mã hoá CMEK."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Dataflow hỗ trợ CMEK cho worker disk, file tạm, shuffle và state.",
+    "Service agent của Dataflow và Compute Engine cần quyền `roles/cloudkms.cryptoKeyEncrypterDecrypter` trên khoá.",
+    "Confidential VM = mã hoá data-in-use; CMEK = kiểm soát khoá cho data-at-rest.",
+    "CMEK end-to-end phải phủ cả nguồn, đích và mọi bước trung gian."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CMEK vs Confidential Computing",
+      "differenceVi": "CMEK cho dữ liệu at rest với khoá khách hàng quản lý; Confidential VM mã hoá RAM khi xử lý."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nêu nguồn/đích đã CMEK nhưng bước xử lý trung gian chưa.",
+    "eliminationKeywords": [
+      "Confidential VM → mã hoá RAM, không phải CMEK",
+      "tempLocation rỗng → job lỗi"
+    ],
+    "traps": [
+      "Tin rằng dữ liệu tạm luôn do Google quản lý",
+      "Nhầm mã hoá in-use với at-rest"
+    ]
+  },
+  "flowDiagram": {
+    "title": "CMEK xuyên suốt pipeline Dataflow",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "GCS nguồn (CMEK)",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Dataflow job + KMS key",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud KMS key",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Disk worker, temp, shuffle",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "BigQuery đích (CMEK)",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "đọc"
+      },
+      {
+        "from": "n3",
+        "to": "n2",
+        "label": "mã hoá"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "CMEK"
+      },
+      {
+        "from": "n2",
+        "to": "n5",
+        "label": "ghi"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Using customer-managed encryption keys (Dataflow)",
+      "url": "https://cloud.google.com/dataflow/docs/guides/customer-managed-encryption-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

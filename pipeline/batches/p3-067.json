@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-152",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "MIG - Surge Updates",
+  "difficulty": "hard",
+  "question": "In a Managed Instance Group (MIG), what is 'surge update' and why is it important for zero-downtime patching?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "maxSurge in a MIG Rolling Update allows temporarily exceeding the target size. If you have 10 VMs and set maxSurge=2, the MIG creates 12 VMs (2 new + 10 old). Once the 2 new VMs are healthy (passing health checks), 2 old VMs are deleted. The process continues until all old VMs are replaced. With maxUnavailable=0, no VM goes offline until a replacement is fully ready — achieving zero-downtime patching.\n\nElimination: A is wrong — updating VMs simultaneously would cause downtime; surge update is the OPPOSITE (ensure new VMs are up before old ones are removed). C is wrong — surge update timing is controlled by the rolling update policy, not traffic hours. D is wrong — surge update is a managed infrastructure update process, not a code hotfix mechanism.",
+  "options": {
+   "A": "Surge update means updating VMs simultaneously for speed",
+   "B": "Surge update (maxSurge > 0) temporarily creates MORE VMs than the target size — the new VMs are healthy before any old VMs are deleted, ensuring continuous capacity during the rolling update",
+   "C": "Surge update means the update happens during peak traffic hours",
+   "D": "Surge update is a type of hotfix deployment"
+  }
+ },
+ {
+  "id": "S4-153",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Canary Deployments - GKE",
+  "difficulty": "hard",
+  "question": "What is the 'Canary deployment' pattern and how can it be implemented with GKE and Binary Authorization?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Canary deployments send a small percentage of traffic (e.g., 5%) to the new version while 95% continues to the stable version. In GKE, this uses two separate Deployments (stable and canary) with a Service using traffic weights (native load balancing or Istio/ASM traffic management). Binary Authorization must ensure BOTH the stable and canary image have valid attestations — you can't deploy an unattested canary.\n\nElimination: A is wrong — the majority of traffic stays on the stable version during canary; rollback means reducing canary traffic to 0%. C is wrong — canary deployment specifically includes monitoring to detect issues early. D is wrong — blue-green deployments have two full-size identical environments; canary uses small percentage of traffic.",
+  "options": {
+   "A": "Deploying all traffic to a canary environment first, then rolling back",
+   "B": "Routing a small percentage of traffic to a new version while keeping the majority on the stable version; in GKE, using separate deployments with service traffic splitting; Binary Authorization ensures BOTH versions have valid attestations",
+   "C": "Canary deployment means deploying code without testing",
+   "D": "Canary deployment is a type of blue-green deployment with identical environments"
+  }
+ },
+ {
+  "id": "S4-154",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Shielded VM - Boot Security",
+  "difficulty": "medium",
+  "question": "What is 'Shielded VM' and which security benefits does it provide for the Golden Image pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shielded VMs provide: (1) Secure Boot: prevents unsigned/unauthorized kernel code from running at boot, blocking rootkits; (2) vTPM (Virtual Trusted Platform Module): provides measured boot (hash each boot component) and VM identity attestation to Compute Engine; (3) Integrity Monitoring: compares the current boot measurement against a known-good baseline to detect unauthorized changes. Including Shielded VM configuration in your Golden Image ensures every VM inherits these hardware-based security controls.\n\nElimination: A is wrong — 'Shielded' refers to software/firmware security features, not physical shielding. C is wrong — disk encryption is handled by CMEK; Shielded VM focuses on boot integrity. D is wrong — SSH MFA is an authentication control; Shielded VM is about boot-level integrity.",
+  "options": {
+   "A": "A VM with a physical shield that prevents physical access",
+   "B": "A Compute Engine VM with hardware-based security features: Secure Boot (only signed bootloaders), vTPM (measured boot, VM identity attestation), and Integrity Monitoring (detect boot sequence changes) — hardening VMs against rootkits and boot-level malware",
+   "C": "A VM that automatically encrypts all data at rest",
+   "D": "A VM that requires MFA for SSH access"
+  }
+ },
+ {
+  "id": "S4-155",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Confidential Computing",
+  "difficulty": "hard",
+  "question": "What is 'Confidential Computing' (Confidential VMs) and how does it extend security beyond Shielded VMs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Confidential VMs use AMD SEV (Secure Encrypted Virtualization) or Intel TDX to encrypt VM memory in-use. This means even if an attacker compromised the hypervisor or was a Google employee, they could not read the VM's memory contents. This is critical for highly sensitive workloads (cryptographic key processing, healthcare data, financial algorithms). Shielded VMs protect the BOOT process; Confidential VMs protect the RUNTIME memory.\n\nElimination: A is wrong — 'Confidential' refers to hardware memory encryption technology. C is wrong — private IP addresses are a network configuration; Confidential VMs add memory encryption. D is wrong — service account authentication is handled by IAM; Confidential VMs protect runtime data.",
+  "options": {
+   "A": "Confidential VMs are VMs with confidential hostnames",
+   "B": "Confidential Computing encrypts VM memory during processing using hardware-based AMD SEV or Intel TDX — data is protected even from the hypervisor, Google infrastructure staff, or other VMs on the same host",
+   "C": "Confidential VMs have private IP addresses only",
+   "D": "Confidential Computing replaces service account keys with certificates"
+  }
+ },
+ {
+  "id": "S4-156",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "IaC Security - Terraform State",
+  "difficulty": "hard",
+  "question": "When Terraform is used in a CI/CD pipeline, what is the recommended approach for managing the Terraform state file securely?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Terraform state files contain sensitive information (resource IDs, some secrets) and must be stored securely. Best practices: (1) Remote backend: GCS bucket (provides locking, prevents concurrent applies); (2) Versioning: enables state history and recovery; (3) CMEK encryption: customer-managed key for additional data protection; (4) Access restrictions: only the CI/CD service account should have access, preventing humans from reading sensitive state or manually applying changes.\n\nElimination: A is wrong — NEVER store Terraform state in Git; it may contain sensitive resource identifiers and plaintext secrets, and conflicts from concurrent applies are difficult to resolve. C is wrong — local storage on CI/CD servers means state is lost if the server fails and is not accessible from other build agents. D is wrong — deleting state after apply makes Terraform unable to track existing resources, breaking all future plans.",
+  "options": {
+   "A": "Store the state file in the Git repository alongside the Terraform code",
+   "B": "Store the state file in a Cloud Storage bucket with versioning enabled, CMEK encryption, and access restricted to only the CI/CD service account",
+   "C": "Store the state file locally on the CI/CD server",
+   "D": "Delete the state file after each terraform apply"
+  }
+ },
+ {
+  "id": "S4-157",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Secret Manager - CI/CD Security",
+  "difficulty": "medium",
+  "question": "What is the role of 'Secret Manager' in a CI/CD pipeline and why is it preferred over environment variables or .env files?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager advantages: (1) Centralization — all secrets in one place with versioning; (2) IAM access control — precise control over who/what can access each secret; (3) Audit trail — every secret access is logged in Cloud Audit Logs; (4) Automatic rotation — integrates with rotation schedules; (5) Never in code — secrets are fetched at runtime via API, not hardcoded. Environment variables can be logged/inspected; .env files can be accidentally committed to Git.\n\nElimination: A is wrong — Docker image layers are in Artifact Registry. C is wrong — Cloud KMS manages ENCRYPTION KEYS; Secret Manager manages APPLICATION SECRETS (they complement each other). D is wrong — Terraform state files are stored in GCS with backend configuration.",
+  "options": {
+   "A": "Secret Manager stores Docker image layers",
+   "B": "Secret Manager provides a centralized, audited, and IAM-controlled secrets vault for API keys, passwords, and certificates; CI/CD pipelines access secrets at runtime via API rather than storing them in code, environment variables, or files",
+   "C": "Secret Manager replaces Cloud KMS for key management",
+   "D": "Secret Manager stores Terraform state files"
+  }
+ },
+ {
+  "id": "S4-158",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Workload Identity - GKE",
+  "difficulty": "hard",
+  "question": "What is the security benefit of using 'Workload Identity' (not Federation) for GKE pods accessing GCP services?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Workload Identity (for GKE) is the recommended way to have pods access GCP APIs. Without Workload Identity, you'd need to mount a service account key file in the pod (a long-lived credential that could be stolen if the pod is compromised). With Workload Identity, the pod's Kubernetes service account is linked to a GCP service account. GCP issues short-lived tokens to the pod automatically. No key files are ever created or stored.\n\nElimination: A is wrong — firewall rules control network access; Workload Identity controls GCP API authentication. C is wrong — pod-to-pod encryption is handled by mTLS (e.g., Istio/ASM); Workload Identity is about GCP API authentication. D is wrong — Kubernetes RBAC controls access to Kubernetes resources; Workload Identity controls GCP API access.",
+  "options": {
+   "A": "Workload Identity allows pods to access the internet without firewall rules",
+   "B": "Workload Identity allows GKE pods to authenticate to GCP services as a GCP service account using their Kubernetes service account identity, WITHOUT needing a GCP service account key file",
+   "C": "Workload Identity encrypts pod-to-pod communication",
+   "D": "Workload Identity replaces Kubernetes RBAC for pod access control"
+  }
+ },
+ {
+  "id": "S4-159",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GKE Sandbox - gVisor Security",
+  "difficulty": "expert",
+  "question": "What is 'GKE Sandbox' (gVisor) and what security threat does it mitigate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Standard container isolation relies on Linux kernel namespaces/cgroups — if a container exploits a kernel vulnerability, it can escape to the host. GKE Sandbox with gVisor interposes a user-space kernel (gVisor) that handles container syscalls, only forwarding a limited safe subset to the actual Linux kernel. This means an attacker exploiting the gVisor-emulated kernel cannot directly access the underlying host kernel. Best for: running untrusted code, multi-tenant workloads, internet-facing services.\n\nElimination: A is wrong — GKE Sandbox is about runtime isolation, not GCP project separation. C is wrong — memory encryption is Confidential Computing; GKE Sandbox is about syscall interception. D is wrong — GKE Sandbox is a production security feature for untrusted/sensitive workloads.",
+  "options": {
+   "A": "GKE Sandbox creates a separate GCP project for each GKE node",
+   "B": "GKE Sandbox uses gVisor to intercept and mediate system calls from container processes, creating an additional isolation layer between untrusted workloads and the Linux kernel, mitigating kernel exploit attacks",
+   "C": "GKE Sandbox encrypts all container images in the node's memory",
+   "D": "GKE Sandbox is a development environment separate from production GKE"
+  }
+ },
+ {
+  "id": "S4-160",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - Policy Scaling",
+  "difficulty": "medium",
+  "question": "A team is deploying a microservices application to GKE. Each service's container image goes through the CI/CD pipeline. For a new service to be deployed, what is the minimum required configuration change to ensure Binary Authorization applies to it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization policies apply cluster-wide (or namespace-wide if using cluster-specific rules). A policy that says 'require attestations from Attestor X for all images' applies to ALL deployments to that cluster, including new services being deployed for the first time. The new service's CI/CD pipeline just needs to be set up to generate the attestation using the existing Attestor. No policy changes are needed for new services.\n\nElimination: A is wrong — the policy doesn't need to be rewritten for each new service; it applies universally. C is wrong — creating a separate cluster would bypass the existing security controls and is unnecessary. D is wrong — Container Analysis automatically scans images pushed to Artifact Registry; no manual registration is needed.",
+  "options": {
+   "A": "Rewrite the Binary Authorization policy for each new service",
+   "B": "No change needed if the existing Binary Authorization policy applies cluster-wide; the existing policy automatically requires attestations for any new deployment to the cluster",
+   "C": "Create a separate GKE cluster for the new service",
+   "D": "Register the new service's image in Container Analysis"
+  }
+ },
+ {
+  "id": "S4-161",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "kpt - Kubernetes Package Management",
+  "difficulty": "expert",
+  "question": "What is the 'kpt package' approach to managing Kubernetes security policies and how does it integrate with CI/CD?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "kpt is a Kubernetes configuration packaging and management tool. A platform security team can publish security policy packages (with ConstraintTemplates, baseline configs, etc.). Application teams fetch these packages and apply them to their manifests. kpt functions in CI/CD then validate the application's Kubernetes manifests against the security package's requirements before allowing deployment, ensuring security policies are consistently applied across all services.\n\nElimination: A is wrong — kpt packages are Kubernetes configuration bundles, not Docker images. C is wrong — kpt is a configuration management tool, not a binary executable format. D is wrong — kpt manages Kubernetes configurations; Terraform manages GCP infrastructure.",
+  "options": {
+   "A": "kpt packages are pre-built Docker images",
+   "B": "kpt packages are versioned, distributable bundles of Kubernetes resources (including policy constraints and base configurations) that can be curated by a platform team and consumed by application teams, with kpt functions running in CI/CD to validate configurations",
+   "C": "kpt packages are binary executable files for deployment",
+   "D": "kpt packages are Terraform modules for GCP infrastructure"
+  }
+ },
+ {
+  "id": "S4-162",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GitOps - GKE Security",
+  "difficulty": "hard",
+  "question": "A team uses 'GitOps' to manage their GKE infrastructure. How does this approach improve security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GitOps security benefits: (1) All changes go through Git (auditability — every change has a commit, PR, and reviewer); (2) No direct manual changes to production (Argo CD/Flux overwrites manual changes back to Git state, effectively preventing drift); (3) Access control: developers push to Git, not directly to GKE (cluster access restricted to GitOps operators); (4) Rollback: revert to any previous Git commit to restore previous state.\n\nElimination: A is wrong — GitOps is a deployment methodology, not about storing Git credentials. C is wrong — GitOps is about deployment patterns; signed commits are a complementary but separate security control. D is wrong — GitOps is a specific implementation pattern within CI/CD focused on Git as the source of truth with continuous reconciliation.",
+  "options": {
+   "A": "GitOps means storing Git credentials in GKE secrets",
+   "B": "In GitOps, the Git repository is the single source of truth for desired state; all changes go through Git (PRs, code review); an operator (Argo CD, Flux) continuously reconciles actual state with Git-defined desired state, preventing undocumented changes and enforcing audit trails",
+   "C": "GitOps means deploying only Git-signed code",
+   "D": "GitOps is a different name for CI/CD"
+  }
+ },
+ {
+  "id": "S4-163",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "VM Manager - Patch vs Configuration Management",
+  "difficulty": "medium",
+  "question": "What is the difference between 'Patch Management' (corrective) and 'Configuration Management' (preventive) in VM Manager, and when is each appropriate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Patch Management (corrective): applies OS security patches (kernel updates, library patches) on a schedule — fixing known vulnerabilities that were discovered after the image was built. Configuration Management/Guest Policies (preventive): continuously ensures that specific packages are installed, services are running/stopped, and configurations match the desired state. If someone uninstalls the security agent, Guest Policy automatically reinstalls it. Together they provide defense in depth for VM configuration security.\n\nElimination: A is wrong — they serve different purposes (corrective fixes vs. preventive continuous enforcement). C is wrong — both Patch Management and Guest Policies support both Linux and Windows. D is wrong — both can run on various schedules; the key difference is purpose (corrective vs. preventive), not timing.",
+  "options": {
+   "A": "They are the same feature with different names",
+   "B": "Patch Management applies OS security updates to fix known vulnerabilities (corrective); Configuration Management (Guest Policies) enforces desired software/config state continuously (preventive, automatically remediating drift)",
+   "C": "Patch Management is for Linux only; Configuration Management is for Windows only",
+   "D": "Patch Management runs in real-time; Configuration Management runs weekly"
+  }
+ },
+ {
+  "id": "S4-164",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "IaC Security - Terraform Destroy Risk",
+  "difficulty": "medium",
+  "question": "What is 'terraform destroy' risk in a CI/CD pipeline and how can it be mitigated?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "'terraform destroy' is potentially catastrophic: it removes all Terraform-managed resources in the current workspace. In CI/CD, accidentally including -destroy in a production apply would wipe production infrastructure. Mitigations: (1) Never include destroy in automated CI/CD pipelines without explicit human approval; (2) Use Cloud Deploy approval gates; (3) Organization Policies preventing resource deletion (constraints/compute.disableVmDeletion, etc.); (4) Separate service account for production that doesn't have delete permissions; (5) State versioning to enable recovery.\n\nElimination: A is wrong — 'terraform destroy' removes infrastructure; it doesn't make deployments faster. C is wrong — 'terraform destroy' operates on whatever workspace is configured; it can destroy production if pointed there. D is wrong — rolling updates are done via Instance Template changes, not terraform destroy.",
+  "options": {
+   "A": "'terraform destroy' makes deployments faster by cleaning up old resources",
+   "B": "'terraform destroy' removes ALL managed resources, which if executed accidentally or maliciously in CI/CD can wipe out production infrastructure; mitigate by requiring explicit approval before any destroy operations and using organization policies preventing deletion of critical resources",
+   "C": "'terraform destroy' only deletes development environments",
+   "D": "There is no risk; terraform destroy is required for rolling updates"
+  }
+ },
+ {
+  "id": "S4-165",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Security - Structure Tests",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'Container Structure Tests' in a CI/CD pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Container Structure Tests (a Google open-source tool) validate that a container image has been built correctly by checking: expected files are present at correct paths; expected file permissions; correct environment variables; correct command/entrypoint; no unexpected files (e.g., build artifacts, dev tools); no world-writable directories. Running these in CI/CD before pushing ensures the image matches the expected security configuration.\n\nElimination: A is wrong — Container Structure Tests are about the image's internal structure, not the registry's physical infrastructure. C is wrong — network connectivity testing is done with integration/end-to-end tests after deployment. D is wrong — while image size can be checked, the primary purpose is validating structural correctness and security properties.",
+  "options": {
+   "A": "Tests that validate the physical structure of the container registry",
+   "B": "Automated tests that validate container image properties (file system layout, metadata, environment variables, entrypoint, permissions) before the image is pushed or deployed",
+   "C": "Tests that validate network connectivity of containers",
+   "D": "Tests that check container image size thresholds"
+  }
+ },
+ {
+  "id": "S4-166",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GKE Security - Node Pool Isolation",
+  "difficulty": "hard",
+  "question": "In the context of GKE, what is 'node pool isolation' and why is it a security best practice?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Node pool isolation provides several security benefits: (1) Workload segregation: sensitive workloads (payment processing) run on dedicated nodes with stricter policies than general workloads; (2) Different service accounts: each node pool has its own service account with only the permissions needed for the workloads it runs; (3) Taint/toleration: ensure only authorized workloads schedule on sensitive node pools; (4) Binary Authorization: cluster-specific rules can require stricter attestations for specific node pools.\n\nElimination: A is wrong — private IP addresses (private clusters) are a network security control; node pool isolation is about workload segregation. C is wrong — VPC Service Controls protect API access; node pool isolation separates workloads within the cluster. D is wrong — separate clusters are a stronger isolation (hypervisor-level), but node pool isolation within a cluster is sufficient for many scenarios.",
+  "options": {
+   "A": "Isolating GKE nodes with private IP addresses only",
+   "B": "Using separate node pools with different machine types, IAM service accounts, and taints/tolerations to run workloads of different trust levels separately, preventing cross-contamination between sensitive and less-trusted workloads",
+   "C": "Isolating GKE nodes from the internet using VPC Service Controls",
+   "D": "Using separate GKE clusters for each node"
+  }
+ },
+ {
+  "id": "S4-167",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Binary Authorization - AllowAllImages Policy",
+  "difficulty": "medium",
+  "question": "What is the 'AllowlistAllImages' policy setting in Binary Authorization, and when should it be used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Binary Authorization policy modes include: 'Allow all images' (AllowlistAllImages), which is the least restrictive — all images deploy regardless of attestation. This should ONLY be used in development environments while setting up the attestation infrastructure. It should never be the production policy. The recommended progression is: AllowAllImages (dev) → Dry Run (staging) → Enforcement (production).\n\nElimination: A is wrong — while technically it allows all images, the question is asking about WHEN it should be used (only in dev environments). C is wrong — AllowlistAllImages is a policy mode, not an automated process that adds images to a list. D is wrong — AllowlistAllImages allows images from ANY registry, not just a specific one.",
+  "options": {
+   "A": "A setting that allows all container images from any registry",
+   "B": "A permissive policy mode that allows all images to deploy regardless of attestation status — useful ONLY in development environments where attestation infrastructure hasn't been set up yet",
+   "C": "A setting that adds all images to a whitelist automatically",
+   "D": "A policy that allows all images from a specific registry without attestation"
+  }
+ },
+ {
+  "id": "S4-168",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "IaC Security - Change Approval Workflows",
+  "difficulty": "hard",
+  "question": "A security requirement mandates that all Terraform changes to production MUST be approved by two senior engineers before being applied. How is this implemented in a GCP CI/CD pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Two-person approval for production Terraform changes: (1) Cloud Deploy supports explicit approval gates between pipeline stages — a production deployment waits for human approval before proceeding; (2) GitHub/GitLab branch protection requires multiple code reviewers to approve a PR before merging to the protected production branch (triggering the Cloud Build apply); (3) Both approaches create an audit trail of who approved what and when.\n\nElimination: A is wrong — there is no '--require-approval' flag in Terraform; approval gates are implemented at the CI/CD pipeline level. C is wrong — Binary Authorization is for container image deployment, not IaC change approvals. D is wrong — Cloud Monitoring alerts notify people; it doesn't create approval workflows.",
+  "options": {
+   "A": "Add a 'terraform plan --require-approval' flag",
+   "B": "Use Cloud Deploy with required manual approval gates configured for the production target; or use a PR-based workflow where the Cloud Build trigger on the production branch requires two pull request approvals before the build runs",
+   "C": "Use Binary Authorization to approve Terraform changes",
+   "D": "Use Cloud Monitoring to alert approvers"
+  }
+ },
+ {
+  "id": "S4-169",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Anthos Service Mesh - mTLS",
+  "difficulty": "hard",
+  "question": "What is 'Anthos Service Mesh (ASM)' and how does it contribute to microservices security in GKE?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Anthos Service Mesh provides security for microservices-to-microservices communication: (1) mTLS by default: all service communication is mutually authenticated and encrypted, preventing MITM attacks; (2) Authorization policies: fine-grained control over which services can communicate with which; (3) Observability: detailed metrics, logs, and traces for all service communication; (4) Traffic management: canary deployments, circuit breakers. All without requiring application code changes (implemented via sidecar Envoy proxies).\n\nElimination: A is wrong — cluster upgrades are managed by GKE Auto-Upgrade; ASM is a service mesh for microservices security. C is wrong — GKE network firewall functionality uses standard Firewall Rules and Network Policies; ASM operates at Layer 7. D is wrong — Container Analysis handles vulnerability scanning; ASM handles service communication security.",
+  "options": {
+   "A": "ASM is a managed Kubernetes cluster upgrade service",
+   "B": "ASM is a managed service mesh (based on Istio) that provides mTLS for all service-to-service communication, traffic management, observability, and policy enforcement between microservices without application code changes",
+   "C": "ASM is a network firewall for GKE clusters",
+   "D": "ASM is a container vulnerability scanner for Anthos"
+  }
+ },
+ {
+  "id": "S4-170",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Reproducible Builds - Supply Chain Security",
+  "difficulty": "expert",
+  "question": "A developer claims their container build is 'reproducible.' What does this mean from a security standpoint and why is it valuable?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Reproducible builds mean that if you build the same source code twice (or more), you get IDENTICAL binary output (same image digest). This is a powerful security property: if an attacker tampered with the build process (e.g., injecting malware during build), the resulting image digest would be DIFFERENT from the expected digest. By independently rebuilding and comparing digests, you can verify the build was not tampered with. SLSA Level 4 requires reproducible builds.\n\nElimination: A is wrong — recoverability from deletion is a backup concern, not reproducibility. C is wrong — container startup reliability is about the application's correctness, not build reproducibility. D is wrong — cross-platform compatibility is a different concept.",
+  "options": {
+   "A": "The container can be rebuilt if it is accidentally deleted",
+   "B": "Given the same source code and build instructions, the resulting container image is bit-for-bit identical every time — enabling cryptographic verification that the build process was not tampered with",
+   "C": "The container always starts successfully after deployment",
+   "D": "The container can run on both Linux and Windows"
+  }
+ },
+ {
+  "id": "S4-171",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Sink Filter Behavior",
+  "difficulty": "medium",
+  "question": "When a Cloud Logging sink is configured with an inclusion filter, what happens to logs that DO NOT match the filter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A sink's inclusion filter is local to that sink — it only controls what that specific sink SENDS to its destination. It does NOT delete or exclude logs from the overall system. Logs that don't match a specific sink's filter continue to flow through the Log Router and can match other sinks or the default _Default sink (which routes to the default Cloud Logging bucket). Exclusion rules, in contrast, drop logs before they reach ANY sink.\n\nElimination: A is wrong — logs not matching a sink's filter don't automatically go to 'all other sinks'; they flow normally through the Log Router and match other sinks based on their own filters. C is wrong — logs are only deleted if they match an Exclusion filter; a non-matching sink inclusion filter doesn't delete logs. D is wrong — there is no automatic backup to Cloud Storage for unmatched logs.",
+  "options": {
+   "A": "They are sent to all other configured sinks",
+   "B": "They continue to flow through the Log Router to other matching sinks or to the default _Default sink; the inclusion filter only determines what is SENT TO THIS SPECIFIC SINK",
+   "C": "They are automatically deleted",
+   "D": "They are sent to Cloud Storage as a backup"
+  }
+ },
+ {
+  "id": "S4-172",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Threat Detection - Impossible Travel",
+  "difficulty": "hard",
+  "question": "Your organization wants to detect 'impossible travel' for user logins — where the same user logs in from two different countries within 5 minutes. Which tool is BEST suited for this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Impossible travel detection requires STATEFUL correlation of two events: Login from Country A at T1, then Login from Country B at T2, where the time difference (T2-T1) is physically impossible for travel. ETD has built-in detection for this pattern using Google's threat intelligence and behavioral analytics. Chronicle with YARA-L rules can also implement this as a custom correlation rule. Standard Cloud Logging Log-Based Alerts handle single events; impossible travel requires correlating multiple events over time.\n\nElimination: A is wrong — Log-Based Alerts are triggered by SINGLE log entries; they cannot correlate two separate login events over a time window without complex workarounds. C is wrong — VPC Flow Logs track network connections, not user authentication events with geographic context. D is wrong — Cloud Monitoring alerts on metrics (e.g., login count); it cannot correlate geographic location across multiple login events.",
+  "options": {
+   "A": "Log-Based Alert in Cloud Logging",
+   "B": "SCC Event Threat Detection (ETD) built-in impossible travel detection, or Google Chronicle (SecOps) with YARA-L rule for stateful correlation",
+   "C": "VPC Flow Logs analysis",
+   "D": "Cloud Monitoring alert on login frequency"
+  }
+ },
+ {
+  "id": "S4-173",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Mute Rules",
+  "difficulty": "medium",
+  "question": "What is the recommended practice for handling 'noisy' SCC findings that are known low-risk exceptions (e.g., development buckets that are intentionally public)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC Mute rules (Dynamic Mute Configurations) allow you to suppress specific types of findings based on filter criteria. For example: 'Mute all PUBLIC_BUCKET findings for resources with label environment=development'. These muted findings are still detected (the rule continues to run) but are hidden from the active findings dashboard. New findings matching the mute rule are automatically muted when created. This reduces false positives without compromising security coverage for production.\n\nElimination: A is wrong — you cannot delete SCC findings (they are immutable records); you can only mute them or change their state. C is wrong — disabling SHA for the development folder would remove ALL misconfiguration detection for that folder, not just the specific noisy ones. D is wrong — accepting all PUBLIC_BUCKET findings organization-wide would also suppress legitimate production findings.",
+  "options": {
+   "A": "Delete the finding from SCC",
+   "B": "Use SCC 'Mute' rules to automatically suppress findings matching specific criteria (e.g., resource labels indicating a dev environment) without disabling the detection rule",
+   "C": "Disable SHA for the development folder",
+   "D": "Accept all PUBLIC_BUCKET findings organization-wide"
+  }
+ },
+ {
+  "id": "S4-174",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Security Posture Dashboard",
+  "difficulty": "medium",
+  "question": "What is the 'Security Posture Dashboard' feature of SCC and what key metrics does it provide?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC's Security Posture Dashboard provides executive-level and operational views of your security state: (1) CRITICAL/HIGH/MEDIUM/LOW finding counts and trends; (2) Finding distribution by category (misconfigs, threats, vulnerabilities); (3) Assets with the most critical findings (prioritize what to fix); (4) Compliance posture against frameworks (PCI-DSS, CIS benchmarks); (5) Time-series trends (are active finding counts increasing or decreasing over time?). This is the primary interface for security operations and executive reporting.\n\nElimination: A is wrong — billing is handled by the GCP Billing console; SCC Dashboard shows security posture, not costs. C is wrong — network traffic visualization is available in VPC Flow Logs dashboards and Network Intelligence Center. D is wrong — GKE cluster health is shown in GKE monitoring dashboards; SCC Dashboard shows security findings.",
+  "options": {
+   "A": "A billing dashboard showing security-related costs",
+   "B": "An organization-wide dashboard showing: total active findings by severity, trends over time (are you getting better or worse?), distribution by finding category, compliance posture, and top vulnerable asset types",
+   "C": "A network traffic visualization dashboard",
+   "D": "A dashboard showing GKE cluster health metrics"
+  }
+ },
+ {
+  "id": "S4-175",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Forseti Security - Historical Context",
+  "difficulty": "expert",
+  "question": "What is 'Forseti Security' and what was its primary purpose before being superseded by SCC features?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Forseti Security was a community-driven open-source project initially developed by Spotify and Google for GCP security. Key components included: Forseti Scanner (audited GCP configurations against policies), Forseti Enforcer (automated remediation of IAM policy drift), and Forseti Inventory (GCP resource inventory). Many of Forseti's capabilities have been absorbed into GCP native services: SCC SHA replaced Scanner, Cloud Asset Inventory replaced Inventory. Forseti is now largely in maintenance mode.\n\nElimination: A is wrong — Forseti was a security auditing and compliance tool, not a firewall management tool. C is wrong — Forseti did not focus on container scanning; Container Analysis handles that. D is wrong — Chronicle is Google's SIEM/SecOps platform; Forseti was a configuration auditing tool.",
+  "options": {
+   "A": "Forseti was Google's firewall management tool",
+   "B": "Forseti was an open-source GCP security toolkit that scanned GCP configurations for policy violations, managed Cloud Identity Group memberships, and provided an audit trail — many of its functions are now available natively in SCC and Cloud Asset Inventory",
+   "C": "Forseti was a container scanning tool",
+   "D": "Forseti was Google's SIEM tool before Chronicle"
+  }
+ },
+ {
+  "id": "S4-176",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Error Reporting",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Logging Error Reporting' and how does it differ from standard Cloud Logging?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Error Reporting is a higher-level service built on top of Cloud Logging. While Cloud Logging stores ALL log entries (including errors), Error Reporting specifically: (1) Groups similar error messages (deduplication); (2) Shows frequency over time; (3) Shows first and last occurrence; (4) Integrates with alerting; (5) Provides a developer console showing which errors need attention. This is useful for security triage — identifying repeated authentication failures or application security exceptions.\n\nElimination: A is wrong — Error Reporting is built into GCP and is not a separate paid upgrade to Cloud Logging. C is wrong — Error Reporting processes application errors; security violation scanning is done by SCC and ETD. D is wrong — Error Reporting is a GCP native service; while it can integrate with other tools, its primary function is grouping/deduplication within GCP.",
+  "options": {
+   "A": "Error Reporting is a paid upgrade to standard Cloud Logging",
+   "B": "Error Reporting automatically groups and deduplicates application errors from Cloud Logging, surfaces them with frequency counts, first/last occurrence, and affected users — providing a developer-focused view of production errors",
+   "C": "Error Reporting scans logs for security violations",
+   "D": "Error Reporting sends logs to external error tracking tools"
+  }
+ }
+]

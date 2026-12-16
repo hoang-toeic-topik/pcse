@@ -1,0 +1,143 @@
+{
+ "id": "M01-Q21",
+ "subdomain": "2.3",
+ "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+ "difficulty": "hard",
+ "questionTranslationVi": "Công ty bạn vận hành một data center on-premises quan trọng và một VPC trên GCP. Bạn có cả Dedicated Interconnect (10 Gbps) và VPN site-to-site làm phương án kết nối. Chính sách bảo mật yêu cầu mọi lưu lượng giữa on-premises và GCP phải được mã hoá khi truyền (encrypted in transit). Cấu hình nào đáp ứng yêu cầu này?",
+ "questionAnalysisVi": {
+  "problem": "Cần kết nối hybrid vừa tận dụng băng thông Dedicated Interconnect 10 Gbps vừa bảo đảm toàn bộ lưu lượng được mã hoá khi truyền.",
+  "constraints": [
+   "Mọi lưu lượng on-prem ↔ GCP phải được mã hoá",
+   "Đã có Dedicated Interconnect 10 Gbps, muốn tận dụng băng thông"
+  ],
+  "testedKnowledge": "Dedicated Interconnect mặc định KHÔNG mã hoá; các cách mã hoá: HA VPN over Cloud Interconnect (IPsec) hoặc MACsec."
+ },
+ "keywords": [
+  {
+   "term": "Dedicated Interconnect (10 Gbps)",
+   "noteVi": "→ cần giữ băng thông cao, loại phương án chỉ dùng VPN"
+  },
+  {
+   "term": "must be encrypted in transit",
+   "noteVi": "→ Interconnect đơn thuần không đạt, cần thêm lớp mã hoá"
+  },
+  {
+   "term": "all traffic",
+   "noteVi": "→ mã hoá end-to-end giữa on-prem và VPC"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sai: Dedicated Interconnect là kết nối vật lý riêng nhưng lưu lượng KHÔNG được mã hoá mặc định. 'Riêng tư vật lý' không đồng nghĩa với mã hoá, nên vi phạm yêu cầu encrypted in transit.",
+   "whenToUse": "Phù hợp khi chính sách chỉ yêu cầu kết nối riêng, băng thông cao, độ trễ thấp và mã hoá được xử lý ở tầng ứng dụng (TLS)."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "HA VPN có mã hoá IPsec nên đạt yêu cầu mã hoá, nhưng mỗi tunnel chỉ khoảng 3 Gbps và đi qua Internet, bỏ phí Dedicated Interconnect 10 Gbps đã có. Đề muốn giải pháp tận dụng Interconnect.",
+   "whenToUse": "Phù hợp khi băng thông cần thấp, chưa có Interconnect, hoặc cần kết nối mã hoá nhanh, chi phí thấp qua Internet."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Theo đáp án gốc là sai vì MACsec cần router colocation hỗ trợ MACsec, không phải khách hàng nào cũng có. Tuy nhiên MACsec for Cloud Interconnect là tính năng Google hỗ trợ chính thức và cũng mã hoá lưu lượng (ở Layer 2, giữa router của bạn và edge của Google), nên lựa chọn này đáng tranh luận.",
+   "whenToUse": "Phù hợp khi router on-prem/colocation hỗ trợ MACsec và muốn mã hoá ở line-rate không bị giới hạn throughput của tunnel IPsec."
+  },
+  "D": {
+   "isCorrect": true,
+   "explanation": "Đúng: HA VPN over Cloud Interconnect chạy tunnel IPsec trên VLAN attachment của Interconnect, nên lưu lượng vừa đi trên đường riêng của Interconnect vừa được mã hoá IPsec end-to-end giữa on-prem VPN gateway và Cloud VPN gateway. Giải pháp phần mềm, không phụ thuộc phần cứng MACsec.",
+   "whenToUse": "Lựa chọn tốt nhất khi phải có mã hoá IPsec cho lưu lượng đi qua Interconnect và cần cách áp dụng phổ biến, không đòi hỏi phần cứng đặc biệt."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Cloud Interconnect (Dedicated/Partner) **không mã hoá** lưu lượng mặc định.",
+  "**HA VPN over Cloud Interconnect**: tunnel IPsec chạy trên VLAN attachment được đánh dấu mã hoá, lưu lượng không đi qua Internet.",
+  "**MACsec for Cloud Interconnect** mã hoá Layer 2 giữa router của bạn và router edge của Google, cần phần cứng hỗ trợ.",
+  "Mỗi tunnel HA VPN giới hạn khoảng 3 Gbps; muốn băng thông lớn cần nhiều tunnel (ECMP)."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "HA VPN over Interconnect vs MACsec",
+   "differenceVi": "HA VPN over Interconnect mã hoá IPsec Layer 3 end-to-end tới Cloud VPN gateway; MACsec mã hoá Layer 2 trên link vật lý tới edge Google và cần router hỗ trợ MACsec."
+  },
+  {
+   "services": "HA VPN vs Dedicated Interconnect",
+   "differenceVi": "HA VPN: mã hoá, qua Internet, băng thông thấp; Dedicated Interconnect: đường riêng, băng thông cao, không mã hoá mặc định."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề có Interconnect + yêu cầu 'encrypted in transit' → nghĩ ngay tới HA VPN over Interconnect hoặc MACsec.",
+  "eliminationKeywords": [
+   "'implicitly encrypted' với Interconnect → loại",
+   "'HA VPN only' khi cần băng thông 10 Gbps → loại"
+  ],
+  "traps": [
+   "Nghĩ rằng kết nối riêng vật lý thì đã an toàn/mã hoá",
+   "Bỏ qua MACsec: trong đề thi mới MACsec cũng có thể là đáp án đúng nếu đề nhắc tới phần cứng hỗ trợ"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Mã hoá lưu lượng qua Dedicated Interconnect",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Data center on-prem",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "On-prem VPN gateway (IPsec)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Dedicated Interconnect 10 Gbps",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "HA VPN gateway trên VLAN attachment",
+    "kind": "service"
+   },
+   {
+    "id": "n5",
+    "label": "VPC trên GCP",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "IPsec tunnel"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "Giải mã"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "HA VPN over Cloud Interconnect overview",
+   "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/ha-vpn-interconnect"
+  },
+  {
+   "title": "Cloud Interconnect overview",
+   "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "needs-review",
+  "noteVi": "D đúng và hiện hành (HA VPN over Cloud Interconnect). Tuy nhiên C (MACsec for Cloud Interconnect) cũng là cách Google hỗ trợ để mã hoá lưu lượng Interconnect; lý do loại C (cần phần cứng hỗ trợ) chỉ mang tính thực tế, đề không nêu ràng buộc phần cứng. Vẫn chọn D vì là giải pháp phổ biến, mã hoá end-to-end."
+ }
+}

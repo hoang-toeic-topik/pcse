@@ -1,0 +1,154 @@
+{
+ "id": "M01-Q28",
+ "subdomain": "3.2",
+ "topic": "Cloud HSM, Cloud EKM & key import / CSEK",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty cần triển khai mã hoá cho một instance Cloud SQL for PostgreSQL. Đội tuân thủ yêu cầu công ty có thể xác minh rằng họ giữ quyền kiểm soát độc quyền đối với khoá mã hoá, và Google không thể giải mã dữ liệu ngay cả khi bị buộc phải làm vậy. Phương án mã hoá nào đạt được điều này?",
+ "questionAnalysisVi": {
+  "problem": "Chọn phương án mã hoá Cloud SQL mà key material nằm ngoài tầm kiểm soát của Google.",
+  "constraints": [
+   "Công ty kiểm soát độc quyền khoá",
+   "Google không thể giải mã kể cả khi bị buộc (compelled)",
+   "Dịch vụ: Cloud SQL for PostgreSQL"
+  ],
+  "testedKnowledge": "So sánh Google default encryption, CMEK (software/HSM), Cloud EKM và CSEK."
+ },
+ "keywords": [
+  {
+   "term": "exclusive control over the encryption key",
+   "noteVi": "→ key material ngoài Google: Cloud EKM"
+  },
+  {
+   "term": "Google cannot decrypt the data even if compelled",
+   "noteVi": "→ loại Cloud HSM và default encryption"
+  },
+  {
+   "term": "Cloud SQL for PostgreSQL",
+   "noteVi": "→ Cloud SQL không hỗ trợ CSEK"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sai: Cloud HSM bảo vệ khoá trong HSM FIPS 140-2 Level 3 nhưng HSM nằm trong hạ tầng của Google, nên không đáp ứng yêu cầu 'Google không thể giải mã kể cả khi bị buộc'.",
+   "whenToUse": "Phù hợp khi cần khoá được bảo vệ bằng phần cứng, chứng nhận FIPS 140-2 Level 3, mà chấp nhận khoá nằm trong Google Cloud."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Đúng: Cloud EKM giữ key material trong hệ thống quản lý khoá bên ngoài do khách hàng kiểm soát (đối tác EKM). Cloud SQL dùng CMEK trỏ tới khoá EKM, Google phải gọi EKM để wrap/unwrap; khách hàng có thể từ chối/thu hồi để Google không giải mã được. Kết hợp Key Access Justifications để duyệt từng yêu cầu.",
+   "whenToUse": "Lựa chọn tốt nhất cho yêu cầu chủ quyền dữ liệu, giữ khoá ngoài Google."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Sai: Với default encryption, Google tạo và quản lý toàn bộ khoá; khách hàng không có quyền kiểm soát độc quyền.",
+   "whenToUse": "Phù hợp với phần lớn workload không có yêu cầu tuân thủ đặc biệt về quản lý khoá."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Sai: Cloud SQL không hỗ trợ CSEK (CSEK chủ yếu cho Cloud Storage và Compute Engine). Hơn nữa với CSEK khoá vẫn được gửi tới Google khi dùng.",
+   "whenToUse": "Phù hợp cho Cloud Storage/Compute Engine disk khi muốn tự cung cấp khoá AES-256 mà không lưu khoá trên Google."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Mức kiểm soát khoá tăng dần: Google default → CMEK software → CMEK HSM → **Cloud EKM**.",
+  "Cloud EKM hỗ trợ kết nối qua Internet hoặc VPC tới đối tác (Thales, Fortanix...).",
+  "**Key Access Justifications** cho phép xem lý do và từ chối mỗi yêu cầu dùng khoá EKM.",
+  "CSEK chỉ dùng với Cloud Storage và Compute Engine, không cho Cloud SQL."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Cloud HSM vs Cloud EKM",
+   "differenceVi": "Cloud HSM: khoá trong HSM do Google vận hành; Cloud EKM: khoá ở hệ thống bên ngoài do khách hàng/đối tác vận hành."
+  },
+  {
+   "services": "CSEK vs Cloud EKM",
+   "differenceVi": "CSEK gửi khoá thô kèm mỗi API call, chỉ vài dịch vụ hỗ trợ; EKM tích hợp qua CMEK, khoá không bao giờ rời hệ thống ngoài."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "'Google cannot decrypt even if compelled' hoặc 'key outside Google' → Cloud EKM.",
+  "eliminationKeywords": [
+   "Cloud HSM khi đề nói khoá ngoài Google → loại",
+   "CSEK với Cloud SQL/BigQuery → loại"
+  ],
+  "traps": [
+   "Nghĩ FIPS 140-2 Level 3 đồng nghĩa với kiểm soát độc quyền",
+   "Nghĩ CSEK dùng được cho mọi dịch vụ"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Cloud SQL mã hoá bằng khoá Cloud EKM",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Cloud SQL for PostgreSQL",
+    "kind": "service"
+   },
+   {
+    "id": "n2",
+    "label": "Cloud KMS (khoá EKM)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "External key manager khách hàng",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "Cho phép unwrap?",
+    "kind": "decision"
+   },
+   {
+    "id": "n5",
+    "label": "Giải mã dữ liệu",
+    "kind": "result"
+   },
+   {
+    "id": "n6",
+    "label": "Google không giải mã được",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "Wrap/unwrap"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "Có"
+   },
+   {
+    "from": "n4",
+    "to": "n6",
+    "label": "Thu hồi"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Cloud External Key Manager",
+   "url": "https://cloud.google.com/kms/docs/ekm"
+  },
+  {
+   "title": "Customer-managed encryption keys (Cloud SQL for PostgreSQL)",
+   "url": "https://cloud.google.com/sql/docs/postgres/cmek"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

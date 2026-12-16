@@ -1,0 +1,161 @@
+{
+ "id": "M01-Q01",
+ "subdomain": "1.5",
+ "topic": "Resource hierarchy & Organization Policies",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty đa quốc gia dùng Google Cloud với hàng trăm project thuộc nhiều đơn vị kinh doanh. Đội bảo mật muốn bắt buộc mọi Compute Engine VM instance MỚI chỉ được tạo từ một tập OS image đã được phê duyệt. Các VM đang chạy với image không tuân thủ KHÔNG được tự động bị xoá. Cách nào áp dụng quy định này từ nay về sau mà không làm gián đoạn các workload hiện có?",
+ "questionAnalysisVi": {
+  "problem": "Cần chặn việc tạo VM mới từ image không được phê duyệt trên toàn tổ chức, nhưng không đụng tới VM đang chạy.",
+  "constraints": [
+   "Áp dụng cho hàng trăm project (cần kiểm soát tập trung ở cấp tổ chức)",
+   "KHÔNG tự động xoá VM hiện có",
+   "Phải thực sự CHẶN (enforce), không chỉ cảnh báo"
+  ],
+  "testedKnowledge": "Custom Organization Policy constraint (CEL), chế độ ENFORCE vs DRY_RUN, và việc Org Policy không có hiệu lực hồi tố."
+ },
+ "keywords": [
+  {
+   "term": "approved OS images",
+   "noteVi": "→ cần allowlist image, gợi ý Org Policy constraint"
+  },
+  {
+   "term": "must NOT be deleted automatically",
+   "noteVi": "→ loại đáp án auto-delete (C)"
+  },
+  {
+   "term": "enforces this going forward",
+   "noteVi": "→ cần chặn thật khi tạo mới, loại DRY_RUN (B)"
+  },
+  {
+   "term": "without disrupting existing workloads",
+   "noteVi": "→ Org Policy không hồi tố là điểm cộng"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Custom constraint viết bằng CEL trên resource `compute.googleapis.com/Instance` có thể kiểm tra image nguồn của boot disk và chỉ cho phép các image family đã duyệt. Ở chế độ ENFORCE, request tạo VM vi phạm bị từ chối ngay tại API. Org Policy chỉ đánh giá khi tạo/cập nhật tài nguyên nên VM cũ không bị xoá hay sửa, đáp ứng đúng yêu cầu không gián đoạn.",
+   "whenToUse": "Phương án tốt nhất khi cần chặn cấu hình không tuân thủ ở quy mô tổ chức, có tính phòng ngừa (preventive) và không ảnh hưởng tài nguyên đã tồn tại. Áp dụng ở node Organization hoặc folder để kế thừa xuống mọi project."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "DRY_RUN chỉ ghi log vi phạm vào Cloud Audit Logs chứ không chặn request, nên VM với image không được duyệt vẫn được tạo. Điều này vi phạm yêu cầu 'enforces this going forward'.",
+   "whenToUse": "Dùng DRY_RUN trước khi bật ENFORCE để đánh giá tác động: xem có bao nhiêu pipeline/đội đang dùng image ngoài danh sách, tránh làm hỏng deployment khi rollout."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Security Health Analytics chỉ phát hiện (detective), không ngăn chặn việc tạo VM. Thêm Cloud Function tự động xoá VM sẽ xoá cả workload đang chạy, vi phạm trực tiếp ràng buộc KHÔNG được tự động xoá.",
+   "whenToUse": "Phù hợp khi tổ chức cần phát hiện và báo cáo cấu hình sai đã tồn tại (posture monitoring), và có quy trình remediation được phép thay đổi tài nguyên, ví dụ môi trường sandbox."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Firewall rule điều khiển lưu lượng mạng dựa trên IP, port, network tag hoặc service account, hoàn toàn không biết VM được tạo từ image nào. VM vẫn được tạo bình thường, nên không đạt mục tiêu kiểm soát image.",
+   "whenToUse": "Firewall rule phù hợp khi cần cô lập mạng các VM, ví dụ chặn ingress tới VM được gắn tag 'quarantine' trong lúc điều tra sự cố."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Organization Policy là kiểm soát **phòng ngừa**: đánh giá tại thời điểm tạo/cập nhật tài nguyên, không hồi tố lên tài nguyên đã tồn tại.",
+  "Custom constraint dùng biểu thức **CEL** trên các trường của resource (vd `resource.disks`), có `actionType` ALLOW/DENY.",
+  "Chế độ **dry-run** chỉ ghi log vi phạm, dùng để thử nghiệm trước khi ENFORCE.",
+  "Ngoài custom constraint còn có constraint có sẵn `constraints/compute.trustedImageProjects` để giới hạn project chứa image được phép.",
+  "Policy đặt ở Organization/folder được kế thừa xuống toàn bộ project bên dưới."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Org Policy vs IAM",
+   "differenceVi": "Org Policy giới hạn CẤU HÌNH tài nguyên được phép (image nào, vùng nào); IAM giới hạn AI được thực hiện hành động nào."
+  },
+  {
+   "services": "Org Policy vs Security Health Analytics",
+   "differenceVi": "Org Policy chặn trước (preventive); SHA phát hiện sau khi tài nguyên đã tồn tại (detective)."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề nói 'enforce ... across many projects' + 'không ảnh hưởng tài nguyên hiện có' → gần như luôn là Organization Policy ở chế độ enforce.",
+  "eliminationKeywords": [
+   "DRY_RUN → chỉ log, không chặn",
+   "auto-delete / Cloud Function xoá → vi phạm 'không gián đoạn'",
+   "firewall → không liên quan tới image"
+  ],
+  "traps": [
+   "Nhầm DRY_RUN là chế độ an toàn cho workload cũ; thực tế ENFORCE cũng không ảnh hưởng tài nguyên cũ.",
+   "Chọn giải pháp detective (SCC) cho yêu cầu preventive."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Chặn tạo VM từ image không được duyệt",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Developer tạo VM",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Org Policy custom constraint (CEL)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Image thuộc allowlist?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "VM được tạo",
+    "kind": "result"
+   },
+   {
+    "id": "n5",
+    "label": "Request bị từ chối",
+    "kind": "threat"
+   },
+   {
+    "id": "n6",
+    "label": "VM cũ giữ nguyên",
+    "kind": "resource"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "API call"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Có"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "Không"
+   },
+   {
+    "from": "n2",
+    "to": "n6",
+    "label": "Không hồi tố"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Creating and managing custom constraints",
+   "url": "https://cloud.google.com/resource-manager/docs/organization-policy/creating-managing-custom-constraints"
+  },
+  {
+   "title": "Introduction to the Organization Policy Service",
+   "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

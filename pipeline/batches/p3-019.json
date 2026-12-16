@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S1-451",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "SCENARIO: Security policy says no SA keys should exist. A legacy application cannot use WIF. What should you do?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When keys are unavoidable: request formal exception, store key in Secret Manager, set key expiry, grant minimal SA permissions, enable Audit Logs, set up alerting for unusual SA activity, create a tracked work item to migrate to Workload Identity Federation, review the exception regularly.\n\nElimination: A: Legacy doesn't justify over-privilege. C: May cause business outage. D: Never share personal SA keys with applications.",
+  "options": {
+   "A": "Grant the legacy app Owner role for full access",
+   "B": "Request an exception, document it, apply compensating controls (Secret Manager, key expiry, least-privilege SA, audit monitoring), and plan migration to keyless auth",
+   "C": "Disable the legacy application until updated",
+   "D": "Share a developer's personal SA key with the application"
+  }
+ },
+ {
+  "id": "S1-452",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "SCENARIO: A startup says 'Just give everyone Owner role — it's simpler.' What is the correct response?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security debt is hardest to fix once established. Even for 50 people, correct IAM from day one: Developers get compute.developer, run.developer — not Owner. DBAs get cloudsql.admin on specific databases. Security team gets iam.securityReviewer. 'It's simpler' is a technical debt trap.\n\nElimination: A: Owner is inappropriate for production. C: Senior engineers don't need full control. D: Developers don't need Owner.",
+  "options": {
+   "A": "Agree — Owner role is fine for small organizations",
+   "B": "Disagree — even for small orgs, Owner grants dangerous permissions. Use predefined roles appropriate to each person's function from day one.",
+   "C": "Compromise — give Owner to senior engineers, Viewer to junior ones",
+   "D": "Give Owner to developers and disable all other roles"
+  }
+ },
+ {
+  "id": "S1-453",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "SCENARIO: A user can't access BigQuery. They have roles/bigquery.dataViewer, no Deny Policy, and a VPC-SC perimeter exists. What is the likely cause?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Service Controls creates a security perimeter around specific APIs. If BigQuery is protected, users must access it from within the perimeter or have an ingress rule exception. The IAM role is correct. The VPC-SC perimeter is blocking the request. Check perimeter audit logs for denied access.\n\nElimination: A: A suspended account would block all access. C: dataViewer is appropriate for reading. D: Project-level bindings apply to child resources.",
+  "options": {
+   "A": "The user's Google account is suspended",
+   "B": "The VPC Service Controls perimeter is blocking access — user is outside the perimeter",
+   "C": "BigQuery requires a minimum of roles/bigquery.admin",
+   "D": "The binding is on the project, not the dataset"
+  }
+ },
+ {
+  "id": "S1-454",
+  "domain": "1",
+  "subdomain": "1.5",
+  "sourceTopic": "Resource Hierarchy",
+  "difficulty": "medium",
+  "question": "SCENARIO: Three teams need to manage their own dev VMs but must NOT touch production. What is the cleanest architecture?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Clean isolation via folders: Create Team-A-Dev, Team-B-Dev, Team-C-Dev folders. Grant each team roles/compute.instanceAdmin on their dev folder only. Production folder has NO bindings for dev team principals. They literally cannot see or touch prod resources.\n\nElimination: A: Project Owner is too broad even in dev. C: Time conditions don't provide structural isolation. D: Process control can be bypassed.",
+  "options": {
+   "A": "Give all teams Project Owner in dev, no access in prod",
+   "B": "Create dev folder per team, each with Compute Admin on their folder. Production folder has no dev team access.",
+   "C": "Use IAM Conditions with time-of-day restrictions to block prod after hours",
+   "D": "Have teams submit tickets to central ops for VM changes"
+  }
+ },
+ {
+  "id": "S1-455",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "SCENARIO: 30 IAM bindings reference deleted service accounts (orphaned bindings). How do you clean up?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Orphaned bindings appear with 'deleted:' prefix in IAM policies. Cleanup: (1) Use Cloud Asset Inventory to list all IAM bindings and filter for 'deleted:' principals. (2) Use Policy Analyzer to identify affected resources. (3) Remove with gcloud or API calls. They don't grant access but ARE a compliance issue indicating poor lifecycle management.\n\nElimination: A: Project recreation is destructive. C: GCDS manages Cloud Identity users, not IAM bindings. D: Technically harmless for access but ARE a compliance finding.",
+  "options": {
+   "A": "Delete and recreate the projects with orphaned bindings",
+   "B": "Use Policy Analyzer or Cloud Asset Inventory to identify bindings with 'deleted:' prefix, then remove those bindings",
+   "C": "Wait for GCDS to clean them up automatically",
+   "D": "They are harmless — orphaned bindings need no cleanup"
+  }
+ },
+ {
+  "id": "S1-456",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "SCENARIO: A Cloud Function needs to access a Secret Manager secret. How should it authenticate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Best practice: (1) Create dedicated SA (e.g., 'cloud-function-secret-reader-sa'). (2) Grant roles/secretmanager.secretAccessor ONLY on the specific secret. (3) Assign SA as Cloud Function identity. (4) In code: client = secretmanager.SecretManagerServiceClient() — ADC automatically uses function's SA. No keys, no hardcoding.\n\nElimination: A: Never hardcode secrets — appear in version control and logs. C: Environment variables visible in GCP Console. D: Secrets must be protected.",
+  "options": {
+   "A": "Hard-code the secret value directly in the function code",
+   "B": "Create a dedicated SA for the Cloud Function, grant it roles/secretmanager.secretAccessor on the specific secret, use Application Default Credentials in code",
+   "C": "Store the secret in an environment variable in Cloud Function configuration",
+   "D": "Use a public secret with no IAM restrictions"
+  }
+ },
+ {
+  "id": "S1-457",
+  "domain": "1",
+  "subdomain": "1.5",
+  "sourceTopic": "Resource Hierarchy",
+  "difficulty": "hard",
+  "question": "SCENARIO: Data scientist needs a 96-vCPU VM blocked by Org Policy. What is the recommended approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Targeted exceptions: (1) Create 'ML-Training' folder. (2) Apply Org Policy Replace override allowing high-performance machine types. (3) Grant roles/compute.instanceAdmin to data science group on this folder. (4) Data scientists create ML VMs in projects in this folder. Production environments still have restrictions.\n\nElimination: A: Adding to org-level allows all teams to create huge VMs. C: Org Admin for VM creation is wildly over-privileged. D: Don't bypass GCP governance.",
+  "options": {
+   "A": "Permanently add 96-vCPU types to the org-level allowed list",
+   "B": "Create a dedicated 'ML Training' folder with an Override allowing large machine types, with IAM granting only the data science team access to that folder",
+   "C": "Give the data scientist Organization Admin to create the VM",
+   "D": "Have them use a public cloud provider for the ML job"
+  }
+ },
+ {
+  "id": "S1-458",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "medium",
+  "question": "SCENARIO: An attacker used a phishing email to steal a TOTP code and immediately logged in. Which upgrade prevents this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Real-time TOTP phishing attack: user types TOTP on fake site → attacker immediately enters it on real Google → successful login. FIDO2 Security Keys prevent this: the key cryptographically signs a challenge tied to the EXACT DOMAIN. A phishing domain gets rejected — the key refuses to sign for a different domain. TOTP interception is impossible with FIDO2.\n\nElimination: A: Longer codes don't prevent relay attacks within the validity window. C: SMS OTP has the same relay vulnerability. D: Code rotation frequency doesn't help against real-time relay.",
+  "options": {
+   "A": "Longer TOTP codes (8 digits vs 6 digits)",
+   "B": "Enforcing FIDO2 Security Keys — the key verifies the ACTUAL domain and refuses to authenticate on phishing domains",
+   "C": "Using SMS OTP instead of TOTP apps",
+   "D": "Requiring users to change their TOTP every 30 days"
+  }
+ },
+ {
+  "id": "S1-459",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "SCENARIO: Implement need-to-know access for BigQuery datasets per project team. Which approach scales best?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Groups-based access scales infinitely: create groups (project-x-team, project-y-team), grant each group roles/bigquery.dataViewer on their specific dataset. Manage membership in Cloud Identity — no IAM changes when people change teams. Dynamic Groups can automate membership.\n\nElimination: A: Individual bindings don't scale. C: bigquery.admin gives too much. D: VPC-SC is for API-perimeter protection, not within-project data segregation.",
+  "options": {
+   "A": "Grant each user individual IAM bindings on each specific dataset",
+   "B": "Create Google Groups per project team, grant each group access to their specific dataset, manage membership in Cloud Identity",
+   "C": "Give all users roles/bigquery.admin and rely on column-level security",
+   "D": "Use VPC Service Controls to isolate each dataset in its own perimeter"
+  }
+ },
+ {
+  "id": "S1-460",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "SCENARIO: CFO's laptop stolen. CFO uses their Google account for GCP access. What immediate actions?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Immediate response: (1) Revoke active Google sessions — prevents ongoing console access. (2) Revoke OAuth tokens — prevents authorized apps from operating. (3) Change password — if cached or written down. (4) 2SV remediation — if key or authenticator was on the stolen device. (5) Set access level requiring re-enrollment on new managed device. Most important: revoke sessions FIRST.\n\nElimination: A: Active sessions don't require re-entering the password. C: Don't wait — assume the worst. D: Remote wipe helps for device data but doesn't revoke active GCP sessions.",
+  "options": {
+   "A": "Only change the CFO's password",
+   "B": "1) Revoke all active Google sessions, 2) Revoke OAuth tokens, 3) Change password, 4) Disable/revoke 2SV methods if on laptop, 5) Require new managed device",
+   "C": "Wait for the CFO to report suspicious activity",
+   "D": "Just wipe the laptop remotely"
+  }
+ },
+ {
+  "id": "S1-461",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "easy",
+  "question": "Which BEST describes defense-in-depth for access control in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Defense in depth uses multiple independent layers: Layer 1: Org Policies — prevent misconfigured resources. Layer 2: IAM Allow + Deny — who can do what. Layer 3: VPC-SC — protect against data exfiltration. Layer 4: IAM Conditions + ACM — context-based access. Layer 5: Audit Logging + SCC — visibility and detection. No single layer protects everything.\n\nElimination: A: Network firewalls alone are insufficient. C: Multiple layers is stronger than one. D: Customer configuration is essential.",
+  "options": {
+   "A": "Using only network firewalls for all security",
+   "B": "Layering: Org Policies (what can exist) + IAM (who can do what) + VPC-SC (service perimeter) + IAM Conditions/ACM (context) + Audit Logging (visibility)",
+   "C": "Having one very strong security control instead of many weak ones",
+   "D": "Relying on Google Cloud's built-in security without configuration"
+  }
+ },
+ {
+  "id": "S1-462",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "SCENARIO: IAM Recommender suggests removing roles/storage.admin from the engineering group. What should you verify before removing?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IAM Recommender analyzes 90 days of activity. Key risk: infrequent but important operations outside this window. Example: A quarterly storage audit last ran 95 days ago would appear as 'unused'. Before applying: check for quarterly/annual processes, consult the team, consider a monitoring period after the change, have a rollback plan.\n\nElimination: A: Recommendations must be reviewed — not blindly applied. C: No Google Support approval needed. D: Human user recommendations are also valid.",
+  "options": {
+   "A": "Nothing — the recommendation is automatically safe to apply",
+   "B": "Check if any critical operations are infrequent (quarterly/annual) and fell outside the 90-day analysis window",
+   "C": "Contact Google Support for approval",
+   "D": "Only apply recommendations for service accounts, not human users"
+  }
+ },
+ {
+  "id": "S1-463",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "What is iam.roles.list permission and which role includes it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "iam.roles.list is the permission to enumerate available IAM roles (predefined and custom) in a resource scope. roles/iam.roleViewer includes this permission and allows viewing role definitions — useful for checking available roles, auditing custom roles, or understanding permissions in a project.\n\nElimination: A: Listing users with a role uses getIamPolicy. C: Listing policy bindings is getIamPolicy — securityReviewer. D: Listing SAs is iam.serviceAccounts.list.",
+  "options": {
+   "A": "Listing all users with an IAM role — included in roles/viewer",
+   "B": "Listing all available IAM roles in a project or org — included in roles/iam.roleViewer",
+   "C": "Listing all IAM policy bindings — included in roles/iam.securityReviewer",
+   "D": "Listing all service accounts — included in roles/iam.serviceAccountViewer"
+  }
+ },
+ {
+  "id": "S1-464",
+  "domain": "1",
+  "subdomain": "1.5",
+  "sourceTopic": "Resource Hierarchy",
+  "difficulty": "hard",
+  "question": "An org wants to prevent project deletion for critical production projects. Which GCP features implement this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Two-layer project deletion protection: (1) Project Lien: any delete attempt fails with 'lien exists' error, regardless of IAM. (2) IAM Deny Policy: deny resourcemanager.projects.delete for all principals except an org-level break-glass group. Combined, provides very strong protection.\n\nElimination: A: 2SV is authentication, not deletion prevention. C: VPC-SC manages service API access. D: Monitoring detects but doesn't prevent.",
+  "options": {
+   "A": "Enable 2SV for all users — MFA-protected accounts cannot delete projects",
+   "B": "Apply a project LIEN (preventing deletion until removed) + IAM Deny Policy denying resourcemanager.projects.delete for non-break-glass principals",
+   "C": "Use VPC Service Controls to protect project metadata",
+   "D": "Configure Cloud Monitoring alerts for project deletion attempts"
+  }
+ },
+ {
+  "id": "S1-465",
+  "domain": "1",
+  "subdomain": "1.5",
+  "sourceTopic": "Resource Hierarchy",
+  "difficulty": "hard",
+  "question": "A financial services company needs EU data in EU regions AND EU-resident support personnel. Which GCP product addresses BOTH?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Assured Workloads addresses both: (1) Data residency: resourceLocations locked to EU regions. (2) Support access: Assured Support Access Transparency + ability to require EU-resident support personnel. Standard GCP support may route to any region. Assured Workloads with appropriate regime configuration restricts which Google personnel can access customer content.\n\nElimination: A: KMS key location controls key location — not data storage or personnel access. C: VPC-SC is for API perimeter. D: Custom policies cannot enforce Google employee access restrictions.",
+  "options": {
+   "A": "Cloud KMS with EU region key rings",
+   "B": "Assured Workloads (EU Sovereignty or EU Support Access configurations)",
+   "C": "VPC Service Controls with EU access levels",
+   "D": "Org Policy resourceLocations + custom IAM policy"
+  }
+ },
+ {
+  "id": "S1-466",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is the maximum lifetime of a short-lived token generated via SA impersonation (generateAccessToken)?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The maximum lifetime for tokens generated via serviceAccounts.generateAccessToken is 12 hours. The default is 1 hour. To extend beyond 1 hour, the SA being impersonated must have the constraints/iam.allowServiceAccountCredentialLifetimeExtension Org Policy applied.\n\nElimination: A: Shorter than default. B: Default, not maximum. D: Exceeds the maximum.",
+  "options": {
+   "A": "15 minutes",
+   "B": "1 hour",
+   "C": "12 hours",
+   "D": "24 hours"
+  }
+ },
+ {
+  "id": "S1-467",
+  "domain": "1",
+  "subdomain": "1.5",
+  "sourceTopic": "Resource Hierarchy",
+  "difficulty": "medium",
+  "question": "SCENARIO: Compliance requires 7-year log retention. Cloud Logging retains admin logs for 400 days. What additional configuration is needed?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Long-term retention beyond Cloud Logging defaults requires exporting logs via a Log Sink to Cloud Storage with a lifecycle policy set to retain objects for 7 years (2557 days). Optionally, use Object Lock/WORM to prevent deletion. Standard pattern for any retention requirement exceeding built-in limits.\n\nElimination: A: Cloud Identity Premium is for identity features. C: Data Access Logs also have 400-day retention. D: No such add-on — use Log Sinks.",
+  "options": {
+   "A": "Upgrade to Cloud Identity Premium for longer retention",
+   "B": "Configure a Log Sink to export logs to Cloud Storage with 7-year retention lifecycle policy",
+   "C": "Enable Data Access Logs — they are retained forever",
+   "D": "Purchase a Google Cloud compliance add-on for 7-year retention"
+  }
+ },
+ {
+  "id": "S1-468",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "medium",
+  "question": "When a user is added to a Google Group with IAM roles, when do they start having those permissions?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IAM policy changes (including group membership affecting IAM) propagate within a few minutes. Often near-instant but can take 7-10 minutes in some cases. Important for: incident response (revocation takes time), testing (allow time before testing new access).\n\nElimination: A: Not literally seconds for all cases. C: GCDS syncs identity from AD — IAM propagation is separate. D: No manual refresh needed.",
+  "options": {
+   "A": "Immediately — within seconds",
+   "B": "After a propagation period of up to a few minutes",
+   "C": "At the next GCDS sync",
+   "D": "After admin manually refreshes the IAM policy cache"
+  }
+ },
+ {
+  "id": "S1-469",
+  "domain": "1",
+  "subdomain": "1.5",
+  "sourceTopic": "Resource Hierarchy",
+  "difficulty": "easy",
+  "question": "What is the resourcemanager.projects.get permission required for?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "resourcemanager.projects.get allows retrieving the details of a specific project (name, labels, lifecycle state, parent, etc.). A read operation on the project resource itself. Included in roles/viewer, roles/resourcemanager.projectViewer, and most project-level roles.\n\nElimination: A: Creating requires resourcemanager.projects.create. C: Listing requires resourcemanager.projects.list. D: Moving requires resourcemanager.projects.move.",
+  "options": {
+   "A": "Creating new projects",
+   "B": "Retrieving the metadata (name, labels, state) of a specific project",
+   "C": "Listing all projects in the organization",
+   "D": "Moving projects between folders"
+  }
+ },
+ {
+  "id": "S1-470",
+  "domain": "1",
+  "subdomain": "1.4",
+  "sourceTopic": "Authorization",
+  "difficulty": "hard",
+  "question": "SCENARIO: A user has roles/bigquery.dataViewer at project level. A BigQuery dataset has roles/bigquery.dataEditor granted to the same user. What is effective access?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IAM policies are additive across the hierarchy. The user has dataViewer (from project — applies to all datasets) AND dataEditor (from the specific dataset IAM). Effective permission is the UNION — the user can do everything a viewer can AND everything an editor can — effectively dataEditor on that specific dataset (since editor is a superset of viewer).\n\nElimination: A: Dataset policies don't override project policies. B: Partially correct but additive, not override. D: No conflict — additive union.",
+  "options": {
+   "A": "dataViewer — project policies override dataset policies",
+   "B": "dataEditor — dataset policies override project policies",
+   "C": "dataEditor — IAM is additive, user has BOTH dataViewer (project) AND dataEditor (dataset)",
+   "D": "Access denied — conflicting policies result in no access"
+  }
+ },
+ {
+  "id": "S1-471",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What does constraints/iam.disableServiceAccountKeyUpload prevent?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "constraints/iam.disableServiceAccountKeyUpload prevents users from uploading their own externally-created public key material to a SA. This is distinct from constraints/iam.disableServiceAccountKeyCreation which prevents Google from GENERATING new keys. Both together completely prevent new user-managed keys.\n\nElimination: A: That is disableServiceAccountKeyCreation. C: Not what this constraint does. D: Separate from key management.",
+  "options": {
+   "A": "Prevents SAs from generating new user-managed keys",
+   "B": "Prevents uploading externally-created public keys to service accounts",
+   "C": "Prevents SAs from being used as OAuth clients",
+   "D": "Prevents SAs from being assigned to VMs"
+  }
+ },
+ {
+  "id": "S1-472",
+  "domain": "1",
+  "subdomain": "1.5",
+  "sourceTopic": "Resource Hierarchy",
+  "difficulty": "medium",
+  "question": "A new GCP Organization is created. Which IAM role does the creator automatically receive?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Google account that creates the GCP Organization is automatically granted roles/resourcemanager.organizationAdmin. This gives them the ability to manage IAM at org level, create folders, and manage org settings. Immediately set up proper RBAC and narrow this auto-granted role.\n\nElimination: A: Owner is project-level. C: Incorrect — creator gets an initial role. D: Viewer is too limited for initial org setup.",
+  "options": {
+   "A": "roles/owner at the organization level",
+   "B": "roles/resourcemanager.organizationAdmin",
+   "C": "No roles — Super Admin must explicitly grant roles",
+   "D": "roles/viewer at the organization level"
+  }
+ },
+ {
+  "id": "S1-473",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "SCENARIO: An employee leaves. Their GCDS account is suspended. They had personally created GCP projects. What happens?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Suspending a Cloud Identity account does NOT delete GCP projects. Projects continue running. The suspended account's IAM bindings are ineffective (cannot log in). Org-level/folder-level admins retain access. If the departed employee was the ONLY project owner, org-level admin access is needed to add a new owner.\n\nElimination: A: Projects are not auto-deleted on suspension. C: No automatic transfer. D: Projects retain access for other members.",
+  "options": {
+   "A": "Projects are automatically deleted when owner account is suspended",
+   "B": "Projects remain active — suspended account's IAM bindings become ineffective; org admins retain access via inherited policies",
+   "C": "Projects are transferred to manager's account automatically",
+   "D": "Projects lose access permanently — must be recreated"
+  }
+ },
+ {
+  "id": "S1-474",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What is 'Access Boundary' (Credential Access Boundary) in Workload Identity Federation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Credential Access Boundaries (CAB) allow you to restrict a short-lived credential to be even less privileged than the SA's actual IAM roles. Example: SA has roles/storage.admin, but a specific job only needs to READ one bucket. Using CAB, generate a credential limited to storage.objects.get on that specific bucket — even though the SA has more permissions.\n\nElimination: A: VPC boundaries are network-level. C: Geographic boundaries use resourceLocations. D: Rate limits are platform-level.",
+  "options": {
+   "A": "The VPC network boundary within which the workload can operate",
+   "B": "A further restriction limiting federated tokens to a subset of the SA's actual permissions",
+   "C": "The geographic boundary for the workload's data",
+   "D": "The API rate limit for WIF tokens"
+  }
+ },
+ {
+  "id": "S1-475",
+  "domain": "1",
+  "subdomain": "1.5",
+  "sourceTopic": "Resource Hierarchy",
+  "difficulty": "expert",
+  "question": "An org wants ALL new projects to get a specific label automatically when created. Which approach achieves this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Custom Org Policy Constraints allow targeting specific fields of GCP resources. For projects, a custom constraint can require specific label keys. When a project is created without the required label, creation fails — immediate enforcement at creation time, no async race condition, no infrastructure to maintain.\n\nElimination: A: No such pre-built constraint for mandatory labels. B: Works but has async gap and requires infrastructure. D: SCC detects violations, doesn't prevent creation.",
+  "options": {
+   "A": "Org Policy: constraints/compute.requireMandatoryLabels",
+   "B": "Event-driven Cloud Functions/Eventarc listener that triggers on resource creation and applies labels",
+   "C": "Custom Org Policy Constraint targeting the project resource requiring specific label keys",
+   "D": "Enable Organization Tagging Enforcer in Security Command Center"
+  }
+ }
+]

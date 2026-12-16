@@ -1,0 +1,144 @@
+{
+  "id": "M03-Q08",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty cần cấp cho kiểm toán viên bảo mật bên ngoài quyền chỉ đọc đối với tất cả tài nguyên và cấu hình GCP trên toàn organization để thực hiện kiểm toán tuân thủ. Kiểm toán viên có tài khoản Google. Cuộc kiểm toán kéo dài 2 tuần. Cấu hình nào PHÙ HỢP NHẤT, an toàn và theo least privilege?",
+  "questionAnalysisVi": {
+    "problem": "Cấp quyền đọc cấu hình bảo mật toàn tổ chức cho kiểm toán viên ngoài trong 2 tuần, tối thiểu quyền và tự hết hạn.",
+    "constraints": [
+      "Chỉ đọc, không cần đọc dữ liệu nghiệp vụ",
+      "Phạm vi toàn organization",
+      "Giới hạn 2 tuần",
+      "Least privilege"
+    ],
+    "testedKnowledge": "Predefined role roles/iam.securityReviewer và IAM Conditions theo thời gian."
+  },
+  "keywords": [
+    {
+      "term": "read-only access",
+      "noteVi": "→ role chỉ đọc"
+    },
+    {
+      "term": "2 weeks",
+      "noteVi": "→ IAM Condition hết hạn theo request.time"
+    },
+    {
+      "term": "least-privilege",
+      "noteVi": "→ chọn role hẹp hơn roles/viewer"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "roles/viewer ở cấp organization cho đọc rất rộng, bao gồm nhiều dữ liệu (ví dụ dữ liệu một số dịch vụ), vượt quá nhu cầu kiểm toán cấu hình bảo mật; gỡ thủ công dễ quên.",
+      "whenToUse": "Khi cần một người xem tổng quan mọi tài nguyên trong một project nhỏ, không có dữ liệu nhạy cảm, trong thời gian ngắn."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "PAM là ý tưởng tốt cho truy cập tạm thời, nhưng lại cấp roles/viewer (quá rộng) và không cần phê duyệt; ngoài ra thời lượng grant của PAM thường giới hạn ngắn hơn nhiều so với 14 ngày.",
+      "whenToUse": "Khi người dùng nội bộ cần nâng quyền ngắn hạn theo yêu cầu với quy trình phê duyệt."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "roles/iam.securityReviewer cho phép liệt kê và đọc mọi IAM policy và cấu hình bảo mật mà không truy cập dữ liệu; IAM Condition `request.time < ...` làm binding tự hết hạn sau 2 tuần. Đáp ứng least privilege và time-bound.",
+      "whenToUse": "Khi cần cấp quyền rà soát bảo mật/tuân thủ cho kiểm toán viên với thời hạn cố định."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tạo project riêng và sao chép tài nguyên không thể hiện đúng cấu hình thực tế của toàn tổ chức, tốn công và có thể sao chép cả dữ liệu nhạy cảm.",
+      "whenToUse": "Khi cần môi trường sandbox riêng cho đối tác thử nghiệm, không phải kiểm toán."
+    }
+  },
+  "coreKnowledgeVi": [
+    "roles/iam.securityReviewer: quyền list/get IAM policy trên mọi tài nguyên, không đọc dữ liệu.",
+    "IAM Conditions với `request.time` tạo binding tự hết hạn.",
+    "roles/viewer rộng hơn nhiều so với nhu cầu kiểm toán bảo mật.",
+    "Có thể kết hợp thêm roles/cloudasset.viewer hoặc roles/securitycenter.adminViewer nếu cần."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "roles/viewer vs roles/iam.securityReviewer",
+      "differenceVi": "viewer đọc gần như mọi thứ; securityReviewer chỉ đọc chính sách bảo mật/IAM."
+    },
+    {
+      "services": "PAM vs IAM Condition thời gian",
+      "differenceVi": "PAM: theo yêu cầu, ngắn hạn; Condition: binding cố định có ngày hết hạn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Kiểm toán viên + thời hạn cố định → role chuyên cho review + IAM Condition request.time.",
+    "eliminationKeywords": [
+      "roles/viewer → quá rộng",
+      "resource copies → không thực tế"
+    ],
+    "traps": [
+      "Chọn roles/viewer vì nghĩ 'read-only' là đủ least privilege"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cấp quyền kiểm toán có thời hạn",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kiểm toán viên ngoài",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "roles/iam.securityReviewer (org)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "request.time < hạn?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Đọc IAM/cấu hình",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Binding hết hiệu lực",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Overview of IAM Conditions",
+      "url": "https://cloud.google.com/iam/docs/conditions-overview"
+    },
+    {
+      "title": "IAM roles and permissions index",
+      "url": "https://cloud.google.com/iam/docs/roles-permissions"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

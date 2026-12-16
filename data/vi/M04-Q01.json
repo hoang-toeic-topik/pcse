@@ -1,0 +1,141 @@
+{
+  "id": "M04-Q01",
+  "subdomain": "1.4",
+  "topic": "IAM Conditions & Deny policies",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty có 500 project GCP. Nhóm bảo mật cần đảm bảo quyền 'logging.admin' không bao giờ được cấp cho bất kỳ principal nào, vì nó cho phép xoá audit log. Control phòng ngừa PHÙ HỢP NHẤT là gì?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn chặn trên toàn tổ chức khả năng xoá log (sink/bucket) dù ai đó có được role logging admin.",
+    "constraints": [
+      "500 project — cần áp dụng ở cấp tổ chức",
+      "Control **phòng ngừa**, không phải phát hiện",
+      "Bảo vệ khả năng xoá audit log"
+    ],
+    "testedKnowledge": "IAM Deny policies ở cấp organization và sự khác biệt với control phát hiện/Org Policy."
+  },
+  "keywords": [
+    {
+      "term": "500 GCP projects",
+      "noteVi": "→ áp dụng ở cấp organization"
+    },
+    {
+      "term": "never granted",
+      "noteVi": "→ cần chặn hiệu lực của quyền dù đã cấp"
+    },
+    {
+      "term": "delete audit logs",
+      "noteVi": "→ logging.sinks.delete, logging.buckets.delete"
+    },
+    {
+      "term": "preventive control",
+      "noteVi": "→ loại giám sát + thu hồi"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "IAM Deny policy ở cấp organization từ chối `logging.sinks.delete` và `logging.buckets.delete` cho mọi principal (có ngoại lệ cho SA quản trị log), nên dù ai đó được cấp `roles/logging.admin` cũng không xoá được sink/bucket. Đây là control phòng ngừa, áp dụng kế thừa cho cả 500 project.",
+      "whenToUse": "Tốt nhất khi muốn đặt rào chắn tuyệt đối cho các quyền nguy hiểm bất kể allow policy được cấp ở đâu."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Giám sát audit log rồi thu hồi bằng Cloud Function là control **phát hiện/phản ứng**; vẫn còn khoảng thời gian role tồn tại và có thể bị lạm dụng, không đáp ứng yêu cầu phòng ngừa.",
+      "whenToUse": "Phù hợp như lớp bổ sung để cảnh báo và tự động khắc phục khi chưa thể dùng Deny policy, hoặc để phát hiện thay đổi IAM bất thường."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Custom Organization Policy constraint không hỗ trợ kiểm tra nội dung quyền trong IAM binding theo cách đề mô tả, nên không triển khai được như vậy.",
+      "whenToUse": "Org Policy phù hợp để giới hạn cấu hình tài nguyên như domain được phép (`iam.allowedPolicyMemberDomains`) hay vị trí tài nguyên."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cấp `roles/logging.viewer` cho project owner không ngăn người khác cấp `roles/logging.admin`; owner vẫn có thể tự cấp quyền. Đây không phải control phòng ngừa toàn tổ chức.",
+      "whenToUse": "Phù hợp như thực hành least privilege cho người chỉ cần xem log, nhưng không đủ để bảo vệ log khỏi bị xoá."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM Deny policy được gắn ở organization/folder/project và kế thừa xuống dưới; deny thắng allow.",
+    "Có thể dùng `exceptionPrincipals` để loại trừ SA quản trị log khỏi deny rule.",
+    "Bảo vệ log thêm bằng Bucket Lock / retention policy trên log bucket và sink tổng hợp ở cấp org.",
+    "`logging.admin` là role (`roles/logging.admin`), không phải một permission đơn lẻ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM Deny policy vs Organization Policy",
+      "differenceVi": "Deny policy chặn principal dùng permission; Org Policy giới hạn cách cấu hình tài nguyên, không lọc theo permission trong role."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Never be granted/regardless of role' + preventive + nhiều project → IAM Deny policy ở cấp org.",
+    "eliminationKeywords": [
+      "monitor/revoke → detective, loại B",
+      "CEL on IAM bindings → không được hỗ trợ, loại C"
+    ],
+    "traps": [
+      "Chọn giải pháp tự động thu hồi vì nghe 'nhanh'",
+      "Nghĩ custom Org Policy làm được mọi thứ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Deny policy bảo vệ audit log",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Principal có logging.admin",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAM Deny policy (org)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Ngoại lệ SA quản trị log?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Xoá sink/bucket bị chặn",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Thao tác được phép",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "xoá sink"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Không"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Deny policies",
+      "url": "https://cloud.google.com/iam/docs/deny-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án đúng; lưu ý đề gọi 'logging.admin' là permission nhưng thực chất là role `roles/logging.admin`."
+  }
+}

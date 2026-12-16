@@ -1,0 +1,149 @@
+{
+ "id": "M01-Q04",
+ "subdomain": "1.4",
+ "topic": "BigQuery security",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty chạy ứng dụng SaaS multi-tenant trên GCP. Dữ liệu của mỗi tenant nằm trong một BigQuery dataset riêng trong cùng một project. Yêu cầu tuân thủ mới bắt buộc một tenant cụ thể ('Tenant A') chỉ được truy vấn dataset của chính họ và KHÔNG được truy cập dataset của các tenant khác, kể cả thông qua service account dùng chung. Cấu hình IAM nào thực thi điều này?",
+ "questionAnalysisVi": {
+  "problem": "Cô lập quyền đọc dữ liệu BigQuery của Tenant A ở cấp dataset trong cùng project.",
+  "constraints": [
+   "Tất cả dataset nằm chung một project",
+   "Tenant A chỉ đọc dataset của mình",
+   "Không được lọt quyền qua SA dùng chung"
+  ],
+  "testedKnowledge": "Cấp IAM ở mức dataset của BigQuery và tác động kế thừa khi cấp ở project."
+ },
+ "keywords": [
+  {
+   "term": "separate BigQuery dataset",
+   "noteVi": "→ ranh giới IAM tự nhiên là dataset"
+  },
+  {
+   "term": "within the same project",
+   "noteVi": "→ cấp ở project sẽ lộ mọi dataset"
+  },
+  {
+   "term": "only their own dataset",
+   "noteVi": "→ grant trên dataset cụ thể"
+  },
+  {
+   "term": "shared service accounts",
+   "noteVi": "→ dùng SA riêng cho Tenant A"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "dataViewer cấp ở project được kế thừa xuống MỌI dataset trong project, nên Tenant A đọc được dataset của tenant khác. Row-level security chỉ lọc hàng trong một bảng, không chặn truy cập dataset khác.",
+   "whenToUse": "Row-level security hợp lý khi nhiều tenant dùng CHUNG một bảng và cần lọc theo cột tenant_id."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "BigQuery hỗ trợ IAM ở cấp dataset. Cấp roles/bigquery.dataViewer chỉ trên dataset của Tenant A cho SA riêng của họ, không cấp gì ở project hay dataset khác, đảm bảo cô lập đúng least privilege. Để chạy query, SA còn cần roles/bigquery.jobUser ở project, role này không cấp quyền đọc dữ liệu.",
+   "whenToUse": "Mô hình chuẩn cho multi-tenant mỗi tenant một dataset: cấp quyền ở mức dataset/table, không cấp ở project."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Deny policy kiểu 'chặn tất cả trừ một' phức tạp, khó duy trì khi thêm dataset mới, và vẫn không thay thế việc cấp đúng quyền ở dataset. Allow theo least privilege đơn giản và đủ.",
+   "whenToUse": "Deny policy phù hợp làm lan can bảo vệ (guardrail) chặn quyền nguy hiểm bất kể role được cấp, vd chặn xoá dataset cho mọi người trừ nhóm admin."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "VPC Service Controls tạo perimeter quanh project/dịch vụ để chống rò rỉ dữ liệu ra ngoài; nó không phân biệt dataset trong cùng một project nằm trong perimeter.",
+   "whenToUse": "Dùng VPC-SC khi cần ngăn dữ liệu BigQuery bị sao chép ra project ngoài perimeter hoặc truy cập từ mạng không tin cậy."
+  }
+ },
+ "coreKnowledgeVi": [
+  "IAM của BigQuery có thể cấp ở project, dataset, table/view.",
+  "Quyền cấp ở project kế thừa xuống tất cả dataset.",
+  "`bigquery.jobUser` cho phép chạy job; `bigquery.dataViewer` cho phép đọc dữ liệu.",
+  "Row-level security / column-level security lọc dữ liệu BÊN TRONG bảng."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Dataset IAM vs Row-level security",
+   "differenceVi": "Dataset IAM chặn truy cập cả dataset; row access policy chỉ lọc hàng trong bảng đã có quyền đọc."
+  },
+  {
+   "services": "IAM vs VPC Service Controls",
+   "differenceVi": "IAM quyết định danh tính nào có quyền; VPC-SC quyết định dữ liệu có được di chuyển qua ranh giới perimeter hay không."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Mỗi tenant một dataset trong cùng project → cấp quyền ở cấp dataset.",
+  "eliminationKeywords": [
+   "at the project level → lộ hết dataset",
+   "VPC Service Controls → không phân quyền trong project",
+   "Deny ... except → phức tạp, không cần"
+  ],
+  "traps": [
+   "Nghĩ row-level security đủ để cô lập dataset."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Cô lập dataset cho Tenant A",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "SA của Tenant A",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "IAM dataViewer trên dataset A",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Dataset Tenant A",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "Dataset tenant khác",
+    "kind": "resource"
+   },
+   {
+    "id": "n5",
+    "label": "Bị từ chối",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "cho phép"
+   },
+   {
+    "from": "n1",
+    "to": "n4",
+    "label": "truy vấn"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "không có quyền"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Introduction to IAM in BigQuery",
+   "url": "https://cloud.google.com/bigquery/docs/access-control"
+  },
+  {
+   "title": "Control access to resources with IAM",
+   "url": "https://cloud.google.com/bigquery/docs/control-access-to-resources-iam"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

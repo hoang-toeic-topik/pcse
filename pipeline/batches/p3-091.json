@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S5-252",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "Common misconception: 'VPC Service Controls automatically encrypts all data in my environment.' Is this correct?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is a common misconception that needs correction. VPC Service Controls: (1) Creates a security perimeter around GCP resources. (2) Restricts API calls to/from the perimeter (access control). (3) Prevents data exfiltration by blocking unauthorized API calls. (4) Does NOT encrypt any data—it's an access control mechanism. Encryption is a separate concern handled by: CMEK (data at rest), Cloud HSM (hardware key storage), TLS (data in transit), and EKM (external key management). These controls are complementary, not alternatives.\n\nElimination: A is incorrect: VPC-SC is an access control service, not an encryption service. C is incorrect: VPC-SC doesn't perform encryption of customer data. D is incorrect: VPC-SC applies to all GCP services within the perimeter, but still doesn't encrypt data.",
+  "options": {
+   "A": "Yes, VPC Service Controls provides encryption for all traffic.",
+   "B": "No. VPC Service Controls is an access control/perimeter service that restricts API calls between authorized and unauthorized projects/users. It does NOT encrypt data. Encryption is handled separately by CMEK/Cloud HSM/EKM for data at rest and TLS for data in transit.",
+   "C": "Yes, VPC Service Controls uses AES-256 for data encryption.",
+   "D": "Yes, but only for Cloud Storage and BigQuery."
+  }
+ },
+ {
+  "id": "S5-253",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "hard",
+  "question": "Which of the following statements about the relationship between CMEK, Cloud HSM, and Cloud EKM is CORRECT?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The hierarchical relationship: CMEK (Customer-Managed Encryption Keys): The CONCEPT that customers control their encryption keys via Cloud KMS. It's a feature/capability. Cloud KMS Key Backends: Where the key material lives: (1) Software keys: FIPS L1, no hardware. (2) Cloud HSM: FIPS L3 hardware within Google. (3) Cloud EKM: External key manager (your HSM outside Google). So CMEK + HSM = customer-controlled, hardware-backed, Google-managed hardware. CMEK + EKM = customer-controlled, hardware-backed, customer-managed hardware outside GCP.\n\nElimination: A is incorrect: They are not mutually exclusive—CMEK is the framework, HSM and EKM are backend options. C is incorrect: EKM is an external integration; HSM is an internal hardware option—different architectures. D is incorrect: Cloud HSM keys are in Google's hardware (Google manages the hardware); Cloud EKM keys are in customer-managed external hardware—fundamentally different sovereignty.",
+  "options": {
+   "A": "They are three separate, mutually exclusive encryption methods.",
+   "B": "CMEK is the concept (customer manages keys via Cloud KMS). Cloud HSM is a backend option for where those CMEK keys are stored (FIPS L3 hardware). Cloud EKM is an alternative backend where keys are stored externally. CMEK can use either Cloud HSM or Cloud EKM (or software keys) as the key store.",
+   "C": "Cloud EKM is a subset of Cloud HSM.",
+   "D": "Cloud HSM and Cloud EKM provide identical security guarantees."
+  }
+ },
+ {
+  "id": "S5-254",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "A developer is told: 'Use Private Google Access so our VMs without public IPs can still use Google APIs.' Is Private Google Access sufficient for VPC Service Controls compliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "These are complementary, not alternative controls: Private Google Access: Network routing mechanism allowing VMs with only private IPs to reach google.googleapis.com APIs without going through the public internet. No traffic leaves Google's network. Does NOT provide access control or prevent exfiltration. VPC Service Controls: API-level access control perimeter. Restricts which identities/networks can call which Google service APIs, preventing exfiltration even through private network paths. Both are needed: PGA for private connectivity + VPC-SC for exfiltration prevention.\n\nElimination: A is incorrect: They serve different purposes; PGA is connectivity, VPC-SC is access control. C is incorrect: They are complementary, not replacements. D is incorrect: VPC Service Controls and Private Google Access work together—they are not incompatible.",
+  "options": {
+   "A": "Yes, Private Google Access + VPC Service Controls provide the same security.",
+   "B": "No. Private Google Access enables VMs with private IPs to reach Google API endpoints (googleapis.com) without external internet access. VPC Service Controls adds a security perimeter that restricts WHICH Google services can be accessed and by WHICH identities—even from private IPs. Both are needed for a compliant architecture: PGA for private connectivity, VPC-SC for access control.",
+   "C": "Private Google Access replaces VPC Service Controls.",
+   "D": "VPC Service Controls cannot be used with Private Google Access."
+  }
+ },
+ {
+  "id": "S5-255",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "What is the key difference between 'Organization Policy' constraints and 'IAM Deny' policies in Google Cloud?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Fundamental distinction: Organization Policy: Restricts configuration decisions. Example: constraints/gcp.resourceLocations prevents creating resources in certain regions—regardless of who tries to do it and what permissions they have. Org Policy is about 'what configurations are allowed.' IAM Deny Policy: Restricts what actions a principal can take. Example: deny roles/storage.admin to a specific group—that group cannot perform storage admin operations. IAM Deny is about 'what actions are allowed for whom.' They enforce different dimensions of governance.\n\nElimination: A is incorrect: They are distinct policy mechanisms with different evaluation and enforcement. C is incorrect: Both apply to all identity types (users, service accounts, groups). D is incorrect: Both can be applied at organization, folder, or project levels.",
+  "options": {
+   "A": "They are the same—just different names in different console pages.",
+   "B": "Organization Policies constrain WHAT RESOURCES CAN BE CONFIGURED (resource configuration governance). IAM Deny Policies control WHAT ACTIONS PRINCIPALS CAN PERFORM (access control governance). Org Policies are configuration policies; IAM Deny is identity-based access control.",
+   "C": "IAM Deny only applies to service accounts; Org Policies apply to all principals.",
+   "D": "Org Policies are applied at project level; IAM Deny is applied at resource level."
+  }
+ },
+ {
+  "id": "S5-256",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "A company is told: 'You must maintain a complete inventory of all your Google Cloud assets for compliance.' Which service provides this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Asset Inventory is Google's official asset management service: (1) Complete resource inventory: All GCP resources (VMs, buckets, databases, networks) across all projects. (2) IAM policy inventory: Who has what access to which resources. (3) OS-level inventory: Installed packages, OS configuration via OS Config integration. (4) Historical snapshots: Point-in-time resource states for any past date. (5) Change tracking: Asset changes over time for audit trails. (6) Export: Export to BigQuery for analysis. This is the compliance tool for demonstrating complete infrastructure visibility.\n\nElimination: A is incorrect: Billing exports show cost/usage data, not resource configuration inventory. C is incorrect: The Cloud Console shows resources per-project but doesn't provide an organization-wide inventory with historical tracking. D is incorrect: VPC Flow Logs capture network traffic metadata, not resource configuration inventory.",
+  "options": {
+   "A": "Cloud Billing export.",
+   "B": "Cloud Asset Inventory—provides a complete inventory of all GCP resources, IAM policies, and OS configurations across all projects in an organization, with historical snapshots and change tracking.",
+   "C": "Cloud Console resource page.",
+   "D": "VPC Flow Logs."
+  }
+ },
+ {
+  "id": "S5-257",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "easy",
+  "question": "A misconception in many organizations: 'Enabling Cloud Audit Logs means our logs are stored securely and permanently.' Is this correct?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Default Cloud Logging retention is limited: Admin Activity: 400 days. Data Access: 30 days. System Event: 400 days. Policy Denied: 30 days. After these periods, logs are automatically purged. For compliance (SOX 7 years, HIPAA 6 years, PCI DSS 1 year minimum), organizations must: (1) Create Log Sinks that export logs to Cloud Storage (with locked retention policy for WORM compliance). (2) Or export to BigQuery for long-term analytics. (3) Configure the destination's retention policy to meet requirements.\n\nElimination: A is incorrect: Logs have specific retention periods and are deleted after expiry. C is incorrect: Premium tier refers to SCC Premium, not Cloud Logging; there's no 'Premium' Cloud Logging with permanent retention. D is incorrect: Default retention is 30-400 days, not 10 years.",
+  "options": {
+   "A": "Yes, all Cloud Audit Logs are automatically stored permanently.",
+   "B": "No. Cloud Audit Logs are stored with default retention periods (Admin Activity: 400 days; Data Access: 30 days). After this period, logs are deleted. For permanent or long-term retention, you must configure Log Sinks to export to Cloud Storage, BigQuery, or Pub/Sub, and configure appropriate retention on the destination.",
+   "C": "Yes, all logs are permanent in Premium tier.",
+   "D": "Cloud Audit Logs are stored for 10 years by default."
+  }
+ },
+ {
+  "id": "S5-258",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company wants to prevent data exfiltration from their GCP environment to personal Google Drive accounts. Which control specifically addresses this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Preventing exfiltration to personal Google accounts: (1) VPC Service Controls: Create a service perimeter around all data projects. Access Level restricts access to only corporate-managed identities (no personal accounts). Cross-perimeter data movement (copying data to a personal project) is blocked. (2) constraints/iam.allowedPolicyMemberDomains: Prevents granting IAM access to external/personal Google accounts in the organization's projects—personal accounts cannot be added to bucket ACLs. Together these prevent both direct access and indirect access through IAM grants.\n\nElimination: A is incorrect: Disabling Google Drive affects legitimate business use and doesn't address GCP API-based exfiltration. C is incorrect: Cloud Armor is a WAF for web traffic; it doesn't control data movement via GCP service APIs (Storage, BigQuery). D is incorrect: Logging detects exfiltration after the fact; VPC-SC prevents it.",
+  "options": {
+   "A": "Disable Google Drive entirely.",
+   "B": "VPC Service Controls with service perimeter restricting access to Cloud Storage/BigQuery APIs to only corporate principals AND restricting data movement to only authorized projects; combined with constraints/iam.allowedPolicyMemberDomains Org Policy to prevent personal Google accounts from being granted IAM access.",
+   "C": "Cloud Armor on all API endpoints.",
+   "D": "Enable logging for all API calls."
+  }
+ },
+ {
+  "id": "S5-259",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "An organization's compliance framework requires 'periodic access reviews'—regularly reviewing who has access to systems and removing unnecessary access. Which Google Cloud tools support this process?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Periodic access review tools in GCP: (1) IAM Recommender: ML-based analysis of actual permission usage from Audit Logs; recommends removing permissions not used in 90 days. (2) Policy Analyzer: Queries to answer 'who can access resource X?' or 'what resources can identity Y access?'—creates the access inventory needed for reviews. (3) Cloud Asset Inventory: Exports all IAM bindings to BigQuery or CSV for bulk review. (4) Access Context Manager: Reviews which access levels are active. These tools operationalize the access review process.\n\nElimination: A is incorrect: Billing dashboard shows costs, not access permissions. C is incorrect: VPC Flow Logs capture network traffic, not IAM permission assignments. D is incorrect: Secret Manager access logs show who accessed which secrets; useful but insufficient for a complete access review.",
+  "options": {
+   "A": "Cloud Billing Dashboard.",
+   "B": "IAM Recommender (identifies unused permissions), Policy Analyzer (answers who has access to what), Cloud Asset Inventory (exports IAM policies for review), and Access Transparency Logs (shows which access is actively used).",
+   "C": "VPC Flow Logs.",
+   "D": "Secret Manager access logs."
+  }
+ },
+ {
+  "id": "S5-260",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "expert",
+  "question": "A CISO wants to understand: 'Can a Google employee see my Cloud KMS key material?' How does the answer differ between Cloud KMS software keys, Cloud HSM, and Cloud EKM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Nuanced key visibility analysis: Software keys: Stored in Google's secure infrastructure with strong access controls, but theoretically a highly privileged Google engineer could access them (which is why Google's Access Transparency + Access Approval exist). Cloud HSM: Hardware security makes key material extraction practically infeasible—the HSM hardware itself provides physical protection. Even Google's SREs managing the HSM hardware cannot extract key material from it (that's the point of FIPS L3). Cloud EKM: Key material never enters Google's systems—total sovereignty. Each provides progressively stronger protection against Google access.\n\nElimination: A is incorrect: Cloud HSM hardware protects against practical key extraction even by Google employees; EKM is entirely outside Google. C is incorrect: Software keys in Google's infrastructure are theoretically accessible to highly privileged Google personnel (protected by policy, but not hardware). D is incorrect: The software key answer is nuanced—it's theoretically accessible but protected by policy and Access Transparency.",
+  "options": {
+   "A": "Google can see all key material in all three options.",
+   "B": "Cloud KMS software keys: Key material in Google's software infrastructure—theoretically accessible by privileged Google employees (though access controls exist). Cloud HSM: Key material in FIPS L3 hardware—hardware controls prevent extraction; Google operates but cannot easily extract. Cloud EKM: Key material is OUTSIDE Google entirely—Google cannot access it without calling your HSM.",
+   "C": "Google can never see key material in any system.",
+   "D": "Only Cloud EKM and Cloud HSM protect against Google access; software keys do not."
+  }
+ },
+ {
+  "id": "S5-261",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "You are asked to design a compliance architecture for a startup that processes credit card payments. They use Cloud SQL (PostgreSQL), Cloud Run (API), and BigQuery (analytics). Which PCI DSS scoping decision is most critical?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCI DSS scoping principle: minimize the Cardholder Data Environment (CDE). Only systems that store, process, or transmit Primary Account Numbers (PAN) are in-scope. Strategy: (1) Cloud SQL: Stores tokenized PANs (not raw PANs if possible)—minimal scope. (2) Cloud Run: Receives raw card data—in-scope (and must be isolated). (3) BigQuery analytics: Use Cloud DLP to tokenize PANs before loading to BigQuery—BigQuery is then out of PCI scope (reducing compliance burden dramatically). VPC Service Controls isolates the CDE projects from the analytics projects.\n\nElimination: A is incorrect: Only systems that store/process/transmit PAN are in-scope; proper design limits this. C is incorrect: Analytics systems should use tokenized data to be out of scope—putting raw PANs in BigQuery expands scope unnecessarily. D is incorrect: Cloud Run that receives card numbers in API calls is in-scope for PCI DSS.",
+  "options": {
+   "A": "All GCP services are automatically in-scope for PCI DSS.",
+   "B": "Scope minimization is critical: Only Cloud SQL (storing card data) and Cloud Run (receiving card numbers in API calls) are in-scope for the Cardholder Data Environment (CDE). BigQuery analytics should use tokenized/masked data (via Cloud DLP) to be out of scope. Minimizing CDE scope reduces compliance cost and risk.",
+   "C": "BigQuery should be the primary cardholder data store for PCI DSS compliance.",
+   "D": "Cloud Run is never in-scope for PCI DSS."
+  }
+ },
+ {
+  "id": "S5-262",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "medium",
+  "question": "A compliance auditor asks: 'Does Google Cloud have a FedRAMP High ATO (Authority to Operate)?' What should the administrator respond?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "FedRAMP authorization is service-specific. Google Cloud has obtained FedRAMP High ATO for a set of services through third-party assessment (3PAO). However: (1) Not every GCP service is FedRAMP High authorized. (2) The authorized service list changes over time as new services complete assessment. (3) Customers must verify the current list at marketplace.fedramp.gov before deploying FedRAMP High workloads. Using unauthorized services for FedRAMP High workloads could invalidate the customer's ATO.\n\nElimination: A is incorrect: FedRAMP High authorization is for a specific set of services, not all GCP services. C is incorrect: Google does have FedRAMP High authorization for select services (in addition to Moderate). D is incorrect: FedRAMP authorization requires independent third-party assessment (3PAO) and JAB/Agency approval—not self-attestation.",
+  "options": {
+   "A": "Yes, all Google Cloud services have FedRAMP High ATO.",
+   "B": "Google Cloud has FedRAMP High ATO for a defined set of services (check current status at marketplace.fedramp.gov). Not ALL GCP services are FedRAMP High authorized; customers must verify specific services they intend to use are in scope before deploying FedRAMP High workloads.",
+   "C": "No, Google Cloud only has FedRAMP Moderate authorization.",
+   "D": "FedRAMP High ATO is self-attested by Google."
+  }
+ },
+ {
+  "id": "S5-263",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "hard",
+  "question": "An edge case scenario: You have Assured Workloads configured for EU Regions & Support. A developer wants to use the new 'Preview' tier of a GCP service not yet in the EU Regions compliance scope. What should the developer do?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Preview services and compliance scope: (1) Preview services are not yet GA (Generally Available) and have not undergone compliance certification review. (2) Using uncertified preview services within an Assured Workloads folder creates a compliance gap—the folder's compliance claim doesn't extend to services not on the in-scope list. (3) Correct approach: Evaluate service in a non-compliance-controlled project. Keep EU-resident personal data out of this project (strict data segregation). Request Google to add the service to the EU Regions scope when it GAs.\n\nElimination: A is incorrect: Preview services explicitly lack compliance certification; they cannot be assumed compliant. C is incorrect: Compliance certification takes months of assessment; 24-hour certification is not possible. D is incorrect: A VPN from within the folder doesn't grant the preview service compliance certification.",
+  "options": {
+   "A": "Use the preview service immediately—preview services are always compliant.",
+   "B": "The developer should NOT deploy the preview service within the Assured Workloads EU folder if it's not in scope. Preview services have not undergone compliance review. They should deploy preview services in a separate NON-Assured Workloads project and ensure no EU citizen personal data flows to that project.",
+   "C": "Request Google to certify the preview service in 24 hours.",
+   "D": "Use a VPN to access the preview service from within the EU folder."
+  }
+ },
+ {
+  "id": "S5-264",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "A company has Cloud Armor configured with a ModSecurity CRS rule set. They also use Cloud CDN. A penetration tester finds that requests sent directly to the CDN origin (backend) bypass Cloud Armor. How do you fix this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Armor attaches to Cloud Load Balancing (CLB). The issue: if an attacker can route directly to the backend bypassing CLB, Cloud Armor is ineffective. Fix: (1) VPC Firewall rule: Only allow traffic to backend VMs from CLB health check IP ranges (35.191.0.0/16, 130.211.0.0/22). (2) Backend service security: Configure backends to reject requests without the specific X-Cloud-Armor-Or-Similar-Header that CLB adds. (3) IAP: For additional authentication. This ensures all traffic must pass through Cloud Load Balancing (and Cloud Armor) to reach backends.\n\nElimination: A is incorrect: Cloud Armor attaches to Load Balancer backend services, not directly to VMs. C is incorrect: Cloud Armor absolutely protects CDN origins when properly configured—the issue is the architectural gap. D is incorrect: Disabling CDN would hurt performance; the correct fix is to close the bypass path.",
+  "options": {
+   "A": "Apply Cloud Armor directly to the backend VMs.",
+   "B": "Configure the backend service to only accept traffic from Cloud Load Balancing (via a cloud-load-balancers tagged firewall rule or IAP-style allowlist) and reject direct requests; ensure Cloud Armor policy is attached to the Load Balancer, not just the CDN.",
+   "C": "This is expected behavior; Cloud Armor doesn't protect CDN origins.",
+   "D": "Disable CDN and use direct backend access."
+  }
+ },
+ {
+  "id": "S5-265",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Which of the following is an example of a PREVENTIVE control, a DETECTIVE control, and a CORRECTIVE control in Google Cloud compliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Classic control classification applied to GCP: Preventive (stops bad things before they happen): Organization Policy (blocks non-compliant resource creation before the API call succeeds). Detective (identifies problems after they occur): Security Command Center Security Health Analytics (scans existing resources for misconfigurations—finds problems that already exist). Corrective (fixes problems after detection): Automated remediation via Cloud Functions triggered by SCC Pub/Sub notifications (deletes public bucket ACLs, removes overly permissive firewall rules). This demonstrates the complementary nature of the three control types.\n\nElimination: A is incorrect: VPC-SC is a preventive control, not detective; all three named in option A are different control types. C is incorrect: VPC Flow Logs are detective (monitoring); Cloud Armor is preventive (blocking); Cloud DLP is both preventive (transformation) and detective (discovery). D is incorrect: Cloud Monitoring is detective; Cloud KMS is a security service (not a control category); Assured Workloads is primarily preventive.",
+  "options": {
+   "A": "All three are detective: Cloud Logging, SCC, VPC-SC.",
+   "B": "Preventive: Organization Policy (prevents non-compliant resource creation). Detective: Security Command Center (identifies existing misconfigurations). Corrective: Cloud Functions triggered by SCC findings to remediate (e.g., remove public access).",
+   "C": "Preventive: VPC Flow Logs. Detective: Cloud Armor. Corrective: Cloud DLP.",
+   "D": "Preventive: Cloud Monitoring. Detective: Cloud KMS. Corrective: Assured Workloads."
+  }
+ },
+ {
+  "id": "S5-266",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A developer asks: 'What happens if we apply an Organization Policy constraint to an existing resource that already violates the constraint? For example, applying resourceLocations to a project that already has buckets in the wrong region?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Organization Policy enforcement model: (1) NOT retroactive: Applying a new constraint only affects future API calls. Existing resources created before the policy was applied continue to exist and operate. (2) Existing violations: You must identify them (via Cloud Asset Inventory or SCC Security Health Analytics) and manually remediate them (delete, migrate, or obtain an exemption). (3) Future creations: The policy blocks all new non-compliant creations immediately. This is important for compliance gap analysis—applying a policy doesn't clean up existing violations.\n\nElimination: A is incorrect: Organization Policies never delete resources; they only affect future create/update operations. C is incorrect: Policies don't lock existing resources. D is incorrect: No automatic migration exists; manual remediation is required.",
+  "options": {
+   "A": "The Organization Policy retroactively deletes all non-compliant resources.",
+   "B": "Organization Policy constraints are NOT retroactive. Existing non-compliant resources continue to function normally; the policy only prevents NEW non-compliant resource creation. Existing violations must be manually remediated.",
+   "C": "The Organization Policy immediately locks all resources until compliance is achieved.",
+   "D": "The Organization Policy automatically migrates non-compliant resources to compliant regions."
+  }
+ },
+ {
+  "id": "S5-267",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "hard",
+  "question": "A company uses Google Cloud for processing sensitive DoD data under DFARS (Defense Federal Acquisition Regulation Supplement) 252.204-7012. Which Google Cloud service directly supports DFARS compliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DFARS 252.204-7012 requires contractors to protect Covered Defense Information (CDI) using NIST SP 800-171 security controls. This maps to: Assured Workloads for appropriate DoD regime (IL4 for most CUI, IL5 for higher sensitivity), which implements the required technical controls aligned with NIST 800-171 and CMMC (Cybersecurity Maturity Model Certification). The Assured Workloads folder provides the technical foundation; customers must implement additional operational controls to demonstrate full NIST 800-171 compliance.\n\nElimination: A is incorrect: CDN is a content delivery service; it doesn't implement DoD security controls. C is incorrect: Cloud Armor is a WAF; while part of defense in depth, it's not the DFARS compliance foundation. D is incorrect: Cloud SQL is a database service; it's used within a DFARS-compliant environment but doesn't itself implement the required framework.",
+  "options": {
+   "A": "Cloud CDN.",
+   "B": "Assured Workloads with the appropriate DoD compliance regime (IL4/IL5 for CUI Controlled Unclassified Information), which implements the CMMC/NIST 800-171 controls required by DFARS.",
+   "C": "Cloud Armor.",
+   "D": "Cloud SQL."
+  }
+ },
+ {
+  "id": "S5-268",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "An organization wants to implement 'just-enough access' for all BigQuery data analysts. Currently all analysts have roles/bigquery.dataEditor on the entire dataset. What is the correct least-privilege approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Just-enough access in BigQuery requires layered granularity: (1) Column-level security: Policy tags on sensitive columns (PII, financial) restrict which analysts can see those columns. (2) Row-level security: Row access policies ensure analysts only see rows relevant to their scope (e.g., their region, their department). (3) Authorized views: Pre-built views expose only needed columns/rows. (4) Table-level IAM: More granular than dataset-level—grant dataViewer on specific tables. (5) IAM Recommender: Ongoing right-sizing based on actual usage. This replaces the broad dataEditor grant.\n\nElimination: A is incorrect: bigquery.admin is far more than 'just enough'—it includes ability to delete datasets, manage IAM. C is incorrect: Shared service accounts eliminate individual accountability and make access reviews impossible. D is incorrect: DLP redaction makes data unusable for analysts—the goal is appropriate access, not no access.",
+  "options": {
+   "A": "Give all analysts roles/bigquery.admin—more is better for productivity.",
+   "B": "Implement column-level security (policy tags) for sensitive columns, table-level IAM for authorized views, row-level security (row access policies in BigQuery) for data subsets, and use IAM Recommender to continuously right-size permissions.",
+   "C": "Create one shared service account for all analysts.",
+   "D": "Use Cloud DLP to redact all data before analysts can query it."
+  }
+ },
+ {
+  "id": "S5-269",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "hard",
+  "question": "You are reviewing a proposed architecture: 'Deploy a highly sensitive government workload using GKE Standard with nodes on Compute Engine, with CMEK for persistent disks, VPC Service Controls around the project, and OS Login enabled.' An auditor raises a concern. What potential gap exists?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The gap in this architecture: GKE Standard worker nodes run on Compute Engine VMs managed by the customer (IaaS responsibility). If auto-upgrade is not configured, nodes may run outdated Kubernetes versions and OS versions with known vulnerabilities—a significant compliance risk. The auditor should verify: (1) Node auto-upgrade is enabled. (2) Maintenance windows are configured for automatic patching. (3) Node OS (Container-Optimized OS or Ubuntu) is regularly updated. This is a classic IaaS responsibility gap in what appears to be a well-designed architecture.\n\nElimination: A is incorrect: GKE Standard fully supports CMEK for persistent disks. C is incorrect: VPC Service Controls and GKE are fully compatible. D is incorrect: OS Login can be used with GKE for node access (for debugging/maintenance).",
+  "options": {
+   "A": "GKE Standard cannot use CMEK.",
+   "B": "GKE Standard worker nodes are managed by the customer—the customer is responsible for node OS patching and upgrades. If node auto-upgrade is not enabled and nodes become outdated with known vulnerabilities, this creates a compliance gap in the IaaS portion of the architecture.",
+   "C": "VPC Service Controls and GKE are incompatible.",
+   "D": "OS Login cannot be used with GKE."
+  }
+ },
+ {
+  "id": "S5-270",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company processes EU citizens' data and wants to minimize data residency risk. They choose to use BigQuery with a multi-region EU location (EU multi-region). Their DPO asks: 'Does this mean data is stored only in Germany (europe-west3)?' What is the correct answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "EU multi-region vs. Single region distinction: EU multi-region (location='EU'): Data stored in multiple data center locations within the European Union—Google determines which EU locations based on availability and performance. The specific locations within EU are not customer-defined. Single region (location='europe-west3'): Data stored ONLY in Frankfurt (europe-west3). For organizations with Germany-specific data residency requirements (e.g., German sovereignty laws, Frankfurt-only requirements), they must use europe-west3, not EU multi-region.\n\nElimination: A is incorrect: EU multi-region spans multiple EU locations; it doesn't restrict to Germany. C is incorrect: EU multi-region doesn't span all European countries—it's within Google's EU-located data centers. D is incorrect: These are distinct location configurations with different geographic footprints.",
+  "options": {
+   "A": "Yes, EU multi-region means data stays within Germany.",
+   "B": "No. EU multi-region means data is stored across MULTIPLE locations within the EU (Google selects specific regions within the EU). If Germany-only storage is required, they must use europe-west3 (Frankfurt) as a single-region location, not the EU multi-region.",
+   "C": "EU multi-region stores data in all European countries simultaneously.",
+   "D": "EU multi-region is the same as europe-west3."
+  }
+ },
+ {
+  "id": "S5-271",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "An organization audits their Google Cloud environment and finds that Cloud Audit Logs - Data Access are NOT enabled for Cloud Storage in a project containing sensitive data. What is the compliance impact?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Data Access Audit Logs for Cloud Storage are NOT enabled by default (due to high volume). When not enabled: No record of who read which objects, when. Cannot demonstrate access control enforcement to auditors. Regulatory gap: GDPR requires demonstrable protection; PCI DSS Req 10 requires logging of access to cardholder data; HIPAA requires audit controls for ePHI access. Fix: Enable Data Access logs for Google Cloud Storage at the organization level with a log sink to ensure long-term retention. Note: This will generate significant log volume and potentially cost.\n\nElimination: A is incorrect: Admin Activity logs capture configuration changes (bucket creation, ACL changes), NOT object read/download operations. C is incorrect: Cloud Storage access logs (usage logs) are an older, separate feature that captures HTTP request metadata—they're different from the comprehensive Cloud Audit Logs Data Access logs. D is incorrect: Data Access logs apply to all GCP services including object storage.",
+  "options": {
+   "A": "No impact—Admin Activity logs are sufficient for compliance.",
+   "B": "Missing Data Access logs creates a gap in data-access auditability: you cannot demonstrate who accessed, read, or downloaded sensitive objects from Cloud Storage. This fails compliance requirements under GDPR (Art. 32), PCI DSS (Req 10), HIPAA (Security Rule), and most audit frameworks that require logging of data access.",
+   "C": "Cloud Storage automatically generates its own access logs in a separate system.",
+   "D": "Data Access logs only matter for databases, not object storage."
+  }
+ },
+ {
+  "id": "S5-272",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A penetration tester finds that a GCS bucket has bucket-level ACL set to 'allUsers:READER'. Security Command Center shows this as a HIGH severity finding. What is the correct remediation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Remediation for public GCS bucket: (1) Immediate: Remove allUsers:READER ACL—revokes public access immediately. (2) Structural fix: Enable Uniform Bucket-Level Access (UBA)—disables legacy object-level ACLs and enforces consistent IAM policy. (3) Preventive: Apply constraints/storage.publicAccessPrevention Org Policy—prevents future public access. (4) Damage assessment: Run Cloud DLP scan on the bucket to identify what sensitive data may have been exposed. (5) Access review: Review IAM policy to ensure only appropriate principals have access.\n\nElimination: A is incorrect: CMEK key rotation manages encryption; it doesn't address access control or public exposure. C is incorrect: VPC Service Controls applies to API calls between projects, not to public internet access to a bucket with allUsers ACL. D is incorrect: Moving the bucket to a different region doesn't fix the public access problem.",
+  "options": {
+   "A": "Rotate the CMEK key.",
+   "B": "Remove the allUsers:READER ACL from the bucket, enable Uniform Bucket-Level Access (which disables object-level ACLs in favor of IAM policies), apply the storage.publicAccessPrevention Org Policy, and audit all objects for sensitive data using Cloud DLP.",
+   "C": "Enable VPC Service Controls on the bucket.",
+   "D": "Move the bucket to a different region."
+  }
+ },
+ {
+  "id": "S5-273",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "A company is evaluating whether their GCP environment meets the 'least functionality' principle from NIST 800-53 CM-7. What does this require in a cloud context?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NIST 800-53 CM-7 (Least Functionality) requires: 'Configure the information system to provide only essential capabilities.' In GCP: (1) Disable unused APIs: Each project has all Google APIs enabled by default. Disable APIs not needed (e.g., disable cloudfunctions.googleapis.com if Cloud Functions isn't used). (2) Remove unused service accounts: Less accounts = smaller attack surface. (3) Organization Policy: Use constraints to restrict which services can be used. (4) API restrictions: Use Organization Policy constraints/serviceusage.restrictedServices to blocklist certain APIs. This minimizes the attack surface by removing capabilities that aren't needed.\n\nElimination: A is incorrect: Cost efficiency is separate from the least functionality security principle. C is incorrect: Minimizing VM count is resource optimization, not least functionality. D is incorrect: IAM role granularity is least privilege, not least functionality.",
+  "options": {
+   "A": "Use the cheapest GCP services.",
+   "B": "Disable unused GCP APIs per project (using Organization Policy constraints or disabling APIs in the project), remove unused service accounts, restrict enabled services to only those required for the workload—minimizing attack surface.",
+   "C": "Run the fewest possible VMs.",
+   "D": "Use only basic IAM roles."
+  }
+ },
+ {
+  "id": "S5-274",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "An organization needs to demonstrate compliance with NIST 800-53 AU-9 (Protection of Audit Information). Which Google Cloud configuration satisfies this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NIST 800-53 AU-9 requires protecting audit information from unauthorized access, modification, and deletion. GCP implementation: (1) Separate log project: Log sink exports to a dedicated audit project where production admins have NO write/delete access—admin of production cannot tamper with logs. (2) Locked Retention Policy: WORM protection preventing even audit project admins from deleting before retention period. (3) Restrictive IAM on log bucket: Only audit team has read access. (4) Object Versioning: Additional protection against overwrite attacks. Exporting to BigQuery alone (option C) doesn't provide write protection.\n\nElimination: A is incorrect: Enabling Cloud Audit Logs creates the logs but doesn't protect them from modification by admins. C is incorrect: BigQuery tables can be modified by authorized users; they don't provide WORM protection without additional controls. D is incorrect: VPC Flow Logs are network monitoring; they don't address audit log protection requirements.",
+  "options": {
+   "A": "Enable Cloud Audit Logs.",
+   "B": "Export logs to Cloud Storage with: Locked Retention Policy (prevents deletion), restrictive IAM (only audit-team read access), a separate project not accessible to project admins (preventing log tampering), and Object Versioning (protects against overwrite).",
+   "C": "Store logs in BigQuery.",
+   "D": "Enable VPC Flow Logs."
+  }
+ },
+ {
+  "id": "S5-275",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "An organization using Google Cloud for GDPR data wants to implement 'privacy by default.' How does this translate to GCP configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GDPR Article 25 - Privacy by Default means the most privacy-protective settings are the defaults (not requiring users to opt in). GCP implementation: (1) Private-by-default storage: storage.publicAccessPrevention ensures buckets default to private. (2) Minimum IAM: No broad default roles; users get explicit minimal access. (3) Audit logging: Data Access logs enabled organization-wide by default. (4) Private networking: VMs default to private IPs (vmExternalIpAccess policy). (5) Data labels: Required at creation (custom Org Policy). These create a privacy-by-default environment where privacy is the baseline, not an opt-in feature.\n\nElimination: A is incorrect: There is no single 'privacy mode' button in GCP; it requires multiple configuration decisions. C is incorrect: CDN caching of personal data with TTL may actually create privacy issues (stale personal data). D is incorrect: Selective encryption is not privacy-by-default; encryption should be comprehensive.",
+  "options": {
+   "A": "Enable privacy mode in Google Cloud Console settings.",
+   "B": "Configure restrictive defaults: private-by-default buckets (storage.publicAccessPrevention Org Policy), minimum IAM permissions by default (no basic roles), Data Access logs enabled by default for all services, Private Google Access for all VMs, and data classification labels required on all resources.",
+   "C": "Use Cloud CDN to cache personal data with limited TTL.",
+   "D": "Enable encryption only for databases containing personal data."
+  }
+ },
+ {
+  "id": "S5-276",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "hard",
+  "question": "A startup's security engineer argues: 'We don't need Assured Workloads—we can manually configure the same Organization Policies and achieve the same result.' Is this argument valid?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Comparing manual Org Policies to Assured Workloads: What can be replicated manually: Most technical Org Policy constraints (resourceLocations, CMEK requirements). What CANNOT be replicated manually: (1) Sovereignty support routing: The support queue routing to US Persons or EU personnel is an operational Assured Workloads feature—Org Policies don't control support ticket routing. (2) Drift Detection: AW actively monitors and alerts on compliance drift; manual Org Policies are static. (3) Compliance attestation: AW provides official regime compliance documentation; manual policies don't. (4) Automatic updates when regime requirements change.\n\nElimination: A is incorrect: Manual Org Policies cannot replicate sovereignty support controls or official compliance attestation. C is incorrect: AW uses the same underlying GCP infrastructure—it's a governance layer. D is incorrect: AW adds sovereignty controls and drift detection beyond technical Org Policy parity.",
+  "options": {
+   "A": "Yes, manual Org Policies achieve exactly the same result.",
+   "B": "Partially. Manual Org Policies can replicate the TECHNICAL controls (region restrictions, encryption requirements). However, Assured Workloads adds: (1) Automated bundling of all required controls for a regime, (2) Drift Detection that monitors ongoing compliance, (3) Sovereignty controls (US/EU support routing) that cannot be replicated with manual Org Policies alone, and (4) Regime-specific compliance attestation.",
+   "C": "No—Assured Workloads uses different underlying infrastructure.",
+   "D": "Yes, Assured Workloads just simplifies the setup but provides identical security."
+  }
+ }
+]

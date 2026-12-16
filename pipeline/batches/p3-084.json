@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S5-077",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "expert",
+  "question": "You are implementing KAJ for a highly regulated workload. Your security policy requires that ONLY customer-application-initiated access should be permitted (no Google internal access, no legal requests). How do you configure your HSM policy?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The policy matches the requirement: ONLY customer-application-initiated access. CUSTOMER_INITIATED_ACCESS represents your application accessing its own data. All other justifications represent non-customer access: GOOGLE_INITIATED_SERVICE (Google internal), THIRD_PARTY_DATA_REQUEST (legal), SYSTEM_FAILURE (automated Google repair). By denying all non-CUSTOMER_INITIATED_ACCESS codes, you ensure only your application can decrypt its data—maximum security at maximum availability risk (no Google recovery access).\n\nElimination: A is incorrect: Allowing all codes provides no filtering benefit and defeats the purpose of KAJ. C is incorrect: Allowing SYSTEM_FAILURE would permit Google automated systems to decrypt data during outages; this doesn't meet the 'ONLY customer-initiated' requirement. D is incorrect: Denying all codes would make your own data completely inaccessible—even your applications couldn't decrypt it.",
+  "options": {
+   "A": "ALLOW all justification codes.",
+   "B": "ALLOW: CUSTOMER_INITIATED_ACCESS, DENY: everything else (GOOGLE_INITIATED_SERVICE, THIRD_PARTY_DATA_REQUEST, SYSTEM_FAILURE).",
+   "C": "ALLOW: CUSTOMER_INITIATED_ACCESS and SYSTEM_FAILURE, DENY: GOOGLE_INITIATED_SERVICE and THIRD_PARTY_DATA_REQUEST.",
+   "D": "DENY all justification codes."
+  }
+ },
+ {
+  "id": "S5-078",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "medium",
+  "question": "Which of the following Google Cloud services supports integration with Cloud EKM for encryption key management?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud EKM integration via CMEK is available for a broad set of Google Cloud services, including BigQuery (table encryption), Cloud Storage (bucket-level and object-level CMEK), Cloud Spanner (instance encryption), Compute Engine (persistent disk encryption), and other services. The CMEK+EKM model works by Google calling your external EKM when it needs to perform data encryption/decryption for these services.\n\nElimination: A is incorrect: EKM supports far more services than Cloud SQL alone. C is incorrect: EKM is not limited to Cloud Storage. D is incorrect: EKM is not limited to Compute Engine. B is the comprehensive correct answer.",
+  "options": {
+   "A": "Cloud SQL only.",
+   "B": "Multiple services including BigQuery, Cloud Storage, Cloud Spanner, and Compute Engine persistent disks.",
+   "C": "Only Cloud Storage.",
+   "D": "Only Compute Engine."
+  }
+ },
+ {
+  "id": "S5-079",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "hard",
+  "question": "What is the difference between CSEK (Customer-Supplied Encryption Keys) and Cloud EKM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CSEK and EKM have fundamentally different architectures. CSEK: The customer provides the raw encryption key material (as a base64-encoded AES-256 key) in the API request header with each request. Google holds the key in memory during the operation and discards it. The key itself passes through Google's systems. EKM: The raw key material never enters Google's systems. Google stores a reference to the key URI and calls the external key manager API for each cryptographic operation. The key material stays on the customer's external HSM.\n\nElimination: A is incorrect: This has the architectures reversed. CSEK sends keys to Google in API headers; EKM keeps keys external. C is incorrect: Both CSEK and EKM can use hardware-backed keys; the distinction is not software vs. hardware. D is incorrect: CSEK and EKM are distinct, concurrent features with different architectures.",
+  "options": {
+   "A": "CSEK stores keys outside Google; EKM keeps keys within Google infrastructure.",
+   "B": "With CSEK, the customer provides the raw key material in each API request header; with EKM, the key material stays in an external system and Google calls the EKM API for each operation.",
+   "C": "CSEK is for software keys; EKM is for hardware keys.",
+   "D": "They are the same—CSEK is just the old name for EKM."
+  }
+ },
+ {
+  "id": "S5-080",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "hard",
+  "question": "A healthcare company uses Cloud EKM to encrypt patient records. The company's security officer wants to ensure that even Google SREs (Site Reliability Engineers) responding to an outage cannot decrypt patient records without going through your HSM. Which KAJ configuration achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GOOGLE_INITIATED_SERVICE is the justification code used when Google SREs or internal processes attempt to access data for planned operations (not emergency recovery). By DENYING GOOGLE_INITIATED_SERVICE, you ensure that even Google SREs performing routine work cannot decrypt patient records via your HSM. Note: SYSTEM_FAILURE may still be allowed to permit automated emergency recovery, though some organizations deny this too for maximum control.\n\nElimination: A is incorrect: ALLOWING GOOGLE_INITIATED_SERVICE would explicitly permit Google SRE access—the opposite of the requirement. C is incorrect: KAJ is specifically what adds policy intelligence to EKM decisions; it is needed for this use case. D is incorrect: Access Approval governs Google support engineer access with a manual workflow; KAJ provides cryptographic enforcement even without a human approval step.",
+  "options": {
+   "A": "Configure the HSM to ALLOW GOOGLE_INITIATED_SERVICE.",
+   "B": "Configure the HSM to DENY GOOGLE_INITIATED_SERVICE (allowing only CUSTOMER_INITIATED_ACCESS and SYSTEM_FAILURE).",
+   "C": "Disable KAJ—it is not needed if using EKM.",
+   "D": "Configure Access Approval instead of KAJ for this requirement."
+  }
+ },
+ {
+  "id": "S5-081",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "easy",
+  "question": "You need to ensure that no developer can create a Cloud Storage bucket outside the europe-west3 (Frankfurt) region. Which is the most effective preventive control?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Organization Policy constraint constraints/gcp.resourceLocations is a preventive control that enforces data residency by blocking resource creation in non-allowed locations. When configured with allowedValues: [in:europe-west3-locations], any attempt to create a GCS bucket (or other supported resource) outside Frankfurt will fail immediately at the GCP API level, before the resource is created.\n\nElimination: A is incorrect: Email policies with no technical enforcement are not reliable security controls. C is incorrect: Cloud Monitoring alerts are detective controls; the bucket would already exist by the time the alert fires. D is incorrect: VPC Service Controls prevents data movement/exfiltration between projects—it doesn't prevent resource creation in non-compliant regions.",
+  "options": {
+   "A": "Send all developers a policy email and rely on the honor system.",
+   "B": "Configure the Organization Policy constraint constraints/gcp.resourceLocations with an allowedValues list of [in:europe-west3-locations].",
+   "C": "Create a Cloud Monitoring alert that fires when a bucket is created outside europe-west3.",
+   "D": "Use VPC Service Controls to prevent data from leaving europe-west3."
+  }
+ },
+ {
+  "id": "S5-082",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A developer created a BigQuery dataset in us-central1 containing EU citizen PII data subject to GDPR. You must migrate this data to europe-west1. Can you change the BigQuery dataset location?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery dataset locations are immutable—once created in a specific region, the dataset cannot be moved. To migrate, you must: (1) Export the data to Cloud Storage (in any region), (2) Transfer the GCS files to a bucket in europe-west1 (using Storage Transfer Service), (3) Load the data into a new BigQuery dataset created in europe-west1, (4) Delete the original dataset in us-central1. This is a manual, multi-step migration process.\n\nElimination: A is incorrect: The bq update command cannot change a dataset's location; location is immutable. B is incorrect: Google Support cannot change the dataset location either; the immutability is by design. D is incorrect: BigQuery Transfer Service is for transferring data from external sources (SaaS connectors) into BigQuery, not for moving datasets between regions.",
+  "options": {
+   "A": "Yes, use the bq update --location=europe-west1 command to change the dataset location.",
+   "B": "Yes, contact Google Support and they can move it for you.",
+   "C": "No, BigQuery dataset locations are immutable. You must export the data, transfer it to the correct region, load it into a new dataset in europe-west1, and delete the original.",
+   "D": "Yes, use the BigQuery Transfer Service to move the dataset."
+  }
+ },
+ {
+  "id": "S5-083",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "What is the correct Organization Policy allowedValues syntax to restrict resource creation to only the Frankfurt region (europe-west3)?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Organization Policy resourceLocations constraint uses a specific value format: the in: prefix followed by a location group name. For specific regions, the format is in:[region]-locations (e.g., in:europe-west3-locations for Frankfurt). You can also use broader groups like in:eu-locations (all EU regions) or in:us-locations (all US regions). The in: prefix and -locations suffix are required syntax.\n\nElimination: A is incorrect: Country names are not valid location constraint values; GCP uses specific region/group identifiers. B is incorrect: The bare region name without the in: prefix and -locations suffix is not valid syntax for the allowed values list. D is incorrect: The allow: prefix is not the correct syntax; the in: prefix is required.",
+  "options": {
+   "A": "germany-only",
+   "B": "europe-west3",
+   "C": "in:europe-west3-locations",
+   "D": "allow:europe-west3"
+  }
+ },
+ {
+  "id": "S5-084",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A global company has US teams who should store data in US buckets and EU teams who should store data in EU buckets. They use a single Google Cloud Organization. How do you enforce regional data residency per team?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Resource Hierarchy + Organization Policy inheritance model is the correct approach. By creating region-specific folders with targeted Organization Policies, all projects inside each folder inherit the correct regional restriction. This is scalable, maintainable, and doesn't require separate organizations (which would create management complexity). The folder hierarchy allows different teams to have different compliance postures within a single organization.\n\nElimination: A is incorrect: Two Organizations would create management overhead (separate billing, billing accounts, admin tools) and is unnecessary when Folders can achieve the same result. C is incorrect: Cloud CDN routes cached content for performance—it does not enforce data residency or prevent resource creation. D is incorrect: IAM conditions can restrict access but are not the right mechanism for enforcing data creation location; Org Policies are the correct tool.",
+  "options": {
+   "A": "Use two separate Google Cloud Organizations—one for US teams and one for EU teams.",
+   "B": "Apply the resourceLocations Organization Policy at the Folder level: create a US-Folder (allowedValues: in:us-locations) and an EU-Folder (allowedValues: in:eu-locations). Place US team projects in the US-Folder and EU team projects in the EU-Folder.",
+   "C": "Use Cloud CDN to route requests to the closest region automatically.",
+   "D": "Configure IAM policies to prevent EU users from creating resources in US regions."
+  }
+ },
+ {
+  "id": "S5-085",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company has a Cloud Storage bucket in us-east1 and configures Multi-Region Replication with the US+EU multi-region option to improve availability. Their GDPR compliance policy requires all EU citizen data to stay in EU regions. Does this configuration violate their compliance policy?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "If your data residency policy requires EU citizen data to remain in EU regions, and you configure Multi-Region Replication that includes US regions, you are violating the policy. The data physically replicates to US data centers, which means EU citizen data is stored outside the EU. To comply, you should use a dual-region configuration with both regions in the EU (e.g., europe-west1 and europe-west4), or use a single EU region. Google does not automatically filter data during replication based on content.\n\nElimination: A is incorrect: 'Google-approved secure locations' is not a GDPR compliance exemption; geographic location is what matters for data residency. C is incorrect: GDPR applies to any system (database, object storage, etc.) that stores EU personal data. D is incorrect: Google does not analyze data content during replication to selectively exclude EU citizen data; all data in the bucket is replicated.",
+  "options": {
+   "A": "No, Multi-Region Replication keeps data in Google-approved secure locations.",
+   "B": "Yes, if the bucket stores EU citizen data and it replicates to US regions, this violates the GDPR data residency requirement.",
+   "C": "No, GDPR only applies to databases, not Cloud Storage.",
+   "D": "No, Google automatically excludes EU citizen data from US replication."
+  }
+ },
+ {
+  "id": "S5-086",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "You are configuring data residency for a financial services company that requires all Cloud Spanner data to remain in Germany (europe-west3). Which approach is correct?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The correct approach combines two controls: (1) Create the Cloud Spanner instance in europe-west3 (the Frankfurt region)—this sets the data location at creation time; (2) Configure the constraints/gcp.resourceLocations Organization Policy to only allow europe-west3 for the project—this prevents future instances from being created in other regions. Cloud Spanner instance location is set at creation and cannot be changed later, making the Org Policy essential for preventing accidental misplacement.\n\nElimination: B is incorrect: VPN controls network access and encryption in transit but does not determine or restrict where data is stored. C is incorrect: IAM Conditions based on IP addresses restrict who can perform operations but do not control the geographic location of data storage. D is incorrect: VPC Service Controls prevents data exfiltration between projects/services but doesn't restrict the geographic region of where data is stored.",
+  "options": {
+   "A": "Create the Cloud Spanner instance in europe-west3 and configure the resourceLocations Org Policy to only allow europe-west3 for the project.",
+   "B": "Use Cloud VPN to create an encrypted tunnel restricting Spanner data to Germany.",
+   "C": "Apply IAM Conditions to deny Spanner write operations from non-German IP addresses.",
+   "D": "Use VPC Service Controls to restrict Spanner access to the Germany region."
+  }
+ },
+ {
+  "id": "S5-087",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "easy",
+  "question": "A developer asks: 'Can I change the region of my Cloud Storage bucket after it has been created?' What is the correct answer?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Storage bucket locations are immutable—once created in a region, the bucket's location cannot be changed. The correct procedure is: (1) Create a new bucket in the target region; (2) Copy objects using gsutil cp, gcloud storage cp, or Storage Transfer Service; (3) Update application configurations to use the new bucket; (4) Delete the old bucket. This is by design—immutable location provides data residency guarantees.\n\nElimination: A is incorrect: gsutil rewrite is for re-encrypting objects with different keys; it cannot change bucket location. B is incorrect: Google Support also cannot change a bucket's location; the immutability is a platform design decision. D is incorrect: The gcloud storage buckets update command exists but cannot change the --location property of an existing bucket.",
+  "options": {
+   "A": "Yes, use the gsutil rewrite command to move the bucket to a new region.",
+   "B": "Yes, contact Google Support and they can migrate the bucket.",
+   "C": "No, the bucket location is immutable. You must create a new bucket in the desired region and copy the data using gsutil cp or Storage Transfer Service.",
+   "D": "Yes, use the gcloud storage buckets update --location command."
+  }
+ },
+ {
+  "id": "S5-088",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "What is the difference between a Cloud Storage 'region', 'dual-region', and 'multi-region' bucket in the context of data residency?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The three Cloud Storage location types have distinct data residency implications: Region (e.g., europe-west3): Data stored in a single specific location. Strictest residency—data stays in one city/metro. Dual-region (e.g., EUR4 = netherlands+belgium): Data replicated across exactly two customer-specified regions. Provides high availability while maintaining some residency control. Multi-region (e.g., EU): Data stored across multiple Google-chosen locations within the defined geographic area. Broadest residency—Google chooses specific data centers within the region.\n\nElimination: B is incorrect: These are not billing terms; they represent fundamentally different storage and replication architectures. C is incorrect: The types are defined by residency and availability characteristics, not use-case recommendations. D is incorrect: More locations does not mean more secure in a data residency context—it can mean less controlled residency.",
+  "options": {
+   "A": "Region stores data in one location; dual-region stores data in two specific regions; multi-region stores data across multiple Google-selected regions within a geographic area.",
+   "B": "They are the same; the terms just refer to different billing tiers.",
+   "C": "Region is for production; dual-region is for disaster recovery; multi-region is for dev/test.",
+   "D": "Multi-region is the most secure because data is encrypted in more locations."
+  }
+ },
+ {
+  "id": "S5-089",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "A company subject to Australian data sovereignty laws must ensure that all Cloud Storage data remains in Australia. They want to allow any Australian region. What is the correct resourceLocations constraint value?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For location group constraints covering all regions within Australia, the correct format is in:australia-locations. This allows data to be placed in any Google Cloud region within Australia (currently australia-southeast1 and australia-southeast2). If they needed to restrict to a specific region (e.g., Sydney only), they would use in:australia-southeast1-locations. Location groups are predefined by Google and follow the naming convention in:[group]-locations.\n\nElimination: A is incorrect: This restricts to only australia-southeast1 (Sydney), not all Australian regions. C is incorrect: 'australia-only' is not valid Organization Policy syntax. D is incorrect: in:au-locations is not a recognized location group; Google uses full name identifiers, not country codes.",
+  "options": {
+   "A": "in:australia-southeast1-locations",
+   "B": "in:australia-locations",
+   "C": "australia-only",
+   "D": "in:au-locations"
+  }
+ },
+ {
+  "id": "S5-090",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "Which of the following actions would violate a data residency policy requiring all data to stay in europe-west3 (Frankfurt), assuming this is enforced via Organization Policy?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Option D describes data exfiltration—moving data from a compliant EU location to a US-based project. While the resourceLocations Org Policy prevents creating new resources in non-EU regions, it does not prevent data from being queried, copied, or transferred OUT of the compliant region to external projects. This is where VPC Service Controls would be needed to prevent data movement across project/perimeter boundaries. Options A, B, C are all compliant.\n\nElimination: A is incorrect: Creating resources in europe-west3 is exactly what the policy allows. B is incorrect: Uploading to an already-compliant bucket in europe-west3 is allowed. C is incorrect: Creating a BigQuery dataset in europe-west3 complies with the policy.",
+  "options": {
+   "A": "Creating a Compute Engine VM in europe-west3.",
+   "B": "Uploading an object to a Cloud Storage bucket in europe-west3.",
+   "C": "Creating a BigQuery dataset with the LOCATION set to europe-west3.",
+   "D": "Using the BigQuery Data Transfer Service to send a dataset to a US-based partner project."
+  }
+ },
+ {
+  "id": "S5-091",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company needs to prevent developers from creating resources with External/Public IP addresses. Which Organization Policy constraint should they apply?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The constraints/compute.vmExternalIpAccess Organization Policy constraint controls whether VM instances can have external IP addresses. When set to deny (deny all values), no new VM instances can be created with a public IP. This is a common compliance requirement for organizations that want all compute resources to be private (internal only), routing external traffic through load balancers or NAT.\n\nElimination: A is incorrect: constraints/gcp.resourceLocations controls where resources can be created (region), not their network configuration. C is incorrect: constraints/iam.disableServiceAccountKeyCreation prevents service account key downloads, not external IPs. D is incorrect: constraints/compute.requireShieldedVm enforces Shielded VM configuration for secure boot and integrity monitoring.",
+  "options": {
+   "A": "constraints/gcp.resourceLocations",
+   "B": "constraints/compute.vmExternalIpAccess",
+   "C": "constraints/iam.disableServiceAccountKeyCreation",
+   "D": "constraints/compute.requireShieldedVm"
+  }
+ },
+ {
+  "id": "S5-092",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A company has a regulatory requirement to log access to all Google Cloud resources. Which combination of controls provides the most comprehensive audit coverage?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Comprehensive audit coverage requires: (1) Cloud Audit Logs - Admin Activity: Records all configuration changes (creating/deleting resources, IAM policy changes) by customer principals. (2) Cloud Audit Logs - Data Access: Records when customer principals read/write resource data. (3) Access Transparency Logs: Records when Google personnel access customer resources. Together, these cover all three audit dimensions: what was changed, who accessed data, and what Google did.\n\nElimination: A is incorrect: VPC Flow Logs capture network connection metadata, and Cloud Armor logs capture WAF events—these are not comprehensive resource access audit logs. C is incorrect: Billing reports show cost/usage; SCC findings show security vulnerabilities. Neither provides access audit trails. D is incorrect: Cloud Monitoring metrics show performance; Error Reporting shows application errors. These don't constitute access audit logs.",
+  "options": {
+   "A": "VPC Flow Logs + Cloud Armor Logs.",
+   "B": "Cloud Audit Logs (Admin Activity + Data Access) + Access Transparency Logs.",
+   "C": "Billing Reports + Security Command Center findings.",
+   "D": "Cloud Monitoring metrics + Error Reporting."
+  }
+ },
+ {
+  "id": "S5-093",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "expert",
+  "question": "Requirement: 'Prevent anyone from disabling Cloud Audit Logs - Admin Activity for production projects.' How do you enforce this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Admin Activity logs are always enabled and cannot be disabled by customers (this is by design—they are immutable). However, for Data Access logs (which can be enabled/disabled), you can enforce configuration via Organization Policy audit config. Additionally, protecting audit configurations generally involves restricting the iam.setAuditConfig permission (via IAM deny policies or role restrictions) at the folder/org level to prevent unauthorized changes.\n\nElimination: A is incorrect: IAM conditions on logging sinks don't directly prevent audit config changes. B is incorrect: constraints/gcp.disableCloudLogging is not a standard Organization Policy constraint. C captures the spirit of the correct answer. D is incorrect: Access Approval is for Google employee access, not for customer-side configuration protection.",
+  "options": {
+   "A": "Add IAM condition: 'if resource.name contains prod, deny logging.sinks.update'.",
+   "B": "Apply the Organization Policy constraint constraints/gcp.disableCloudLogging to deny disabling logs.",
+   "C": "Use the Organization Policy constraint to lock the Audit Policy, or apply an Org Policy at the folder level that prevents changes to the audit configuration for production folders.",
+   "D": "Enable Access Approval for all Admin Activity log changes."
+  }
+ },
+ {
+  "id": "S5-094",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "A GDPR compliance requirement states: 'You must be able to demonstrate that all access to EU personal data has been logged.' Which combination of Google Cloud services satisfies this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For GDPR data access logging: (1) Cloud Audit Logs - Data Access: Must be explicitly enabled per service (it's not on by default for all services). When enabled for BigQuery, Cloud Storage, Cloud SQL, etc., it records who accessed what data and when. (2) Access Transparency Logs: Covers Google employee access to customer data. (3) Cloud Logging with retention: Logs must be retained for the required period (GDPR doesn't specify a fixed period but requires demonstrability). This combination covers both customer-initiated and provider-initiated access.\n\nElimination: A is incorrect: Cloud Armor and VPC Firewall logs capture network security events, not data access events. C is incorrect: Cloud DLP scans and redacts data; BigQuery audit is only one service. D is incorrect: Secret Manager and KMS logs cover key/secret operations, not general data access.",
+  "options": {
+   "A": "Cloud Armor + VPC Firewall logs.",
+   "B": "Cloud Audit Logs (Data Access enabled for all relevant services) + Access Transparency Logs, stored in Cloud Logging with appropriate retention.",
+   "C": "Cloud DLP + BigQuery audit.",
+   "D": "Secret Manager + Cloud KMS audit logs."
+  }
+ },
+ {
+  "id": "S5-095",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A regulation requires that audit logs must be immutable and retained for 7 years. How do you implement this in Google Cloud?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Storage with a locked retention policy implements WORM (Write Once, Read Many) storage, which is the standard approach for tamper-proof log retention. A locked retention policy prevents objects from being deleted or modified for the retention period (7 years). Once locked, even the bucket owner or Organization Admin cannot delete objects before the retention period expires. This provides the cryptographic/policy guarantee of log immutability required by many compliance frameworks.\n\nElimination: A is incorrect: Cloud SQL with row-level locking prevents concurrent writes but doesn't provide the immutability guarantee needed for compliance log retention. C is incorrect: BigQuery row-level access control restricts who can read data but doesn't prevent deletion or modification by administrators. D is incorrect: Cloud Logging standard retention settings can be modified by administrators; the retention period is not locked/immutable in the WORM sense.",
+  "options": {
+   "A": "Store logs in Cloud SQL with row-level locking.",
+   "B": "Export logs to a Cloud Storage bucket configured with a locked retention policy (WORM - Write Once, Read Many) set to 7 years.",
+   "C": "Store logs in BigQuery with row-level access control.",
+   "D": "Keep logs in Cloud Logging with standard retention set to 7 years."
+  }
+ },
+ {
+  "id": "S5-096",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "A financial services company maps their compliance requirement 'Prevent lateral movement within the cloud' to Google Cloud controls. Which control best addresses this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Lateral movement in cloud contexts means an attacker (or authorized but malicious insider) moving from a compromised resource/project to access sensitive data in other projects. VPC Service Controls creates service perimeters around groups of projects, restricting API-level data movement between projects. Even if an attacker has credentials for one project, they cannot access data in a protected project outside the perimeter. This directly prevents lateral movement at the data plane.\n\nElimination: A is incorrect: Cloud Armor WAF protects web applications from external HTTP attacks (like XSS, SQLi), not lateral movement between internal cloud projects. C is incorrect: Cloud HSM manages encryption keys; it doesn't prevent lateral movement between projects. D is incorrect: IAP controls user access to internal applications based on identity and context—it doesn't create data movement boundaries between projects.",
+  "options": {
+   "A": "Cloud Armor WAF rules.",
+   "B": "VPC Service Controls creating service perimeters around sensitive projects.",
+   "C": "Cloud HSM for key management.",
+   "D": "Identity-Aware Proxy."
+  }
+ },
+ {
+  "id": "S5-097",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A compliance requirement states: 'All cryptographic keys must use FIPS 140-2 Level 3 validated hardware.' Which Google Cloud key management service meets this requirement?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud HSM (Hardware Security Module) uses FIPS 140-2 Level 3 validated hardware modules to protect key material. Level 3 validation includes physical security mechanisms to prevent tamper and evidence of tampering. Cloud KMS software keys are FIPS 140-2 Level 1 (software only). Cloud HSM is the GCP answer when hardware-validated key storage is required by compliance frameworks like FedRAMP High, NIST 800-53 at high impact, and DoD IL4+.\n\nElimination: A is incorrect: Cloud KMS with software keys uses FIPS 140-2 Level 1 validated software—not Level 3 hardware. B is incorrect: CSEK provides key supply but uses GCP software/hardware infrastructure; it doesn't guarantee FIPS L3 hardware key protection. D is incorrect: Default Google encryption uses Google-managed keys without any customer-specified FIPS L3 guarantee.",
+  "options": {
+   "A": "Cloud KMS with software keys.",
+   "B": "CSEK (Customer-Supplied Encryption Keys).",
+   "C": "Cloud HSM (Hardware Security Module).",
+   "D": "Default Google Encryption."
+  }
+ },
+ {
+  "id": "S5-098",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "A company's compliance team says: 'We need to prove to auditors that our encryption keys are never handled by Google employees.' Which configuration provides the strongest technical guarantee of this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud EKM with customer-controlled external HSM provides the strongest guarantee that Google employees never handle key material. With EKM: (1) Key material never enters Google Cloud systems, (2) All cryptographic operations require a network call to the customer's external HSM, (3) The customer physically controls the HSM hardware. With Cloud HSM (option A), Google employees operate the HSM hardware; they have physical/logical access for maintenance, even if policy controls exist. Only EKM achieves true 'out of Google's hands' key management.\n\nElimination: A is incorrect: Cloud HSM is operated by Google; while keys are protected by hardware, Google employees manage the HSM infrastructure. B is incorrect: Cloud KMS software keys are managed by Google infrastructure; key material is on Google systems. D is incorrect: Default encryption uses Google-managed keys that Google employees can theoretically access.",
+  "options": {
+   "A": "CMEK with Cloud HSM.",
+   "B": "CMEK with Cloud KMS software keys.",
+   "C": "Cloud EKM with keys stored in an on-premises HSM that the customer controls.",
+   "D": "Default Google encryption with access transparency enabled."
+  }
+ },
+ {
+  "id": "S5-099",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "easy",
+  "question": "Your compliance team needs a single document that maps each compliance requirement from your regulatory framework (e.g., ISO 27001) to specific Google Cloud controls and Google's responsibilities. What is this type of document called?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A Shared Responsibility Matrix (also called a Control Mapping Matrix or Responsibility Matrix) is the document that maps regulatory requirements to specific parties (Google vs. Customer) and specific technical controls. For each ISO 27001 control or NIST 800-53 control, it specifies: Is this Google's responsibility, the customer's, or shared? What specific Google Cloud service implements this control? This is the standard compliance documentation artifact for cloud environments.\n\nElimination: A is incorrect: An SLA defines uptime commitments and remedies; it doesn't map compliance requirements to controls. C is incorrect: A DPA is a legal contract about how personal data is processed; it's a privacy document, not a control mapping document. D is incorrect: An Incident Response Plan defines procedures for security incidents; it's not a requirement-to-control mapping document.",
+  "options": {
+   "A": "Service Level Agreement (SLA).",
+   "B": "A Shared Responsibility Matrix or Control Mapping Matrix.",
+   "C": "A Data Processing Agreement (DPA).",
+   "D": "A Security Incident Response Plan."
+  }
+ },
+ {
+  "id": "S5-100",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "hard",
+  "question": "A healthcare company stores ePHI in Cloud SQL (PostgreSQL). They need to ensure that 'no individual database user can access more data than they need for their job function.' Which principle and Google Cloud control addresses this requirement?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This requirement describes the Principle of Least Privilege applied at two levels: (1) IAM Level: Cloud SQL IAM roles control who can connect to and manage the Cloud SQL instance (e.g., cloudsql.client vs. cloudsql.admin). (2) Database Level: Within PostgreSQL, GRANT and REVOKE SQL commands control which database users have SELECT, INSERT, UPDATE, DELETE permissions on specific tables/schemas. Both levels must be implemented for proper least privilege—IAM controls instance access, and PostgreSQL controls data access within the instance.\n\nElimination: B is incorrect: Defense in depth and network controls (Armor, Firewall) don't implement per-user data access restrictions within the database. C is incorrect: IAP is for web application access control; it doesn't integrate with Cloud SQL to provide per-user database data access controls. D is incorrect: Cloud DLP scans and redacts sensitive data patterns; it doesn't control which users can access which data in a database.",
+  "options": {
+   "A": "Least Privilege—implemented via IAM roles on the Cloud SQL instance AND database-level permissions (GRANT/REVOKE) within PostgreSQL.",
+   "B": "Defense in Depth—implemented via Cloud Armor and VPC Firewall.",
+   "C": "Zero Trust—implemented via Identity-Aware Proxy on Cloud SQL.",
+   "D": "Data Loss Prevention—implemented via Cloud DLP scanning the database."
+  }
+ },
+ {
+  "id": "S5-101",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "hard",
+  "question": "A company is pursuing FedRAMP Moderate authorization for their SaaS product hosted on Google Cloud. They are building their System Security Plan (SSP). Which Google Cloud document should they reference to understand which NIST 800-53 controls Google is responsible for versus the customer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For FedRAMP authorization, the key document is the Customer Responsibility Matrix (CRM), which Google provides as part of their FedRAMP Authorization package. The CRM lists each NIST 800-53 control and specifies whether Google is responsible, the customer is responsible, or it's shared. This document is the foundation for a customer's SSP (System Security Plan) and tells them exactly what controls they must implement themselves.\n\nElimination: A is incorrect: Terms of Service is a legal agreement, not a security control mapping document. C is incorrect: Pricing documentation is irrelevant to FedRAMP control mapping. D is incorrect: Architecture Center provides general design guidance, not FedRAMP-specific control assignments.",
+  "options": {
+   "A": "Google Cloud Terms of Service.",
+   "B": "Google Cloud's Customer Responsibility Matrix (CRM) or Shared Responsibility Guide for FedRAMP.",
+   "C": "Google Cloud Pricing Documentation.",
+   "D": "Google Cloud Architecture Center."
+  }
+ }
+]

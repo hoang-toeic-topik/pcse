@@ -1,0 +1,141 @@
+{
+  "id": "M03-Q42",
+  "subdomain": "5.1",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty xử lý dữ liệu thẻ thanh toán và cần chứng minh tuân thủ PCI-DSS Requirement 10: 'Ghi log và giám sát mọi truy cập tới thành phần hệ thống và dữ liệu chủ thẻ.' Dữ liệu chủ thẻ của họ nằm trong một dataset BigQuery. Bộ kiểm soát nào đáp ứng yêu cầu này?",
+  "questionAnalysisVi": {
+    "problem": "Chọn bộ kiểm soát ghi log mọi truy cập dữ liệu chủ thẻ trong BigQuery, bảo vệ toàn vẹn và lưu giữ log đủ lâu.",
+    "constraints": [
+      "Ghi log MỌI truy cập dữ liệu chủ thẻ",
+      "Log phải được bảo vệ khỏi sửa/xoá",
+      "Lưu giữ ít nhất 12 tháng"
+    ],
+    "testedKnowledge": "BigQuery Data Access Audit Logs, aggregated sink và Bucket Lock cho lưu trữ bất biến."
+  },
+  "keywords": [
+    {
+      "term": "PCI-DSS Requirement 10",
+      "noteVi": "→ log truy cập, bảo vệ log, lưu giữ ≥ 1 năm"
+    },
+    {
+      "term": "Log and monitor all access",
+      "noteVi": "→ Data Access Audit Logs"
+    },
+    {
+      "term": "cardholder data",
+      "noteVi": "→ dữ liệu trong BigQuery dataset"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: Data Access Audit Logs ghi mọi truy vấn/đọc/ghi bảng kèm danh tính; aggregated sink chuyển log tới bucket Cloud Storage có retention policy bị khoá hơn 1 năm, đảm bảo log không bị sửa/xoá và lưu đủ thời hạn PCI.",
+      "whenToUse": "Khi cần đáp ứng yêu cầu ghi log và lưu giữ log bất biến của PCI-DSS, HIPAA hoặc SOX."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai vì metric Cloud Monitoring chỉ là số liệu tổng hợp, không ghi từng lần truy cập kèm danh tính người dùng.",
+      "whenToUse": "Phù hợp để phát hiện bất thường về khối lượng truy vấn như một lớp giám sát bổ sung."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì hệ thống ticket thủ công không phải là log truy cập tự động, không chứng minh truy cập thực tế đã diễn ra.",
+      "whenToUse": "Phù hợp như quy trình phê duyệt truy cập (access request), bổ sung cho log."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì BigQuery không có tính năng 'Compliance Mode' tự động đáp ứng PCI-DSS.",
+      "whenToUse": "Không có tình huống thực; tuân thủ là trách nhiệm chung, khách hàng phải tự cấu hình kiểm soát."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Data Access Audit Logs của BigQuery ghi truy vấn và truy cập bảng.",
+    "PCI-DSS yêu cầu lưu log ít nhất 12 tháng, 3 tháng gần nhất truy cập được ngay.",
+    "Bucket Lock khoá retention policy, không thể rút ngắn hay xoá object trước hạn.",
+    "Aggregated sink ở cấp organization/folder thu log của nhiều project."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Monitoring metrics vs Audit Logs",
+      "differenceVi": "Metrics là số liệu tổng hợp; audit logs là bản ghi từng sự kiện kèm danh tính."
+    },
+    {
+      "services": "Retention policy vs Bucket Lock",
+      "differenceVi": "Retention policy có thể sửa; Bucket Lock khoá vĩnh viễn policy đó."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi PCI Requirement 10 / ghi log truy cập dữ liệu nhạy cảm.",
+    "eliminationKeywords": [
+      "Compliance Mode → không tồn tại",
+      "metrics → không có danh tính"
+    ],
+    "traps": [
+      "Nhầm giám sát tổng hợp với audit trail"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Audit trail cho dữ liệu chủ thẻ",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng truy vấn",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "BigQuery dataset",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Data Access Audit Logs",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Aggregated log sink",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Bucket khoá retention > 1 năm",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "BigQuery audit logs",
+      "url": "https://cloud.google.com/bigquery/docs/reference/auditlogs"
+    },
+    {
+      "title": "Bucket Lock",
+      "url": "https://cloud.google.com/storage/docs/bucket-lock"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Google Cloud không có tính năng 'log integrity validation' riêng như một số nhà cung cấp khác; tính toàn vẹn đạt được nhờ Bucket Lock. Đáp án A vẫn là lựa chọn đúng."
+  }
+}

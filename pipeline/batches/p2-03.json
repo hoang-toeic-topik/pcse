@@ -1,0 +1,480 @@
+[
+ {
+  "id": "M03-Q02",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "An organization's security policy requires that all GCP service accounts used by production workloads must have their keys rotated every 30 days. The security team wants to automatically detect any SA key that is more than 30 days old and trigger an alert. There are over 200 production service accounts across 50 projects. Which approach scales to this requirement?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Cloud Asset Inventory tracks service account key metadata including creation time across the organization. Exporting to BigQuery and running scheduled queries to identify keys older than 30 days scales across hundreds of accounts across any number of projects. A is wrong: Per-project API calls have rate limiting concerns. B is wrong: SCC's built-in detector uses a 90-day threshold, not 30 days. D is wrong: GCP does NOT have an automatic SA key rotation feature.",
+  "options": {
+   "A": "Write a Cloud Function triggered daily that calls the IAM API for each project to list service account keys and their creation times, then publishes an alert to Pub/Sub for keys older than 30 days.",
+   "B": "Enable SCC Security Health Analytics — it includes a built-in detector for service account keys older than 90 days called 'Service account key not rotated'.",
+   "C": "Use Cloud Asset Inventory to export SA key metadata across the organization, query using a scheduled BigQuery job filtering for 'validAfterTime' older than 30 days, and route results to a Cloud Monitoring custom metric for alerting.",
+   "D": "Enable IAM's automatic key rotation feature in the GCP Console settings, which automatically rotates all SA keys every 30 days."
+  }
+ },
+ {
+  "id": "M03-Q03",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A multinational company has a GCP organization with projects in multiple regions. Their European subsidiary requires that IAM administrators managing the European projects can ONLY grant roles that have been pre-approved by the central security team. Non-approved roles must be blocked even if the administrator has roles/iam.admin. Which mechanism enforces this allowlist of grantable roles?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: IAM Deny Policies can deny 'iam.bindings.create' for roles not in an approved list, even if the principal has iam.setIamPolicy. A is wrong: Denying 'iam.roles.create' only prevents CREATING new custom roles. B is wrong: 'iam.allowedPolicyMemberDomains' restricts which DOMAINS can be added as IAM members — it doesn't restrict which ROLES can be granted. D is wrong: roles/resourcemanager.projectIamAdmin doesn't restrict which roles can be granted.",
+  "options": {
+   "A": "Create an IAM Deny Policy that denies the 'iam.roles.create' permission for European project admins, preventing them from creating custom roles.",
+   "B": "Use an Organization Policy custom constraint that restricts the 'iam.allowedPolicyMemberDomains' to European accounts only.",
+   "C": "Use an IAM Deny Policy that denies 'iam.bindings.create' for all roles NOT in the approved list for the European admins' user accounts, applied at the European folder level.",
+   "D": "Restrict the European admins to the roles/resourcemanager.projectIamAdmin role, which limits which roles they can grant to those already on the project."
+  }
+ },
+ {
+  "id": "M03-Q04",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company has a GCP project with a default compute service account that has been granted roles/editor. A new security engineer discovers that a Compute Engine VM is using this service account and the VM is accessible from the internet via SSH. What is the MINIMUM set of remediations to address the security risk posed by this configuration?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: The two risk vectors are (1) over-privileged service account (roles/editor is massive blast radius) and (2) internet SSH exposure. A addresses both: replacing roles/editor with a least-privilege role AND removing the external IP or restricting SSH. B is wrong: A new SA with the same roles/editor still has the over-privilege problem. C is wrong: Cloud Armor protects HTTP(S) load balancers, not SSH on port 22. D is wrong: Moving to a private subnet reduces SSH exposure but leaves roles/editor intact.",
+  "options": {
+   "A": "Revoke roles/editor from the default compute service account and replace with a least-privilege custom role. Remove the VM's external IP address or restrict SSH firewall rules to specific IPs only.",
+   "B": "Delete the default compute service account and create a new one with the same roles/editor permission.",
+   "C": "Enable Cloud Armor on the VM to prevent unauthorized SSH access, and keep roles/editor for operational simplicity.",
+   "D": "Migrate the VM to a private subnet with no external IP and keep the default compute SA with roles/editor since it won't be reachable from the internet."
+  }
+ },
+ {
+  "id": "M03-Q05",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses multiple GCP folders to organize projects by environment (prod, staging, dev). They want to implement a Just-In-Time (JIT) access model for production: engineers cannot have permanent access to prod resources but can request temporary elevated access for specific tasks. The access must be time-limited and auditable. Which TWO capabilities together implement this?",
+  "correctAnswers": [
+   "A",
+   "C"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: PAM is specifically designed for JIT access — eligible principals can REQUEST a temporary role grant with approval, set a maximum duration, and the grant automatically expires. C is correct: Cloud Audit Logs capture all IAM operations — every PAM-issued grant and expiration event is logged in Admin Activity Audit Logs, providing the complete audit trail. B is wrong: IAM Conditions with time-of-day restrictions provide persistent access during permitted hours but don't require per-request elevation. D is wrong: VPC-SC with access levels enforces device posture but doesn't implement JIT role grant mechanisms.",
+  "options": {
+   "A": "Privileged Access Manager (PAM) entitlements configured for the prod folder, allowing eligible engineers to request temporary role grants with approval workflows and automatic expiration.",
+   "B": "IAM Conditions on role bindings in prod that restrict access to office hours only (9am-5pm weekdays), automatically blocking access outside those hours.",
+   "C": "Cloud Audit Logs capturing all IAM grant and revoke operations in the prod folder, providing the required audit trail for temporary access grants.",
+   "D": "VPC Service Controls perimeter around prod projects requiring engineers to use an access level from a managed device before accessing any resources."
+  }
+ },
+ {
+  "id": "M03-Q06",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A security team is reviewing IAM policies and discovers that a Cloud Run service's identity (service account) has been granted roles/cloudsql.client at the project level. The service only needs to access ONE specific Cloud SQL instance. How should this be restricted to follow least privilege?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: IAM roles can be granted at the resource level for resources that support it. Cloud SQL instances support resource-level IAM bindings — granting roles/cloudsql.client on the specific instance limits the service account to only that one Cloud SQL instance. A is wrong: roles/cloudsql.viewer provides read-only metadata access but doesn't allow database connections. D is wrong: VPC-SC restricts which services can be called from within a perimeter, not which specific resources a service account can access.",
+  "options": {
+   "A": "Replace roles/cloudsql.client at the project level with roles/cloudsql.viewer, which is more restrictive than client.",
+   "B": "Keep roles/cloudsql.client at the project level but add an IAM Condition restricting the binding to the specific Cloud SQL instance resource name.",
+   "C": "Remove roles/cloudsql.client from the project level. Grant roles/cloudsql.client on the SPECIFIC Cloud SQL instance resource, scoping access to only that instance.",
+   "D": "Use VPC Service Controls to restrict the Cloud Run service to only access the specific Cloud SQL instance's private IP."
+  }
+ },
+ {
+  "id": "M03-Q07",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to prevent any developer from accidentally making a Cloud Storage bucket publicly accessible (allUsers or allAuthenticatedUsers). This must be enforced as a preventive control across all current and future projects in the organization. Which approach achieves this?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: The 'storage.publicAccessPrevention' Org Policy constraint blocks all attempts to grant bucket-level IAM roles to allUsers or allAuthenticatedUsers across all current and future projects. B is wrong: A Cloud Function that removes allUsers bindings within 5 minutes is a detective+reactive control, not preventive. C is wrong: Restricting roles/storage.admin doesn't prevent developers with existing bucket-level access from adding allUsers bindings. D is wrong: Uniform bucket-level access disables legacy ACLs but does NOT prevent adding IAM bindings for allUsers.",
+  "options": {
+   "A": "Enable the 'storage.publicAccessPrevention' Organization Policy constraint at the organization level. This blocks any attempt to grant IAM roles to allUsers or allAuthenticatedUsers on any GCS bucket.",
+   "B": "Create a Cloud Function triggered by Cloud Storage bucket IAM change events that automatically removes allUsers bindings within 5 minutes.",
+   "C": "Grant only the security team roles/storage.admin across the organization so only they can modify bucket IAM policies.",
+   "D": "Enable uniform bucket-level access on all buckets, which prevents ACLs but still allows IAM bindings to allUsers."
+  }
+ },
+ {
+  "id": "M03-Q08",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company needs to grant an external security auditor read-only access to all GCP resources and configurations across their organization for a compliance audit. The auditor has a Google account. The audit will last 2 weeks. What is the MOST appropriate, secure, and least-privilege configuration?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: roles/iam.securityReviewer provides read access to IAM policies and security configurations without granting access to resource DATA. Adding a time-bound IAM Condition automatically expires the binding after 2 weeks without requiring manual removal. This is least-privilege (read security config, not data) with automatic time-bounding. A is wrong: roles/viewer at the org level grants read access to DATA across all resources — more permissive than needed. D is wrong: Creating a project with copied resources is operationally impractical for an org-wide audit.",
+  "options": {
+   "A": "Grant the auditor roles/viewer at the organization level for the 2-week period, then manually remove it after.",
+   "B": "Create a PAM entitlement for roles/viewer at the organization level with a 14-day maximum grant duration, allowing the auditor to activate the access themselves with no approval required.",
+   "C": "Grant the auditor roles/iam.securityReviewer at the organization level, which provides read access to IAM policies without access to data. Additionally, use a time-bound IAM Condition (request.time < '2-weeks-from-now') on the binding.",
+   "D": "Create a temporary GCP project for the auditor with roles/viewer scoped to that project, and share resources via resource copies."
+  }
+ },
+ {
+  "id": "M03-Q09",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A regulated financial company requires that no GCP service account key can be created by anyone except the central platform team, even though individual project teams have roles/iam.serviceAccountAdmin on their own projects. Which mechanism prevents project teams from creating SA keys while still allowing them to manage service accounts?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The 'iam.disableServiceAccountKeyCreation' Organization Policy constraint is specifically designed to block service account key creation. Even principals with roles/iam.serviceAccountAdmin cannot create SA keys when this constraint is active. A is wrong: roles/iam.serviceAccountAdmin DOES include iam.serviceAccountKeys.create — roles are fixed sets. D is wrong: 2SV applies to user authentication, not to blocking specific API operations.",
+  "options": {
+   "A": "Grant project teams the roles/iam.serviceAccountAdmin role without the 'iam.serviceAccountKeys.create' permission — this role implicitly excludes key creation.",
+   "B": "Apply an Organization Policy constraint 'iam.disableServiceAccountKeyCreation' at the folder or organization level. This blocks all SA key creation from all principals except those explicitly exempted.",
+   "C": "Use an IAM Deny Policy at the organization level that denies 'iam.serviceAccountKeys.create' for all principals EXCEPT the platform team's service account.",
+   "D": "Enable 2-Step Verification requirements for all users, which blocks programmatic SA key creation from the gcloud CLI."
+  }
+ },
+ {
+  "id": "M03-Q10",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company is migrating from using individual IAM bindings per developer to using Google Groups for IAM management. They want to verify that after the migration, no individual user email addresses appear in any IAM binding at the project level or above — all bindings should reference groups or service accounts only. Which tool provides this verification most efficiently?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Asset Inventory can export IAM policy assets across the entire organization with a single API call. The exported data can be queried to filter for IAM bindings where the member field starts with 'user:' (individual Google accounts). A is wrong: Manual console review is not scalable. C is wrong: SCC doesn't have a specific built-in detector for 'user account in IAM policy binding' as a general finding. D is wrong: 'gcloud organizations get-iam-policy' only retrieves org-level bindings.",
+  "options": {
+   "A": "Manually review the IAM policies in the Cloud Console for each project.",
+   "B": "Use Cloud Asset Inventory to export all IAM policy assets across the organization and write a query filtering for bindings where the member type is 'user:' rather than 'group:' or 'serviceAccount:'.",
+   "C": "Use Security Command Center to generate a 'User account in IAM policy' finding for all user-type bindings.",
+   "D": "Run 'gcloud organizations get-iam-policy' and filter the output for user: prefixes in the binding members."
+  }
+ },
+ {
+  "id": "M03-Q11",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is planning to use GCP's VPC Service Controls for their production environment. Before implementing, the security architect needs to understand the behavior of VPC-SC. Which TWO of the following statements about VPC Service Controls are TRUE?",
+  "correctAnswers": [
+   "A",
+   "C"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is TRUE: VPC-SC perimeters restrict access to Google APIs based on WHERE the request comes from (VPC network) and WHO is making it (identity-based access using Access Levels). B is FALSE: VPC-SC significantly reduces exfiltration risks but doesn't prevent ALL data exfiltration. C is TRUE: VPC-SC works at the GCP control plane/API level — it doesn't provide encryption or protect against in-VM data access. D is FALSE: VPC-SC and IAM are complementary, not substitutes. Both are evaluated.",
+  "options": {
+   "A": "VPC Service Controls perimeters can restrict access to Google-managed services (like BigQuery, Cloud Storage) based on the source network (VPC) or the identity of the requester.",
+   "B": "VPC Service Controls prevent all data exfiltration from within the perimeter — any request to copy data to a location outside the perimeter will be blocked by the VPC-SC API.",
+   "C": "VPC Service Controls work at the GCP API level — they restrict which identities and network contexts can call GCP service APIs, they do not encrypt data or protect against OS-level access.",
+   "D": "VPC Service Controls replace the need for IAM — if a resource is inside a perimeter, IAM permissions are no longer checked for access."
+  }
+ },
+ {
+  "id": "M03-Q12",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company runs a GKE cluster in a project. A security review finds that the GKE nodes are using the default compute service account with the 'cloud-platform' OAuth scope. This gives nodes overly broad access to GCP APIs. What is the correct remediation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The correct approach is to use a dedicated, minimally-privileged service account for GKE nodes. The node SA only needs specific roles: logWriter, metricWriter, and objectViewer for image pulls. A is wrong: Changing scopes alone still uses the default compute SA — using a least-privilege dedicated SA (B) is the recommended practice. C is wrong: Enabling GKE Workload Identity allows PODS to use dedicated GCP SAs, but it doesn't automatically change the node pool's SA or scopes. D is wrong: Blocking metadata server access via NetworkPolicy breaks Workload Identity and other legitimate node operations.",
+  "options": {
+   "A": "Remove the 'cloud-platform' OAuth scope from the node pool and replace with specific scopes like 'storage.read_only' and 'logging.write'.",
+   "B": "Create a dedicated service account for the GKE node pool with only the minimum required permissions (roles/logging.logWriter, roles/monitoring.metricWriter, roles/storage.objectViewer for container image pulls). Configure the node pool to use this SA instead of the default compute SA.",
+   "C": "Enable GKE Workload Identity on the cluster, which automatically disables the 'cloud-platform' scope on all nodes.",
+   "D": "Apply a Kubernetes NetworkPolicy that restricts pod access to the metadata server (169.254.169.254), preventing pods from obtaining the node SA credentials."
+  }
+ },
+ {
+  "id": "M03-Q13",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company needs to allow a data analytics partner company to run BigQuery jobs in the company's GCP project and access specific datasets. The partner uses their own GCP organization. The company's security team wants to grant access using the partner company's Google Groups rather than individual accounts. Which approach correctly establishes this cross-organization access?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: IAM supports granting access to Google Groups from ANY Google domain, including groups from different GCP organizations. The partner company's Google Group can be added as an IAM member with roles/bigquery.dataViewer on specific datasets and roles/bigquery.jobUser at the project level. A is wrong: Sharing SA keys is insecure. C is wrong: VPC Peering is for network-level connectivity — BigQuery is a serverless API, not accessed via VPC. D is wrong: Workforce Identity Federation is for federating external IdPs (non-Google) for human users.",
+  "options": {
+   "A": "The partner company shares their service account key with the company, which imports it and grants it access to the specific BigQuery datasets.",
+   "B": "Grant the partner company's Google Group roles/bigquery.dataViewer on the specific datasets and roles/bigquery.jobUser at the project level in the company's project.",
+   "C": "Create a VPC peering connection between the two organizations' GCP environments so the partner can access BigQuery through the peered network.",
+   "D": "Use Workforce Identity Federation to federate the partner company's entire GCP organization with the company's organization."
+  }
+ },
+ {
+  "id": "M03-Q14",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A healthcare company processes PHI data using Cloud Dataflow pipelines. Each pipeline runs as a dedicated service account. The security team discovers that all pipeline service accounts share the same Cloud KMS key for encrypting output data. A separation of duties requirement mandates that each pipeline's encrypted data can only be decrypted by that specific pipeline's SA. How should the key management be restructured?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud KMS supports resource-level IAM bindings at the individual key level within a keyring. By creating one key per pipeline and granting each pipeline SA roles/cloudkms.cryptoKeyEncrypterDecrypter only on its specific key, decryption is restricted to the appropriate SA. B is wrong: IAM Conditions on KMS keys cannot restrict by 'which SA originally encrypted this data.' C is wrong: For long-term data encryption, CSEK is operationally complex. D is wrong: Separate projects per pipeline is operationally excessive.",
+  "options": {
+   "A": "Create one Cloud KMS keyring with multiple keys (one per pipeline). Grant each pipeline's SA roles/cloudkms.cryptoKeyEncrypterDecrypter on ONLY its specific key in the keyring.",
+   "B": "Use a single Cloud KMS key but add IAM Conditions to restrict each SA to only decrypt data it encrypted, based on the encryption timestamp.",
+   "C": "Use CSEK where each pipeline generates its own ephemeral key at runtime, encrypting output without using Cloud KMS.",
+   "D": "Create a separate Cloud KMS keyring per pipeline SA, each in a different GCP project to ensure isolation."
+  }
+ },
+ {
+  "id": "M03-Q15",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company has a 3-tier web application running in GCP. The web tier VMs need to download software packages from the internet during startup, but should NOT be accessible from the internet themselves. The VMs do not have external IP addresses. Which configuration allows one-way outbound internet access?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud NAT allows VMs without external IP addresses to initiate outbound connections to the internet while preventing any internet host from initiating inbound connections to the VMs. A is wrong: Assigning external IPs makes the VMs reachable from the internet. C is wrong: Without Cloud NAT and without external IPs, VMs cannot reach the internet at all, regardless of firewall rules. D is wrong: Private Google Access only allows VMs without external IPs to reach Google APIs — NOT general internet access to apt repositories.",
+  "options": {
+   "A": "Assign external IP addresses to the VMs and configure egress-only firewall rules to block inbound connections.",
+   "B": "Deploy a Cloud NAT gateway in the VPC. Configure NAT to translate the VMs' private IPs for egress traffic. VMs can reach the internet for outbound connections, but the internet cannot initiate inbound connections to the VMs since they have no external IPs.",
+   "C": "Create an egress firewall rule allowing all outbound traffic and an ingress firewall rule denying all inbound traffic. No external IPs or NAT are needed.",
+   "D": "Configure Private Google Access on the subnet, which allows VMs without external IPs to reach all internet destinations including apt repositories."
+  }
+ },
+ {
+  "id": "M03-Q16",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A financial services company needs to ensure that traffic between their on-premises trading systems and a Cloud SQL database in GCP is encrypted AND that the latency meets sub-10ms SLA requirements. The current HA VPN connection has inconsistent latency of 15-25ms. What is the BEST solution?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Dedicated Cloud Interconnect provides a dedicated physical connection with SLAs for latency (typically 1-5ms within a metro area). MACsec encryption provides Layer 2 encryption satisfying the encryption requirement without IPsec overhead. B is wrong: Adding more HA VPN tunnels doesn't reliably reduce latency below 10ms. C is wrong: Cloud CDN caches static web content, not Cloud SQL query results. D is wrong: HA VPN over the internet still has inconsistent latency.",
+  "options": {
+   "A": "Upgrade to Dedicated Cloud Interconnect (10 Gbps) with MACsec encryption enabled on the Interconnect circuit at the Layer 2 level. Dedicated Interconnect provides consistent low latency.",
+   "B": "Deploy additional HA VPN tunnels in parallel (ECMP) to distribute traffic and reduce average latency to under 10ms.",
+   "C": "Use Cloud CDN to cache Cloud SQL query results closer to the on-premises systems, reducing effective latency.",
+   "D": "Migrate Cloud SQL to a region closer to the on-premises data center and keep the existing HA VPN."
+  }
+ },
+ {
+  "id": "M03-Q17",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is implementing microsegmentation within their GKE cluster. The security requirement is: Service A can call Service B and Service C; Service B can only call Service C; Service C cannot call any other service. No service should have unintended internet egress. Which GKE networking approach enforces this with the LEAST operational overhead?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Kubernetes NetworkPolicies are the native GKE mechanism for pod-level microsegmentation. Using pod selector labels creates the deny-all baseline with specific allow rules. Service B's policy allows ingress only from Service A; Service C's policy allows ingress from A and B; egress NetworkPolicies deny all egress except specific allowed destinations. B is wrong: Separate node pools with firewall rules is expensive and inflexible. C is wrong: Cloud Armor protects external-facing load balancers, not internal pod-to-pod traffic. D is also valid and technically superior, but NetworkPolicies (A) require less operational overhead.",
+  "options": {
+   "A": "Use Kubernetes NetworkPolicies with pod selectors to restrict ingress to each service. Add an egress deny-all NetworkPolicy with specific egress rules per service.",
+   "B": "Deploy each service in a separate GKE node pool and use firewall rules between node pools.",
+   "C": "Use Cloud Armor with per-service security policies to allow and deny inter-service traffic.",
+   "D": "Use service mesh sidecars (Anthos Service Mesh) with L7 mTLS AuthorizationPolicies encoding rules for each service."
+  }
+ },
+ {
+  "id": "M03-Q18",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a public HTTPS web application behind a Global Load Balancer with Cloud Armor. They've noticed that their Cloud Armor WAF rules are blocking some legitimate API requests. They want to safely review ALL rules' effectiveness against real traffic before any rule change takes effect permanently. What is the operational process?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud Armor supports setting individual rules to Preview mode, which logs what the rule WOULD have done without actually enforcing it. By switching all rules to Preview simultaneously, the team can observe all rules' behavior on real production traffic in Cloud Logging and validate correctness. B is wrong: A parallel shadow LB requires creating an entirely separate infrastructure stack. C is wrong: Disabling Cloud Armor entirely exposes the application to attacks. D is wrong: Reviewing one rule at a time is valid but extremely slow for a full audit.",
+  "options": {
+   "A": "Set all existing Cloud Armor rules to 'preview' mode simultaneously. Review Cloud Logging for preview decisions on real traffic. After validating, re-enable enforce mode for confirmed-correct rules.",
+   "B": "Create a parallel 'shadow' load balancer with the new rule configuration and route 5% of traffic to it using traffic splitting.",
+   "C": "Disable Cloud Armor entirely and analyze raw traffic logs to build new rules.",
+   "D": "Set individual rules to 'preview' mode one at a time, validate each rule's behavior on real traffic in Cloud Logging, then switch to 'enforce' before previewing the next rule."
+  }
+ },
+ {
+  "id": "M03-Q19",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has a GCP VPC with several subnets across different regions. They want to enable VPC Flow Logs on all current and future subnets with a minimum 50% sampling rate and a 5-minute aggregation interval, without configuring each subnet individually as new subnets are created. Which approach achieves automated, consistent Flow Log configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: A Cloud Asset Inventory real-time feed detects new resource creation events (including new subnets) within seconds. A Cloud Function triggered by this feed can immediately call the Compute API to enable VPC Flow Logs with the specified parameters (flowSampling=0.5, aggregationInterval=INTERVAL_5_MIN). A is wrong: A monitoring alert that triggers manual configuration has latency and relies on human action. C is wrong: While GCP has org policies for requiring VPC Flow Logs, these policies don't configure specific parameters like sampling rate or aggregation interval. D is wrong: Running Terraform weekly leaves up to 7 days of new subnets without Flow Logs.",
+  "options": {
+   "A": "Create a Cloud Monitoring alerting policy that detects new subnets without Flow Logs and sends a notification to the network team to manually enable them.",
+   "B": "Use a Cloud Asset Inventory real-time feed to detect subnet creation events, and trigger a Cloud Function that automatically calls the Compute API to enable VPC Flow Logs on the new subnet with the required parameters.",
+   "C": "Apply an Organization Policy that enforces VPC Flow Logs with the required sampling rate on all subnets.",
+   "D": "Use Terraform with a for_each loop over all subnets to enable VPC Flow Logs, running the Terraform apply weekly."
+  }
+ },
+ {
+  "id": "M03-Q20",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company is setting up a GCP VPC for a regulated workload. They need to ensure that all DNS queries from VMs in the VPC are resolved through their corporate DNS resolver (on-premises), which has security controls including malicious domain blocking. VMs must NOT use Google's default DNS. Which configuration achieves this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Cloud DNS DNS Server Policies (outbound forwarding policies) allow configuring alternative name servers for a VPC network. When an outbound DNS server policy is applied to a VPC with an on-premises DNS IP specified, DNS queries from VMs are forwarded to the on-premises resolver. A is wrong: A private zone for 'all domains' would be operationally complex. B is wrong: The metadata server provides many services beyond DNS — disabling it would break GCP operations. D is wrong: Blocking UDP 53 to 169.254.169.254 would break DNS for VMs. Per-VM /etc/resolv.conf changes don't scale.",
+  "options": {
+   "A": "Configure a Cloud DNS private zone for all domains pointing to the on-premises DNS resolver IP as the target.",
+   "B": "Disable the Google-managed internal DNS in the VPC settings and set the DHCP custom DNS to 169.254.169.254.",
+   "C": "Configure a Cloud DNS outbound server policy on the VPC, specifying the on-premises DNS server IP as the alternative name server. This routes all DNS queries from VMs in the VPC to the on-premises resolver.",
+   "D": "Create a VPC firewall rule blocking UDP port 53 to 169.254.169.254 and configure each VM's /etc/resolv.conf to point to the on-premises DNS IP."
+  }
+ },
+ {
+  "id": "M03-Q21",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company recently had a security incident where an attacker gained access to a GCE VM and used it to scan other VMs on the same VPC subnet (lateral movement). The security team wants to implement controls that would detect and prevent future lateral movement via network scanning within the same VPC. Which answer provides the BEST complete set of controls?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: This answer combines BOTH a preventive control (VPC firewall rules restricting lateral VM-to-VM communication to only expected application flows) AND a detective control (Cloud IDS detecting scanning signatures). B is wrong: Weekly review of Flow Logs is not real-time detection and provides no prevention. C is wrong: Moving all VMs into separate VPCs eliminates lateral movement opportunities but creates operational complexity. D is wrong: Host-based firewalls can be bypassed if the attacker gains root access — network-level controls (A) are enforced at the hypervisor level.",
+  "options": {
+   "A": "Implement VPC firewall rules with network tags: create an 'internal-deny' egress rule that blocks all VM-to-VM traffic on common scanning ports by default, and an 'allow-specific' ingress rule that only permits expected application traffic between tagged VMs. Additionally, enable Cloud IDS to detect scanning patterns.",
+   "B": "Enable VPC Flow Logs on all subnets and review them weekly for scanning patterns.",
+   "C": "Move all VMs into separate VPCs so they cannot communicate directly.",
+   "D": "Install a host-based firewall (iptables) on each VM to block unauthorized inbound connections."
+  }
+ },
+ {
+  "id": "M03-Q22",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses BigQuery to store financial transaction data. The compliance team requires that specific columns (account_number, ssn) must be tokenized — replaced with a consistent, reversible token — before being visible to analysts, while the original values remain stored and recoverable by the data engineering team. Which DLP approach creates consistent tokens that can be reversed by authorized users?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: DLP Deterministic Encryption (AES-SIV mode) produces a DETERMINISTIC (consistent) ciphertext — the same plaintext always produces the same token with the same key. This means analysts see consistent tokens for the same account_number across all rows and the token is REVERSIBLE by anyone with access to the Cloud KMS key. A is wrong: DLP Redaction replaces values with '[REDACTED]' — not consistent (all values become the same string) and irreversible. C is wrong: Character masking is not reversible. D is wrong: Date-shift transformation applies to dates, not account numbers or SSNs.",
+  "options": {
+   "A": "Cloud DLP Redaction (replace with 'REDACTED') — irreversible but compliant.",
+   "B": "Cloud DLP Crypto-based Tokenization using Deterministic Encryption (AES-SIV) with a Cloud KMS-wrapped key — produces a consistent ciphertext token for each input value that can be reversed by anyone with the KMS key.",
+   "C": "Cloud DLP Character Masking (replace characters with '*') — consistent and shows the pattern.",
+   "D": "Cloud DLP Format-Preserving Tokenization using a date-shift transformation to anonymize date-type columns."
+  }
+ },
+ {
+  "id": "M03-Q23",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company needs to comply with a regulation requiring that any Cloud Storage object containing PCI data must be encrypted with a CMEK key that is rotated at least every 365 days. After a key rotation, new objects must use the new key version. Existing objects should be re-encrypted with the new key version within 30 days. How should this be implemented?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud KMS automatic key rotation creates new key versions on a schedule. After rotation, new objects are automatically encrypted with the new primary key version. HOWEVER, existing objects are NOT automatically re-encrypted — the customer must explicitly run 'gsutil rewrite -k' on existing objects. B is wrong: Existing GCS objects are NOT automatically re-encrypted when the CMEK key rotates — this is a critical misconception. C is wrong: Manually creating a new key doesn't configure automatic rotation. D is wrong: There is no 'Cloud Storage Bucket Trigger' for key rotation events.",
+  "options": {
+   "A": "Enable automatic key rotation on the Cloud KMS key (365-day rotation period). New objects written after rotation use the new key version automatically. For existing objects, run a Cloud Storage rewrite operation (gsutil rewrite -k) on all existing objects within 30 days of the rotation event.",
+   "B": "Enable automatic key rotation on the Cloud KMS key (365-day rotation period). Existing objects are automatically re-encrypted by GCP within 30 days of rotation.",
+   "C": "Manually create a new Cloud KMS key every 365 days. Update the GCS bucket's CMEK key to point to the new key. Existing objects remain encrypted with the old key indefinitely.",
+   "D": "Enable Cloud KMS automatic rotation. Use a Cloud Storage Bucket Trigger to automatically rewrite all objects when the key rotates."
+  }
+ },
+ {
+  "id": "M03-Q24",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Dataproc to run Spark jobs on sensitive healthcare data stored in Cloud Storage. The security team wants to ensure that: (1) Dataproc cluster nodes cannot access any GCP API except Cloud Storage, and (2) The data stored on the Dataproc cluster's local HDFS is encrypted with CMEK. Which configuration elements are needed?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: (1) No external IPs + the cluster SA having only roles/storage.objectViewer ensures cluster nodes cannot call other GCP APIs. The cluster can still reach Cloud Storage via Private Google Access. (2) Specifying a Cloud KMS key in the Dataproc cluster configuration enables CMEK encryption for the cluster's boot disks, data disks, and HDFS local data. B is wrong: VPC-SC alone doesn't provide CMEK for HDFS. C is wrong: Secure boot verifies OS integrity — it doesn't restrict GCP API access or encrypt HDFS data. D is wrong: Confidential VMs encrypt in-use MEMORY (RAM), not disk storage.",
+  "options": {
+   "A": "Enable Dataproc cluster nodes with no external IPs, configure the cluster's SA with only roles/storage.objectViewer, and specify a Cloud KMS key for cluster disk encryption in the Dataproc cluster configuration.",
+   "B": "Deploy the Dataproc cluster inside a VPC-SC perimeter that includes only Cloud Storage, and enable GCP-managed disk encryption.",
+   "C": "Use Dataproc's 'secure boot' option to prevent unauthorized code from running on cluster nodes.",
+   "D": "Deploy the Dataproc cluster on Compute Engine Confidential VMs for in-use encryption of HDFS data."
+  }
+ },
+ {
+  "id": "M03-Q25",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is implementing a data classification system for their GCP environment. They want to automatically apply sensitivity labels to BigQuery tables based on the types of data they contain. The labels should update automatically as table contents change over time. Which GCP service provides this automated classification capability?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud DLP Data Profiles is exactly the service for automated data classification. It continuously scans BigQuery tables at the organization level, applies built-in infoType detectors, and assigns Data Sensitivity and Data Risk scores. These profiles are automatically updated as table contents change. A is wrong: Manual quarterly tagging doesn't scale and doesn't update automatically. C is wrong: A Cloud Function triggered only on table CREATION events misses changes to existing tables. D is wrong: BigQuery Policy Tags are applied at the COLUMN level by humans for access control, not automated data classification.",
+  "options": {
+   "A": "Manually tag BigQuery tables in the Data Catalog UI using custom tags, reviewed quarterly.",
+   "B": "Use Cloud DLP Data Profiles (Discovery) configured at the organization level. DLP automatically scans BigQuery tables, detects sensitive data using infoTypes, and assigns data sensitivity and data risk scores to each table. These profiles update as data changes.",
+   "C": "Write a Cloud Function triggered by BigQuery table creation events that calls the DLP inspectContent API and writes classification tags to Data Catalog.",
+   "D": "Use BigQuery Policy Tags to apply predefined sensitivity levels to columns, reviewed and updated annually by the data governance team."
+  }
+ },
+ {
+  "id": "M03-Q26",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is building a data pipeline: raw data from IoT devices is ingested via Pub/Sub, processed by Dataflow, and stored in BigQuery. The security team wants to ensure the data is protected throughout the pipeline. Which TWO controls ensure end-to-end encryption with customer-managed keys across this pipeline?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Cloud Pub/Sub supports CMEK — specifying a Cloud KMS key encrypts the message data at rest in Pub/Sub with the customer's key. This covers the ingestion layer. B is correct: BigQuery supports CMEK at the dataset level — specifying a Cloud KMS key encrypts all data at rest in BigQuery with the customer's key. This covers the storage layer. C is wrong: Dataflow does NOT automatically inherit the KMS key from Pub/Sub. D is also a valid CMEK control, but the question asks for TWO and A+B are the most direct answers covering the pipeline endpoints.",
+  "options": {
+   "A": "Configure CMEK for the Pub/Sub topic using a Cloud KMS key so that messages at rest in Pub/Sub are encrypted with the customer's key.",
+   "B": "Configure CMEK for the BigQuery dataset using a Cloud KMS key so that data stored in BigQuery is encrypted with the customer's key.",
+   "C": "Enable Dataflow streaming engine encryption, which automatically uses the same KMS key as the source Pub/Sub topic.",
+   "D": "Use Dataflow's 'customerManagedEncryptionKey' parameter to specify a Cloud KMS key for Dataflow's temporary storage and shuffle data."
+  }
+ }
+]

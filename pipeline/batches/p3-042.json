@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-027",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A Dataflow pipeline ingests PII data from Pub/Sub and writes it to BigQuery. You need to inspect and de-identify the data IN REAL TIME before it reaches BigQuery. Which DLP integration pattern is correct?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP Streaming Inspection is performed by calling the Cloud DLP API (specifically the content.inspect or content.deidentify methods) directly within the Dataflow pipeline code. Each data element (message from Pub/Sub) passes through a DLP API call before being written to BigQuery. This ensures PII never enters BigQuery. The pipeline de-identifies (tokenizes/masks) the data and writes only the safe version. This is the 'inspection and transformation in transit' pattern.\n\nElimination: A (Storage Job after BigQuery): Data would already be in BigQuery—PII would exist there even temporarily. This violates the requirement. C (Enable DLP on BigQuery): BigQuery doesn't have an always-on DLP interceptor. DLP scans are scheduled jobs that run after data is written. D (Cloud Logging): Cloud Logging captures log events, not data in transit through pipelines.",
+  "options": {
+   "A": "Schedule a DLP Storage Job on the BigQuery table after data lands",
+   "B": "Call the DLP API (Content.deidentify) within the Dataflow pipeline for each data element",
+   "C": "Enable DLP on the BigQuery dataset",
+   "D": "Use Cloud Logging to capture PII before it hits BigQuery"
+  }
+ },
+ {
+  "id": "S3-028",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What BigQuery IAM role allows a user to run queries and read data from tables, but NOT create or delete datasets/tables?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery Data Viewer (roles/bigquery.dataViewer) grants read access to table data and metadata within a dataset. The user can SELECT from tables. They cannot INSERT, UPDATE, or DELETE data, cannot create or drop tables/datasets. For a user to actually RUN queries, they also need bigquery.jobUser at the project level (to create query jobs). Data Viewer covers the READ permission on data; Job User covers the ability to run jobs.\n\nElimination: A (Admin): Full control—can do everything including IAM management, dataset creation, deletion. B (Data Editor): Extends Viewer to include write permissions—can insert/update/delete data and modify tables. D (Job User): Allows creating and running jobs (queries, loads) but does NOT grant access to read table data. A user needs BOTH Data Viewer AND Job User to run queries on data they can read.",
+  "options": {
+   "A": "roles/bigquery.admin",
+   "B": "roles/bigquery.dataEditor",
+   "C": "roles/bigquery.dataViewer",
+   "D": "roles/bigquery.jobUser"
+  }
+ },
+ {
+  "id": "S3-029",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A user has the BigQuery Data Editor role on a dataset. A Policy Tag is applied to a sensitive column. When the user queries the column, they receive 'Permission Denied.' What additional permission do they need?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery Column-Level Security (CLS) creates a two-factor access requirement. The user needs BOTH: (1) Table access (any of Viewer/Editor/Admin on the dataset or table), AND (2) Policy Tag access via the Data Catalog Fine-Grained Reader role on the specific Policy Tag protecting the column. Having only table access without the Policy Tag role results in 'Permission Denied' for that column. This is by design—CLS is independent of table-level IAM.\n\nElimination: A (BigQuery Admin): BigQuery Admin includes Data Editor capabilities but does NOT automatically bypass Column-Level Security. The Fine-Grained Reader role on the specific Policy Tag is still required. C (Storage Object Viewer): Cloud Storage roles have no relationship to BigQuery column access. D (Remove the tag): Removing the Policy Tag would eliminate the column protection entirely, not grant access.",
+  "options": {
+   "A": "BigQuery Admin role",
+   "B": "Data Catalog Fine-Grained Reader role on the specific Policy Tag",
+   "C": "Storage Object Viewer role",
+   "D": "The column must be removed from the Policy Tag"
+  }
+ },
+ {
+  "id": "S3-030",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is a Cloud DLP Data Profile and what does it provide?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Data Profiles (part of the Discovery feature) provide automatic, continuous scanning of data assets across an organization. They generate a per-table/per-bucket risk score (sensitivity level, data risk level) and findings summary. Data Profiles integrate with Security Command Center, where findings can trigger alerts. They answer the question 'where is our sensitive data?' at scale, without manually configuring individual DLP jobs for every asset.\n\nElimination: A (Deidentify template): That's a Cloud DLP Deidentify Template—not a Data Profile. C (Log of API calls): Cloud Audit Logs capture DLP API calls. Data Profiles contain scan findings, not call logs. D (Custom InfoType): Custom InfoTypes are defined in Inspection Configurations, not Data Profiles.",
+  "options": {
+   "A": "A template of de-identification transformations to apply to sensitive data",
+   "B": "An automated, organization-wide scan that generates a risk summary for each GCS bucket and BigQuery table",
+   "C": "A log of all DLP API calls made in a project",
+   "D": "A custom InfoType definition for proprietary data formats"
+  }
+ },
+ {
+  "id": "S3-031",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "You want to allow users to access a GCS bucket ONLY when they are connecting from the corporate VPN IP range (203.0.113.0/24). Which is the CORRECT mechanism?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IAM Conditions support attribute-based access control, including 'request.ip' which allows restricting access to specific IP ranges. You configure the IAM binding on the bucket (e.g., grant Storage Object Viewer) with a condition expression: 'request.ip in [\"203.0.113.0/24\"]'. This makes the IAM grant effective ONLY when the request originates from that IP range. For broader service-level perimeters, VPC Service Controls with Access Levels (which also support IP conditions) is the more scalable solution.\n\nElimination: A (VPC Firewall): Firewall rules control VM-to-VM traffic within a VPC. They don't control access to GCS API endpoints from external clients. C (Cloud Armor): Cloud Armor protects HTTP(S) Load Balancers—not GCS API endpoints directly. D (UBLA with network ACL): UBLA disables ACLs; it doesn't add network-level restrictions. 'Network ACL' is not a GCS feature.",
+  "options": {
+   "A": "VPC Firewall Rule blocking all other IPs",
+   "B": "IAM Condition with request.ip attribute on the bucket IAM binding",
+   "C": "Cloud Armor policy on the bucket",
+   "D": "UBLA with network ACL"
+  }
+ },
+ {
+  "id": "S3-032",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "COMPARE: For a medical dataset, you need Patient IDs replaced such that: (1) the same Patient ID always maps to the same token, (2) different Patient IDs map to different tokens (no collisions), and (3) the research team can join across tables using these tokens. Which DLP method is OPTIMAL?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Deterministic Encryption (CryptoDeterministicConfig) produces: (1) Consistent output—same input always yields the same token (deterministic = consistent = joinable across tables), (2) Bijective mapping—different inputs yield different tokens (no collisions), (3) Reversible—can be decrypted by someone with the key. This satisfies all three requirements. A research team can JOIN Table A (with tokenized Patient IDs) and Table B (also tokenized Patient IDs) without knowing the real identities. Only the key holder can reverse-map.\n\nElimination: A (Redaction): Irreversible, no determinism. Two Patient IDs would both become [REDACTED]—unusable for joining. B (Masking): Character masking (****-1234) may cause collisions (Patient IDs ending in the same digits would mask identically) and is irreversible. D (Date Shifting): Only for dates, not IDs, and doesn't produce deterministic tokens.",
+  "options": {
+   "A": "Redaction",
+   "B": "Masking with character substitution",
+   "C": "Deterministic Encryption (Token preserving order, no collision) using CryptoDeterministicConfig",
+   "D": "Date Shifting"
+  }
+ },
+ {
+  "id": "S3-033",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A Cloud Function is using Secret Manager to access a database password. A new password version has been created due to rotation. The function is still using the old version. How should the function be configured to automatically use the latest version?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager provides a 'latest' version alias that always resolves to the most recently added active version. When a function references 'projects/PROJECT/secrets/db-password/versions/latest', it automatically picks up new secret versions without any code changes. This is the recommended pattern for frequently rotated secrets. Pinning to a specific version number (e.g., versions/3) means the function uses that version forever until updated.\n\nElimination: A (Delete old version): Deleting a version immediately breaks any code still using that version. This should be done only after confirming all consumers have migrated. C (Redeploy for every rotation): Defeats the purpose of automatic rotation—operationally expensive and error-prone. D (Cloud Scheduler + env var): Environment variables are insecure for secrets, and this pattern would still require a redeployment.",
+  "options": {
+   "A": "Delete the old version so the function falls back to the new one",
+   "B": "Configure the function to reference the secret using the 'latest' alias instead of a specific version number",
+   "C": "Redeploy the function every time the secret is rotated",
+   "D": "Use Cloud Scheduler to update the function's environment variable"
+  }
+ },
+ {
+  "id": "S3-034",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "An analyst is accessing BigQuery from within the corporate network. VPC Service Controls is configured with the BigQuery API in the service perimeter. The analyst gets an access denied error. What is the MOST LIKELY cause?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC Service Controls enforces that API calls to services within the perimeter must originate from resources inside the perimeter OR from identities with a matching Access Level (e.g., coming from a corporate IP range or a managed device). When an analyst connects from 'within the corporate network' but that network isn't defined as an Access Level or their request isn't tunneled through a Private Service Connect endpoint, VPC-SC blocks the request. The violation log would show 'NO_MATCHING_ACCESS_LEVEL' in the violationReason field.\n\nElimination: A (IAM role): If the issue were IAM, the error would be a regular 403 Permission Denied, not a VPC-SC denial. VPC-SC errors show in Cloud Audit Logs as policy violations. C (Regional availability): BigQuery is multi-regional and available in all regions. D (Billing): Billing issues would affect resource creation, not existing queries.",
+  "options": {
+   "A": "Their IAM role doesn't have bigquery.jobs.create",
+   "B": "Their request is coming from outside the VPC-SC perimeter (no matching Access Level or not within the perimeter)",
+   "C": "BigQuery is not available in their region",
+   "D": "Their project is not linked to a billing account"
+  }
+ },
+ {
+  "id": "S3-035",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Cloud DLP assigns likelihood scores to findings. What does a LIKELY or VERY_LIKELY score indicate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP likelihood scores (VERY_UNLIKELY, UNLIKELY, POSSIBLE, LIKELY, VERY_LIKELY) reflect the confidence that a detected value is genuinely sensitive data. A VERY_LIKELY score means the value not only matches the regex/dictionary pattern but also passes additional context checks: for credit cards, this means the number passes the Luhn algorithm checksum; for SSNs, it might mean the surrounding text contains words like 'SSN' or 'Social Security'; for phone numbers, the format matches expected regional patterns. Higher likelihood = more context evidence supporting the finding.\n\nElimination: A (Human confirmed): DLP is automated—human review is optional via workflow integrations. C (Found 10+ times): Likelihood refers to confidence in a single finding, not frequency across a dataset. D (Column labeled sensitive): Column labels don't affect DLP likelihood scores—DLP uses pattern matching and context, not metadata.",
+  "options": {
+   "A": "The data has been confirmed to be sensitive by a human reviewer",
+   "B": "The detected value matches the InfoType pattern AND passes additional context checks (surrounding tokens, checksums, format validators)",
+   "C": "The value was found more than 10 times in the dataset",
+   "D": "The value was found in a column explicitly labeled as sensitive"
+  }
+ },
+ {
+  "id": "S3-036",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What does enabling Object Versioning in Cloud Storage accomplish?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Object Versioning maintains a history of all versions of each object. When an object is overwritten or deleted, the previous version becomes a 'noncurrent' version instead of being permanently lost. Users can restore previous versions or permanently delete noncurrent versions explicitly. This provides protection against accidental overwrites and deletions. Note: it does NOT prevent deletion of the current version—you still need a Locked Retention Policy for WORM compliance.\n\nElimination: A (Prevents all deletions): Object Versioning does not prevent deletion of the live version. It creates a recoverable noncurrent version. A Locked Retention Policy is needed to truly prevent deletion. C (Multi-region replication): This is Cloud Storage's Dual-Region or Multi-Region location setting, not Object Versioning. D (Different encryption key per version): Encryption is controlled by CMEK or default encryption settings, not Object Versioning.",
+  "options": {
+   "A": "It prevents all deletions—objects can never be deleted",
+   "B": "It keeps non-current (old) versions of objects when they are overwritten or deleted",
+   "C": "It automatically replicates objects to a secondary region",
+   "D": "It encrypts each object version with a different key"
+  }
+ },
+ {
+  "id": "S3-037",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "A DLP transformation replaces the first 12 digits of a 16-digit credit card number with asterisks, leaving only the last 4 visible: ****-****-****-1234. Which DLP method is this?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Character Masking (also called Partial Masking) replaces specified characters with a masking character (like asterisk or '#'). You can configure which portion to mask (first N characters, last N characters, or a range). The result ****-****-****-1234 shows the last 4 digits visible. This is commonly used in UI displays, logs, and reports where users need enough info to identify a card (last 4) but the full number must be protected. This transformation is irreversible—the masked characters are gone.\n\nElimination: A (Redaction): Full redaction removes ALL the data, typically showing [REDACTED] or blank. B (Tokenization): Tokenization replaces the entire value with a surrogate token—the token doesn't look like a partial credit card number. D (FPE): Format Preserving Encryption produces a token with the same format as the original (e.g., a 16-digit number), not asterisks.",
+  "options": {
+   "A": "Redaction",
+   "B": "Tokenization",
+   "C": "Masking (Character Masking / Partial Masking)",
+   "D": "Format Preserving Encryption"
+  }
+ },
+ {
+  "id": "S3-038",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A company is building a microservices architecture. Multiple services need the same database connection string. What is the BEST Secret Manager architecture?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Centralized secret management: create one authoritative secret (e.g., 'db-connection-string') in Secret Manager. Each microservice has its own service account. Grant 'roles/secretmanager.secretAccessor' to each service's SA on that specific secret. Benefits: (1) Single source of truth—update once when the connection string changes, (2) Granular audit trail—each access is logged with which SA accessed it, (3) Individual revocation—you can revoke access for one service without affecting others. This is the least-privilege, least-maintenance architecture.\n\nElimination: A (Env vars per service): Exposes the secret to Project Viewers, creates inconsistency when the string changes (each service must be redeployed), and no centralized audit. C (Separate secrets per service): Same value duplicated N times—when the connection string rotates, every secret must be updated separately. Operationally expensive. D (GCS bucket): Less secure than Secret Manager—no versioning, weaker access control granularity, no dedicated audit trail.",
+  "options": {
+   "A": "Store the connection string in each service's environment variables",
+   "B": "Create one secret in Secret Manager; grant Secret Accessor to each service account",
+   "C": "Create separate secrets for each service with the same value",
+   "D": "Store it in a GCS bucket readable by all services"
+  }
+ },
+ {
+  "id": "S3-039",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "In the BigQuery Column-Level Security workflow, what is the first step?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Column-Level Security implementation order is: (1) Create a Taxonomy in Data Catalog—a taxonomy is a hierarchical organization of Policy Tags (e.g., 'Data Sensitivity' taxonomy), (2) Create Policy Tags within the taxonomy (e.g., 'High', 'Medium', 'Low' sensitivity levels), (3) Apply the Policy Tag to the BigQuery column via the BigQuery schema editor, (4) Grant Data Catalog Fine-Grained Reader on the specific Policy Tag to authorized groups. The Taxonomy is the container for Policy Tags, so it must exist first.\n\nElimination: A (Apply Policy Tag first): Policy Tags must exist before they can be applied. Tags are created within Taxonomies. C (Grant Fine-Grained Reader first): You must have a Policy Tag to grant access to. The role is granted on a specific Policy Tag resource. D (Column-level encryption): CLS is an access control mechanism, not an encryption mechanism. Columns aren't encrypted differently.",
+  "options": {
+   "A": "Apply a Policy Tag to the column",
+   "B": "Create a Taxonomy in Data Catalog",
+   "C": "Grant the Fine-Grained Reader role to authorized users",
+   "D": "Enable column-level encryption"
+  }
+ },
+ {
+  "id": "S3-040",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A company discovers that a GCS bucket has individual object-level ACLs granting public access to some objects. They enable UBLA. What happens to the existing object ACLs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When UBLA is enabled on a bucket, object-level ACLs are not deleted—they remain in storage. However, UBLA causes GCS to IGNORE all ACL evaluations and rely solely on IAM for access decisions. This means even a public ACL on an object will be ignored while UBLA is active. If UBLA were later disabled (which Google doesn't recommend), the old ACLs would become active again. This design allows reversibility during migration without permanently destroying ACL configurations.\n\nElimination: A (Immediately deleted): ACLs are preserved in storage, just ignored. C (Objects remain public): No—UBLA overrides ALL ACLs including public ones. The objects are no longer publicly accessible once UBLA is enabled. D (Enabling UBLA fails): UBLA can be enabled regardless of existing ACL configurations.",
+  "options": {
+   "A": "Existing ACLs are immediately deleted",
+   "B": "Existing ACLs are preserved but effectively ignored—UBLA overrides them",
+   "C": "Objects with public ACLs remain publicly accessible until UBLA is applied per-object",
+   "D": "Enabling UBLA fails if any object has an existing ACL"
+  }
+ },
+ {
+  "id": "S3-041",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What are the two types of Custom InfoTypes in Cloud DLP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Custom InfoTypes come in two forms: (1) Regular Expression (Regex)—matches data that follows a structural pattern (e.g., employee IDs, order numbers, vehicle identification numbers); and (2) Dictionary—matches exact values from a specified list (can be a provided word list or a file in GCS). Regex is best for structured patterns; Dictionary is best when you have a known set of specific values (e.g., a list of internal product codes, or a list of known sensitive names).\n\nElimination: A (SQL-based and JSON-based): Not valid Custom InfoType types. DLP doesn't use SQL or JSON for InfoType definitions. C (Built-in and Custom): This distinguishes between Google-provided and user-defined InfoTypes, but doesn't describe the types of Custom InfoTypes. D (Streaming and Batch): These are DLP job types (inspection modes), not InfoType types.",
+  "options": {
+   "A": "SQL-based and JSON-based",
+   "B": "Regular Expression (Regex) and Dictionary",
+   "C": "Built-in and Custom",
+   "D": "Streaming and Batch"
+  }
+ },
+ {
+  "id": "S3-042",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A medical dataset contains patient admission dates. For analytics, the relative time intervals between events must be preserved, but exact dates must be obfuscated. Which DLP method is appropriate?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Date Shifting randomly shifts each date by a random number of days (within a configurable range, e.g., -30 to +30 days). Critically, when applied to a single record's multiple dates, the SAME shift offset is applied consistently—so if a patient was admitted 5 days before discharge, the shifted dates still show a 5-day interval. This preserves relative chronological patterns for analysis while preventing identification from specific dates. Date Shifting with context (per-patient shift key) ensures consistency within a patient's record.\n\nElimination: A (Redaction): Removes the date entirely—no analytics possible. B (Masking): Masking applies character substitution—not meaningful for dates, and destroys interval relationships. D (Tokenization): Replaces the date with a random token with no date semantic meaning—time interval analysis becomes impossible.",
+  "options": {
+   "A": "Redaction",
+   "B": "Masking",
+   "C": "Date Shifting",
+   "D": "Tokenization"
+  }
+ },
+ {
+  "id": "S3-043",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What GCS feature automatically deletes objects older than 365 days to manage storage costs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Object Lifecycle Management policies automatically perform actions on objects based on conditions (age, creation date, storage class, number of versions). A common configuration is deleting objects when age > 365 days, or transitioning objects to Nearline/Coldline/Archive storage classes as they age. This is for cost optimization. Note: Lifecycle Management and Retention Policies interact—you cannot delete an object under an active Retention Policy, so Lifecycle rules that would delete such objects are blocked.\n\nElimination: A (Retention Policy): Retention Policies do the OPPOSITE—they PREVENT deletion for a specified period. B is the correct cost optimization tool. C (Bucket Lock): Bucket Lock is the action of locking a Retention Policy (making it irreversible)—not a deletion mechanism. D (Object Versioning): Versioning keeps older versions; it doesn't automatically delete them (though Lifecycle can be configured to delete noncurrent versions).",
+  "options": {
+   "A": "Retention Policy",
+   "B": "Object Lifecycle Management",
+   "C": "Bucket Lock",
+   "D": "Object Versioning"
+  }
+ },
+ {
+  "id": "S3-044",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "An Authorized View in Dataset-B queries raw data from Dataset-A. A user has Viewer access to Dataset-B. Can they access Dataset-A's raw data directly?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is the core security guarantee of Authorized Views. The authorization grants the VIEW OBJECT (not the users) access to Dataset-A. Users with access to the View in Dataset-B can query the View, which internally accesses Dataset-A on their behalf. But users cannot directly query Dataset-A—they'd need to be explicitly granted access to Dataset-A separately. This separation is the security boundary: analytics consumers get view results without raw data access.\n\nElimination: A (Access extends automatically): If this were true, Authorized Views would provide no security benefit—users would always be able to access the underlying data. C (BigQuery Admin): BigQuery Admin grants control over BigQuery resources but doesn't bypass the Authorized View's data access boundary—users still cannot directly query Dataset-A without being granted access. D (Bidirectional): Authorization is strictly unidirectional: the view gets access to the source, not the other way around.",
+  "options": {
+   "A": "Yes, Dataset-B's access automatically extends to Dataset-A",
+   "B": "No, the authorization only allows the View to access Dataset-A—users must be separately granted access to Dataset-A",
+   "C": "Yes, if they have the bigquery.admin role at project level",
+   "D": "Yes, authorized views share permissions bidirectionally"
+  }
+ },
+ {
+  "id": "S3-045",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "What Cloud service provides audit logs for every access to a Secret Manager secret value?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager integrates with Cloud Audit Logs. Data Access logs for Secret Manager record every call to accessSecretVersion (reading the secret value), including the identity (who), timestamp (when), and the secret accessed (what). These are the 'Data Access' log category—they must be explicitly enabled (they're not on by default to avoid excessive logging). Admin Activity logs capture management events (creating, updating, deleting secrets). For compliance (demonstrating who accessed what secret when), Data Access logs are required.\n\nElimination: A (Cloud Monitoring): Cloud Monitoring provides metrics (e.g., API call counts) but not security audit details about who accessed what value. C (VPC Flow Logs): VPC Flow Logs capture network traffic (IP, port, bytes)—not application-level API operations with user identity. D (Security Command Center): SCC aggregates security findings and alerts but reads from underlying audit logs rather than generating them.",
+  "options": {
+   "A": "Cloud Monitoring metrics",
+   "B": "Cloud Audit Logs (Data Access logs for the secretmanager.googleapis.com API)",
+   "C": "VPC Flow Logs",
+   "D": "Security Command Center"
+  }
+ },
+ {
+  "id": "S3-046",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Where can Cloud DLP inspection job findings be sent? (Select the most complete option)",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP provides multiple output destination options for inspection job findings: (1) BigQuery—stores findings in a structured table for analysis and querying, (2) Cloud Storage—outputs findings as JSON files to a GCS bucket, (3) Cloud Pub/Sub—publishes findings as messages enabling real-time event-driven workflows. Additionally, DLP findings integrate with Security Command Center (SCC). Each destination serves different use cases: BigQuery for analytics, GCS for archival, Pub/Sub for triggering automated responses.\n\nElimination: A (Only Cloud Logging): DLP findings are not automatically written to Cloud Logging (though you can build custom integrations). C (Only BigQuery): BigQuery is one option, not the only option. D (Only SCC): SCC is an integration destination, but DLP also directly supports BigQuery, GCS, and Pub/Sub.",
+  "options": {
+   "A": "Only Cloud Logging",
+   "B": "BigQuery, Cloud Storage (as JSON), and Cloud Pub/Sub",
+   "C": "Only BigQuery",
+   "D": "Only Security Command Center"
+  }
+ },
+ {
+  "id": "S3-047",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "By default, how is data stored in BigQuery encrypted?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "All data stored in BigQuery is encrypted at rest by default using AES-256 with Google-managed encryption keys. This is transparent—users don't need to configure anything. Google rotates these keys automatically. While default encryption is strong, it means Google controls the keys, so you cannot instantly 'crypto-shred' data or provide your own key material. For these use cases, CMEK (Customer-Managed Encryption Keys) via Cloud KMS is available as an upgrade.\n\nElimination: A (Not encrypted by default): All Google Cloud storage services encrypt data by default. C (AES-128 with CMK): BigQuery uses AES-256 by default, not AES-128, and default encryption uses Google-managed keys. D (Only physical disks): BigQuery encrypts data at multiple levels including storage, not just the physical layer.",
+  "options": {
+   "A": "Data is not encrypted by default",
+   "B": "AES-256 encryption with Google-managed keys (default encryption)",
+   "C": "AES-128 with customer-managed keys",
+   "D": "Data is encrypted only when at rest on physical disks, not within BigQuery"
+  }
+ },
+ {
+  "id": "S3-048",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A DLP job needs to transform SSN values found in BigQuery: SSNs in the 'public_report' table should be REDACTED, but SSNs in the 'medical_record' table should be TOKENIZED for authorized re-identification. How do you configure this in one DLP job?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Deidentify Templates support record transformations (RecordTransformations) which allow field-level and table-context-aware transformations. You can define transformation rules that apply different transformations based on the data's location (table, column context). A single template can include: for public_report table, apply Redaction to SSN fields; for medical_record table, apply CryptoDeterministicConfig (tokenization) to SSN fields. This is more manageable than separate jobs and maintains a centralized transformation policy.\n\nElimination: A (Two separate jobs): Workable but less maintainable. The question asks about one job configuration. C (Output destination split): Routing output by table doesn't control which transformation is applied. D (Conditional redaction toggle): No such simple toggle exists in the console for this level of configuration.",
+  "options": {
+   "A": "Create two separate DLP jobs with different configurations",
+   "B": "Use a single DeidentifyTemplate with record transformation rules that specify different transformations per table",
+   "C": "Use one InfoType but configure the output destination to split by table",
+   "D": "Enable conditional redaction in the DLP console"
+  }
+ },
+ {
+  "id": "S3-049",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Which of the following is an exam rule when considering where to store sensitive configuration values in GCP?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The exam rule is: ANY sensitive credential (API keys, database passwords, OAuth tokens, TLS private keys, certificates) belongs in Secret Manager—no exceptions. Secret Manager provides the complete security feature set for secrets: encryption at rest and in transit (automatic), IAM-based access control with granular roles, versioning for rotation, automatic rotation support via Pub/Sub notifications, and a complete audit trail via Cloud Audit Logs. No other service provides this combination for secrets.\n\nElimination: A (Cloud SQL env vars): Cloud SQL itself doesn't have 'environment variables.' This conflates two services. B (GCS with public prevention): While you can restrict GCS access, it lacks secret-specific features (no versioning for rotation, no dedicated audit, weaker access granularity). D (Firestore document): A database document is not designed for secret storage—no version management, no rotation integration, and audit at document level is not equivalent.",
+  "options": {
+   "A": "Cloud SQL environment variables",
+   "B": "GCS bucket with public prevention policy",
+   "C": "Secret Manager for any sensitive credential, key, or certificate",
+   "D": "Cloud Firestore document with limited IAM"
+  }
+ },
+ {
+  "id": "S3-050",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is the key difference between Cloud DLP 'Storage Inspection' and 'Streaming Inspection'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The fundamental distinction: Storage Inspection = batch scanning of data already stored in GCS buckets, BigQuery tables, or Cloud Datastore on a scheduled or ad-hoc basis. The goal is discovering where sensitive data exists. Streaming Inspection = calling the DLP API (content.inspect or content.deidentify) programmatically for data passing through a pipeline (like Dataflow) in real time before it's written to storage. The goal is preventing PII from reaching storage at all.\n\nElimination: A (Text vs binary): Both Storage and Streaming can handle text; DLP also supports certain binary formats. The text/binary distinction is not the key difference. C (Built-in vs Custom InfoTypes): Both job types can use both built-in and custom InfoTypes. D (Pricing): Both are charged based on data volume processed, not job type.",
+  "options": {
+   "A": "Storage Inspection scans text; Streaming Inspection scans binary files",
+   "B": "Storage Inspection scans data at rest (GCS, BigQuery, Datastore) on a schedule; Streaming Inspection inspects data in motion via the DLP API in real time",
+   "C": "Storage Inspection uses built-in InfoTypes; Streaming Inspection uses Custom InfoTypes",
+   "D": "Storage Inspection is free; Streaming Inspection is charged per character"
+  }
+ },
+ {
+  "id": "S3-051",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "What are the three states of data that encryption must protect?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The three states of data define the complete encryption protection surface: (1) At Rest—data stored on disks, databases, backup media (protected by storage encryption like AES-256), (2) In Transit—data moving over networks between clients and servers, between services, or across data centers (protected by TLS, ALTS, MACsec, IPsec), (3) In Use/In Processing—data being actively processed in CPU/RAM during computation (protected by Confidential Computing using AMD SEV/Intel TDX hardware memory encryption). Understanding which technology addresses which state is fundamental.\n\nElimination: A (Structured/Unstructured/Semi-structured): These describe data format/schema types, not encryption contexts. C (Encrypted/Decrypted/Archived): These describe encryption states, not data states. D (Local/Regional/Global): These describe data residency/location, not encryption contexts.",
+  "options": {
+   "A": "Structured, Unstructured, Semi-structured",
+   "B": "At Rest, In Transit, In Use (In Processing)",
+   "C": "Encrypted, Decrypted, Archived",
+   "D": "Local, Regional, Global"
+  }
+ }
+]

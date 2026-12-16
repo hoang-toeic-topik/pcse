@@ -1,0 +1,146 @@
+{
+  "id": "M04-Q28",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai chiến lược chống thất thoát dữ liệu cho các API response từ các microservice Cloud Run. Một số endpoint API trả về dữ liệu khách hàng (tên, số điện thoại, email). Công ty muốn đảm bảo rằng nếu một lỗi khiến API trả về nhiều dữ liệu hơn dự kiến, thì PAN, SSN hoặc các trường nhạy cảm khác sẽ tự động bị che (redact) trước khi response được gửi tới client. Cách tiếp cận kiến trúc nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cần một lớp tập trung kiểm tra và che dữ liệu nhạy cảm trong RESPONSE của API trước khi trả về client.",
+    "constraints": [
+      "Phải kiểm tra RESPONSE, không phải request",
+      "Tự động redact PAN/SSN",
+      "Áp dụng cho nhiều microservice Cloud Run"
+    ],
+    "testedKnowledge": "Phân biệt khả năng của Apigee (xử lý cả request và response flow) với Cloud Armor/Cloud CDN."
+  },
+  "keywords": [
+    {
+      "term": "API responses",
+      "noteVi": "→ cần công cụ xử lý response flow (Apigee)"
+    },
+    {
+      "term": "automatically redacted",
+      "noteVi": "→ tích hợp DLP de-identify"
+    },
+    {
+      "term": "before the response is sent to the client",
+      "noteVi": "→ lớp proxy đứng giữa client và backend"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Apigee là API proxy đứng giữa client và Cloud Run, có policy chạy trên response flow. Một policy gọi DLP API `deidentifyContent` (qua JavaScript/ServiceCallout) có thể che PAN/SSN trước khi trả về client mà không phải sửa từng microservice. Lưu ý: DataMasking của Apigee chủ yếu che dữ liệu trong debug session, nên phần cốt lõi là policy tích hợp DLP.",
+      "whenToUse": "Khi cần kiểm soát tập trung trên API gateway: biến đổi, che hoặc kiểm tra payload response của nhiều backend."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor không có chế độ \"response inspection\" để quét và redact body response; nó là WAF/DDoS kiểm tra request ở edge. Tính năng được mô tả không tồn tại.",
+      "whenToUse": "Khi cần chặn request độc hại (SQLi, XSS, IP xấu) trước khi tới backend phía sau load balancer."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud CDN chỉ cache và phân phối nội dung, không có lọc nội dung hay quét DLP body response. Cache response chứa PAN còn làm rủi ro tệ hơn.",
+      "whenToUse": "Khi muốn tăng tốc phân phối nội dung tĩnh/công khai và giảm tải cho backend."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Rule WAF của Cloud Armor đánh giá thuộc tính REQUEST, không thể kiểm tra hay chặn dựa trên nội dung response từ backend. Kể cả chặn được, chặn toàn bộ response cũng không phải là redact.",
+      "whenToUse": "Khi muốn chặn request có payload tấn công bằng preconfigured WAF rules hoặc custom CEL expression."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Apigee policy chạy trên cả **request flow** và **response flow**.",
+    "DLP API `content:deidentify` có thể mask/redact infoType như `CREDIT_CARD_NUMBER`, `US_SOCIAL_SECURITY_NUMBER`.",
+    "Cloud Armor chỉ kiểm tra request, không sửa response body.",
+    "Kiểm soát DLP tập trung ở gateway giúp không phải sửa từng microservice."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Apigee vs Cloud Armor",
+      "differenceVi": "Apigee là API management, biến đổi request/response; Cloud Armor là WAF/DDoS chỉ lọc request ở edge."
+    },
+    {
+      "services": "Apigee vs API Gateway",
+      "differenceVi": "Apigee giàu policy (biến đổi payload, callout); API Gateway nhẹ, chủ yếu auth và routing."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi nhấn mạnh \"response\" và \"redact\" cho API.",
+    "eliminationKeywords": [
+      "Cloud Armor response inspection → không tồn tại",
+      "Cloud CDN → chỉ cache"
+    ],
+    "traps": [
+      "Tưởng Cloud Armor kiểm tra được response",
+      "Nhầm DataMasking debug của Apigee là tính năng DLP hoàn chỉnh"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Redact response API qua Apigee",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Apigee API proxy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Run microservice",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "DLP API deidentify",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Response đã che PAN/SSN",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "request"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "forward"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "response"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "redacted"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Apigee overview",
+      "url": "https://cloud.google.com/apigee/docs/api-platform/get-started/what-apigee"
+    },
+    {
+      "title": "Sensitive Data Protection overview",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án A vẫn là lựa chọn tốt nhất, nhưng tên \"Apigee DataMask policy\" không chính xác: data masking của Apigee chủ yếu che dữ liệu trong debug/trace session. Để redact response thật sự cần policy tuỳ biến (JavaScript/ServiceCallout) gọi Sensitive Data Protection API."
+  }
+}

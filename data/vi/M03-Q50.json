@@ -1,0 +1,158 @@
+{
+  "id": "M03-Q50",
+  "subdomain": "1.4",
+  "topic": "IAM Conditions & Deny policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty vừa phát hiện kẻ tấn công đã xâm phạm metadata server của một VM và lấy được access token (ngắn hạn) của service account của VM. Kẻ tấn công dùng token đó để tạo một service account GCP mới và cấp cho nó roles/owner trước khi token hết hạn. Sau khi token hết hạn, kẻ tấn công dùng service account mới tạo (với key đã tải xuống) để duy trì truy cập lâu dài. Hãy xác định các control sẽ NGĂN CHẶN được kẻ tấn công tạo SA mới và cấp cho nó roles/owner, bất kể họ có token SA hợp lệ.",
+  "questionAnalysisVi": {
+    "problem": "Chọn control phòng ngừa chặn việc SA của VM tạo SA mới, cấp quyền owner và tạo key để duy trì truy cập.",
+    "constraints": [
+      "Kẻ tấn công có **token hợp lệ**",
+      "Phải **ngăn chặn** (preventive), không chỉ phát hiện",
+      "Không phá vỡ nhu cầu hợp lệ của ứng dụng dùng metadata server"
+    ],
+    "testedKnowledge": "IAM Deny policies, Org Policy `iam.disableServiceAccountKeyCreation` và least privilege cho SA của VM."
+  },
+  "keywords": [
+    {
+      "term": "access token",
+      "noteVi": "→ token hợp lệ, chỉ quyền IAM mới chặn được"
+    },
+    {
+      "term": "create a new GCP service account",
+      "noteVi": "→ iam.serviceAccounts.create"
+    },
+    {
+      "term": "roles/owner",
+      "noteVi": "→ setIamPolicy"
+    },
+    {
+      "term": "downloaded key",
+      "noteVi": "→ chặn bằng iam.disableServiceAccountKeyCreation"
+    },
+    {
+      "term": "regardless of having a valid SA token",
+      "noteVi": "→ cần Deny policy ghi đè quyền được cấp"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Chặn metadata server trong VM sẽ làm hỏng nhu cầu hợp lệ của ứng dụng lấy credential; hơn nữa NetworkPolicy là khái niệm của Kubernetes, không áp dụng cho VM. Nó cũng không giúp gì khi token đã bị lấy.",
+      "whenToUse": "Trên GKE, dùng Workload Identity Federation for GKE (metadata server của GKE) để ẩn credential của node khỏi pod là biện pháp đúng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "IAM Deny policy ghi đè mọi quyền được cấp: từ chối tạo service account và thay đổi IAM policy cho SA của VM khiến token dù hợp lệ cũng không thể tạo SA hay cấp roles/owner. Org Policy `iam.disableServiceAccountKeyCreation` ngăn tạo key để duy trì truy cập. Lưu ý quyền thực tế để cấp role là `resourcemanager.projects.setIamPolicy`; `iam.bindings.create` trong đáp án không phải tên quyền chuẩn.",
+      "whenToUse": "Tốt nhất khi cần lưới an toàn phòng ngừa chống leo thang đặc quyền và persistence, bổ sung cho việc cấp quyền tối thiểu cho SA."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Shielded VM bảo vệ tính toàn vẹn boot (Secure Boot, vTPM, integrity monitoring), không kiểm soát tiến trình nào được lấy token từ metadata server hay SA được làm gì với token.",
+      "whenToUse": "Phù hợp khi cần chống rootkit/bootkit và xác minh tính toàn vẹn khởi động của VM."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor chỉ gắn với external/một số load balancer, không áp dụng được cho metadata server nội bộ (169.254.169.254) và không phân biệt tiến trình trong VM.",
+      "whenToUse": "Phù hợp để bảo vệ ứng dụng công khai sau HTTP(S) load balancer khỏi tấn công lớp 7 và DDoS."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM Deny policies được đánh giá trước allow policies; deny luôn thắng.",
+    "Quyền tạo SA: `iam.serviceAccounts.create`; cấp role ở project: `resourcemanager.projects.setIamPolicy`.",
+    "Org Policy `iam.disableServiceAccountKeyCreation` (và `iam.managed.disableServiceAccountKeyCreation`) chặn tạo key SA.",
+    "Gốc rễ: SA của VM không bao giờ nên có quyền admin/owner — áp dụng least privilege và không dùng default Compute SA với role Editor."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM Deny policy vs Org Policy",
+      "differenceVi": "Deny policy chặn principal dùng quyền cụ thể; Org Policy giới hạn cấu hình tài nguyên (vd: cấm tạo key SA) bất kể ai."
+    },
+    {
+      "services": "Shielded VM vs Confidential VM",
+      "differenceVi": "Shielded VM đảm bảo toàn vẹn boot; Confidential VM mã hoá bộ nhớ khi đang xử lý. Cả hai không giới hạn quyền IAM."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Regardless of valid token' + chặn hành động IAM → Deny policy; persistence bằng key → Org Policy cấm tạo key.",
+    "eliminationKeywords": [
+      "Cloud Armor trên metadata server → không khả thi",
+      "Shielded VM → toàn vẹn boot, không liên quan",
+      "NetworkPolicy → Kubernetes, không phải VM"
+    ],
+    "traps": [
+      "Chọn chặn metadata server mà quên ứng dụng cần credential",
+      "Không để ý tên quyền `iam.bindings.create` không chuẩn"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn leo thang đặc quyền bằng Deny policy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kẻ tấn công có token SA",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "IAM Deny policy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Tạo SA / setIamPolicy",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Org Policy cấm tạo key",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "gọi API"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "deny"
+      },
+      {
+        "from": "n1",
+        "to": "n4",
+        "label": "tạo key"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Deny policies",
+      "url": "https://cloud.google.com/iam/docs/deny-overview"
+    },
+    {
+      "title": "Restricting service account usage",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/restricting-service-accounts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án B đúng về ý tưởng, nhưng `iam.bindings.create` không phải quyền IAM chuẩn; quyền cần deny là `resourcemanager.projects.setIamPolicy` (và tương đương ở folder/org). Biện pháp gốc rễ là không cấp quyền quản trị IAM cho SA của VM."
+  }
+}

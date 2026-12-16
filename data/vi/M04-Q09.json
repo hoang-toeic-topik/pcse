@@ -1,0 +1,144 @@
+{
+  "id": "M04-Q09",
+  "subdomain": "1.2",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một startup đang ra mắt một API công khai trên Cloud Run cho phép nhà phát triển bên thứ ba gọi dịch vụ mà không cần xác thực Google. Bản thân dịch vụ Cloud Run cần xác thực tới các dịch vụ GCP phía sau (BigQuery, Firestore). Danh tính của dịch vụ Cloud Run nên được cấu hình như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Tách hai vấn đề: ai được gọi dịch vụ (công khai) và dịch vụ dùng danh tính nào để gọi BigQuery/Firestore.",
+    "constraints": [
+      "Người gọi **không** dùng xác thực Google",
+      "Dịch vụ cần quyền với BigQuery, Firestore",
+      "Least privilege"
+    ],
+    "testedKnowledge": "Ingress auth (roles/run.invoker) và service identity (service account gắn với Cloud Run)."
+  },
+  "keywords": [
+    {
+      "term": "without Google authentication",
+      "noteVi": "→ cho phép allUsers gọi"
+    },
+    {
+      "term": "authenticate to downstream GCP services",
+      "noteVi": "→ service account riêng"
+    },
+    {
+      "term": "public API",
+      "noteVi": "→ unauthenticated invocations"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Cho phép unauthenticated invocation (`allUsers` có `roles/run.invoker`) đáp ứng yêu cầu API công khai. Gán một service account tuỳ chỉnh chỉ có quyền cần thiết trên BigQuery và Firestore đảm bảo least privilege cho lời gọi phía sau.",
+      "whenToUse": "Mẫu chuẩn cho mọi API/website công khai trên Cloud Run: invoker công khai, service identity riêng với quyền tối thiểu; nếu cần thì xác thực ở tầng ứng dụng hoặc qua API Gateway."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Bật yêu cầu xác thực IAM trên Cloud Run buộc bên gọi phải có ID token Google, mâu thuẫn với yêu cầu 'không cần xác thực Google'. API key tự kiểm tra trong code không thay thế được IAM invoker check.",
+      "whenToUse": "Phù hợp cho dịch vụ nội bộ hoặc service-to-service, nơi bên gọi có danh tính Google."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Dùng default compute SA (thường có roles/editor) vi phạm least privilege, và cấp `allUsers` cho BigQuery/Firestore là phơi bày dữ liệu ra Internet, rủi ro nghiêm trọng.",
+      "whenToUse": "Không có tình huống thực tế hợp lý; dữ liệu chỉ công khai khi là dataset công cộng có chủ đích."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Nếu xoá allUsers và yêu cầu IAM, API Gateway phải gọi Cloud Run bằng SA của gateway, nhưng đáp án không giải quyết danh tính của dịch vụ tới BigQuery/Firestore, là câu hỏi chính. Thêm thành phần không cần thiết.",
+      "whenToUse": "Phù hợp khi cần quản lý API key, quota, rate limit cho bên thứ ba: API Gateway gọi Cloud Run private bằng SA, còn Cloud Run vẫn cần SA riêng cho downstream."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Run có hai khía cạnh: ai được gọi (`roles/run.invoker`) và dịch vụ chạy với danh tính nào (service identity).",
+    "Mặc định Cloud Run dùng default compute SA; best practice là gán user-managed SA với quyền tối thiểu.",
+    "`allUsers` + `roles/run.invoker` tạo dịch vụ công khai; có thể bị chặn bởi Domain Restricted Sharing.",
+    "Kết hợp ingress setting (all/internal/internal-and-cloud-load-balancing) để kiểm soát đường vào."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "roles/run.invoker vs service identity",
+      "differenceVi": "Invoker quyết định ai gọi được dịch vụ; service identity quyết định dịch vụ gọi được gì."
+    },
+    {
+      "services": "API Gateway vs Cloud Run public",
+      "differenceVi": "API Gateway thêm API key, quota; Cloud Run public chỉ đơn giản mở cổng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi có cả 'người gọi' và 'dịch vụ gọi downstream' → tách hai khái niệm invoker và service account.",
+    "eliminationKeywords": [
+      "default compute service account → loại",
+      "allUsers trên dữ liệu → loại"
+    ],
+    "traps": [
+      "Nhầm rằng cho phép unauthenticated nghĩa là dịch vụ không cần SA"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Danh tính Cloud Run công khai",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Nhà phát triển bên thứ ba",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Run (allUsers invoker)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Custom service account",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "BigQuery / Firestore",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Truy cập quyền tối thiểu",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "HTTPS không auth"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "chạy với"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "IAM tối thiểu"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Service identity",
+      "url": "https://cloud.google.com/run/docs/securing/service-identity"
+    },
+    {
+      "title": "Allowing public (unauthenticated) access",
+      "url": "https://cloud.google.com/run/docs/authenticating/public"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

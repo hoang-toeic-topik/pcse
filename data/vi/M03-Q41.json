@@ -1,0 +1,138 @@
+{
+  "id": "M03-Q41",
+  "subdomain": "5.1",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty cần tuân thủ yêu cầu 'quyền được xoá' (right to erasure) của GDPR. Dữ liệu khách hàng được lưu trong các dataset BigQuery, Cloud Firestore và Cloud Storage. Khi khách hàng yêu cầu xoá, TẤT CẢ dữ liệu của họ phải bị xoá khỏi mọi hệ thống trong vòng 30 ngày. Cách nào cho cách triển khai có khả năng mở rộng và kiểm toán được TỐT NHẤT?",
+  "questionAnalysisVi": {
+    "problem": "Thiết kế quy trình xoá dữ liệu một khách hàng trên nhiều dịch vụ, có thể mở rộng và chứng minh được.",
+    "constraints": [
+      "Xoá dữ liệu trên BigQuery, Firestore và Cloud Storage",
+      "Trong vòng 30 ngày",
+      "Có khả năng mở rộng và kiểm toán được"
+    ],
+    "testedKnowledge": "Thiết kế pipeline xoá dữ liệu theo GDPR, data mapping và lưu bằng chứng bất biến."
+  },
+  "keywords": [
+    {
+      "term": "right to erasure",
+      "noteVi": "→ phải xoá thật dữ liệu, không chỉ tài khoản"
+    },
+    {
+      "term": "ALL their data must be deleted from all systems",
+      "noteVi": "→ cần bản đồ vị trí dữ liệu theo customer_id"
+    },
+    {
+      "term": "MOST scalable and auditable",
+      "noteVi": "→ tự động hoá + nhật ký xoá bất biến"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai vì xoá tài khoản Cloud Identity chỉ xoá danh tính người dùng, không tự động xoá dữ liệu khách hàng trong các dịch vụ GCP.",
+      "whenToUse": "Phù hợp khi nhân viên nghỉ việc và cần thu hồi tài khoản quản trị."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: data map theo customer_id đảm bảo không sót vị trí dữ liệu; pipeline xoá trong BigQuery, Firestore và Cloud Storage có thể tự động kích hoạt; bản ghi xoá lưu trong bucket bị khoá retention cung cấp bằng chứng kiểm toán.",
+      "whenToUse": "Khi cần thực thi yêu cầu xoá dữ liệu cá nhân trên nhiều hệ thống một cách có hệ thống."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì crypto-shredding theo từng khách hàng cần một key riêng cho mỗi khách, không thực tế với CMEK ở cấp dataset/bucket và các dịch vụ không hỗ trợ key theo hàng.",
+      "whenToUse": "Phù hợp khi ứng dụng tự mã hoá dữ liệu theo từng khách hàng (envelope encryption cấp ứng dụng) hoặc khi xoá toàn bộ một tenant."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì lưu trữ sang Coldline không phải là xoá, và áp dụng tự xoá sau 30 ngày cho mọi dữ liệu là sai mục đích; hơn nữa BigQuery và Firestore không được xử lý.",
+      "whenToUse": "Lifecycle rule tự xoá phù hợp với dữ liệu có thời hạn lưu trữ cố định như log tạm."
+    }
+  },
+  "coreKnowledgeVi": [
+    "GDPR right to erasure yêu cầu xoá dữ liệu cá nhân trong thời hạn hợp lý.",
+    "Cần data inventory/data map để biết dữ liệu khách hàng nằm ở đâu.",
+    "Bucket Lock (retention policy bị khoá) tạo lưu trữ WORM cho bằng chứng.",
+    "Lưu ý cả bản sao lưu và time travel của BigQuery khi xoá."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Crypto-shredding vs xoá trực tiếp",
+      "differenceVi": "Crypto-shredding huỷ key để dữ liệu không đọc được, cần key riêng cho mỗi phạm vi; xoá trực tiếp loại bỏ từng bản ghi."
+    },
+    {
+      "services": "Cloud Identity vs dữ liệu ứng dụng",
+      "differenceVi": "Cloud Identity quản lý tài khoản; dữ liệu khách hàng nằm trong dịch vụ lưu trữ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi GDPR xoá dữ liệu trên nhiều dịch vụ.",
+    "eliminationKeywords": [
+      "delete Cloud Identity account → không xoá dữ liệu",
+      "archive to Coldline → không phải xoá"
+    ],
+    "traps": [
+      "Bị hấp dẫn bởi crypto-shredding mà quên yêu cầu key theo từng khách hàng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Pipeline xoá dữ liệu GDPR",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Khách hàng yêu cầu xoá",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Data map theo customer_id",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Xoá BigQuery/Firestore/GCS",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Bucket log khoá retention",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Bằng chứng tuân thủ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "ghi bản ghi xoá"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Bucket Lock",
+      "url": "https://cloud.google.com/storage/docs/bucket-lock"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

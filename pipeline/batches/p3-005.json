@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S1-101",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "What is the maximum number of user-managed Service Account keys that can exist per Service Account?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google Cloud limits user-managed Service Account keys to a maximum of 10 per Service Account. This limit exists to encourage key rotation and prevent the accumulation of stale, potentially compromised keys. If you need more than 10 keys, you likely have an architectural issue — consider Workload Identity Federation instead.\n\nElimination: A, B: Both too low. D: Keys are limited to prevent unlimited accumulation of long-lived credentials.",
+  "options": {
+   "A": "1",
+   "B": "5",
+   "C": "10",
+   "D": "Unlimited"
+  }
+ },
+ {
+  "id": "S1-102",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "A Service Account key is created with the default settings. How long is it valid?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "By default, user-managed Service Account keys do NOT expire and are valid for 10 years. This is a significant security risk because a leaked key could go undetected and be used for years. Organizations should set key expiry dates when creating keys (available via API), use Org Policies to disable key creation entirely, or use Workload Identity Federation to avoid keys altogether.\n\nElimination: A: 90 days is a common rotation best practice but not the default expiry. B: 1 year is shorter than the default. D: Technically the default is 10 years which is functionally 'never expiring' for most use cases, but it IS 10 years technically.",
+  "options": {
+   "A": "90 days",
+   "B": "1 year",
+   "C": "10 years",
+   "D": "It never expires"
+  }
+ },
+ {
+  "id": "S1-103",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "A pod in a GKE cluster needs to write to Cloud Storage. What is the RECOMMENDED approach according to Google Cloud best practices?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Workload Identity is Google's recommended approach for GKE workloads. Pods use a Kubernetes Service Account (KSA) that is annotated and bound to a GCP Service Account (GSA). The GKE metadata server intercepts API calls and exchanges KSA tokens for short-lived GSA tokens. No keys are needed, tokens expire automatically, and each pod can have its own minimal-privilege GSA.\n\nElimination: A: SA keys in Kubernetes Secrets are still problematic — secrets can be compromised via RBAC or etcd access. C: Grants the entire node pool the SA permissions — every pod on that node inherits them (over-privilege). D: Better than A but adds complexity; Workload Identity is cleaner.",
+  "options": {
+   "A": "Mount a Service Account JSON key as a Kubernetes Secret and reference it in the pod spec",
+   "B": "Use GKE Workload Identity to bind the Kubernetes Service Account to a GCP Service Account",
+   "C": "Give the GKE node pool service account Storage Admin role",
+   "D": "Store the SA key in Google Secret Manager and have the pod retrieve it at startup"
+  }
+ },
+ {
+  "id": "S1-104",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is the role 'roles/iam.serviceAccountTokenCreator' used for?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "roles/iam.serviceAccountTokenCreator grants the ability to generate short-lived credentials on behalf of the Service Account: OAuth 2.0 access tokens (via generateAccessToken), signed JWTs (via signJWT), and signed blobs (via signBlob). This is the role used for Service Account impersonation — generating credentials that allow the holder to act as the Service Account without having its JSON key.\n\nElimination: A: Creating SAs requires roles/iam.serviceAccountAdmin. C: For metadata viewing, roles/iam.serviceAccountViewer is appropriate. D: Attaching SAs to resources requires roles/iam.serviceAccountUser.",
+  "options": {
+   "A": "Creating new Service Accounts in a project",
+   "B": "Generating short-lived access tokens, signed JWTs, and signed blobs by impersonating a Service Account",
+   "C": "Viewing Service Account metadata without creating tokens",
+   "D": "Attaching Service Accounts to Compute Engine instances"
+  }
+ },
+ {
+  "id": "S1-105",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "A developer needs to run gcloud commands that authenticate as a specific Service Account without downloading a JSON key. What is the approach?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The --impersonate-service-account flag in gcloud commands allows a user to make API calls as the specified Service Account using short-lived tokens. The developer's own credentials (their logged-in Google account) are used to request a token that impersonates the SA. This requires the developer to have roles/iam.serviceAccountTokenCreator on the SA. No JSON key download is needed.\n\nElimination: A: This requires a JSON key — what we want to avoid. B: Application Default Credentials login is for the developer's own identity. D: gcloud config set account doesn't impersonate — it switches between already-authenticated accounts.",
+  "options": {
+   "A": "gcloud auth activate-service-account [SA email] --key-file=[key.json]",
+   "B": "gcloud auth application-default login --scopes=[SA scopes]",
+   "C": "gcloud auth print-access-token --impersonate-service-account=[SA email]",
+   "D": "gcloud config set account [SA email]"
+  }
+ },
+ {
+  "id": "S1-106",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "When you delete a Service Account, what happens to IAM policy bindings that reference that Service Account?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When a Service Account is deleted, its IAM bindings are NOT automatically cleaned up. The IAM policies continue to contain references to the deleted SA's email. These are 'orphaned bindings' — they don't actively grant access (since the SA no longer exists) but they clutter IAM policies and can be confusing. It's good hygiene to remove bindings before deleting SAs, or clean them up afterward.\n\nElimination: A: Bindings are NOT automatically removed. C: There is no automatic transfer. D: Resources lose access, but the bindings persist in IAM as orphaned entries.",
+  "options": {
+   "A": "The bindings are automatically removed from all IAM policies",
+   "B": "The bindings remain in IAM policies but reference a deleted principal — they are orphaned bindings",
+   "C": "The bindings are transferred to the Default Service Account",
+   "D": "All resources using that SA immediately lose access until a replacement is configured"
+  }
+ },
+ {
+  "id": "S1-107",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What is the risk of granting 'roles/iam.serviceAccountUser' at the PROJECT level instead of on a SPECIFIC Service Account?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Granting serviceAccountUser at the project level allows the user to use ANY Service Account in the project as the identity for a resource (VM, Cloud Function, GKE pod). If there's an Owner-level SA or Admin SA in the project, the user can attach it to a VM they create, SSH in, and gain Owner-level access — a privilege escalation attack. The correct approach is granting serviceAccountUser only on specific SAs with minimal privileges.\n\nElimination: A: The user can ATTACH SAs to resources (significant privilege). C: Creating SAs requires serviceAccountAdmin, not serviceAccountUser. D: This is NOT recommended for exactly the privilege escalation reason described.",
+  "options": {
+   "A": "The user can only use Service Accounts but cannot manage them",
+   "B": "The user can attach ANY Service Account in the project to a resource, enabling privilege escalation to the highest-privileged SA in the project",
+   "C": "The user can create unlimited Service Accounts",
+   "D": "This is the recommended practice — project-level grants are simpler to manage"
+  }
+ },
+ {
+  "id": "S1-108",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "A data engineer has an application running on Google Cloud Run that needs to access BigQuery. What is the most appropriate configuration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Best practice: Create a dedicated User-Managed Service Account (e.g., 'cloudrun-bq-reader-sa') and grant it exactly the permissions needed (BigQuery Data Viewer in this case). Set this SA as the Cloud Run service's identity. Cloud Run automatically provisions short-lived tokens for the SA via the metadata server — no keys needed. This follows Least Privilege.\n\nElimination: A: Hardcoded keys are a security anti-pattern — leaked in container images or logs. C: Default SA has Editor role (over-privileged) — violates Least Privilege. D: Cloud Run already uses the metadata server for the assigned SA — no explicit Workload Identity configuration needed for Cloud Run (it's automatic for managed GCP services).",
+  "options": {
+   "A": "Add a hardcoded service account key to the Cloud Run container environment variables",
+   "B": "Create a User-Managed Service Account with BigQuery Data Viewer role, and assign it as the Cloud Run service identity",
+   "C": "Use the Default Compute Service Account with BigQuery Admin role for maximum flexibility",
+   "D": "Have the Cloud Run service use the Workload Identity metadata server to get an admin token"
+  }
+ },
+ {
+  "id": "S1-109",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "The Organization Policy constraint/iam.disableServiceAccountKeyCreation is enforced at the organization level. A specific project needs to create Service Account keys for a legacy on-premises integration. What is the correct approach?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Boolean constraints can be overridden at child nodes. You can set the constraint to 'Enforce: False' at the specific project or the folder containing it. This creates an exception for just that project while maintaining the restriction across the rest of the organization. This is the standard pattern for exceptions in Org Policies.\n\nElimination: A: Removing the Org Policy entirely affects all projects — not targeted enough. B: Keys are created at the project level regardless. D: Boolean constraints CAN be overridden at child nodes.",
+  "options": {
+   "A": "Remove the Org Policy from the entire organization",
+   "B": "Create the keys at the organization level instead of the project level",
+   "C": "Override the Org Policy at the project or folder level (Enforce: False) — this is a valid Org Policy override",
+   "D": "This cannot be done — Org Policies cannot be overridden at lower levels"
+  }
+ },
+ {
+  "id": "S1-110",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What is 'Service Account impersonation chaining' and what is its maximum depth?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Service Account impersonation chaining (also called delegation) allows SA-A to generate tokens that act as SA-B, which then acts as SA-C, etc. The maximum chain length is 5 (this is a GCP platform limit). This is used for complex cross-project or cross-service workflows where one service acts on behalf of another.\n\nElimination: A: Key creation limits are separate from impersonation chains. C: Simultaneous impersonation of multiple SAs is not how impersonation works — it's sequential/chain-based. D: GKE node pool SA inheritance is a different concept.",
+  "options": {
+   "A": "Creating multiple SA keys for the same SA — maximum 10",
+   "B": "SA-A impersonates SA-B which impersonates SA-C (delegation chain) — maximum 5 levels",
+   "C": "A human user impersonating multiple SAs simultaneously — no maximum",
+   "D": "GKE pods inheriting permissions from node pool SA — maximum 3 levels"
+  }
+ },
+ {
+  "id": "S1-111",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "A Service Account key was leaked in a GitHub pull request 2 hours ago. No one knows what actions were taken with the key. What are the first THREE steps in the correct order?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Correct incident response: (1) REVOKE THE KEY IMMEDIATELY — prevent ongoing misuse. Disable or delete the specific key (not the whole SA if it would break production). (2) AUDIT — Check Cloud Logging Data Access Logs filtered for the SA's email and the key ID to see what API calls were made. (3) ASSESS DAMAGE — Based on logs, determine what data was accessed or modified. Then proceed with: update applications to use new credentials, review for data exfiltration, file incident report.\n\nElimination: A: Deleting the SA immediately may break production. C: GitHub removal is good but secondary — stopping the active threat is first. D: Waiting gives the attacker a 24-hour window.",
+  "options": {
+   "A": "1. Delete the SA, 2. Create a new SA, 3. Update all applications",
+   "B": "1. Disable/revoke the specific key, 2. Check Data Access logs for API calls using that key, 3. Assess the damage scope",
+   "C": "1. Contact GitHub to remove the commit, 2. Disable the SA, 3. Notify Google",
+   "D": "1. Wait 24 hours to confirm the key was actually used, 2. Disable the key, 3. Update applications"
+  }
+ },
+ {
+  "id": "S1-112",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is the purpose of the metadata server in the context of Service Account authentication for VMs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The metadata server (accessible at 169.254.169.254) provides short-lived OAuth 2.0 access tokens for the Service Account attached to the VM. When code on a VM makes a call to google.cloud.storage.Client() (for example), the Google Cloud SDK automatically queries the metadata server for a token without needing any JSON key file. Tokens expire in ~1 hour and are automatically refreshed by the SDK.\n\nElimination: A: The metadata server provides tokens — never permanent keys. C: IAM policies are managed by the IAM API, not the metadata server. D: The metadata server does provide these but that's not its primary purpose in the SA auth context.",
+  "options": {
+   "A": "It stores permanent Service Account JSON keys on the VM",
+   "B": "It provides a local HTTP endpoint that VMs use to obtain short-lived OAuth tokens for their attached Service Account without needing a key file",
+   "C": "It manages the IAM policies for resources accessed by the VM",
+   "D": "It stores configuration metadata like VM name, zone, and project ID only"
+  }
+ },
+ {
+  "id": "S1-113",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "Which Org Policy constraint prevents the Default Compute Engine Service Account from being automatically granted the Editor role?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The constraint constraints/iam.automaticIamGrantsForDefaultServiceAccounts prevents Google Cloud from automatically granting the Editor role to the default Compute Engine Service Account ([project-number]-compute@developer.gserviceaccount.com) and default App Engine Service Account ([project-id]@appspot.gserviceaccount.com) when the APIs are enabled. This is a critical security control that should be applied org-wide.\n\nElimination: A: Prevents key creation — different concern. B: This constraint (if it existed) would prevent SA creation, not role granting. D: Not a real constraint.",
+  "options": {
+   "A": "constraints/iam.disableServiceAccountKeyCreation",
+   "B": "constraints/compute.disableDefaultServiceAccountCreation",
+   "C": "constraints/iam.automaticIamGrantsForDefaultServiceAccounts",
+   "D": "constraints/compute.requireServiceAccountForVMs"
+  }
+ },
+ {
+  "id": "S1-114",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "A Cloud Function uses the Default Cloud Functions Service Account. A security audit reveals this SA has the Editor role. What is the RECOMMENDED remediation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Best practice: Create a dedicated, minimal-privilege Service Account for each Cloud Function (or each group of Functions with identical access needs). Grant only the specific roles required for the function's tasks (e.g., if it reads from BigQuery, grant BigQuery Data Viewer). Specify this custom SA when deploying the Cloud Function. This follows the Principle of Least Privilege.\n\nElimination: A: Deny Policies add complexity and the Editor role is still fundamentally over-privileged. C: VPC egress controls network traffic but doesn't limit GCP API access controlled by IAM. D: Recreating with a new default SA doesn't fix the problem — the new default SA also gets Editor.",
+  "options": {
+   "A": "Keep the default SA but add an IAM Deny Policy to block specific sensitive operations",
+   "B": "Create a dedicated Service Account with only the permissions the Cloud Function actually needs, and specify it as the function's service identity",
+   "C": "Enable Cloud Functions Direct VPC Egress to restrict what the function can access",
+   "D": "Disable the Cloud Function and recreate it with a new default SA"
+  }
+ },
+ {
+  "id": "S1-115",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is the difference between 'disabling' and 'deleting' a Service Account?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Disabling a Service Account: Immediately prevents the SA from generating new tokens or authenticating. All existing tokens are invalidated. The SA account, its keys, and its IAM bindings are preserved. It can be re-enabled instantly. Deleting a Service Account: Permanently removes the account. IAM bindings become orphaned. Resources using this SA lose access. Deletion can potentially be undone within a 30-day undelete window (unlike user accounts which have 20 days).\n\nElimination: A: They have different effects. C: Disabling doesn't remove roles — it just prevents token generation. D: Both operations apply to user-managed SAs.",
+  "options": {
+   "A": "They are the same — both permanently remove the SA",
+   "B": "Disabling temporarily prevents the SA from authenticating but preserves it; Deleting permanently removes it and cannot be easily undone",
+   "C": "Disabling removes the SA's IAM roles; Deleting removes the SA account itself",
+   "D": "Disabling is for user-managed SAs; Deleting is for Google-managed SAs"
+  }
+ },
+ {
+  "id": "S1-116",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "An application uses Workload Identity Federation to allow a GitHub Actions pipeline to deploy to Google Cloud. The pipeline accesses a specific Service Account. A security team member notes the pipeline's git repository was forked by a malicious actor. What is the MOST IMPORTANT protection against this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Attribute conditions on the Workload Identity Pool Provider are the critical control. For GitHub Actions, the condition should restrict which repository and workflow can impersonate the Service Account: assertion.repository=='your-org/your-repo' or even more specifically assertion.ref=='refs/heads/main'. A fork would have a different repository name — the forked pipeline cannot get GCP credentials even if it copies the workflow YAML.\n\nElimination: A: No keys are used in Workload Identity Federation. C: GitHub Actions doesn't use 2SV. D: Project isolation is a defense-in-depth measure but doesn't directly prevent the fork's pipeline from getting credentials.",
+  "options": {
+   "A": "Rotate the Service Account keys",
+   "B": "Configure an attribute condition on the Workload Identity Pool Provider that restricts access to tokens issued for a specific repository name",
+   "C": "Enable 2SV for GitHub Actions",
+   "D": "Use a dedicated GCP project for each repository"
+  }
+ },
+ {
+  "id": "S1-117",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "What does it mean for a Service Account to be 'over-privileged'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Over-privilege (violating the Principle of Least Privilege) means the SA has access it doesn't need. Example: A SA that only needs to read from one BigQuery table is granted BigQuery Admin instead of BigQuery Data Viewer on that specific table. This increases blast radius if the SA is compromised — an attacker with the SA's credentials can access far more than the legitimate application ever would.\n\nElimination: A: Key count is a separate concern (key proliferation risk). C: SA usage scope is about resource sharing, not privilege level. D: SAs don't typically access Admin Console.",
+  "options": {
+   "A": "The SA has too many JSON keys",
+   "B": "The SA has been granted more permissions than it actually needs to perform its function",
+   "C": "The SA is used by more than the intended number of workloads",
+   "D": "The SA has admin access to the Google Admin Console"
+  }
+ },
+ {
+  "id": "S1-118",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "A Service Account key has been confirmed to be used maliciously. What is the FASTEST way to stop ALL access using that key immediately?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Disabling the Service Account immediately invalidates ALL tokens and authentication for that SA — including the compromised key, any other keys, and any active sessions. This is faster if you need absolute certainty that all access is blocked. Revoking the specific key (A) is more surgical and doesn't affect other potential access, but disabling the SA is the most complete immediate stop.\n\nElimination: A: Revoking a specific key stops that key but doesn't stop any other keys or potential attack vectors. C: Removing roles is slower and IAM propagation takes time. D: Deleting is permanent and may be harder to recover from.",
+  "options": {
+   "A": "Revoke the specific key (delete the key in IAM)",
+   "B": "Disable the entire Service Account",
+   "C": "Remove all IAM roles from the Service Account",
+   "D": "Delete the Service Account entirely"
+  }
+ },
+ {
+  "id": "S1-119",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "A Cloud Scheduler job needs to trigger a Cloud Function on a schedule. What is the MOST SECURE way to authenticate the Cloud Scheduler to the Cloud Function?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The correct approach: Cloud Scheduler uses a specified Service Account to generate an OIDC or OAuth token. Cloud Functions IAM is configured with roles/cloudfunctions.invoker granted ONLY to that Cloud Scheduler Service Account. This ensures only authorized, authenticated calls can invoke the function. The identity is verified cryptographically.\n\nElimination: A: API keys don't carry identity and can be leaked. C: Public access removes all authentication. D: Shared secrets can be leaked and don't provide strong identity.",
+  "options": {
+   "A": "Use an HTTP API key passed in the request header",
+   "B": "Configure Cloud Scheduler to use a Service Account, and use Cloud Functions IAM to allow only that SA to invoke the function",
+   "C": "Make the Cloud Function publicly accessible",
+   "D": "Use a shared secret in the request body"
+  }
+ },
+ {
+  "id": "S1-120",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What is the Workload Identity Pool's 'attribute mapping' example for GitHub Actions OIDC?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For GitHub Actions Workload Identity, the typical mapping is: google.subject maps to assertion.sub (the GitHub JWT subject — 'repo:org/repo:ref:refs/heads/main'). Custom attributes like attribute.repository map to assertion.repository (the repo name). These custom attributes can then be used in attribute conditions to restrict access to specific repositories.\n\nElimination: A: assertion.actor is the GitHub user who triggered the workflow, not the standard subject. B: SHA is a commit hash, not an identity attribute. D: Google.subject should be the stable identity claim.",
+  "options": {
+   "A": "google.subject → assertion.sub; google.email → assertion.actor",
+   "B": "assertion.repository → google.groups; assertion.sha → google.email",
+   "C": "google.subject → assertion.sub; attribute.repository → assertion.repository",
+   "D": "attribute.actor → google.subject; assertion.workflow → google.email"
+  }
+ },
+ {
+  "id": "S1-121",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is Application Default Credentials (ADC) credential search order on a GCE VM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ADC credential search order: (1) GOOGLE_APPLICATION_CREDENTIALS environment variable (if set to a key file path). (2) gcloud auth application-default login credentials (local dev only). (3) Metadata server (VM's attached SA, GKE Workload Identity, Cloud Run SA, etc.). On GCE VMs with an attached SA and no explicit override, ADC automatically uses the metadata server.\n\nElimination: A: Wrong order. C: Wrong order. D: Metadata server tokens are the recommended method.",
+  "options": {
+   "A": "JSON key file → environment variable → metadata server",
+   "B": "Environment variable (GOOGLE_APPLICATION_CREDENTIALS) → gcloud auth → metadata server (VM's attached SA)",
+   "C": "Metadata server → environment variable → JSON key file",
+   "D": "Only JSON key files are supported on GCE VMs"
+  }
+ },
+ {
+  "id": "S1-122",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "When should you use 'Service Account Impersonation' vs 'Service Account Key'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Choose impersonation when: a human needs temporary elevated access, a service needs to act as another SA, short-lived credentials are required, audit trail of impersonation events matters. Choose keys when: the application cannot use ADC/impersonation, running in a non-Google environment without WIF support, legacy systems that only support JSON key auth.\n\nElimination: A: They are not interchangeable — impersonation is preferred. C: Both can be used in production. D: Impersonation is actually better for human-to-SA access.",
+  "options": {
+   "A": "They are interchangeable — use whichever is more convenient",
+   "B": "Impersonation: short-lived, auditable, no key management. Keys: for legacy apps/CI-CD that cannot use impersonation or federation",
+   "C": "Keys: for production workloads; Impersonation: for development only",
+   "D": "Impersonation: for service-to-service; Keys: for human-to-service"
+  }
+ },
+ {
+  "id": "S1-123",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is 'SA key rotation best practice' in terms of frequency?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Best practice for SA key rotation: rotate every 90 days (or more frequently for highly sensitive SAs). The rotation process: (1) Create a new key. (2) Deploy new key to all applications using the SA. (3) Verify applications work with the new key. (4) Delete the old key. Rotation limits the exposure window if a key was silently compromised.\n\nElimination: A: 10 years is the DEFAULT lifetime, not the recommended rotation frequency. C: Waiting for suspicion is reactive — proactive rotation is best practice. D: Rotation causes brief operational work but not downtime if done correctly.",
+  "options": {
+   "A": "Once every 10 years (the key's default lifetime)",
+   "B": "Every 90 days or less, aligned with industry standards for credential rotation",
+   "C": "Only when a key is suspected to be compromised",
+   "D": "Keys should never be rotated — rotation causes downtime"
+  }
+ },
+ {
+  "id": "S1-124",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What role does the 'GKE node pool Service Account' play when Workload Identity is DISABLED?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Without Workload Identity: all pods running on a GKE node use the node pool's Service Account when making GCP API calls. This means: (1) Every pod has the SAME GCP permissions. (2) Cannot apply Least Privilege per workload. (3) Compromising any pod = access to node pool SA's permissions. This is why Workload Identity is the recommended solution.\n\nElimination: A: All pods DO use the node SA. C: The node SA is used by pods for all GCP API calls. D: Application pods do use the node SA for GCP API calls.",
+  "options": {
+   "A": "The node pool SA has no role — pods authenticate individually",
+   "B": "All pods on the node inherit and share the node pool SA's permissions for GCP API calls",
+   "C": "The node pool SA manages only the Kubernetes control plane, not pod workloads",
+   "D": "The node pool SA is only used for GKE system operations, not application pods"
+  }
+ },
+ {
+  "id": "S1-125",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What is the format of a Workload Identity Federation external principal IAM policy member?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For Workload Identity Federation IAM bindings: principal://iam.googleapis.com/projects/[PROJECT_NUMBER]/locations/global/workloadIdentityPools/[POOL_ID]/subject/[SUBJECT]. For attribute-based group: principalSet://iam.googleapis.com/projects/.../workloadIdentityPools/[POOL_ID]/attribute.[ATTR]/[VALUE].\n\nElimination: A: Not the correct format. C: That is GKE Workload Identity format (for Kubernetes SA). D: Not the correct format.",
+  "options": {
+   "A": "workload://pool-id/subject/id",
+   "B": "principal://iam.googleapis.com/projects/[PROJECT_NUMBER]/locations/global/workloadIdentityPools/[POOL_ID]/subject/[SUBJECT]",
+   "C": "serviceAccount:[PROJECT].svc.id.goog[NAMESPACE/KSA]",
+   "D": "federated://[EXTERNAL_IDP]/[SUBJECT]"
+  }
+ }
+]

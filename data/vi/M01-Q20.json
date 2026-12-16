@@ -1,0 +1,157 @@
+{
+ "id": "M01-Q20",
+ "subdomain": "2.3",
+ "topic": "VPC design, Shared VPC & VPC peering",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty đang thiết kế topology mạng hub-and-spoke. VPC hub chứa các dịch vụ bảo mật dùng chung (IDS, logging). Các VPC spoke chứa workload production. Đội bảo mật yêu cầu TẤT CẢ traffic giữa các VPC spoke phải đi qua hub để được kiểm tra. Hiện tại đang dùng VPC Peering. Vì sao cấu hình VPC Peering hiện tại KHÔNG đáp ứng yêu cầu này, và nên thay thế bằng gì?",
+ "questionAnalysisVi": {
+  "problem": "Giải thích vì sao VPC Peering không cho traffic spoke-to-spoke đi qua hub và chọn giải pháp thay thế.",
+  "constraints": [
+   "Mọi traffic spoke-to-spoke phải qua hub",
+   "Hub có dịch vụ kiểm tra bảo mật",
+   "Hiện đang dùng VPC Peering"
+  ],
+  "testedKnowledge": "Tính không bắc cầu của VPC Peering, Network Connectivity Center và router appliance."
+ },
+ "keywords": [
+  {
+   "term": "hub-and-spoke",
+   "noteVi": "→ cần định tuyến bắc cầu qua hub"
+  },
+  {
+   "term": "ALL traffic between spoke VPCs passes through the hub",
+   "noteVi": "→ cần chèn thiết bị kiểm tra ở hub"
+  },
+  {
+   "term": "VPC Peering is currently in use",
+   "noteVi": "→ non-transitive, không đáp ứng"
+  },
+  {
+   "term": "inspection",
+   "noteVi": "→ router/NVA ở hub"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sai về bản chất: VPC Peering KHÔNG bắc cầu; spoke A không tới được spoke B qua hub.",
+   "whenToUse": "Không có tình huống nào câu này đúng; chỉ để kiểm tra hiểu biết cơ bản về peering."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "VPC Peering không bắc cầu nên spoke-to-spoke không đi qua hub. Network Connectivity Center với router appliance (NVA) ở hub cho phép định tuyến bắc cầu, buộc traffic giữa các spoke đi qua hub để kiểm tra.",
+   "whenToUse": "Phù hợp cho kiến trúc hub-and-spoke cần chèn NVA/kiểm tra tập trung, quản lý định tuyến qua một hub thống nhất."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "HA VPN giữa hub và từng spoke có thể định tuyến bắc cầu với custom route advertisement, nhưng tốn nhiều tunnel, khó mở rộng và giới hạn băng thông; không phải giải pháp hiện đại được khuyến nghị.",
+   "whenToUse": "Phù hợp khi số spoke ít, cần mã hoá IPsec giữa các VPC hoặc kết nối tới VPC ở organization khác."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Cloud Interconnect dùng để nối on-premises với Google Cloud, không phải để nối các VPC trong GCP với nhau.",
+   "whenToUse": "Phù hợp khi cần kết nối riêng băng thông lớn, độ trễ thấp từ data center on-prem vào VPC."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**VPC Peering không bắc cầu**: A↔B và B↔C không có nghĩa A↔C.",
+  "**Network Connectivity Center** là mô hình hub-and-spoke quản lý định tuyến tập trung.",
+  "**Router appliance** spoke cho phép đặt NVA (firewall/IDS) vào đường định tuyến.",
+  "Cloud Interconnect và Cloud VPN chủ yếu cho kết nối hybrid."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "NCC vs VPC Peering",
+   "differenceVi": "NCC hỗ trợ định tuyến bắc cầu qua hub; VPC Peering chỉ nối trực tiếp hai VPC."
+  },
+  {
+   "services": "Cloud Interconnect vs HA VPN",
+   "differenceVi": "Interconnect là đường vật lý riêng tới on-prem; HA VPN là tunnel IPsec qua internet, có thể dùng giữa các VPC."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Hub-and-spoke + 'spoke-to-spoke qua hub' → peering không bắc cầu → NCC/NVA.",
+  "eliminationKeywords": [
+   "VPC Peering is transitive → sai kiến thức, loại",
+   "Cloud Interconnect giữa các VPC → loại"
+  ],
+  "traps": [
+   "Chọn HA VPN vì khả thi kỹ thuật nhưng không phải giải pháp khuyến nghị/mở rộng được."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Spoke-to-spoke qua hub NCC",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Workload spoke A",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "NCC hub",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Router appliance (NVA/IDS)",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Kiểm tra traffic",
+    "kind": "decision"
+   },
+   {
+    "id": "n5",
+    "label": "Workload spoke B",
+    "kind": "result"
+   },
+   {
+    "id": "n6",
+    "label": "Traffic độc hại bị chặn",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "định tuyến bắc cầu"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "sạch"
+   },
+   {
+    "from": "n4",
+    "to": "n6",
+    "label": "độc hại"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Network Connectivity Center overview",
+   "url": "https://cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview"
+  },
+  {
+   "title": "VPC Network Peering",
+   "url": "https://cloud.google.com/vpc/docs/vpc-peering"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

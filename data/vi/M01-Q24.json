@@ -1,0 +1,146 @@
+{
+ "id": "M01-Q24",
+ "subdomain": "3.2",
+ "topic": "Secret Manager",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty cần lưu chuỗi kết nối cơ sở dữ liệu và API key cho một ứng dụng legacy chạy trên Compute Engine. Đội bảo mật yêu cầu secret phải được tự động xoay vòng (rotate) mỗi 90 ngày, mọi truy cập tới secret phải được ghi log, và ứng dụng luôn lấy phiên bản hiện tại của secret mà không cần sửa code. Giải pháp nào đáp ứng TẤT CẢ yêu cầu?",
+ "questionAnalysisVi": {
+  "problem": "Chọn nơi lưu secret hỗ trợ rotate tự động, audit log truy cập và luôn lấy được phiên bản mới nhất.",
+  "constraints": [
+   "Rotate tự động mỗi 90 ngày",
+   "Ghi log mọi truy cập secret",
+   "Ứng dụng lấy phiên bản hiện tại không đổi code"
+  ],
+  "testedKnowledge": "Secret Manager: versions, alias `latest`, rotation schedule + Pub/Sub, Data Access audit logs."
+ },
+ "keywords": [
+  {
+   "term": "automatically rotated every 90 days",
+   "noteVi": "→ loại rotate thủ công"
+  },
+  {
+   "term": "all access to secrets be logged",
+   "noteVi": "→ Secret Manager + Cloud Audit Logs"
+  },
+  {
+   "term": "current version of the secret without code changes",
+   "noteVi": "→ alias `latest`"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Sai: Metadata VM không phải kho secret; bất kỳ tiến trình nào trên VM và ai có quyền xem instance đều đọc được, không có versioning hay audit log truy cập từng secret.",
+   "whenToUse": "Metadata phù hợp cho cấu hình không nhạy cảm như startup script, tham số ứng dụng."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Đúng: Secret Manager ghi Data Access audit log cho mỗi lần truy cập, hỗ trợ versioning. Rotation schedule gửi thông báo Pub/Sub, Cloud Function (hoặc Cloud Scheduler) tạo version mới mỗi 90 ngày; ứng dụng gọi version `latest` nên tự lấy bản mới mà không đổi code.",
+   "whenToUse": "Lựa chọn tốt nhất cho secret cần rotate tự động, audit đầy đủ và truy xuất version mới nhất."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Sai: Rotate thủ công bởi người vận hành vi phạm yêu cầu 'automatically rotated'.",
+   "whenToUse": "Phù hợp khi secret do bên thứ ba cấp và chỉ đổi được thủ công, kết hợp nhắc nhở qua rotation notification."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Sai: Cloud Storage không được thiết kế cho secret, không có alias `latest` hay quản lý version secret; tự xây mã hoá/giải mã làm tăng độ phức tạp và rủi ro.",
+   "whenToUse": "Phù hợp để lưu file cấu hình lớn hoặc artifact được mã hoá, không phải secret cần rotate."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Secret Manager lưu secret theo **version**, truy cập bằng `versions/latest`.",
+  "**Rotation schedule** của Secret Manager chỉ gửi thông báo Pub/Sub; logic tạo giá trị mới do Cloud Function/Cloud Run thực hiện.",
+  "Truy cập secret được ghi trong **Data Access audit logs** (cần bật).",
+  "Cấp `roles/secretmanager.secretAccessor` cho service account của VM theo least privilege."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Secret Manager vs Cloud KMS",
+   "differenceVi": "Secret Manager lưu và cấp phát giá trị secret; Cloud KMS quản lý khoá mã hoá và không trả khoá ra ngoài."
+  },
+  {
+   "services": "Secret Manager vs VM metadata",
+   "differenceVi": "Metadata là cấu hình không bảo mật; Secret Manager có IAM theo từng secret, versioning, audit log."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Secret + rotate + audit + 'latest' → Secret Manager.",
+  "eliminationKeywords": [
+   "manual/human operator → loại khi đề nói automatic",
+   "metadata/Cloud Storage để lưu secret → loại"
+  ],
+  "traps": [
+   "Nghĩ Secret Manager tự sinh giá trị mới khi rotate (thực tế cần function)",
+   "Mã hoá CMEK không thay thế được quản lý secret"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Rotate secret tự động với Secret Manager",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Rotation schedule 90 ngày",
+    "kind": "control"
+   },
+   {
+    "id": "n2",
+    "label": "Pub/Sub → Cloud Function",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "Secret Manager (version mới)",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "Ứng dụng trên VM đọc latest",
+    "kind": "actor"
+   },
+   {
+    "id": "n5",
+    "label": "Cloud Audit Logs",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "Thông báo"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "addVersion"
+   },
+   {
+    "from": "n4",
+    "to": "n3",
+    "label": "access latest"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "Ghi log truy cập"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Secret Manager overview",
+   "url": "https://cloud.google.com/secret-manager/docs/overview"
+  },
+  {
+   "title": "Secret rotation",
+   "url": "https://cloud.google.com/secret-manager/docs/secret-rotation"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Lưu ý: Secret Manager không tự sinh giá trị mới; rotation schedule chỉ gửi thông báo Pub/Sub và cần function thực hiện rotate. Ứng dụng đọc 'latest' lúc startup nên phải khởi động lại hoặc đọc lại định kỳ để nhận version mới."
+ }
+}

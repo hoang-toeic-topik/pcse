@@ -1,0 +1,157 @@
+{
+  "id": "M03-Q27",
+  "subdomain": "3.1",
+  "topic": "Cloud Storage security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Đội bảo mật của một công ty phát hiện bucket Cloud Storage tên 'marketing-assets' có một Signed URL được tạo cách đây 400 ngày và vẫn còn hiệu lực. Signed URL này được đặt thời hạn hết hạn là 10 năm. Khoá (key) của service account dùng để tạo Signed URL đã bị xoá sau đó. Signed URL này còn hợp lệ không, và cần làm gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định trạng thái hiệu lực của một Signed URL dài hạn sau khi service account key dùng để ký đã bị xoá, và đề xuất cách giảm thiểu rủi ro.",
+    "constraints": [
+      "Signed URL đặt thời hạn 10 năm (chỉ khả thi với V2 signing)",
+      "Service account key dùng để ký đã bị xoá",
+      "Cần biết URL còn hiệu lực không và hành động tiếp theo"
+    ],
+    "testedKnowledge": "Cơ chế xác thực Signed URL trong Cloud Storage: chữ ký, key của service account và quyền IAM của người ký."
+  },
+  "keywords": [
+    {
+      "term": "Signed URL",
+      "noteVi": "→ quyền truy cập tạm thời gắn với chữ ký của một service account key"
+    },
+    {
+      "term": "expire in 10 years",
+      "noteVi": "→ chỉ V2 cho phép; V4 tối đa 7 ngày"
+    },
+    {
+      "term": "service account key used to generate the Signed URL has since been deleted",
+      "noteVi": "→ điểm then chốt: xoá key ảnh hưởng gì tới chữ ký"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai vì cả hai biện pháp giảm thiểu đều không đúng: xoay vòng CMEK không thu hồi Signed URL (dữ liệu vẫn giải mã được bằng phiên bản key cũ), còn uniform bucket-level access chỉ tắt ACL, KHÔNG tắt Signed URL.",
+      "whenToUse": "Phù hợp khi đề hỏi về việc tắt ACL cấp object để quản lý quyền tập trung bằng IAM, chứ không phải để thu hồi Signed URL."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Theo đáp án của nguồn, B sai vì cho rằng xoá key tự động vô hiệu Signed URL. Tuy nhiên tài liệu Google Cloud cho biết chữ ký được xác minh bằng public key của chính key đã ký; khi key bị xoá thì URL không còn xác minh được. Vì vậy B thực tế có thể là đáp án đúng (xem answerCheck).",
+      "whenToUse": "Đúng trong thực tế khi muốn thu hồi Signed URL trước hạn: xoá service account key dùng để ký là cách thu hồi được Google khuyến nghị."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đáp án theo nguồn: lập luận rằng URL được ký sẵn nên vẫn còn hiệu lực, và biện pháp là gỡ quyền của service account trên bucket (vì Cloud Storage kiểm tra quyền IAM hiện tại của người ký) hoặc xoá service account. Phần gỡ quyền IAM là đúng và hữu ích, nhưng khẳng định 'xoá key không thu hồi URL' gây tranh cãi.",
+      "whenToUse": "Gỡ quyền IAM của service account ký URL là cách thu hồi diện rộng khi không biết key nào đã ký hoặc có nhiều URL bị lộ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì Google Cloud không có chính sách tự động huỷ Signed URL sau 365 ngày; thời hạn do người ký đặt (V4 tối đa 7 ngày, V2 không giới hạn cứng).",
+      "whenToUse": "Không có tình huống thực tế nào; nếu muốn URL ngắn hạn thì hãy dùng V4 signing với thời hạn tối đa 7 ngày."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Signed URL cấp quyền truy cập tạm thời cho bất kỳ ai cầm URL, dựa trên chữ ký của service account key.",
+    "V4 signing giới hạn thời hạn tối đa **7 ngày**; URL 10 năm chỉ có thể là V2.",
+    "Cloud Storage vẫn kiểm tra người ký còn quyền trên object hay không, nên gỡ quyền IAM của service account sẽ chặn URL.",
+    "Xoá service account key dùng để ký khiến chữ ký không còn xác minh được, URL bị vô hiệu.",
+    "Uniform bucket-level access chỉ tắt ACL, không tắt Signed URL."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Signed URL vs Signed policy document",
+      "differenceVi": "Signed URL cho phép một thao tác trên một object; signed policy document dùng cho upload qua HTML form với điều kiện."
+    },
+    {
+      "services": "Uniform bucket-level access vs Signed URL",
+      "differenceVi": "UBLA tắt ACL object-level; Signed URL vẫn hoạt động vì dựa trên quyền IAM của người ký."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về Signed URL bị lộ hoặc quá hạn dài và cách thu hồi trước hạn.",
+    "eliminationKeywords": [
+      "rotate CMEK → không thu hồi Signed URL",
+      "automatically invalidated after 365 days → không tồn tại"
+    ],
+    "traps": [
+      "Nhầm rằng UBLA tắt Signed URL",
+      "Quên rằng V4 chỉ cho tối đa 7 ngày"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xác minh một Signed URL",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người cầm Signed URL",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Storage",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Chữ ký hợp lệ với key?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Người ký còn quyền IAM?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Trả về object",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Từ chối truy cập",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "GET"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "label": "Key bị xoá"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Đã gỡ quyền"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Signed URLs",
+      "url": "https://cloud.google.com/storage/docs/access-control/signed-urls"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": false,
+    "verificationStatus": "needs-review",
+    "noteVi": "Tài liệu Signed URL của Google cho biết có thể thu hồi Signed URL trước hạn bằng cách xoá service account key đã dùng để ký, vì chữ ký phải xác minh được bằng key đó. Do đó B (URL bị vô hiệu khi key bị xoá) nhiều khả năng đúng hơn C. Phần biện pháp gỡ quyền IAM của C vẫn là kiến thức đúng."
+  }
+}

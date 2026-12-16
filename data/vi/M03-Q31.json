@@ -1,0 +1,142 @@
+{
+  "id": "M03-Q31",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "medium",
+  "questionTranslationVi": "Đội ứng cứu sự cố của một công ty nhận được một finding SCC cho biết một VM GCE trong môi trường production bị gắn cờ 'Unexpected child process' — một tiến trình (có thể là malware) được sinh ra làm tiến trình con của tiến trình web server. Đội cần điều tra mà không làm gián đoạn môi trường production. Bước đầu tiên đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định bước ứng cứu sự cố đầu tiên đúng chuẩn cho VM nghi nhiễm malware: bảo toàn bằng chứng và cô lập.",
+    "constraints": [
+      "Không làm gián đoạn production",
+      "Phải giữ bằng chứng pháp y",
+      "VM có thể đang bị kiểm soát bởi kẻ tấn công"
+    ],
+    "testedKnowledge": "Quy trình ứng cứu sự cố trên Compute Engine: snapshot, cô lập mạng bằng firewall/tag, phân tích trong môi trường riêng."
+  },
+  "keywords": [
+    {
+      "term": "Unexpected child process",
+      "noteVi": "→ dấu hiệu thực thi mã độc trên VM"
+    },
+    {
+      "term": "investigate without disrupting the production environment",
+      "noteVi": "→ không xoá/khởi động lại VM"
+    },
+    {
+      "term": "first step",
+      "noteVi": "→ bảo toàn bằng chứng trước tiên"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai vì SSH trực tiếp vào VM đang bị xâm nhập có thể làm thay đổi bằng chứng, lộ credential của người điều tra và báo động cho kẻ tấn công.",
+      "whenToUse": "Chỉ phù hợp khi đã chụp snapshot/bộ nhớ và cần thu thập dữ liệu sống có kiểm soát bởi chuyên gia forensics."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: chụp snapshot disk trước để bảo toàn bằng chứng, sau đó cô lập VM bằng network tag 'quarantine' kèm firewall deny-all, rồi phân tích bản snapshot trong project forensics riêng. VM không bị xoá, bằng chứng được giữ nguyên.",
+      "whenToUse": "Khi cần vừa giữ bằng chứng pháp y vừa ngăn malware lây lan hoặc liên lạc C2."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì khởi động lại VM xoá bộ nhớ và trạng thái tiến trình, làm mất bằng chứng quan trọng, và cũng làm gián đoạn production.",
+      "whenToUse": "Khởi động lại chỉ hợp lý sau khi đã thu thập đủ bằng chứng và cần khôi phục dịch vụ nhanh."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì xoá VM ngay lập tức huỷ toàn bộ bằng chứng, không thể biết kẻ tấn công vào bằng cách nào.",
+      "whenToUse": "Triển khai lại từ image sạch là bước khôi phục (recovery) sau khi đã điều tra và bảo toàn bằng chứng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Thứ tự chuẩn: bảo toàn bằng chứng → cô lập → điều tra → khắc phục → khôi phục.",
+    "Snapshot disk giữ trạng thái đĩa tại thời điểm nghi nhiễm.",
+    "Cô lập bằng network tag + firewall rule deny ưu tiên cao, không cần xoá VM.",
+    "Phân tích snapshot trong project forensics tách biệt."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Snapshot vs Machine image",
+      "differenceVi": "Snapshot sao lưu một disk; machine image gồm cấu hình VM và mọi disk."
+    },
+    {
+      "services": "Cô lập vs Xoá",
+      "differenceVi": "Cô lập giữ bằng chứng và dừng lây lan; xoá làm mất bằng chứng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Có finding SCC về VM bị xâm nhập và hỏi 'first step'.",
+    "eliminationKeywords": [
+      "restart / delete → mất bằng chứng",
+      "SSH into compromised VM → nhiễm bẩn bằng chứng"
+    ],
+    "traps": [
+      "Ưu tiên khôi phục dịch vụ trước khi giữ bằng chứng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ứng cứu VM nghi nhiễm malware",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SCC finding",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Chụp snapshot disk",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Tag quarantine + deny-all",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Project forensics",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Phân tích nguyên nhân",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "copy"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Disk snapshots",
+      "url": "https://cloud.google.com/compute/docs/disks/snapshots"
+    },
+    {
+      "title": "Security Command Center overview",
+      "url": "https://cloud.google.com/security-command-center/docs/security-command-center-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

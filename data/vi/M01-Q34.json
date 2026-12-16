@@ -1,0 +1,166 @@
+{
+ "id": "M01-Q34",
+ "subdomain": "4.1",
+ "topic": "Binary Authorization & software supply chain",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty dùng Cloud Build cho pipeline CI/CD. Đội bảo mật muốn đảm bảo mọi container image do Cloud Build build đều được ký, và chỉ những image đã ký từ registry nội bộ mới được triển khai lên các GKE cluster production. Mọi image chưa ký hoặc có nguồn bên ngoài phải bị chặn. Tổ hợp dịch vụ nào đạt được điều này? (Chọn 2)",
+ "questionAnalysisVi": {
+  "problem": "Xây dựng chuỗi ký image khi build và thực thi chỉ cho phép image đã ký khi deploy lên GKE.",
+  "constraints": [
+   "Mọi image build bởi Cloud Build phải được ký",
+   "Chặn image chưa ký hoặc từ nguồn bên ngoài",
+   "Áp dụng cho GKE production"
+  ],
+  "testedKnowledge": "Binary Authorization: attestor, attestation, khoá Cloud KMS và tích hợp Cloud Build."
+ },
+ "keywords": [
+  {
+   "term": "signed",
+   "noteVi": "→ cần attestation/chữ ký số"
+  },
+  {
+   "term": "only signed images",
+   "noteVi": "→ cần cơ chế thực thi khi deploy: Binary Authorization"
+  },
+  {
+   "term": "unsigned or externally sourced images must be blocked",
+   "noteVi": "→ admission control, không phải quét lỗ hổng"
+  },
+  {
+   "term": "Cloud Build",
+   "noteVi": "→ bước ký trong pipeline"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "Binary Authorization là admission control trên GKE; policy yêu cầu attestation từ attestor dùng khoá bất đối xứng Cloud KMS sẽ chặn mọi image không có chữ ký hợp lệ, kể cả image bên ngoài. Đây là lớp thực thi.",
+   "whenToUse": "Khi cần đảm bảo chỉ image đã được xác thực nguồn gốc mới chạy trên GKE/Cloud Run."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Thêm bước trong Cloud Build để ký image bằng khoá Cloud KMS và tạo attestation sau khi build thành công. Đây là lớp tạo chữ ký, kết hợp với A thành chuỗi hoàn chỉnh. Lưu ý lệnh thực tế là `gcloud container binauthz attestations sign-and-create` hoặc cosign; không có `gcloud container images sign`.",
+   "whenToUse": "Khi cần tự động tạo attestation cho mỗi image build ra để Binary Authorization chấp nhận."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Quét lỗ hổng chỉ xử lý CVE, không xác minh chữ ký hay nguồn gốc image; image bên ngoài không có CVE cao vẫn lọt qua. Artifact Registry scanning cũng không tự chặn việc pull.",
+   "whenToUse": "Khi mục tiêu là quản lý lỗ hổng, ví dụ phát hiện image có CVE nghiêm trọng để vá."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "`IfNotPresent` chỉ là imagePullPolicy quyết định khi nào kéo lại image, không liên quan tới chữ ký hay nguồn gốc.",
+   "whenToUse": "Dùng để giảm số lần pull khi image tag bất biến; không phải biện pháp bảo mật."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Binary Authorization** thực thi policy lúc deploy trên GKE, Cloud Run; có thể yêu cầu attestation từ một hay nhiều **attestor**.",
+  "Attestor dùng khoá bất đối xứng (thường là **Cloud KMS**) để xác minh chữ ký; attestation lưu trong Artifact Analysis.",
+  "Cloud Build có thể tạo attestation tự động (built-by-cloud-build attestor) hoặc qua bước ký tùy chỉnh.",
+  "Có thể dùng allowlist theo đường dẫn registry để chỉ cho phép image từ Artifact Registry nội bộ."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Binary Authorization vs Vulnerability scanning",
+   "differenceVi": "Binary Authorization kiểm soát cái gì được phép deploy (dựa trên attestation); vulnerability scanning chỉ phát hiện CVE."
+  },
+  {
+   "services": "Attestor vs Attestation",
+   "differenceVi": "Attestor là thực thể xác minh (giữ public key); attestation là chữ ký cụ thể cho một image digest."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề yêu cầu chỉ image đã ký/được tin cậy mới deploy → Binary Authorization (thực thi) + bước ký trong CI (tạo attestation).",
+  "eliminationKeywords": [
+   "imagePullPolicy → loại",
+   "vulnerability scanning khi đề nói về signed → loại"
+  ],
+  "traps": [
+   "Nhầm quét CVE với xác thực nguồn gốc"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Ký và thực thi image lên GKE",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Cloud Build build image",
+    "kind": "service"
+   },
+   {
+    "id": "n2",
+    "label": "Ký bằng khoá Cloud KMS",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Attestation lưu trữ",
+    "kind": "resource"
+   },
+   {
+    "id": "n4",
+    "label": "Binary Authorization",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Có attestation hợp lệ?",
+    "kind": "decision"
+   },
+   {
+    "id": "n6",
+    "label": "Deploy lên GKE prod",
+    "kind": "result"
+   },
+   {
+    "id": "n7",
+    "label": "Image bị chặn",
+    "kind": "threat"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "deploy"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   },
+   {
+    "from": "n5",
+    "to": "n6",
+    "label": "Có"
+   },
+   {
+    "from": "n5",
+    "to": "n7",
+    "label": "Không"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Binary Authorization overview",
+   "url": "https://cloud.google.com/binary-authorization/docs/overview"
+  },
+  {
+   "title": "Creating attestors",
+   "url": "https://cloud.google.com/binary-authorization/docs/creating-attestors-console"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Đáp án A+B đúng. Lưu ý lệnh `gcloud container images sign` trong đáp án B không tồn tại; lệnh thực tế là `gcloud container binauthz attestations sign-and-create` hoặc dùng cosign."
+ }
+}

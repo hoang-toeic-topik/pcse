@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-327",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A Cloud Spanner database with CMEK is backed up. Is the backup encrypted?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Spanner backup encryption: Spanner backups automatically inherit the encryption configuration of the source database or instance. If the instance uses CMEK, the backup is also encrypted with the same Cloud KMS key. This means the backup is protected with your customer-managed key. If you destroy the CMEK key, the backup ALSO becomes inaccessible. Restoring from a backup requires the CMEK key to still be available. Cross-instance restore: if restoring to a DIFFERENT Spanner instance with a different CMEK, you may need to configure key access appropriately.\n\nElimination: A (Default encryption for backups): Incorrect, backups inherit the instance encryption. C (Separate CMEK config): Not required, inheritance is automatic. D (Cannot be encrypted): Spanner backups do support encryption via inheritance.",
+  "options": {
+   "A": "Backups use default Google-managed encryption regardless of instance encryption",
+   "B": "Backups inherit the CMEK configuration from the instance and are encrypted with the same KMS key",
+   "C": "Backups require a separate CMEK configuration",
+   "D": "Spanner backups cannot be encrypted"
+  }
+ },
+ {
+  "id": "S3-328",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A data engineer asks whether Cloud DLP can inspect data that never leaves their on-premises network. What is the accurate answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP on-premises options: HYBRID API sends data snippets to the Cloud DLP REST API via HTTPS from on-premises systems. Data is processed by Google, findings returned. Data is not stored by Google. The data DOES briefly leave premises for API processing. DATA RESIDENCY CONSIDERATION: some regulations prohibit any data leaving premises; for strict air-gapped environments this may not be compliant. PRACTICAL APPROACH: most organizations use the Hybrid API approach with on-premises data staying within corporate networks via dedicated circuits.\n\nElimination: A (Only GCP): DLP Hybrid mode specifically addresses on-premises use cases. C (Interconnect required): While Interconnect improves performance and security, DLP API calls can use regular HTTPS. D (Agents on-premises): DLP architecture is API-based, not agent-based for on-premises.",
+  "options": {
+   "A": "No, DLP only works in Google Cloud",
+   "B": "Cloud DLP Hybrid mode allows sending data to the DLP API from on-premises systems via HTTPS. The data leaves premises only for the API call duration and is not stored by Google.",
+   "C": "Only if connected via Cloud Interconnect",
+   "D": "DLP agents can be installed on-premises to scan locally"
+  }
+ },
+ {
+  "id": "S3-329",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "When CMEK is configured for GCS, is the GCS object metadata (filename, content-type, size) also encrypted with CMEK?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCS CMEK encryption scope: ENCRYPTED WITH CMEK is the object data (the actual file content/bytes). NOT CMEK-encrypted includes system metadata such as filename, content-type, size, creation/modification timestamps, MD5 hash, and ETag. These are stored in Google metadata system with Google-managed encryption. USER-DEFINED METADATA is also not CMEK-encrypted. Important security implication: if filenames contain sensitive information, this information is in unencrypted metadata visible to anyone with Storage Object Metadata Viewer role even if they cannot read the file content.\n\nElimination: A (All metadata CMEK-encrypted): Incorrect, metadata uses separate Google-managed encryption. C (Only custom metadata): Neither custom nor system metadata uses the CMEK key. D (Different encryption): Metadata uses Google-managed encryption, not CMEK.",
+  "options": {
+   "A": "Yes, all metadata is encrypted with CMEK",
+   "B": "No, GCS object metadata is stored in Google metadata system and is NOT encrypted with CMEK. Only the object content (data bytes) is CMEK-encrypted",
+   "C": "Only user-defined custom metadata is encrypted",
+   "D": "Metadata is encrypted differently than object data"
+  }
+ },
+ {
+  "id": "S3-330",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Can an Organization Policy enforce that all Cloud DLP jobs in the org use a specific InspectTemplate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Organization Policy DLP support: There is no native Organization Policy constraint that forces all DLP jobs to use a specific InspectTemplate. Alternatives for enforcing consistent DLP configurations: INFRASTRUCTURE AS CODE uses Terraform or Pulumi to create all DLP jobs with the required template reference. CLOUD ASSET INVENTORY MONITOR sets up a periodic inventory check of DLP job configurations and alerts when jobs are created without the standard template. CUSTOM ORG POLICIES using OPA as a custom policy engine. TRAINING AND CULTURE through documented standards enforced through engineering review processes.\n\nElimination: A (Yes Org Policies): No such DLP-specific Org Policy constraint exists. C (constraints/dlp.requireInspectTemplate): This constraint does not exist. D (IAM conditions): IAM conditions control ACCESS to resources, not configuration properties of created resources.",
+  "options": {
+   "A": "Yes, Organization Policies can mandate DLP template usage",
+   "B": "No, Organization Policies do not have DLP-specific constraints for template enforcement. Use IaC, CIEM tools, or Cloud Asset Inventory monitoring of DLP job configurations instead",
+   "C": "Yes, using constraints/dlp.requireInspectTemplate",
+   "D": "Yes, via IAM conditions on DLP job creation"
+  }
+ },
+ {
+  "id": "S3-331",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A data science team wants to use Vertex AI without VPC networking for simplicity. What is the actual operational impact of adding VPC networking to Vertex AI jobs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Operational impact of Vertex AI VPC networking: INITIAL SETUP requires configuring VPC peering between your VPC and Google managed network for Vertex AI (one-time operation). PRIVATE GOOGLE ACCESS is required for training jobs in the VPC to reach GCP APIs such as GCS and BigQuery without public internet; without PGA the job cannot access its training data. LATENCY: minimal, training job API calls route through the VPC adding a few milliseconds of routing overhead. SECURITY GAINS: internet egress control, VPC-SC compatibility, firewall rules for training job traffic.\n\nElimination: A (Makes Vertex AI unusable): VPC networking is a standard production configuration. C (Free and no impact): Setup and routing have operational costs (engineering time). D (Applies CMEK): VPC networking and CMEK are independent configurations.",
+  "options": {
+   "A": "VPC networking makes Vertex AI unusable",
+   "B": "VPC networking adds initial VPC peering setup time, requires Private Google Access configuration for API connectivity, and slightly increases routing complexity but does not significantly affect training performance",
+   "C": "VPC networking is free and has no impact",
+   "D": "VPC networking automatically applies CMEK"
+  }
+ },
+ {
+  "id": "S3-332",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "How would you architect a system that automatically notifies the security team within 5 minutes when a new CRITICAL sensitivity BigQuery table is found by DLP Data Profiles?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "5-minute CRITICAL data alert architecture: Cloud DLP Data Profiles publish findings to Security Command Center in near real-time. Configure SCC Notification Channel with a Pub/Sub topic targeting CRITICAL finding category and sensitive data source. A Cloud Function subscribes to the Pub/Sub topic. On receiving a CRITICAL sensitivity finding, parse the finding details (project, dataset, table, sensitivity level), post to Slack security channel using Incoming Webhook, page on-call via PagerDuty API, and create a ticket for investigation. End-to-end latency from DLP detection through SCC through Pub/Sub through Cloud Function to alert is within 2-5 minutes.\n\nElimination: A (Daily manual): 5-minute SLA requires automated pipeline. C (Cloud Logging queries): Polling with Cloud Scheduler introduces delay. D (Cloud Monitoring): Monitoring does not natively surface DLP finding details.",
+  "options": {
+   "A": "Manually check DLP Dashboard daily",
+   "B": "DLP Data Profiles publish to SCC, configure SCC Notification Channel with Pub/Sub, Cloud Function filters for CRITICAL findings and sends alert to security Slack channel or PagerDuty",
+   "C": "Schedule Cloud Logging queries every 5 minutes",
+   "D": "Use Cloud Monitoring to scrape DLP API"
+  }
+ },
+ {
+  "id": "S3-333",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "For CMEK on GCS, what is the identity of the GCS service agent that needs Cloud KMS CryptoKey Encrypter/Decrypter?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCS CMEK service agent identity: Each GCP service that supports CMEK has a service agent (a Google-managed service account) that performs encryption operations on behalf of the customer. For Cloud Storage the service agent is service-PROJECT_NUMBER@gs-project-accounts.iam.gserviceaccount.com. This service agent must be granted roles/cloudkms.cryptoKeyEncrypterDecrypter on the Cloud KMS key used for the CMEK bucket. Without this IAM binding, CMEK operations fail with PERMISSION_DENIED: Unable to use CMEK key.\n\nElimination: A (Project owner SA): The project owner is a human or service account, not a GCS service agent. C (Compute Engine default SA): Used for GCE VM operations, not GCS CMEK operations. D (BigQuery SA): The BigQuery service agent has a different identity (bq-PROJECT_NUMBER@bigquery-encryption.iam.gserviceaccount.com).",
+  "options": {
+   "A": "The project owner service account",
+   "B": "service-PROJECT_NUMBER@gs-project-accounts.iam.gserviceaccount.com",
+   "C": "The Compute Engine default service account",
+   "D": "bq-PROJECT_NUMBER@bigquery-encryption.iam.gserviceaccount.com"
+  }
+ },
+ {
+  "id": "S3-334",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "An adversary queries a Vertex AI model trained on sensitive data 1 million times to extract training data through model outputs. Which control is MOST effective?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Model inversion/extraction attack mitigations: DIFFERENTIAL PRIVACY adds mathematically calibrated noise (Gaussian or Laplace mechanism) to gradients during training. This guarantees the model cannot memorize any individual training example beyond a provable privacy bound (epsilon-differential privacy). Even with unlimited queries, reconstruction of individual records is computationally infeasible. OUTPUT CONFIDENCE HIDING: return only the top predicted label, not confidence scores. Without confidence scores, gradient-based extraction attacks are much harder. RATE LIMITING (secondary) slows but does not prevent determined attackers with slow-query strategies.\n\nElimination: A (Rotate encryption key): Encryption key rotation does not affect model inference behavior or information leaked through outputs. C (Cloud Armor rate limiting): Slows attackers but does not prevent the fundamental model inversion vulnerability. D (VPC-SC): Limits who can access the endpoint but does not address information leakage from authorized queries.",
+  "options": {
+   "A": "Rotate the model encryption key daily",
+   "B": "Differential Privacy training plus output prediction confidence hiding make model responses statistically robust to reconstruction attacks",
+   "C": "Cloud Armor rate limiting",
+   "D": "VPC-SC perimeter around the endpoint"
+  }
+ },
+ {
+  "id": "S3-335",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "What is a key difference in how Cloud DLP reports finding locations between JSON and CSV files?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP location reporting by format: JSON findings include jsonPath field with the full path to the sensitive value such as $.patient.insurance.ssn, making it easy to identify the exact nested field. CSV findings include recordLocation with tableLocation showing rowIndex: N and columnIndex: M, or columnName. BigQuery tables findings include bigQueryRowField with the row number and column name. Plain text findings use byte offsets and code point offsets. Images use boundingBoxes with pixel coordinates. This granularity allows targeted remediation.\n\nElimination: A (Only one format): DLP supports many formats with format-appropriate location reporting. C (More InfoTypes for JSON): InfoType detection is identical across formats. D (Higher likelihood for CSV): Likelihood is determined by content analysis, not file format.",
+  "options": {
+   "A": "DLP only supports one format",
+   "B": "JSON findings report the field path ($.customer.ssn); CSV findings report the row index and column header or column index",
+   "C": "JSON findings include more InfoTypes than CSV",
+   "D": "CSV findings have higher likelihood than JSON"
+  }
+ },
+ {
+  "id": "S3-336",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A company uses Partner Interconnect for connectivity. They want to add network-layer encryption without application changes. What is the available option?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Partner Interconnect and encryption: Like Dedicated Interconnect, Partner Interconnect traffic is unencrypted at the transport level. Options: MACSEC, if the Partner Provider supports MACsec, enables it on the partner edge router to encrypt Layer 2 frames. Not all partners support MACsec. IPSEC CLOUD VPN OVER INTERCONNECT: running an IPsec VPN tunnel over the Interconnect adds encryption but reduces effective bandwidth due to IPsec overhead. APPLICATION TLS is application-layer change requiring code changes. MACsec is the preferred network-layer option when supported by the partner provider.\n\nElimination: A (TLS on applications): Application-layer change, does not encrypt all traffic types. C (IPsec plus Interconnect): Works but halves effective bandwidth. D (Upgrade to Dedicated): Dedicated Interconnect also lacks built-in encryption and still needs MACsec.",
+  "options": {
+   "A": "Enable TLS on all applications",
+   "B": "Enable MACsec (IEEE 802.1AE) on the partner edge routers to encrypt Ethernet frames at Layer 2",
+   "C": "Use IPsec Cloud VPN in addition to Interconnect",
+   "D": "Upgrade to Dedicated Interconnect"
+  }
+ },
+ {
+  "id": "S3-337",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "Describe the architecture for a DLP inspection proxy where ALL data entering an application must be DLP-scanned before processing.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP inspection proxy architecture: INTERCEPTION: deploy a DLP proxy microservice (Cloud Run or GKE sidecar) in front of the main application; all incoming requests route through the proxy. INSPECTION: proxy extracts the request payload and calls Cloud DLP content.inspect. DECISION LOGIC: based on findings, BLOCK if CREDIT_CARD or SSN found in request to prevent injection; ALLOW with findings metadata if lower-risk InfoTypes found; PASS THROUGH if no findings. FORWARDING: for allowed requests, forward to the main application with an injected X-DLP-Findings header summarizing any findings. LOGGING: log all inspections and decisions to BigQuery for audit trail.\n\nElimination: A (After storage): Post-storage DLP misses the injection prevention goal. C (DLP in Cloud Armor): Cloud Armor does not have DLP integration. D (DLP as gateway): DLP is an API, not an API gateway product.",
+  "options": {
+   "A": "Add DLP scanning after data is stored in BigQuery",
+   "B": "Deploy a sidecar or microservice that intercepts incoming API calls, forwards the payload to DLP content.inspect, blocks if HIGH-risk findings are detected, or forwards to the main application with findings metadata",
+   "C": "Enable DLP in Cloud Armor",
+   "D": "Use DLP as the API Gateway"
+  }
+ },
+ {
+  "id": "S3-338",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A Cloud KMS CryptoKey version transitions to Scheduled for Destruction. What can you do during this waiting period?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key Scheduled Destruction safety window: Cloud KMS requires a waiting period before actually destroying a key version (default 24 hours, configurable 0-120 days). During this window the key version CANNOT be used for encryption or decryption (it is in Scheduled Destruction state, effectively disabled). YOU CAN CANCEL the destruction by calling cryptoKeyVersions.restore() to revert to Disabled state. After the waiting period expires, the key is permanently and irreversibly DESTROYED with no cancellation possible. This safety period is designed for exactly this: realizing you have scheduled the wrong key version before data becomes permanently inaccessible.\n\nElimination: A (Immediate destruction): The waiting period IS the safety mechanism. C (Can still encrypt): Scheduled Destruction is equivalent to Disabled for encryption purposes. D (30 days minimum): Minimum is configurable to 0 days; default is 24 hours.",
+  "options": {
+   "A": "Nothing, it is automatically destroyed immediately",
+   "B": "The Scheduled Destruction can be CANCELLED, restoring the key version to Disabled state. This safety period (default 24 hours) allows you to realize you scheduled the wrong version before permanent data loss.",
+   "C": "The key can still encrypt new data during the waiting period",
+   "D": "The waiting period is 30 days minimum"
+  }
+ },
+ {
+  "id": "S3-339",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A researcher wants to use BigQuery data containing individual patient records for population health statistics needing privacy AND analytical utility. What is the best DLP approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Privacy-preserving analytics for health research: GENERALIZATION (k-anonymity) modifies quasi-identifiers: exact age becomes age range (35-44), exact zip code becomes 3-digit zip prefix, specific dates become month/year only. Each record becomes indistinguishable from at least k-1 others on these attributes. DLP DE-IDENTIFICATION removes or tokenizes direct identifiers (names, SSNs, MRNs) that were not generalized. RESULT: researcher can perform valid population statistics without individual re-identification risk. DLP can apply multiple transformation types in a single pass.\n\nElimination: A (Raw data): Privacy violation, direct patient exposure. C (Only aggregate stats): May not provide sufficient granularity for research needs. D (NDA only): Legal control, does not address technical privacy protection.",
+  "options": {
+   "A": "Share the raw data with the researcher",
+   "B": "Apply k-anonymity via generalization (age ranges, generalized zip codes, remove direct identifiers) then apply DLP de-identification for any remaining direct identifiers",
+   "C": "Provide only aggregate statistics (total count per disease)",
+   "D": "Require the researcher to sign an NDA"
+  }
+ },
+ {
+  "id": "S3-340",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "expert",
+  "question": "A company uses External Key Manager (EKM) for maximum key sovereignty. The EKM system goes offline for 3 hours. What is the impact on GCP services?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "EKM availability impact: NO LOCAL KEY STORAGE means unlike CMEK where Cloud KMS stores keys, EKM keys reside entirely in the external system. EVERY KEY OPERATION requires a call to the external EKM. DURING OUTAGE: new write operations fail (cannot wrap new DEKs), new read operations fail (cannot unwrap existing DEKs), running services with cached DEKs may function briefly, new request handling fails for services requiring key operations. RESUME: when EKM comes back online, operations resume with no data loss (encrypted data on GCP is intact, just inaccessible). This is the fundamental EKM trade-off: maximum key sovereignty at the cost of availability dependency on the external system.\n\nElimination: A (Local caching): EKM is specifically designed to NEVER store key material in GCP. C (Falls back to Google-managed): EKM systems do not automatically fall back; this would defeat the sovereignty purpose. D (Only new writes fail): Reads also require key material for DEK unwrapping.",
+  "options": {
+   "A": "No impact, GCP caches keys locally",
+   "B": "Any GCP service operation requiring key material from the EKM will fail for the duration of the outage. Services may function from cached DEKs briefly but new encryption operations fail.",
+   "C": "GCP falls back to Google-managed encryption automatically",
+   "D": "Only new writes fail; existing reads work normally"
+  }
+ },
+ {
+  "id": "S3-341",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A Cloud Function should be triggered when any DLP job in the project finishes. How is this configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP job completion notifications: Create or update a DLP Job Trigger with an Action of type publishToPubSub. Specify the Pub/Sub topic. DLP publishes a message to the topic when the job finishes with status DONE or FAILED. Cloud Function with Pub/Sub trigger subscribes to the topic. Function receives the message with job details: jobName, state, findingCount, and error messages. Function can persist results to BigQuery, send Slack notification, or trigger remediation workflow.\n\nElimination: A (Cloud Monitoring): Monitoring can detect metrics but does not reliably trigger functions on DLP job completion events. C (Cron polling): Introduces latency and wastes API quota. D (IAP on DLP job): IAP is for application authentication, not DLP job notifications.",
+  "options": {
+   "A": "Use Cloud Monitoring to detect job completion",
+   "B": "Configure a DLP Job Trigger with a Pub/Sub notification action specifying a topic. The Cloud Function subscribes to the topic and is triggered when the notification is published.",
+   "C": "Set up a cron job to poll DLP job status",
+   "D": "Configure IAP on the DLP job"
+  }
+ },
+ {
+  "id": "S3-342",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "easy",
+  "question": "In Secret Manager, when you add a new version to an existing secret, what state is the old version in?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secret Manager version lifecycle: When you add a new version to a secret, the new version becomes the ENABLED (latest) version. Previous versions remain ENABLED unless you explicitly disable them. Multiple ENABLED versions can coexist, enabling zero-downtime rotation: the application reads the latest version alias which resolves to the newest version. Old versions remain enabled until all applications have confirmed they are using the new version. Then explicitly disable the old version. Eventual cleanup destroys old versions to free up storage and reduce attack surface.\n\nElimination: A (DESTROYED): Versions are not auto-destroyed; destruction requires explicit action. B (DISABLED): Old versions are NOT auto-disabled on new version creation. D (ARCHIVED): Not a Secret Manager version state.",
+  "options": {
+   "A": "DESTROYED",
+   "B": "DISABLED",
+   "C": "ENABLED, multiple versions can be ENABLED simultaneously",
+   "D": "ARCHIVED"
+  }
+ },
+ {
+  "id": "S3-343",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Can Cloud DLP detect sensitive data in GCS object METADATA (filename, custom metadata headers)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP GCS storage inspection scope: DLP inspects the CONTENT of GCS objects (the actual file bytes including CSV data, PDF text, JSON values). DLP does NOT automatically inspect GCS object metadata: filename, content-type, custom metadata headers. TO SCAN METADATA: extract the metadata using GCS list objects API, format it as text, and call the DLP content.inspect API explicitly. This is relevant when filenames themselves contain PII or when custom metadata headers store patient identifiers.\n\nElimination: A (Auto-scans all metadata): Incorrect scope. C (Only custom metadata): DLP does not scan any GCS metadata automatically. D (Metadata but not content): Reversed, DLP scans content.",
+  "options": {
+   "A": "Yes, DLP automatically scans all GCS object metadata",
+   "B": "No, Cloud DLP storage scans inspect object CONTENT, not object metadata. To scan metadata, you would need to extract it and pass it to the DLP content.inspect API",
+   "C": "Only custom metadata headers are scanned",
+   "D": "DLP scans metadata by default but not file content"
+  }
+ },
+ {
+  "id": "S3-344",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "A Vertex AI training job uses CMEK. The training data is in GCS bucket in us-east1. Where must the CMEK key ring be for the training job artifacts?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CMEK co-location requirement: GCP services require CMEK keys to be in the SAME REGION as the resources being encrypted (co-location). For Vertex AI training jobs: if training runs in us-central1, the CMEK key ring must be in us-central1 (not us-east1, not global). The training data GCS bucket CMEK (if any) must be in the GCS bucket region (us-east1) which is SEPARATE from the Vertex AI CMEK. Each resource has its own CMEK requirement based on its own region. Multi-region key rings can serve co-location for multi-region resources.\n\nElimination: A (Global location): Most services do not accept global KMS keys for CMEK; must be co-located. C (Same as GCS bucket): The Vertex AI CMEK is for TRAINING ARTIFACTS which reside in the training region, not the input data GCS region. D (Region-agnostic): Co-location is a hard requirement.",
+  "options": {
+   "A": "Any global location",
+   "B": "The CMEK key ring must be in the same region as the Vertex AI training resources, not necessarily the same region as the input data GCS bucket",
+   "C": "The key ring must be in the same region as the GCS bucket",
+   "D": "Location does not matter for CMEK"
+  }
+ },
+ {
+  "id": "S3-345",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "A financial regulator asks for an audit report showing who trained which model, when, on what data, and what predictions were served to which users for the past 6 months. Which GCP services provide this data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Regulatory audit trail reconstruction: WHO TRAINED: Cloud Audit Logs Admin Activity for aiplatform.googleapis.com shows CreateTrainingPipeline calls with the calling principal identity. WHAT DATA: Vertex AI ML Metadata tracks which dataset versions (GCS paths, BigQuery tables) were used as training inputs. WHEN: Timestamps in both Audit Logs and ML Metadata. WHICH MODEL: ML Metadata links training run to produced model artifact. PREDICTION AUDIT: Cloud Audit Logs Data Access for aiplatform.googleapis.com records each predict() call with caller identity, endpoint, timestamp, and request metadata. ANALYSIS: Export logs to BigQuery for 6-month query across all events.\n\nElimination: A (Billing only): Billing shows cost, not security or compliance audit trail. C (VPC Flow Logs): Network traffic metadata, not API call semantics. D (Cloud Monitoring): Metrics dashboards, not audit trail.",
+  "options": {
+   "A": "Cloud Billing records only",
+   "B": "Vertex AI ML Metadata (training lineage) plus Cloud Audit Logs Admin Activity (model creation) plus Cloud Audit Logs Data Access (prediction requests) plus BigQuery for analysis",
+   "C": "VPC Flow Logs",
+   "D": "Cloud Monitoring dashboards"
+  }
+ },
+ {
+  "id": "S3-346",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "Can you apply multiple transformations to different InfoTypes in the same field in a single DLP de-identification operation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-transformation de-identification: Cloud DLP DeidentifyConfig allows multiple transformation specifications applied within a single field. In a RecordTransformations context: different transformations per InfoType within the same field text content are possible. For example, a notes text field can have PERSON_NAME transformed with redaction, PHONE_NUMBER transformed with masking, and EMAIL_ADDRESS transformed with hashing all in a single DeidentifyContent call. This produces fully de-identified output in one API call.\n\nElimination: A (Only one per field): Multiple InfoType transformations within a field are supported. C (Multiple API calls): All transformations apply in one DeidentifyContent call. D (BigQuery only): RecordTransformations work for any structured content.",
+  "options": {
+   "A": "No, only one transformation per field",
+   "B": "Yes, use a RecordTransformations.fieldTransformations configuration with InfoType-specific transformation rules per field",
+   "C": "Multiple transformations require multiple API calls",
+   "D": "Multiple transforms are only available in BigQuery"
+  }
+ },
+ {
+  "id": "S3-347",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "Service A in Project Alpha uses a CMEK key from Project Beta Cloud KMS. What IAM binding is required?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cross-project CMEK: GCP fully supports using a KMS key from a different project. This is a recommended enterprise pattern with centralized key management in a key management project and all encryption done via cross-project key references. Required configuration: get the service agent identity from Project Alpha (for example service-ALPHA_NUMBER@gs-project-accounts.iam.gserviceaccount.com for GCS). Create an IAM binding in Project Beta granting roles/cloudkms.cryptoKeyEncrypterDecrypter to the service agent from Project Alpha on the specific key in Project Beta key ring. The service agent can then make cross-project KMS API calls to use the key.\n\nElimination: A (Must own both projects): IAM cross-project grants do not require ownership. C (Copy the key): Cloud KMS is specifically designed so keys do not need to be copied; cross-project references are the model. D (Not supported): Cross-project KMS is fully supported and recommended.",
+  "options": {
+   "A": "Project Alpha owner must also own Project Beta",
+   "B": "Service A service agent in Project Alpha must be granted roles/cloudkms.cryptoKeyEncrypterDecrypter on the specific key in Project Beta Cloud KMS",
+   "C": "The key must be copied to Project Alpha",
+   "D": "Cross-project KMS usage is not supported"
+  }
+ },
+ {
+  "id": "S3-348",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "After a Cloud DLP inspection job detects a HIGH severity finding, how can the security team be automatically notified via email?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DLP finding email notification: DLP JOB ACTION configures Pub/Sub notification action; DLP publishes findings or job completion to a Pub/Sub topic. CLOUD FUNCTION subscribes to Pub/Sub; on receiving a message with HIGH severity findings, calls SendGrid, AWS SES, or other email API to send notification with finding details. ALTERNATIVE: SCC email integration where Security Command Center can be configured to send email digests of new findings to security team members. CLOUD MONITORING creates an alert policy on DLP-related custom metrics and configures email notification channels.\n\nElimination: A (Auto email): DLP does not have built-in email notification; requires Pub/Sub plus function or SCC integration. C (Manual schedule): Manual review does not provide immediate notification. D (SMTP in console): No SMTP configuration exists in the DLP console.",
+  "options": {
+   "A": "DLP sends emails automatically",
+   "B": "Configure a Pub/Sub notification action on the DLP job then Cloud Function subscribes and sends email via SendGrid or use SCC email notification integration",
+   "C": "Set up a manual review schedule",
+   "D": "Configure SMTP settings in the DLP console"
+  }
+ },
+ {
+  "id": "S3-349",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "An application running in Cloud Run uses ADC to access a CMEK key in Cloud KMS. The Cloud Run service account lacks Encrypter/Decrypter on the key. What happens?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "ADC and KMS permissions: Application Default Credentials in a managed service (Cloud Run, GKE, Compute Engine) resolves to the SERVICE ACCOUNT attached to that workload. If the Cloud Run service account does not have roles/cloudkms.cryptoKeyEncrypterDecrypter on the target key: ADC resolves to the SA token. The KMS API call is authenticated as the SA. KMS evaluates the SA permissions; no Encrypter/Decrypter results in 403 PERMISSION_DENIED. ADC is a credentials mechanism; it does not automatically request or grant permissions. Fix: add Encrypter/Decrypter role to the Cloud Run SA on the specific KMS key.\n\nElimination: A (ADC fallback): ADC uses available credentials; it does not have fallback credential escalation. C (Auto-requests permissions): No automatic permission request mechanism. D (Trusted GCP service): KMS does not grant implicit trust to GCP services; explicit IAM is required.",
+  "options": {
+   "A": "ADC provides fallback credentials that work",
+   "B": "The API call to Cloud KMS fails with PERMISSION_DENIED because ADC resolves to the Cloud Run service account identity which lacks the required KMS role",
+   "C": "ADC automatically requests additional permissions",
+   "D": "Cloud KMS allows the call if it is from a trusted GCP service"
+  }
+ },
+ {
+  "id": "S3-350",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A Cloud DLP inspection job transitions through PENDING then RUNNING then DONE. What does the DONE state indicate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP job states: PENDING means job is queued and waiting to start. RUNNING means job is actively scanning. DONE means job has completed all processing (either successfully or with some errors). CANCELED means job was explicitly canceled. FAILED means job encountered a fatal error and stopped. IMPORTANT: DONE does NOT guarantee error-free completion. Always check job.errors: empty errors means clean completion, non-empty errors means some content items failed processing (permission denied on specific files, unsupported file types). The main scan results are still valid for accessible content.\n\nElimination: A (Waiting for data): PENDING is the waiting state. C (Failed needs restart): FAILED is the failure state. DONE means completed. D (Paused for review): No paused for manual review state exists in DLP job lifecycle.",
+  "options": {
+   "A": "The job is waiting for more data",
+   "B": "The job has completed all processing. Check the job errors field because DONE can mean fully successful OR completed with errors.",
+   "C": "The job failed and needs to be restarted",
+   "D": "The job is paused for manual review"
+  }
+ },
+ {
+  "id": "S3-351",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A developer at an on-premises company calls the DLP API (content.inspect) sending 50 KB payloads. The data must NOT be stored by Google. How does the DLP API handle this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Hybrid / API-call mode: When you call content.inspect with a payload, the Cloud DLP API: (1) Receives the encrypted HTTPS request. (2) Processes the content in transient memory to detect InfoType matches. (3) Returns the findings response. (4) The payload is NOT written to persistent storage. Google's privacy documentation confirms that DLP content sent via the API is not stored beyond the request-response cycle. This enables on-premises or other-cloud data to be inspected by DLP without data residency concerns about persistent storage in GCP.\n\nElimination: A (Stored 30 days): DLP API payloads are not stored persistently. C (GCS staging required): Content API accepts inline payloads directly. D (50 KB rejected): Content API accepts up to ~1 MB per call.",
+  "options": {
+   "A": "DLP stores all payloads for 30 days",
+   "B": "Cloud DLP processes the content in-memory for the duration of the API call and returns findings. The payload is not stored persistently by Google.",
+   "C": "DLP requires GCS staging before inspection",
+   "D": "Payloads over 10 KB are rejected"
+  }
+ }
+]

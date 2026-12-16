@@ -1,0 +1,129 @@
+{
+  "id": "M04-Q11",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội bảo mật của một công ty đang rà soát một môi trường Cloud Composer (Apache Airflow). Môi trường Composer chạy các DAG truy cập BigQuery, Cloud Storage và các dịch vụ GCP khác. Môi trường Composer dùng service account Composer mặc định, mà đội bảo mật xác định là có quá nhiều quyền. Biện pháp khắc phục nào tuân thủ nguyên tắc least privilege?",
+  "questionAnalysisVi": {
+    "problem": "Thay service account mặc định quá quyền của Composer bằng danh tính có quyền tối thiểu.",
+    "constraints": [
+      "Tuân thủ **least privilege**",
+      "DAG vẫn phải truy cập được BigQuery, GCS"
+    ],
+    "testedKnowledge": "Cấu hình user-managed service account cho Cloud Composer."
+  },
+  "keywords": [
+    {
+      "term": "over-privileged",
+      "noteVi": "→ cần giảm quyền"
+    },
+    {
+      "term": "default Composer service account",
+      "noteVi": "→ thay bằng SA tuỳ chỉnh"
+    },
+    {
+      "term": "follows least privilege",
+      "noteVi": "→ chỉ quyền DAG cần"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Tạo SA tuỳ chỉnh có `roles/composer.worker` cộng đúng các quyền DAG cần (ví dụ dataEditor trên dataset cụ thể, objectViewer trên bucket cụ thể) và chỉ định SA này khi tạo môi trường. Đây là cách trực tiếp áp dụng least privilege.",
+      "whenToUse": "Áp dụng cho mọi dịch vụ managed cho phép chọn SA (Composer, Dataflow, GKE node, Cloud Run). Lưu ý SA của Composer thường phải được chọn lúc tạo môi trường."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Xoá SA mặc định có thể làm hỏng môi trường và khi tạo lại vẫn nhận đúng quyền mặc định, không giảm được quyền.",
+      "whenToUse": "Không có tình huống hợp lý; xoá SA chỉ làm khi chắc chắn không còn workload nào dùng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Deny policy có thể chặn permission, nhưng dùng nó để 'gọt' quyền từ một SA quá rộng là cách tiếp cận ngược, khó bảo trì; least privilege đúng nghĩa là chỉ cấp những gì cần.",
+      "whenToUse": "Deny policy phù hợp làm guardrail chung, ví dụ cấm mọi SA xoá project hay tạo key, bất kể allow policy."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Viết lại toàn bộ DAG thành Cloud Functions là thay đổi kiến trúc lớn, không cần thiết; Composer đã hỗ trợ SA tuỳ chỉnh.",
+      "whenToUse": "Phù hợp khi workflow rất đơn giản, hướng sự kiện, không cần orchestration của Airflow."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Dịch vụ managed thường mặc định dùng default compute SA có roles/editor; best practice là dùng user-managed SA.",
+    "SA cho Composer cần `roles/composer.worker` và quyền riêng cho tác vụ trong DAG.",
+    "Có thể tách quyền mạnh hơn bằng cách cho từng task impersonate SA riêng.",
+    "Dùng IAM Recommender để thu hẹp quyền dựa trên mức sử dụng thực tế."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Allow policy hẹp vs Deny policy",
+      "differenceVi": "Allow hẹp là cách áp dụng least privilege chính; deny là lớp guardrail bổ sung."
+    },
+    {
+      "services": "Default SA vs User-managed SA",
+      "differenceVi": "Default SA do Google tạo, thường quyền rộng; user-managed SA do bạn tạo và kiểm soát quyền."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Default service account over-privileged' → tạo SA tuỳ chỉnh với quyền tối thiểu và gán cho dịch vụ.",
+    "eliminationKeywords": [
+      "delete SA → loại",
+      "migrate sang dịch vụ khác → loại"
+    ],
+    "traps": [
+      "Chọn deny policy vì nghe 'chặn quyền' nhưng không phải least privilege chuẩn"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Composer với SA quyền tối thiểu",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Airflow DAG task",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Custom SA (composer.worker + tối thiểu)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "BigQuery / Cloud Storage",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Truy cập chỉ tài nguyên cần thiết",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "chạy với"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "role hẹp"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Service accounts best practices",
+      "url": "https://cloud.google.com/iam/docs/best-practices-service-accounts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

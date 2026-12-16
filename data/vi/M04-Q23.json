@@ -1,0 +1,147 @@
+{
+ "id": "M04-Q23",
+ "subdomain": "3.1",
+ "topic": "Sensitive Data Protection (DLP)",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty lưu dữ liệu nghiên cứu trong BigQuery. Các nhà khoa học dữ liệu cần phân tích dữ liệu bệnh nhân cho một nghiên cứu nhưng không được phép nhận diện từng bệnh nhân. Dữ liệu phải được ẩn danh hoá sao cho việc tái định danh là bất khả thi về mặt tính toán, đồng thời vẫn giữ tính hữu dụng thống kê cho phân tích tổng hợp. Phép biến đổi DLP nào cung cấp ẩn danh hoá mạnh nhất cho trường hợp này?",
+ "questionAnalysisVi": {
+  "problem": "Ẩn danh hoá dữ liệu bệnh nhân mạnh nhưng vẫn giữ giá trị thống kê tổng hợp.",
+  "constraints": [
+   "Không được nhận diện cá nhân",
+   "Tái định danh phải bất khả thi",
+   "Giữ tính hữu dụng thống kê"
+  ],
+  "testedKnowledge": "Phân tích rủi ro tái định danh (k-anonymity, quasi-identifier) kết hợp generalization/bucketing."
+ },
+ "keywords": [
+  {
+   "term": "re-identification is computationally infeasible",
+   "noteVi": "→ cần thước đo rủi ro như k-anonymity"
+  },
+  {
+   "term": "statistical utility",
+   "noteVi": "→ loại redaction/hash"
+  },
+  {
+   "term": "aggregate analysis",
+   "noteVi": "→ generalization giữ phân phối"
+  },
+  {
+   "term": "strongest anonymization",
+   "noteVi": "→ bảo đảm hình thức"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Redaction xoá giá trị nên không còn dữ liệu để phân tích, trái với yêu cầu giữ tính hữu dụng thống kê.",
+   "whenToUse": "Đúng khi trường không cần cho phân tích (ví dụ tên, số điện thoại) và chỉ cần loại bỏ."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Date shift chỉ xử lý trường ngày; tuổi, mã bưu điện, giới tính vẫn có thể kết hợp để tái định danh.",
+   "whenToUse": "Hữu ích như một phần của chiến lược khi cần giữ khoảng cách thời gian giữa các sự kiện của cùng bệnh nhân."
+  },
+  "C": {
+   "isCorrect": true,
+   "explanation": "Risk Analysis xác định quasi-identifier và đo k-anonymity; áp dụng generalization (bucketing tuổi) và suppression để mỗi bản ghi giống ít nhất k-1 bản ghi khác, giảm mạnh rủi ro tái định danh mà phân phối tổng hợp vẫn dùng được.",
+   "whenToUse": "Phù hợp khi chia sẻ dữ liệu cho nghiên cứu, cần đo và chứng minh rủi ro tái định danh thấp trước khi phát hành."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Hash định danh không giải quyết quasi-identifier và làm mất ý nghĩa giá trị gốc; bản thân hash vẫn có thể bị liên kết.",
+   "whenToUse": "Crypto hash đúng khi cần khoá join nhất quán giữa các bảng mà không lộ định danh trực tiếp."
+  }
+ },
+ "coreKnowledgeVi": [
+  "k-anonymity: mỗi tổ hợp quasi-identifier xuất hiện ít nhất k lần.",
+  "Sensitive Data Protection risk analysis còn có l-diversity, k-map, delta-presence.",
+  "Generalization/bucketing giữ phân phối; suppression loại bản ghi ngoại lai.",
+  "Risk analysis là đo lường, transformation là bước thực hiện."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "k-anonymity vs l-diversity",
+   "differenceVi": "k-anonymity bảo đảm nhóm đủ lớn; l-diversity bảo đảm giá trị nhạy cảm trong nhóm đủ đa dạng."
+  },
+  {
+   "services": "Redaction vs generalization",
+   "differenceVi": "Redaction xoá; generalization làm thô giá trị nhưng vẫn phân tích được."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Yêu cầu 'giữ thống kê' + 'chống tái định danh' → k-anonymity và generalization.",
+  "eliminationKeywords": [
+   "mất utility → loại A",
+   "chỉ xử lý ngày → loại B"
+  ],
+  "traps": [
+   "Coi hash là ẩn danh hoá"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Ẩn danh hoá dữ liệu nghiên cứu",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "BigQuery dữ liệu bệnh nhân",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "SDP risk analysis",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "k >= ngưỡng?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "Generalize và suppress",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Bảng ẩn danh cho nhà khoa học",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Không"
+   },
+   {
+    "from": "n3",
+    "to": "n5",
+    "label": "Có"
+   },
+   {
+    "from": "n4",
+    "to": "n5"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Re-identification risk analysis",
+   "url": "https://cloud.google.com/sensitive-data-protection/docs/concepts-risk-analysis"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

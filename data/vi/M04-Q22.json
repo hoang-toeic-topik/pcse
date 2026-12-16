@@ -1,0 +1,145 @@
+{
+ "id": "M04-Q22",
+ "subdomain": "3.1",
+ "topic": "Sensitive Data Protection (DLP)",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty chạy pipeline batch Dataflow đọc dữ liệu nhạy cảm từ Cloud Storage, xử lý rồi ghi vào BigQuery. Dữ liệu có chứa Social Security Number (SSN). Nhóm bảo mật yêu cầu SSN không bao giờ được ghi vào BigQuery ở dạng rõ — chúng phải được thay bằng bí danh nhất quán (token giữ định dạng). Pipeline chạy hằng ngày và phải xử lý dữ liệu mới mà không bí danh hoá lại bản ghi cũ (token đã có phải được dùng lại cho cùng SSN). Cách nào đạt được bí danh hoá nhất quán qua các lần chạy hằng ngày?",
+ "questionAnalysisVi": {
+  "problem": "Cần pseudonymization nhất quán qua nhiều lần chạy cho SSN trước khi vào BigQuery.",
+  "constraints": [
+   "Không lưu SSN dạng rõ",
+   "Cùng SSN → cùng token qua các ngày",
+   "Token giữ định dạng"
+  ],
+  "testedKnowledge": "Các phép biến đổi mã hoá của Sensitive Data Protection: deterministic encryption, FPE, crypto hash, và khoá bọc bằng Cloud KMS."
+ },
+ "keywords": [
+  {
+   "term": "consistent pseudonyms",
+   "noteVi": "→ phép biến đổi xác định (deterministic)"
+  },
+  {
+   "term": "format-preserving tokens",
+   "noteVi": "→ FPE"
+  },
+  {
+   "term": "existing tokens must be reused",
+   "noteVi": "→ cùng khoá mỗi lần chạy"
+  },
+  {
+   "term": "Social Security Numbers",
+   "noteVi": "→ infoType US_SOCIAL_SECURITY_NUMBER"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Thay bằng [REDACTED] làm mất toàn bộ giá trị: mọi SSN thành một chuỗi giống nhau, không phân biệt được, không phải bí danh nhất quán.",
+   "whenToUse": "Đúng khi không cần dùng lại giá trị, chỉ cần ẩn hoàn toàn (ví dụ log, bản ghi hỗ trợ khách hàng)."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Crypto hash nhất quán nhưng ra chuỗi hash dài, không giữ định dạng SSN và không khôi phục được, nên trượt yêu cầu format-preserving.",
+   "whenToUse": "Phù hợp khi chỉ cần khoá join nhất quán, không cần định dạng và không bao giờ cần đảo ngược."
+  },
+  "C": {
+   "isCorrect": true,
+   "explanation": "Theo đáp án gốc: CryptoDeterministicConfig với khoá bọc bằng Cloud KMS cho cùng SSN ra cùng token qua mọi lần chạy và có thể đảo ngược. Lưu ý: deterministic encryption (AES-SIV) không giữ định dạng; nếu bắt buộc giữ định dạng thì dùng CryptoReplaceFfxFpeConfig (FPE) cũng với khoá KMS-wrapped.",
+   "whenToUse": "Phù hợp khi cần token nhất quán, đảo ngược được bằng khoá được kiểm soát, để join giữa các bảng và các lần chạy."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Bảng tra token tự quản phải bảo vệ như dữ liệu nhạy cảm, khó đồng bộ khi nhiều worker Dataflow tạo token mới song song.",
+   "whenToUse": "Token vault tự xây chỉ hợp lý khi có yêu cầu token ngẫu nhiên hoàn toàn và chấp nhận vận hành hệ thống tra cứu riêng."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Sensitive Data Protection (trước là Cloud DLP) có deterministic encryption, FPE (FFX) và crypto hash.",
+  "Cả ba đều xác định nếu dùng cùng khoá; nên bọc khoá bằng Cloud KMS (KmsWrappedCryptoKey).",
+  "FPE giữ định dạng và alphabet; deterministic encryption thêm surrogate infoType, không giữ định dạng.",
+  "Crypto hash không đảo ngược được."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "CryptoDeterministicConfig vs CryptoReplaceFfxFpeConfig",
+   "differenceVi": "Cả hai đảo ngược được và nhất quán; FPE giữ định dạng, deterministic thì không nhưng an toàn hơn."
+  },
+  {
+   "services": "Crypto hash vs deterministic encryption",
+   "differenceVi": "Hash một chiều; encryption có thể re-identify bằng khoá."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Từ 'consistent' + 'reversible/format' → các crypto transformation với khoá KMS.",
+  "eliminationKeywords": [
+   "[REDACTED] → loại A",
+   "bảng tra tự quản → loại D"
+  ],
+  "traps": [
+   "Nhầm deterministic encryption là format-preserving",
+   "Quên rằng hash không giữ định dạng"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Pseudonymize SSN trong Dataflow",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Cloud Storage",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "Dataflow pipeline",
+    "kind": "service"
+   },
+   {
+    "id": "n3",
+    "label": "SDP deidentify (KMS key)",
+    "kind": "control"
+   },
+   {
+    "id": "n4",
+    "label": "Token nhất quán",
+    "kind": "result"
+   },
+   {
+    "id": "n5",
+    "label": "BigQuery",
+    "kind": "resource"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "đọc"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "SSN"
+   },
+   {
+    "from": "n3",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "ghi"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Pseudonymization (Sensitive Data Protection)",
+   "url": "https://cloud.google.com/sensitive-data-protection/docs/pseudonymization"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "needs-review",
+  "noteVi": "Đáp án C vẫn là lựa chọn tốt nhất trong các phương án, nhưng mô tả sai một điểm: CryptoDeterministicConfig (AES-SIV) không giữ định dạng. Nếu bắt buộc token giữ định dạng SSN thì phải dùng CryptoReplaceFfxFpeConfig (FPE) với khoá KMS-wrapped. Cloud DLP nay là Sensitive Data Protection."
+ }
+}

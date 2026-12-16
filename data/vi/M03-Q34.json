@@ -1,0 +1,153 @@
+{
+  "id": "M03-Q34",
+  "subdomain": "4.2",
+  "topic": "Security posture & drift (SCC, SHA custom modules)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Môi trường GCP của một công ty có hơn 1.000 bucket Cloud Storage. Đội bảo mật muốn xác định TẤT CẢ các bucket thoả một trong hai điều kiện: (a) truy cập công khai (allUsers hoặc allAuthenticatedUsers có bất kỳ role nào), HOẶC (b) đang tắt uniform bucket-level access. HAI cách nào làm được việc này ở quy mô organization?",
+  "questionAnalysisVi": {
+    "problem": "Tìm toàn bộ bucket công khai hoặc tắt UBLA trên toàn organization với hơn 1.000 bucket.",
+    "constraints": [
+      "Hơn 1.000 bucket, quy mô organization",
+      "Kiểm tra trạng thái HIỆN TẠI",
+      "Chọn HAI đáp án"
+    ],
+    "testedKnowledge": "Security Health Analytics detectors và Cloud Asset Inventory cho kiểm kê cấu hình toàn organization."
+  },
+  "keywords": [
+    {
+      "term": "over 1,000 Cloud Storage buckets",
+      "noteVi": "→ cần công cụ quy mô organization"
+    },
+    {
+      "term": "publicly accessible",
+      "noteVi": "→ SHA detector PUBLIC_BUCKET_ACL"
+    },
+    {
+      "term": "uniform bucket-level access disabled",
+      "noteVi": "→ SHA detector BUCKET_POLICY_ONLY_DISABLED / truy vấn Asset Inventory"
+    },
+    {
+      "term": "organization scale",
+      "noteVi": "→ loại cách lặp từng project"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: Security Health Analytics quét toàn organization và có detector `PUBLIC_BUCKET_ACL` cho bucket công khai và `BUCKET_POLICY_ONLY_DISABLED` cho bucket tắt UBLA.",
+      "whenToUse": "Khi muốn giám sát liên tục, tự động phát hiện cấu hình sai mà không phải tự viết truy vấn."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Cloud Asset Inventory export (hoặc searchAllIamPolicies/searchAllResources) toàn bộ `storage.googleapis.com/Bucket` cùng IAM policy ở cấp organization, sau đó truy vấn (vd: trong BigQuery) để tìm cả hai điều kiện.",
+      "whenToUse": "Khi cần kiểm kê tại một thời điểm, truy vấn tuỳ biến hoặc làm bằng chứng kiểm toán."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì phải tự viết code lặp từng project và từng bucket, dễ gặp giới hạn quota/rate limit và khó bảo trì khi đã có dịch vụ quản lý sẵn.",
+      "whenToUse": "Chỉ hợp lý với số lượng bucket nhỏ hoặc khi cần một kiểm tra rất đặc thù mà công cụ sẵn có không hỗ trợ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì Cloud Storage Notifications báo sự kiện thay đổi OBJECT trong tương lai, không kiểm toán cấu hình hiện tại của bucket.",
+      "whenToUse": "Phù hợp khi cần kích hoạt xử lý khi có object mới được tải lên hoặc bị xoá."
+    }
+  },
+  "coreKnowledgeVi": [
+    "SHA có sẵn detector cho bucket công khai và bucket tắt UBLA.",
+    "Cloud Asset Inventory lưu metadata và IAM policy của tài nguyên toàn organization, có thể export sang BigQuery.",
+    "Org Policy `storage.uniformBucketLevelAccess` và `storage.publicAccessPrevention` giúp phòng ngừa.",
+    "Phát hiện (detective) nên đi kèm phòng ngừa (preventive)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Asset Inventory vs SCC SHA",
+      "differenceVi": "Asset Inventory là dữ liệu kiểm kê thô để truy vấn; SHA phân tích và tạo finding sẵn."
+    },
+    {
+      "services": "Storage Notifications vs Audit Logs",
+      "differenceVi": "Notifications báo thay đổi object; audit logs ghi thay đổi cấu hình và truy cập."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi tìm cấu hình sai trên số lượng lớn tài nguyên ở quy mô organization.",
+    "eliminationKeywords": [
+      "Cloud Function loops all projects → không mở rộng tốt",
+      "Notifications → chỉ sự kiện tương lai"
+    ],
+    "traps": [
+      "Nhầm Storage Notifications với giám sát cấu hình"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện bucket cấu hình sai toàn organization",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Organization (1.000+ buckets)",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "SCC Security Health Analytics",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Asset Inventory",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Public hoặc tắt UBLA?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Danh sách bucket cần sửa",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "quét"
+      },
+      {
+        "from": "n1",
+        "to": "n3",
+        "label": "export"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "truy vấn"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Security Health Analytics findings",
+      "url": "https://cloud.google.com/security-command-center/docs/concepts-vulnerabilities-findings"
+    },
+    {
+      "title": "Cloud Asset Inventory overview",
+      "url": "https://cloud.google.com/asset-inventory/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

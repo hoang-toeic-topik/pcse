@@ -1,0 +1,144 @@
+{
+  "id": "M04-Q13",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội bảo mật của một công ty phát hiện một dịch vụ Cloud Run đã thực hiện các lời gọi API bất thường tới Cloud KMS — cụ thể là gọi 'cryptoKeys.decrypt' trên một key mà dịch vụ không cần dùng. Đội muốn PHÁT HIỆN các lời gọi KMS bất thường trong tương lai từ dịch vụ này. Cơ chế phát hiện nào phù hợp?",
+  "questionAnalysisVi": {
+    "problem": "Cần ghi nhận và cảnh báo mỗi khi SA của Cloud Run dùng key KMS không được phép.",
+    "constraints": [
+      "Phát hiện (detective), không phải chặn",
+      "Cần biết **ai** gọi **key nào**",
+      "Thao tác decrypt là data access"
+    ],
+    "testedKnowledge": "Cloud KMS Data Access audit logs và log-based alert."
+  },
+  "keywords": [
+    {
+      "term": "DETECT future unexpected KMS calls",
+      "noteVi": "→ cần log + cảnh báo"
+    },
+    {
+      "term": "cryptoKeys.decrypt",
+      "noteVi": "→ thao tác mật mã được ghi ở Data Access logs"
+    },
+    {
+      "term": "a key that the service shouldn't need",
+      "noteVi": "→ lọc theo resource + principal"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Thao tác decrypt được ghi trong Data Access audit logs (DATA_READ), vốn tắt mặc định với KMS. Bật log này rồi tạo log-based alert lọc theo `protoPayload.authenticationInfo.principalEmail` là SA của Cloud Run và tên key không được phép sẽ phát hiện chính xác mỗi lần gọi.",
+      "whenToUse": "Phù hợp mỗi khi cần phát hiện ai dùng key/đọc dữ liệu nào: KMS, Secret Manager, BigQuery, GCS đều dựa vào Data Access audit logs."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "VPC Flow Logs chỉ ghi luồng mạng (IP, port, bytes) của VM/subnet; Cloud Run gọi KMS qua API Google, flow log không cho biết key nào hay thao tác nào, cũng không cho danh tính.",
+      "whenToUse": "Phù hợp để phân tích lưu lượng mạng, phát hiện kết nối bất thường giữa VM hoặc exfiltration theo IP."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "IAM Recommender tìm quyền **không dùng** để đề xuất thu hồi; nó không cảnh báo theo thời gian thực khi quyền được dùng bất thường. Thậm chí SA đang dùng key thì Recommender sẽ coi quyền đó là cần thiết.",
+      "whenToUse": "Phù hợp ở bước khắc phục: thu hồi quyền decrypt thừa để biến phát hiện thành phòng ngừa."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Metric KMS cho số lượng request tổng hợp, không cho biết principal nào gọi key nào; phát hiện bất thường theo số lượng sẽ bỏ sót lời gọi ít nhưng trái phép.",
+      "whenToUse": "Phù hợp để giám sát hiệu năng, quota hoặc phát hiện tăng đột biến khối lượng sử dụng key."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Audit Logs gồm Admin Activity (luôn bật), Data Access (phải bật, trừ BigQuery), System Event, Policy Denied.",
+    "Thao tác Encrypt/Decrypt của KMS là DATA_READ/DATA_WRITE trong Data Access logs.",
+    "Log-based alert (alerting policy dựa trên log) gửi thông báo khi có entry khớp filter.",
+    "Biện pháp phòng ngừa đi kèm: chỉ cấp `roles/cloudkms.cryptoKeyDecrypter` trên đúng key cần dùng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Data Access audit logs vs VPC Flow Logs",
+      "differenceVi": "Audit logs ghi ai gọi API nào trên tài nguyên nào; Flow Logs ghi luồng mạng IP/port."
+    },
+    {
+      "services": "Log-based alert vs Log-based metric",
+      "differenceVi": "Alert cảnh báo từng sự kiện khớp; metric đếm sự kiện để vẽ biểu đồ/cảnh báo theo ngưỡng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Phát hiện 'ai đã dùng/đọc tài nguyên X' → Data Access audit logs + log-based alert.",
+    "eliminationKeywords": [
+      "Flow Logs → loại vì không có danh tính/thao tác API",
+      "Recommender → không phải detection"
+    ],
+    "traps": [
+      "Quên rằng Data Access logs mặc định tắt (trừ BigQuery)"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện decrypt KMS bất thường",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Run SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud KMS decrypt",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Data Access audit log",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Log-based alert",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Cảnh báo đội bảo mật",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "Decrypt"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "DATA_READ"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "filter SA + key"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud KMS audit logging",
+      "url": "https://cloud.google.com/kms/docs/audit-logging"
+    },
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

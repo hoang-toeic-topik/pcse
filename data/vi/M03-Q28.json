@@ -1,0 +1,159 @@
+{
+  "id": "M03-Q28",
+  "subdomain": "4.2",
+  "topic": "Cloud Storage security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn triển khai phòng chống mất dữ liệu cho một bucket Cloud Storage chứa hợp đồng khách hàng nhạy cảm. Họ cần đảm bảo không file nào bị tải xuống bởi người chưa được cấp quyền một cách tường minh, VÀ mọi lần thử tải xuống (thành công và thất bại) đều được ghi log để phục vụ điều tra. Cấu hình nào đáp ứng CẢ HAI yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Cần vừa kiểm soát quyền tải object chỉ cho người được cấp quyền tường minh, vừa ghi log mọi lần đọc object kể cả bị từ chối.",
+    "constraints": [
+      "Chỉ người được cấp quyền tường minh mới tải được",
+      "Log mọi lần tải, cả thành công lẫn thất bại",
+      "Phải thoả mãn CẢ HAI yêu cầu"
+    ],
+    "testedKnowledge": "Uniform bucket-level access + IAM và Data Access Audit Logs (DATA_READ) của Cloud Storage."
+  },
+  "keywords": [
+    {
+      "term": "explicitly granted access",
+      "noteVi": "→ quản lý quyền tập trung bằng IAM, tắt ACL bằng UBLA"
+    },
+    {
+      "term": "all download attempts (successful and failed) are logged",
+      "noteVi": "→ cần Data Access Audit Logs DATA_READ"
+    },
+    {
+      "term": "BOTH requirements",
+      "noteVi": "→ loại đáp án chỉ đáp ứng một vế"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: UBLA tắt ACL object-level nên quyền chỉ đến từ IAM binding tường minh; Data Access Audit Logs loại DATA_READ ghi lại mọi lệnh đọc object (storage.objects.get), kể cả bị từ chối do thiếu quyền. Đáp ứng cả hai vế.",
+      "whenToUse": "Khi cần kiểm soát truy cập object nhất quán bằng IAM và có dấu vết điều tra chi tiết cho từng lần đọc dữ liệu."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai vì CSEK chỉ là cơ chế mã hoá do khách cung cấp key, không phải cơ chế cấp quyền; và 'Cloud Audit Logs' mặc định chỉ có Admin Activity, không ghi lượt đọc object nếu chưa bật DATA_READ.",
+      "whenToUse": "CSEK phù hợp khi tổ chức bắt buộc tự giữ key mã hoá ngoài Google và cung cấp key cho từng request."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì VPC Service Controls kiểm soát truy cập API theo perimeter/ngữ cảnh, không thay thế việc cấp quyền tường minh từng người dùng; nó không giải quyết yêu cầu 'chỉ người được cấp quyền'.",
+      "whenToUse": "Phù hợp khi mục tiêu là chặn exfiltration dữ liệu ra ngoài perimeter, kể cả bởi người có credential hợp lệ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì Cloud Armor gắn với external Application Load Balancer, không bảo vệ hay ghi log truy cập trực tiếp tới Cloud Storage API hoặc Signed URL.",
+      "whenToUse": "Cloud Armor phù hợp khi cần WAF/chống DDoS cho ứng dụng hoặc backend bucket phía sau load balancer."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Data Access Audit Logs (DATA_READ, DATA_WRITE, ADMIN_READ) mặc định TẮT với hầu hết dịch vụ, phải bật tường minh.",
+    "Request bị từ chối vì thiếu quyền cũng được ghi trong audit logs.",
+    "Uniform bucket-level access tắt ACL, mọi quyền chỉ đến từ IAM.",
+    "CSEK/CMEK là kiểm soát mã hoá, không phải kiểm soát truy cập."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM vs CSEK",
+      "differenceVi": "IAM quyết định AI được đọc; CSEK quyết định key nào dùng để mã hoá."
+    },
+    {
+      "services": "Admin Activity vs Data Access logs",
+      "differenceVi": "Admin Activity luôn bật, ghi thay đổi cấu hình; Data Access ghi đọc/ghi dữ liệu, phải bật thủ công."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu vừa kiểm soát quyền vừa log 'mọi lần truy cập/tải xuống' dữ liệu.",
+    "eliminationKeywords": [
+      "CSEK → mã hoá, không phải cấp quyền",
+      "Cloud Armor → chỉ cho load balancer"
+    ],
+    "traps": [
+      "Nghĩ Cloud Audit Logs mặc định đã ghi lượt đọc object",
+      "Chọn VPC-SC vì nghe 'bảo mật mạnh'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm soát và ghi log tải object",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng tải file",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAM (UBLA bật)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Có quyền?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Tải thành công",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      },
+      {
+        "id": "n6",
+        "label": "Data Access Logs",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "log"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "log"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs with Cloud Storage",
+      "url": "https://cloud.google.com/storage/docs/audit-logging"
+    },
+    {
+      "title": "Uniform bucket-level access",
+      "url": "https://cloud.google.com/storage/docs/uniform-bucket-level-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

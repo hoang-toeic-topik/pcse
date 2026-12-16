@@ -1,0 +1,133 @@
+{
+  "id": "M02-Q08",
+  "subdomain": "1.1",
+  "topic": "Super admin & account security (2SV, sessions)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một tổ chức quản lý một đội ngũ lớn quản trị viên với nhiều mức truy cập khác nhau. CTO muốn đảm bảo rằng các hành động do quản trị viên có quyền rộng thực hiện luôn có thể được xem xét lại và quy trách nhiệm cho từng cá nhân cụ thể – KHÔNG cho các tài khoản dùng chung. Tính năng Cloud Identity nào thực thi trách nhiệm cá nhân cho các hành động quản trị?",
+  "questionAnalysisVi": {
+    "problem": "Cần đảm bảo mỗi hành động admin trong audit log gắn với đúng một người thật.",
+    "constraints": [
+      "Không dùng tài khoản chung",
+      "Hành động phải xem lại được (audit log)",
+      "Quy trách nhiệm cho từng cá nhân"
+    ],
+    "testedKnowledge": "Tài khoản riêng cho từng admin + 2SV bằng security key để chống chia sẻ credential."
+  },
+  "keywords": [
+    {
+      "term": "attributable to specific individuals",
+      "noteVi": "→ mỗi người một identity"
+    },
+    {
+      "term": "NOT to shared accounts",
+      "noteVi": "→ loại tài khoản admin chung"
+    },
+    {
+      "term": "reviewable",
+      "noteVi": "→ Cloud Audit Logs ghi principal email"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Recovery email dùng để khôi phục tài khoản super admin, không liên quan tới việc gắn hành động với cá nhân trong log.",
+      "whenToUse": "Khi cấu hình khả năng khôi phục cho tài khoản super admin."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Mỗi admin có tài khoản riêng và security key FIDO2 riêng, nên không thể chia sẻ credential hay bị phishing dễ dàng; Cloud Audit Logs/Admin audit log ghi email của từng người cho mọi hành động – đảm bảo quy trách nhiệm cá nhân.",
+      "whenToUse": "Khi cần accountability và chống chiếm đoạt tài khoản đặc quyền – best practice cho mọi admin."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Tài khoản dùng chung chính là điều đề cấm; sổ ký tên thủ công không đáng tin và log chỉ ghi 'admin@company.com'.",
+      "whenToUse": "Không có tình huống tốt; chỉ chấp nhận cho tài khoản break-glass được niêm phong và giám sát chặt."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cấp role qua group là tốt để quản lý, nhưng audit log vẫn ghi người dùng cá nhân thực hiện, không ghi group. Tuy nhiên D tự nó không đảm bảo tài khoản không bị chia sẻ, và khẳng định 'được ghi theo group' là sai.",
+      "whenToUse": "Khi cần quản lý quyền admin theo nhóm cho dễ bảo trì (kết hợp với tài khoản cá nhân)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Mỗi admin phải có tài khoản cá nhân; tránh tài khoản chung.",
+    "Security key (FIDO2) là phương thức 2SV mạnh nhất, chống phishing.",
+    "Cloud Audit Logs ghi `principalEmail` của người gọi, không phải group.",
+    "Super admin nên dùng riêng cho tác vụ hiếm, có recovery được cấu hình."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "2SV security key vs SMS/OTP",
+      "differenceVi": "Security key chống phishing; SMS/OTP có thể bị đánh cắp."
+    },
+    {
+      "services": "IAM group vs identity trong log",
+      "differenceVi": "Group dùng để cấp quyền; log luôn ghi cá nhân thực hiện."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhấn mạnh 'individual accountability' / 'attributable'.",
+    "eliminationKeywords": [
+      "shared account → loại",
+      "recovery email → không liên quan"
+    ],
+    "traps": [
+      "Tin rằng log ghi tên group"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quy trách nhiệm hành động admin",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Admin cá nhân",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "2SV security key FIDO2",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Hành động quản trị",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Audit log ghi email cá nhân",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "đăng nhập"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Protect your business with 2-Step Verification",
+      "url": "https://support.google.com/a/answer/175197"
+    },
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

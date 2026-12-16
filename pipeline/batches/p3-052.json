@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S3-277",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "When Cloud DLP is integrated into a Dataflow pipeline, which Dataflow feature ensures that the DLP API calls are balanced across workers and don't overwhelm the DLP quota?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "In Dataflow pipelines calling the DLP API: (1) PARALLELISM CHALLENGE—Dataflow may run hundreds of parallel workers each making DLP API calls simultaneously, exceeding DLP quotas. (2) SOLUTION: use a custom DoFn with a RateLimiter (e.g., Google Guava RateLimiter) to limit calls per worker, (3) BATCHING—combine records into batches within a window (ProcessingTimeTrigger with size limit) to reduce API call count while maximizing data per call, (4) BACKPRESSURE—implement exponential backoff with retry for quota exceeded responses. These Dataflow patterns ensure the DLP integration is production-grade without overwhelming API quotas.\n\nElimination: A (Horizontal scaling): More workers = more DLP calls = more quota consumption, not less. C (BigQuery autoscaling): BigQuery sink manages its own writes—not related to DLP call rate. D (Cloud Monitoring alerting): Monitoring detects quota violations after they occur—not prevention.",
+  "options": {
+   "A": "Dataflow horizontal scaling",
+   "B": "DoFn-level rate limiting using RateLimiter or Windowing to batch DLP API calls within quota limits",
+   "C": "BigQuery sink autoscaling",
+   "D": "Cloud Monitoring alerting"
+  }
+ },
+ {
+  "id": "S3-278",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What is the most important operational concern when migrating an existing GCS bucket from default encryption to CMEK?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCS CMEK migration process: (1) Enable CMEK on the bucket (set the default KMS key). (2) NEW OBJECTS—all new uploads automatically use the CMEK key. ✓ (3) EXISTING OBJECTS—NOT automatically re-encrypted. They remain encrypted with the previous Google-managed key. (4) EXPLICIT REWRITE—to re-encrypt existing objects, run: gsutil rewrite -k -r gs://bucket-name (or use the GCS JSON API Objects.rewrite method). This rewrites each object with the current default KMS key. For large buckets (petabytes), this rewrite operation must be carefully planned (cost, time, bandwidth).\n\nElimination: A (New bucket required): You can add CMEK to an existing bucket—a new bucket isn't required. C (Auto re-encrypted): This is the common misconception—existing objects are NOT auto-re-encrypted. D (Cannot apply to existing): CMEK can be applied to existing buckets; only the re-encryption of existing objects requires explicit action.",
+  "options": {
+   "A": "Creating a new bucket is required",
+   "B": "Existing objects remain encrypted with Google-managed keys—they must be explicitly REWRITTEN to be encrypted with the new CMEK key; new uploads automatically use CMEK",
+   "C": "All data is automatically re-encrypted when CMEK is enabled on the bucket",
+   "D": "CMEK cannot be applied to existing buckets"
+  }
+ },
+ {
+  "id": "S3-279",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "When deploying AI models on GKE (instead of Vertex AI endpoints), what additional security consideration applies that Vertex AI manages automatically?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Managed vs. self-managed AI deployment: (1) VERTEX AI (managed)—Google manages: node provisioning, OS patching, Kubernetes version upgrades, default network policies, Workload Identity setup, Shielded GKE Nodes option. Customer manages: model artifacts, service accounts, CMEK. (2) GKE (self-managed)—Customer must explicitly configure: Kubernetes RBAC (who can deploy to which namespaces), Pod Security Admission policies, Network Policies (pod-to-pod traffic), Workload Identity for pods, Shielded GKE Nodes/Confidential GKE Nodes, GKE Hardening Guide implementation, Cluster upgrade management. Trade-off: GKE provides more control; Vertex AI reduces operational burden.\n\nElimination: A (No difference): Significant operational and security configuration differences exist. C (GKE more secure by default): GKE defaults are permissive; security hardening is the customer's responsibility. D (Cannot be run on GKE): Custom AI serving can run on GKE.",
+  "options": {
+   "A": "No difference—GKE and Vertex AI are identical",
+   "B": "GKE requires explicit Kubernetes RBAC, pod security policies, network policies, and node-level security (Shielded VMs, Workload Identity) configuration—Vertex AI manages these as a managed service",
+   "C": "GKE is more secure by default",
+   "D": "Vertex AI cannot be run on GKE"
+  }
+ },
+ {
+  "id": "S3-280",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "A company is new to Cloud DLP. Which use case should they implement FIRST?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The foundation of data protection is DISCOVERY: (1) You cannot protect data you don't know about. (2) Cloud DLP Data Profiles provide organization-wide visibility into where sensitive data exists across GCS and BigQuery with minimal configuration. (3) Discovery findings inform prioritization—protect HIGH risk + HIGH sensitivity resources first. (4) Then build on this: apply de-identification to analytics copies, stream-inspect new data pipelines, create custom InfoTypes for identified internal data types. Starting with de-identification before discovery means you're guessing which data to protect.\n\nElimination: A (Streaming inspection first): Streaming inspection is for protecting data in new pipelines—but you don't yet know which existing stored data is sensitive. B is the foundation. C (De-identify all existing data): Without discovery, you don't know which data to de-identify and might de-identify the wrong data. D (Custom InfoTypes first): Custom InfoTypes are for identifiers you've already identified as sensitive—discovery helps find what those patterns should be.",
+  "options": {
+   "A": "Streaming inspection of all API traffic",
+   "B": "Cloud DLP Data Profiles (Discovery) to understand where sensitive data currently exists across GCS and BigQuery before applying other controls",
+   "C": "De-identification of all existing data",
+   "D": "Custom InfoTypes for internal identifiers"
+  }
+ },
+ {
+  "id": "S3-281",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "You want a KMS key to be usable ONLY from requests originating from within a specific VPC network. Which IAM feature enables this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "To restrict KMS key usage to a specific VPC, combine: (1) VPC Service Controls—add cloudkms.googleapis.com to a VPC-SC perimeter. Only requests from within the perimeter (or via configured ingress/egress rules) can use the KMS API. (2) IAM Conditions—can further constrain access based on request attributes. The VPC-SC perimeter is the primary mechanism that ties KMS access to your VPC network boundary. Without VPC-SC, KMS API calls can come from anywhere with valid credentials.\n\nElimination: A (VPC Firewall on KMS key): VPC Firewall rules apply to Compute Engine VMs, not to managed services like Cloud KMS. C (Org Policy on key ring): Org policies control resource provisioning—not request-origin access control. D (CMEK rotation): Key rotation is a lifecycle operation—not access origin restriction.",
+  "options": {
+   "A": "VPC Firewall rules on the KMS key",
+   "B": "IAM Conditions with resource.name or network attribute checks via VPC Service Controls",
+   "C": "Organization Policy on the key ring",
+   "D": "CMEK key rotation period"
+  }
+ },
+ {
+  "id": "S3-282",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Which of the following BEST reduces Cloud DLP scanning costs for a large GCS bucket while maintaining compliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cost optimization layered approach: (1) FILE TYPE EXCLUSIONS—skip unscannable binary files (.exe, .bin, images with no OCR needed)—reduces data volume. (2) HIGH minLikelihood—LIKELY or VERY_LIKELY only; reduces results processing and storage. (3) SAMPLING—for discovery purposes, 10-25% sampling identifies whether PII exists without scanning everything. (4) includedFields (BigQuery)—scan only the columns that semantically might contain PII. Combined, these can reduce scanning costs by 60-80% for large datasets with mixed file types.\n\nElimination: A (Disable DLP): Defeats compliance purpose. C (Scan weekends): DLP pricing is based on data volume, not time of scan. D (Free tier): Free tier covers a small monthly quota—insufficient for large-scale compliance scanning.",
+  "options": {
+   "A": "Disable DLP scanning entirely",
+   "B": "Use file type exclusions to skip binary/non-text files, set minLikelihood to LIKELY, enable sampling for discovery scans, and use includedFields for BigQuery",
+   "C": "Scan only on weekends when compute is cheaper",
+   "D": "Use the free tier DLP quota"
+  }
+ },
+ {
+  "id": "S3-283",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A Vertex AI prediction endpoint should only be accessible from a specific GKE cluster. What controls achieve this?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE-only Vertex AI access: (1) Private Service Connect—create a PSC forwarding rule in the shared VPC giving the Vertex AI endpoint a private IP. The endpoint is no longer publicly routable. (2) VPC Firewall—allow inbound to the PSC endpoint IP only from the GKE pod IP range (e.g., 10.0.0.0/14). All other sources are denied. (3) The GKE cluster accesses the endpoint via the private PSC IP—never exposed to the internet. This approach ensures the prediction endpoint is an internal service accessible only to authorized workloads.\n\nElimination: B (Cloud Armor external IP): Cloud Armor works at the Load Balancer layer; GKE pods use internal IPs within VPC—this won't work for internal-to-internal traffic restriction. C (API key): API keys are easily leaked—not a network access control mechanism. D (URL in Secret Manager): Controlling who knows the URL is security through obscurity, not access control.",
+  "options": {
+   "A": "Use a Shared VPC and configure the endpoint with a Private Service Connect endpoint IP; allow only the GKE cluster's pod IP range in VPC firewall rules",
+   "B": "Add a Cloud Armor rule blocking all IPs except the GKE cluster external IP",
+   "C": "Set the Vertex AI endpoint to require a specific API key",
+   "D": "Use Secret Manager to store the endpoint URL"
+  }
+ },
+ {
+  "id": "S3-284",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "BigQuery Data Lineage (from Dataplex) tracks how data flows through transformations. From a data privacy perspective, what does lineage help with?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Data Lineage for privacy: (1) PRIVACY INCIDENT RESPONSE—when a table containing PII is breached, lineage shows all downstream tables and views derived from it. Each downstream artifact may also contain the same PII. (2) GDPR ERASURE—to erase an individual's data, lineage identifies all places that data was propagated to via transformations. You must erase from all downstream artifacts. (3) COMPLIANCE AUDIT—lineage demonstrates how PII from a source system was transformed and what protections were applied along the way. (4) DATA MINIMIZATION—lineage can reveal unnecessary PII propagation paths that should be eliminated.\n\nElimination: A (Encrypts data): Lineage is metadata tracking, not encryption. C (Prevents unauthorized access): IAM prevents unauthorized access—lineage tracks data flow. D (Performance only): Lineage has significant privacy and security use cases beyond performance.",
+  "options": {
+   "A": "It encrypts data as it flows between BigQuery tables",
+   "B": "Lineage shows where PII originates and all downstream tables/views that derived from it — enabling impact assessment when a privacy incident occurs or GDPR erasure is requested",
+   "C": "Lineage prevents unauthorized data access",
+   "D": "Lineage is only for performance optimization"
+  }
+ },
+ {
+  "id": "S3-285",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "Your Dataflow pipeline makes 10,000 Cloud KMS decrypt calls per second. You receive 429 (RESOURCE_EXHAUSTED) errors. What is the BEST solution?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "KMS API quotas and DEK caching: Cloud KMS has a limit on CryptoKey operations per second. At 10,000 calls/second, you will quickly exceed quotas. Solution: DEK CACHING—instead of calling KMS for every record, cache the decrypted DEK in application memory with a short TTL (e.g., 5 minutes). This reduces KMS calls from 10,000/second to ~1 call every 5 minutes. Security trade-off: the DEK is in application memory for up to 5 minutes; if the application is compromised during this window, the DEK is exposed. This is an accepted trade-off for high-throughput systems. Implementation: use an LRU cache with TTL in the Dataflow DoFn.\n\nElimination: A (Different region): Quotas are per-key per-region. Different region has the same quota limit. C (More KMS keys): More keys = more total quota, but adds key management complexity. B is more elegant. D (More workers): More workers = more KMS calls = more quota exhaustion—opposite effect.",
+  "options": {
+   "A": "Use a different region for the KMS key",
+   "B": "Implement DEK caching in the application layer: cache the decrypted DEK for a short period (e.g., 5 minutes) to reduce KMS calls dramatically",
+   "C": "Create more Cloud KMS keys",
+   "D": "Increase the number of Dataflow workers"
+  }
+ },
+ {
+  "id": "S3-286",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "medium",
+  "question": "A Vertex AI training job needs a database password to fetch training features from Cloud SQL. What is the CORRECT way to provide this credential?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Secure credential injection for Vertex AI training: (1) Store the DB password in Secret Manager as a versioned secret. (2) Grant the training job's SERVICE ACCOUNT the roles/secretmanager.secretAccessor role on the specific secret (not project-wide). (3) In the training code, call the Secret Manager API to retrieve the password at runtime—never stored in source code or config files. Alternative: configure the secret as a volume mount into the training container. This follows the Least Privilege principle: the training SA can access only the specific secret it needs.\n\nElimination: A (Hard-code): The password appears in source code, container images, and version history—severe security anti-pattern. C (Environment variable in job spec): Job specs are stored as API resources visible to project admins—not a secure credential storage mechanism. D (Public GCS): The 'long filename' approach is security through obscurity—never acceptable for credentials.",
+  "options": {
+   "A": "Hard-code the password in the training script",
+   "B": "Store the password in Secret Manager; grant the training job's service account secretmanager.secretAccessor; access via the Secret Manager API or volume mount at runtime",
+   "C": "Pass the password as an environment variable in the job spec",
+   "D": "Store in a public GCS bucket with a long filename"
+  }
+ },
+ {
+  "id": "S3-287",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "hard",
+  "question": "A compliance team needs a de-identification method where: (a) the transformed value looks like the original format (same length, same character types), and (b) the same input ALWAYS produces the same output. Which DLP transformation type meets BOTH requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Requirement mapping: (a) Format preservation — FPE (Format-Preserving Encryption) produces output in the SAME CHARACTER SET and LENGTH as input. A 9-digit SSN 123456789 becomes a different 9-digit SSN 987654321. A credit card 4111-1111-1111-1111 becomes another 16-digit number in Luhn-valid format. (b) Deterministic — CryptoDeterministicConfig uses a fixed key to produce THE SAME OUTPUT for the same input every time. This enables JOIN operations across de-identified datasets. Both requirements satisfied simultaneously only by FPE + deterministic configuration.\n\nElimination: A (Masking): Produces asterisks — doesn't look like the original format, not deterministic. C (Redaction): Removes value entirely — no format preservation. D (Date shifting): Only for dates, and shifts vary per record (non-deterministic by default).",
+  "options": {
+   "A": "Character masking — replaces with asterisks",
+   "B": "Format-Preserving Encryption (FPE) with CryptoDeterministicConfig — preserves format AND is deterministic",
+   "C": "Redaction — removes the value",
+   "D": "Date shifting — only works for dates"
+  }
+ },
+ {
+  "id": "S3-288",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "hard",
+  "question": "What does enabling Application-layer Secret Encryption (ALSE) on a GKE cluster provide that CMEK for the cluster itself does not?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Defense-in-depth for GKE Secrets: (1) Default GKE — etcd data files are encrypted at the disk level (Google-managed). (2) CMEK for GKE — disk-level encryption with your KMS key. (3) ALSE (Application Layer Secret Encryption) — ADDITIONALLY encrypts the Kubernetes Secret OBJECTS using a Cloud KMS key BEFORE they are written to etcd. Two layers: KMS encryption at the Kubernetes API server layer, THEN disk encryption. This means: even if someone extracts raw etcd database files and bypasses disk encryption (e.g., via a hypervisor compromise), the Secret values are still encrypted with your ALSE KMS key.\n\nElimination: A (Identical): ALSE adds a distinct application-layer encryption that CMEK disk encryption doesn't provide. C (Network traffic): ALSE is for secrets at rest in etcd — not network traffic. D (Autopilot only): ALSE is available for both Standard and Autopilot GKE clusters.",
+  "options": {
+   "A": "They provide identical protection",
+   "B": "ALSE encrypts Kubernetes Secrets stored in etcd with an ADDITIONAL layer of encryption using a Cloud KMS key — even if someone gains access to the etcd data files (e.g., via cloud provider), the Secrets are encrypted with your key at the application layer, not just the disk layer",
+   "C": "ALSE is for encrypting network traffic in GKE",
+   "D": "ALSE is only for GKE Autopilot"
+  }
+ },
+ {
+  "id": "S3-289",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "A financial services company must ensure that Vertex AI models used for credit decisions comply with Fair Lending laws (requiring explainability and non-discrimination). Which Vertex AI features directly support this compliance requirement?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Fair Lending compliance for AI: (1) EXPLAINABILITY (Equal Credit Opportunity Act, ECOA) — ECOA requires providing specific reasons for adverse credit decisions. Vertex Explainable AI generates feature importance scores (SHAP/LIME based) that can be translated into reason codes. (2) FAIRNESS/NON-DISCRIMINATION — Vertex AI Model Monitoring can monitor prediction distributions across demographic segments (with care about what features are used), detecting drift that might indicate disparate impact. (3) MODEL DOCUMENTATION (Fair Credit Reporting Act) — Vertex AI Model Cards document the model's intended use, training data, and limitations, providing the documentation required for regulatory review. Technical controls alone (CMEK, VPC-SC) address security but not fair lending explainability.\n\nElimination: A (CMEK/VPC-SC): Security controls — not relevant to explainability requirements. C (Cloud Armor/DDoS): Network security — not relevant to fair lending. D (Binary Authorization): Container security — not related to model explainability.",
+  "options": {
+   "A": "CMEK and VPC-SC",
+   "B": "Vertex Explainable AI (feature attribution) + Vertex AI Model Monitoring (drift detection for demographic features) + Model Card documentation",
+   "C": "Cloud Armor and DDoS protection",
+   "D": "Binary Authorization for model containers"
+  }
+ },
+ {
+  "id": "S3-290",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "expert",
+  "question": "Design a complete data pipeline that: ingests CSV files from partners (potentially containing PII), de-identifies them, stores safe copies for analytics, and provides evidence of compliance. What is the architecture?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete architecture: (1) INGESTION — partners upload CSV to 'staging' GCS bucket (CMEK, restricted IAM — only partner service accounts). (2) TRIGGER — OBJECT_FINALIZE event → Pub/Sub → Cloud Function. (3) DLP DUAL OPERATION — Cloud Function calls DLP deidentify (tokenizes PII using FPE, writes to 'analytics' GCS/BigQuery with CMEK) AND DLP inspect (generates findings report to 'compliance-findings' BigQuery table with CMEK). (4) EVIDENCE — DLP findings table serves as compliance audit record: 'on date X, file Y was de-identified, these InfoTypes were found at these likelihoods.' (5) ARCHIVAL — original staging file deleted or moved to a WORM-locked archive bucket after processing. (6) SCC INTEGRATION — DLP findings auto-reported to SCC.\n\nElimination: A (Ingest to BigQuery directly): PII enters the production system before de-identification — compliance violation. C (Email): Email is not a secure, auditable, scalable ingestion mechanism. D (Cloud SQL): Doesn't leverage the event-driven GCS+DLP pattern.",
+  "options": {
+   "A": "Ingest to BigQuery directly → run DLP scan later",
+   "B": "Partner upload to 'staging' GCS → GCS notification → Cloud Function → DLP deidentify (tokenize PII) + inspect (generate compliance evidence to BigQuery findings table) → write safe copy to 'analytics' GCS/BigQuery → all storage CMEK; audit trail in SCC",
+   "C": "Accept files only via email attachment",
+   "D": "Use Cloud SQL as the central store"
+  }
+ },
+ {
+  "id": "S3-291",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "When configuring a Cloud DLP Organization-Level Discovery scan, which IAM permission is required for the DLP service agent to enumerate BigQuery datasets across all projects?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP Discovery service agent permissions: For organization-level BigQuery scanning, the DLP service agent (service-ORG_NUMBER@dlp-api.iam.gserviceaccount.com) needs permissions to enumerate and read BigQuery metadata and data. The minimum required is roles/bigquery.metadataViewer (to list datasets/tables) and either roles/bigquery.dataViewer (to inspect table contents) or roles/bigquery.connectionUser. These are typically granted at the organization level so the service agent can access all projects' BigQuery resources without per-project configuration.\n\nElimination: A (Project Editor): Over-privileged — DLP only needs read access, not full edit permissions. C (BigQuery Admin): Massively over-privileged for read-only scanning. D (Implicit access): No GCP service has implicit access — IAM must be explicitly configured.",
+  "options": {
+   "A": "Project Editor on each project",
+   "B": "roles/bigquery.metadataViewer or roles/bigquery.dataViewer on each project, or an org-level grant",
+   "C": "BigQuery Admin on the organization",
+   "D": "No permissions — DLP has implicit access to everything"
+  }
+ },
+ {
+  "id": "S3-292",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "You need to enable CMEK for an existing Cloud Spanner instance that currently uses default Google-managed encryption. Can you enable CMEK on an existing instance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Spanner CMEK is an immutable configuration set at instance creation. Like many GCP services, you cannot change the encryption type of an existing Spanner instance. Migration path: (1) Create a new Spanner instance with CMEK configured and the correct KMS key in each replica region. (2) Export data from the existing instance (via Dataflow export to GCS). (3) Import data into the new CMEK instance. (4) Update application connection strings. (5) Delete the old instance after verification. This is a significant operational effort — plan CMEK from the start for new Spanner workloads.\n\nElimination: A (Change on running instance): Encryption type is immutable after creation for Spanner. C (Only databases): CMEK is configured at the instance level. D (gcloud update flag): No such flag exists — encryption is immutable after creation.",
+  "options": {
+   "A": "Yes, you can change the encryption setting on a running Spanner instance",
+   "B": "No — Cloud Spanner CMEK must be configured at INSTANCE CREATION time. To migrate to CMEK, create a new CMEK-encrypted instance and restore from a backup",
+   "C": "Only for Spanner databases, not the instance",
+   "D": "Use gcloud spanner instances update --cmek-key to switch"
+  }
+ },
+ {
+  "id": "S3-293",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "hard",
+  "question": "A security scanner finds that the Docker base image used for Vertex AI custom training contains 15 HIGH and 3 CRITICAL CVEs. The image is already deployed to production. What are the ORDERED response steps?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "CVE remediation workflow for AI containers: (1) EXPLOITABILITY ASSESSMENT — are these CVEs exploitable in the training context? Network-facing CVEs in a network-isolated training job may have lower actual risk. (2) CONTROLS REVIEW — did Binary Authorization fail to prevent this? Update attestation policies to require Container Analysis scanning and attestation as a gate. (3) PATCH — update the base image to a version with CVEs fixed, rebuild the training container image. (4) REDEPLOY — rebuild and push the new image; submit new training jobs using the patched image. (5) POLICY UPDATE — add the new image to Binary Authorization attestation pipeline; update any running jobs to use patched images.\n\nElimination: A (Ignore): CRITICAL CVEs cannot be ignored — especially in systems processing sensitive financial/personal data. C (Shut down all): Shutdown is disproportionate; assess first, then remediate. D (CVE waiver): NIST publishes CVEs but doesn't issue waivers.",
+  "options": {
+   "A": "Ignore unless CVEs are actively exploited",
+   "B": "(1) Assess exploitability in training context, (2) Check if Binary Authorization would have prevented deployment, (3) Patch the base image and rebuild, (4) Redeploy training jobs with the patched image, (5) Update Binary Authorization policy to require attestation of patched images",
+   "C": "Shut down all Vertex AI workloads immediately",
+   "D": "Request a CVE waiver from NIST"
+  }
+ },
+ {
+  "id": "S3-294",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "easy",
+  "question": "Cloud DLP inspects a JSON object: {\"patient_id\": \"12345\", \"notes\": \"Patient SSN is 123-45-6789\"}. Which field contains a DLP finding?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP scans the CONTENT of JSON fields, not just field names. The 'notes' field contains the string '123-45-6789' which matches the US_SOCIAL_SECURITY_NUMBER InfoType pattern (NNN-NN-NNNN format with valid ranges). The 'patient_id' field contains '12345' which is a 5-digit number — it doesn't match SSN format and there are no custom InfoTypes for generic patient IDs. DLP's finding includes the JSON path ($.notes) to identify exactly where the sensitive data was found.\n\nElimination: A (patient_id = 12345): 5-digit number doesn't match SSN format or other built-in InfoTypes. C (Both fields): Only the notes field has a clear SSN pattern match. D (DLP can't inspect JSON): DLP fully supports JSON content inspection.",
+  "options": {
+   "A": "patient_id — 12345 is a sensitive identifier",
+   "B": "notes — contains a US_SOCIAL_SECURITY_NUMBER InfoType match",
+   "C": "Both fields",
+   "D": "Neither — DLP doesn't inspect JSON"
+  }
+ },
+ {
+  "id": "S3-295",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "What is the recommended Cloud architecture for fully automated Secret Manager rotation without manual intervention?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Fully automated rotation architecture: (1) SECRET CONFIGURATION — set rotationPeriod and nextRotationTime on the secret, with a Pub/Sub topic for rotation notifications. (2) CLOUD FUNCTION — subscribes to the Pub/Sub topic. On receiving a rotation notification: generates a new credential value (calls the database/API to create new credential), creates a new secret version in Secret Manager with the new value, notifies dependent services (via another Pub/Sub topic or direct API calls), waits for confirmation that services have transitioned to the new version, disables the old version. (3) ZERO DOWNTIME — the old version remains active until services confirm they've switched.\n\nElimination: A (Calendar reminder): Manual — not automated. C (Email monthly): Manual notification, no automation. D (Environment variables + redeploy): Forces service restarts; environment variable redeployment is not zero-downtime.",
+  "options": {
+   "A": "Manually update secrets on a calendar reminder",
+   "B": "Configure rotation period on the secret → Secret Manager triggers Pub/Sub notification → Cloud Function receives notification → generates new secret value → creates new Secret Manager version → notifies dependent applications → disables old version",
+   "C": "Use Cloud Scheduler to email the team monthly",
+   "D": "Store secrets in environment variables and redeploy on schedule"
+  }
+ },
+ {
+  "id": "S3-296",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "easy",
+  "question": "Which audit log type captures when a Vertex AI model endpoint serves a prediction to a user?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vertex AI prediction serving: when a user calls the Vertex AI prediction API (projects.locations.endpoints.predict), this is a DATA_READ operation — the model is reading input data to serve a prediction. This is captured in DATA ACCESS audit logs for the aiplatform.googleapis.com service. Note: Data Access logs are NOT enabled by default — they must be explicitly enabled in the Audit Logs configuration. Without enabling them, you have no audit trail of who called which model endpoint with what inputs.\n\nElimination: A (Admin Activity): Admin Activity logs capture management operations (creating/deleting endpoints, deploying models) — not prediction calls. C (System Event): System events are Google-triggered operations (live migration, maintenance). D (VPC Flow Logs): Captures network traffic metadata (IP, port, bytes) — not API call semantics.",
+  "options": {
+   "A": "Admin Activity logs",
+   "B": "Data Access logs (DATA_READ type for aiplatform.googleapis.com)",
+   "C": "System Event logs",
+   "D": "VPC Flow Logs"
+  }
+ },
+ {
+  "id": "S3-297",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "A new CISO joins the company and asks: 'Where is all our sensitive customer data in GCP?' What is the fastest way to answer this question?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Answering 'where is our sensitive data?': Cloud DLP Data Profiles at the organization level is explicitly designed for this question. It automatically discovers and profiles: every BigQuery table and column, every GCS bucket and file type. It returns: sensitivity level (type of PII present), data risk level (how exposed the data is), count of sensitive columns per table. This replaces months of manual data cataloging with automated scanning that starts producing results within hours of enablement. The CISO gets a dashboard view in Security Command Center showing the organization-wide data risk posture.\n\nElimination: A (Manual catalog): Months of effort, error-prone, and doesn't scale. C (Manual BigQuery schemas): Schema inspection doesn't reveal if columns actually contain PII. D (Cloud Asset Inventory): Shows what resources exist — not what sensitive data they contain.",
+  "options": {
+   "A": "Ask all teams to manually catalog their data",
+   "B": "Enable Cloud DLP Data Profiles at the organization level — within hours/days it produces a complete inventory of sensitive data across all BigQuery and GCS resources with sensitivity and risk scores",
+   "C": "Review all BigQuery schemas manually",
+   "D": "Run Cloud Asset Inventory and look for storage resources"
+  }
+ },
+ {
+  "id": "S3-298",
+  "domain": "3",
+  "subdomain": "3.2",
+  "sourceTopic": "Encryption",
+  "difficulty": "medium",
+  "question": "A Cloud Run Job processes confidential financial statements once daily. Should it use CMEK?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Run Jobs and CMEK: (1) The container image used by the job is stored in Artifact Registry — CMEK on the registry protects the image (which may contain business logic or hardcoded configurations). (2) Cloud Logging captures job output, including any financial data that the job prints — CMEK on logging protects these logs. (3) Cloud Run Job itself supports CMEK for encrypting the job configuration and execution artifacts. Even though the job runs briefly (daily), its artifacts persist and may contain sensitive data. CMEK enables crypto-shredding of all job-related artifacts when the financial statements processing contract ends.\n\nElimination: A (One-time jobs don't need CMEK): Job artifacts persist even after job completion — they need protection. C (1-hour minimum): CMEK is not duration-dependent. D (Not available): Cloud Run Jobs support CMEK.",
+  "options": {
+   "A": "No — one-time jobs don't need CMEK",
+   "B": "Yes — Cloud Run Job artifacts (container images, logs) may contain financial data. CMEK provides key control for key revocation if the job produces sensitive outputs.",
+   "C": "Only if the job runs longer than 1 hour",
+   "D": "CMEK is not available for Cloud Run Jobs"
+  }
+ },
+ {
+  "id": "S3-299",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "Which is the MOST specific and secure IAM binding for a production service to read a single secret?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "IAM Least Privilege for Secret Manager: Grant the minimum role on the minimum resource. The hierarchy: Organization → Project → Secret. The most specific: bind roles/secretmanager.secretAccessor on the individual secret resource (projects/PROJECT_ID/secrets/my-db-password). This means: (a) The service can ONLY access that specific secret. (b) If a new secret is created, the service cannot access it until explicitly granted. (c) Compare with project-level binding: the service would be able to access ALL secrets in the project — a significant over-grant.\n\nElimination: A (secretmanager.admin on project): Admin role includes creating/deleting secrets — massive over-privilege. C (viewer on project): roles/viewer includes many services beyond Secret Manager. D (Organization level): Grants access to all secrets in all projects in the entire organization — extreme over-privilege.",
+  "options": {
+   "A": "roles/secretmanager.admin on the project",
+   "B": "roles/secretmanager.secretAccessor bound to the specific secret resource path: projects/PROJECT_ID/secrets/SECRET_NAME",
+   "C": "roles/viewer on the project",
+   "D": "roles/secretmanager.secretAccessor bound at the organization level"
+  }
+ },
+ {
+  "id": "S3-300",
+  "domain": "3",
+  "subdomain": "3.3",
+  "sourceTopic": "AI Security",
+  "difficulty": "expert",
+  "question": "FINAL EXAM SCENARIO: You are architecting a HIPAA-compliant Vertex AI platform for a hospital. Requirements: PHI in training data, production predictions must be private, keys under hospital control, audit trail for all predictions, models can only use approved base images. Design the architecture.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "HIPAA Vertex AI architecture: (1) PHI STORAGE — Cloud Healthcare API (HIPAA-eligible) stores raw FHIR/DICOM with CMEK. (2) DE-IDENTIFICATION PIPELINE — DLP de-identifies PHI before training data enters Vertex AI. Training dataset contains pseudo-identifiers only. (3) VERTEX AI CMEK with HSM — FIPS 140-2 Level 3 for all training artifacts and model weights. (4) VPC-SC PERIMETER — includes aiplatform.googleapis.com; prevents data exfiltration from training. (5) PRIVATE SERVICE CONNECT — prediction endpoint accessible only within hospital network, not public internet. (6) DATA ACCESS AUDIT LOGS — enabled for aiplatform.googleapis.com capturing all prediction calls (HIPAA § 164.312(b)). (7) BINARY AUTHORIZATION — requires Container Analysis attestation before training images can be used, preventing untrusted code from processing PHI.\n\nElimination: A (Default + CMEK): Incomplete — missing VPC-SC for exfiltration prevention, PSC for private inference, Binary Authorization for image trust, and DLP for PHI de-identification before training. C (GCS + CMEK + Firewall): Network-only controls — missing encryption tier, audit trail, and image trust. D (Default + Cloud Armor): Cloud Armor protects HTTP endpoints from DDoS — not a comprehensive HIPAA architecture.",
+  "options": {
+   "A": "Default settings with CMEK",
+   "B": "Cloud Healthcare API (PHI storage) + DLP de-identification pipeline before training + Vertex AI CMEK with HSM + VPC-SC perimeter + Private Service Connect endpoint + Data Access Audit Logs + Binary Authorization with Container Analysis attestation",
+   "C": "Cloud Storage + CMEK + VPC Firewall",
+   "D": "Default encryption + Cloud Armor"
+  }
+ },
+ {
+  "id": "S3-301",
+  "domain": "3",
+  "subdomain": "3.1",
+  "sourceTopic": "DLP & Data Access",
+  "difficulty": "medium",
+  "question": "An InspectTemplate is created at the organization level. Can projects within the org reference this template?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud DLP resources can be scoped to organization, folder, or project. An InspectTemplate created at the org level (resource path: organizations/ORG_ID/inspectTemplates/TEMPLATE_ID) can be referenced by DLP jobs in any project under that organization. This enables: (1) Central security team creates and maintains the canonical PII detection template. (2) All project DLP jobs reference the org template for consistent detection across the organization. (3) When the org template is updated, all jobs automatically use the new configuration. Per-project templates can override org templates for project-specific customization.\n\nElimination: A (Project-scoped only): DLP templates support org/folder/project scoping. C (Copy to each project): Template inheritance eliminates the need to copy. D (Service accounts only): All principals with appropriate IAM can reference org-level templates.",
+  "options": {
+   "A": "No, templates are project-scoped only",
+   "B": "Yes, projects can reference org-level templates by specifying the org resource path in the template name",
+   "C": "Only if the template is copied to each project",
+   "D": "Only service accounts can use org-level templates"
+  }
+ }
+]

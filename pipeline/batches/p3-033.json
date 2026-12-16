@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S2-301",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Armor and GKE Ingress' integration?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE + Cloud Armor: create BackendConfig CRD in GKE namespace: apiVersion: cloud.google.com/v1, kind: BackendConfig, spec: securityPolicy: name: 'my-cloud-armor-policy'. Reference in Service annotation: cloud.google.com/backend-config. This attaches the Cloud Armor policy to the backend service in the GCE HTTP(S) LB.\n\nElimination: A: GKE Ingress fully supports Cloud Armor via BackendConfig. C: Cloud Armor + GKE works with any GKE tier. D: Cloud Armor attaches to the LB backend service.",
+  "options": {
+   "A": "GKE Ingress cannot use Cloud Armor",
+   "B": "GKE Ingress with GCE Ingress class uses a Global HTTP(S) LB. Cloud Armor security policy can be attached via BackendConfig Kubernetes custom resource: spec.securityPolicy.name = 'cloud-armor-policy'. Applied to all backends in the Ingress",
+   "C": "Cloud Armor for GKE requires GKE Enterprise tier",
+   "D": "Cloud Armor attaches to the GKE Ingress controller pod"
+  }
+ },
+ {
+  "id": "S2-302",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'VPC-SC: organization policy constraint vs VPC-SC enforcement'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complementary controls: Org Policy (configuration control): prevents dangerous configurations. Example: constraints/storage.publicAccessPrevention → no public GCS buckets. VPC-SC (data flow control): even with correct IAM and configuration, prevents authorized users from moving data outside boundaries. Together: Org Policy ensures compliant infrastructure configuration AND VPC-SC ensures data exfiltration prevention.\n\nElimination: A: They control different attack surfaces. C: Org Policy can't prevent data exfiltration via authorized API calls. D: VPC-SC and Org Policy have separate enforcement mechanisms.",
+  "options": {
+   "A": "Org Policy and VPC-SC provide the same protection",
+   "B": "Org Policy: controls RESOURCE CONFIGURATION (what can be created and how). Example: prevent public GCS buckets. VPC-SC: controls DATA FLOW (what data can move where). Example: prevent exporting BigQuery data outside perimeter. Each addresses different threat scenarios — use both for comprehensive protection",
+   "C": "Org Policy is stronger and replaces VPC-SC",
+   "D": "VPC-SC automatically enforces Org Policy constraints"
+  }
+ },
+ {
+  "id": "S2-303",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "expert",
+  "question": "What is 'Cloud Router: AS path prepending' for traffic engineering?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "AS path prepending for traffic engineering: use case: two Interconnect circuits, prefer Circuit A for application traffic. Circuit A: advertise routes normally (shorter AS path). Circuit B: prepend ASN twice for application prefix → longer AS path → on-prem prefers Circuit A. On-prem side: shorter AS path = preferred exit.\n\nElimination: A: Cloud Router does support AS path prepending. C: It's a traffic engineering technique — not security. D: Works for all BGP route selection.",
+  "options": {
+   "A": "AS path prepending is not supported on Cloud Router",
+   "B": "AS path prepending adds extra instances of your ASN to the AS path when advertising routes — makes the path appear longer (less preferred) for certain prefixes. Used to steer inbound traffic to preferred Interconnect connections when multiple circuits exist",
+   "C": "AS path prepending improves security",
+   "D": "AS path prepending only affects ECMP routing"
+  }
+ },
+ {
+  "id": "S2-304",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud VPN certificate-based authentication' vs PSK?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud VPN authentication methods: PSK: single shared password for IKE authentication. Risk: PSK can be brute-forced or leaked. Certificate-based (IKEv2 with certificates): each endpoint has a unique certificate. Mutual authentication via PKI. More scalable (no PSK distribution for many-site VPNs). More auditable (certificate identities in logs).\n\nElimination: A: Both PSK and certificates are supported. C: Certificate-based authentication is independent of connectivity type. D: Any CA can issue certificates for Cloud VPN.",
+  "options": {
+   "A": "Cloud VPN only supports PSK authentication",
+   "B": "Cloud VPN supports both PSK (Pre-Shared Key) and certificate-based authentication (using X.509 certificates for IKE authentication). Certificate-based: generates a Certificate Authority, issues certificates to both ends. More secure than PSK — no shared secret to manage or leak",
+   "C": "Certificate authentication requires Dedicated Interconnect",
+   "D": "Certificates for VPN are managed by Certificate Authority Service only"
+  }
+ },
+ {
+  "id": "S2-305",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "easy",
+  "question": "What is the security implication of 'Cloud VPN: allow all internal traffic' broad firewall rule?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "'Allow all internal' anti-pattern: many organizations add ALLOW ingress from 10.0.0.0/8 for all traffic. This: (1) Allows any VM to reach any other VM on any port. (2) Allows on-premises hosts (coming via VPN with 10.x.x.x IPs) to reach all GCP VMs. (3) If an on-prem host is compromised, attacker has unrestricted access to all GCP VMs.\n\nElimination: A: 'Trust internal traffic' is the opposite of zero-trust. C: VPN traffic enters the VPC and IS subject to VPC firewall rules. D: Cloud VPN functions without this rule.",
+  "options": {
+   "A": "No security implication — internal traffic is trusted",
+   "B": "A broad 'allow all from 10.0.0.0/8' or RFC1918 firewall rule: VMs from any subnet (including on-premises via VPN) can reach any VM on any port. Violates micro-segmentation — a compromised on-prem host could reach all GCP VMs",
+   "C": "Only affects VM-to-VM traffic — not VPN traffic",
+   "D": "This rule is required for Cloud VPN to function"
+  }
+ },
+ {
+  "id": "S2-306",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Interconnect: multi-region connectivity' and how to achieve it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-region Interconnect: option 1 (single circuit): one physical Interconnect circuit → multiple VLAN attachments (one per region). Each VLAN attachment has its own Cloud Router in its region. BGP sessions per region. Option 2 (multiple circuits): separate circuits to different Google PoPs for geographic redundancy AND regional connectivity.\n\nElimination: A: Multi-region is fully supported. C: Interconnect connects to the specific regions where VLAN attachments are configured. D: Partner Interconnect also supports multi-region.",
+  "options": {
+   "A": "Interconnect only works in one GCP region",
+   "B": "An Interconnect circuit connects to a GCP PoP. To connect on-premises to multiple GCP regions: (1) Create VLAN attachments in different regions on the same circuit (using Cloud Router in each region). (2) Or: Create separate Interconnect circuits to different Google PoPs in different regions",
+   "C": "Interconnect automatically connects to all GCP regions",
+   "D": "Multi-region Interconnect requires Dedicated Interconnect only"
+  }
+ },
+ {
+  "id": "S2-307",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "expert",
+  "question": "What is 'Cloud DNS: DNSSEC NSEC3' record?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NSEC3 enables authenticated denial of existence: when a resolver queries for a non-existent name (NXDOMAIN), NSEC3 provides signed proof the name doesn't exist, without revealing adjacent records. The hash of owner names prevents zone walking (discovering all hostnames by querying adjacent NSEC records). Cloud DNS uses NSEC3 by default for DNSSEC zones.\n\nElimination: A: NSEC3 is about denial of existence, not a signing algorithm. C: RRSIG is the signature record; NSEC3 is for negative responses. D: The DNSKEY record stores the public key.",
+  "options": {
+   "A": "A next-generation signing algorithm",
+   "B": "Authenticated denial of existence — proves a queried hostname does NOT exist in the zone while preventing zone enumeration by hashing owner names",
+   "C": "An alternative to RRSIG for signing",
+   "D": "A record storing the zone's public key"
+  }
+ },
+ {
+  "id": "S2-308",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "expert",
+  "question": "What is 'VPC-SC: data ingress from third-party cloud (AWS/Azure)' pattern?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cross-cloud VPC-SC access: scenario: AWS Lambda needs to read Cloud Storage bucket inside VPC-SC perimeter. Solution: (1) HA VPN between AWS VPC and GCP VPC. (2) Access Level with AWS subnet IP range. (3) VPC-SC Ingress Rule: from IP range OR from SA (Lambda role via WIF). Workload Identity Federation: most secure — Lambda exchanges AWS role token for GCP SA token.\n\nElimination: A: Cross-cloud VPC-SC access is achievable. C: Private connectivity is preferred for compliance. D: WIF is the best approach but IP-based access levels also work.",
+  "options": {
+   "A": "Third-party cloud access to VPC-SC perimeters is impossible",
+   "B": "For AWS/Azure services accessing GCP resources in a VPC-SC perimeter: (1) Establish connectivity (HA VPN or Interconnect). (2) Create Access Level with AWS/Azure IP ranges. (3) Configure VPC-SC Ingress Rule: from identity=AWS SA or service account, via access level, to GCP service. (4) Or use Workload Identity Federation for stronger identity",
+   "C": "AWS/Azure can access VPC-SC resources via public internet only",
+   "D": "Only Workforce Identity Federation enables cross-cloud perimeter access"
+  }
+ },
+ {
+  "id": "S2-309",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'GCP Security Command Center (SCC) finding type OPEN_SSH_PORT_ON_FIREWALL'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC Security Health Analytics detects: OPEN_SSH_PORT (SSH from 0.0.0.0/0), OPEN_RDP_PORT (RDP from 0.0.0.0/0), OPEN_FIREWALL (any port from 0.0.0.0/0). These findings are generated automatically for all VPCs in the organization. Remediation: update firewall rules to restrict source IPs or use IAP for SSH access.\n\nElimination: A: SCC Security Health Analytics specifically scans for firewall misconfigurations. C: 0.0.0.0/0 indicates internet access. D: Basic SCC tier includes Security Health Analytics.",
+  "options": {
+   "A": "SCC cannot detect firewall misconfigurations",
+   "B": "SCC Security Health Analytics detects firewall rules allowing TCP 22 (SSH) from 0.0.0.0/0 — marks them as OPEN_SSH_PORT_ON_FIREWALL finding. This indicates internet-accessible SSH which violates security best practices. Fix: restrict to specific IPs or use IAP",
+   "C": "OPEN_SSH_PORT is only for internal SSH traffic",
+   "D": "SCC findings for firewall rules require Premium tier"
+  }
+ },
+ {
+  "id": "S2-310",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Armor REDIRECT action'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Armor actions: DENY: returns configured status code (403 Forbidden, 404 Not Found, 429 Too Many Requests). REDIRECT: sends HTTP 302 to a configured URL. Use cases: (1) Bot traffic → redirect to reCAPTCHA challenge page. (2) Suspicious traffic → redirect to 'access denied' informational page. (3) Honeypot redirection.\n\nElimination: A: Different HTTP responses with different user experiences. C: REDIRECT goes to a different URL — not a backend. D: REDIRECT can be used in any rule type.",
+  "options": {
+   "A": "REDIRECT and DENY are the same action",
+   "B": "REDIRECT: returns HTTP 302 redirect to a specified URL — used for redirecting suspicious traffic to a honeypot, CAPTCHA challenge page, or informational page instead of a hard block. DENY: returns HTTP 403/404/429 error",
+   "C": "REDIRECT sends traffic to a backup backend",
+   "D": "REDIRECT is only for rate-limiting rules"
+  }
+ },
+ {
+  "id": "S2-311",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "easy",
+  "question": "What is 'VPC Service Controls: Enforced mode transition' and what happens if you skip dry run?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Risk of skipping dry run: GCP services make internal API calls between projects that you may not be aware of. Without dry run observation period: (1) Cloud Scheduler calling Cloud Functions across perimeter → blocked. (2) Dataflow accessing external BigQuery → blocked. (3) Critical data pipelines fail immediately on enforcement.\n\nElimination: A: Skipping dry run is extremely risky. C: GCP doesn't protect you from misconfigured perimeters. D: No Google Support approval needed.",
+  "options": {
+   "A": "Skipping dry run has no impact on enforcement",
+   "B": "Without dry run, enforcing a VPC-SC perimeter immediately blocks ALL cross-perimeter API calls — including critical production workflows, GCP service-to-service calls, and data pipelines that you didn't know existed. This causes immediate production outages",
+   "C": "GCP automatically handles transition without dry run",
+   "D": "Enforcing a perimeter requires Google Support approval"
+  }
+ },
+ {
+  "id": "S2-312",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "medium",
+  "question": "What is 'Cloud NAT and GKE Autopilot' compatibility?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Autopilot + Cloud NAT: Autopilot with private cluster configuration: nodes have no public IPs. Pods may need internet access for: external dependencies, public container registries, third-party APIs. Cloud NAT provides the outbound path: configure on the subnet used by Autopilot node pools. Pod traffic → Node → Cloud NAT → internet.\n\nElimination: A: Cloud NAT is fully compatible with GKE Autopilot. C: Autopilot supports private nodes. D: Cloud NAT is the standard egress mechanism.",
+  "options": {
+   "A": "GKE Autopilot cannot use Cloud NAT",
+   "B": "GKE Autopilot with private nodes: pods use IP addresses from private secondary ranges. For pods to reach the internet (pull images from non-GCR registries, make external API calls): Cloud NAT configured on the node subnet enables outbound internet access for Autopilot pods",
+   "C": "GKE Autopilot nodes always have public IPs",
+   "D": "Autopilot requires a different egress mechanism than Cloud NAT"
+  }
+ },
+ {
+  "id": "S2-313",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is 'FQDN in VPC Firewall Rules' — is it supported in classic VPC firewall rules?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "FQDN support: classic VPC firewall rules: IP-based only (CIDRs, tags, SAs). No FQDN support. Cloud NGFW Firewall Policy with FQDN objects: specify domain names. NGFW resolves FQDNs to IPs dynamically. Required: NGFW Standard or Enterprise tier, Firewall Policy (not classic VPC rules).\n\nElimination: A: Classic rules are IP-based only. C: FQDN requires NGFW Policies. D: Requires NGFW tier configuration.",
+  "options": {
+   "A": "VPC Firewall Rules have always supported FQDN targets",
+   "B": "Standard VPC firewall rules (classic) do NOT support FQDN filtering — only IP addresses/CIDR ranges and service accounts/tags. FQDN-based rules require Cloud NGFW Enterprise Firewall Policies with FQDN objects — a newer feature in the NGFW tier",
+   "C": "FQDN is supported in all VPC Firewall rule types",
+   "D": "FQDN filtering in VPC rules requires no additional configuration"
+  }
+ },
+ {
+  "id": "S2-314",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Armor: Security Policy Exception' for specific request fields?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Targeted WAF exclusion: when pre-configured WAF rule has false positives on a specific field: add field-level exclusion. Example: sqli-v33-stable has false positives on the 'payment_ref' POST parameter → add exclusion: REQUEST_BODY_POST_PARAM_NAMES equals 'payment_ref'. The WAF rule still inspects all other fields.\n\nElimination: A: Exclusions target specific fields — not the whole request. C: Field-level exclusions avoid disabling the rule entirely. D: Exclusions are configured in the Cloud Armor security policy.",
+  "options": {
+   "A": "Cloud Armor WAF exceptions apply to the whole request",
+   "B": "Cloud Armor WAF exclusions target specific request fields (REQUEST_BODY_POST_PARAM_NAMES, REQUEST_QUERY_PARAM_NAMES, REQUEST_HEADERS) within a pre-configured rule. This allows surgically exempting legitimate special-character content from WAF inspection while keeping protection on all other fields",
+   "C": "Exceptions require disabling the entire WAF rule",
+   "D": "Exceptions are configured at the load balancer level"
+  }
+ },
+ {
+  "id": "S2-315",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Private Google Access: Cloud SQL Auth Proxy' interaction?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud SQL Auth Proxy + PGA: Cloud SQL Auth Proxy makes two types of connections: (1) Cloud SQL Admin API (sqladmin.googleapis.com): retrieves SSL certificates for the connection. Uses PGA to reach this API from a private VM. (2) Database connection: connects to Cloud SQL's private IP (10.x.x.x) directly via the VPC network.\n\nElimination: A: Cloud SQL Auth Proxy fully supports private IP VMs via PGA. C: The Admin API call uses PGA. D: PGA must be ENABLED.",
+  "options": {
+   "A": "Cloud SQL Auth Proxy doesn't work without public IPs",
+   "B": "Cloud SQL Auth Proxy on a VM with private IP (PGA enabled): the proxy connects to Cloud SQL Admin API (sqladmin.googleapis.com) via PGA for certificate management, then establishes the database connection to the Cloud SQL private IP directly via the VPC network",
+   "C": "Cloud SQL Auth Proxy bypasses PGA",
+   "D": "PGA must be disabled to use Cloud SQL Auth Proxy"
+  }
+ },
+ {
+  "id": "S2-316",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "expert",
+  "question": "What is the security risk of 'VPC-SC and Cloud Storage signed URLs'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "VPC-SC signed URL bypass: signed URLs grant access based on the signature — not the caller's IAM identity. VPC-SC perimeter evaluation: when a request with a signed URL arrives from outside the perimeter, VPC-SC checks the caller identity. A signed URL doesn't have a perimeter-member identity → potential bypass. Mitigation: use VPC-SC ingress rules to restrict signed URL usage.\n\nElimination: A: Signed URLs can create bypass scenarios. C: VPC-SC doesn't automatically block signed URLs. D: VPC-SC applies to bucket-level and object-level access.",
+  "options": {
+   "A": "Signed URLs bypass VPC-SC automatically",
+   "B": "Cloud Storage signed URLs can bypass VPC-SC perimeters — a signed URL grants temporary access to a specific object without IAM; if the VPC-SC perimeter protects the bucket, signed URLs from outside the perimeter may bypass the protection",
+   "C": "Signed URLs are blocked by VPC-SC automatically",
+   "D": "VPC-SC doesn't apply to object-level access"
+  }
+ },
+ {
+  "id": "S2-317",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud NAT IP Drain Mode' and when is it used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud NAT IP draining: when you remove a static NAT IP: (1) Set IP allocation to DRAINING. (2) Existing TCP connections using that IP complete naturally. (3) New connections are established using other available NAT IPs. (4) Once all existing connections close: remove the IP fully. Provides zero-disruption IP management.\n\nElimination: A: Drain mode allows graceful closure — not forced termination. C: Drain mode is available via Console and API. D: Admin must add replacement IPs separately.",
+  "options": {
+   "A": "Drain mode forcibly terminates all active connections",
+   "B": "When removing a NAT IP from Cloud NAT: set the IP to DRAINING mode — new connections cannot use that IP, but existing connections using it continue until they close naturally. Enables graceful IP removal without disrupting active sessions",
+   "C": "IP drain mode is only available via API",
+   "D": "Drain mode automatically adds a replacement IP"
+  }
+ },
+ {
+  "id": "S2-319",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud DNS: DNSSEC key rollover' process?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "DNSSEC key rollover: ZSK rotation: Cloud DNS handles automatically. No admin action. KSK rotation: (1) Cloud DNS in state: KEYROLLING. (2) Both old and new KSK published in DNSKEY record simultaneously. (3) DS record at registrar updated to new KSK fingerprint. (4) Once new DS propagates: old KSK removed. Admin must update DS record at registrar.\n\nElimination: A: KSK rollover involves registrar action. C: ZSK is automatic; KSK requires admin action at registrar. D: Keys should be rotated periodically.",
+  "options": {
+   "A": "Key rollover requires recreating the DNS zone",
+   "B": "ZSK rollover: Cloud DNS automatically rotates Zone Signing Keys at configured intervals — no admin action needed. KSK rollover: requires: (1) generating new KSK, (2) publishing new DNSKEY record, (3) updating DS record at registrar, (4) removing old KSK after propagation",
+   "C": "Key rollover is automatic for all key types",
+   "D": "DNSSEC keys never need rotation"
+  }
+ },
+ {
+  "id": "S2-320",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Armor: WAF JSON body parsing' benefit?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "JSON body parsing: without JSON parsing: WAF inspects the raw JSON string. Attacker can potentially encode injection payload inside JSON in a way that evades raw string matching. With JSON parsing: each JSON field is individually inspected against WAF rules. Enables: SQLi detection in JSON body parameters, XSS detection in JSON string values.\n\nElimination: A: Security is the primary benefit. C: Must be explicitly enabled. D: Specifically for POST request bodies.",
+  "options": {
+   "A": "JSON parsing only improves performance",
+   "B": "Enables Cloud Armor WAF to parse JSON-encoded POST bodies and apply SQLi/XSS rules to individual JSON field values — prevents injection attacks hidden inside JSON API payloads that would bypass WAF inspection without JSON parsing",
+   "C": "JSON parsing is enabled by default",
+   "D": "JSON parsing only applies to GET requests"
+  }
+ },
+ {
+  "id": "S2-321",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC Firewall Rules: GKE NetworkPolicy' relationship?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE security architecture: GKE NetworkPolicy (Kubernetes): defines which pods can communicate with each other and with services inside the cluster. VPC Firewall Rules: apply to node-level traffic — control ingress/egress from the node's perspective (external connections, Cloud SQL access, NAT egress). Both needed for comprehensive GKE security.\n\nElimination: A: NetworkPolicy doesn't replace VPC Firewalls — different scopes. C: Different enforcement mechanisms. D: GKE NetworkPolicy is a Kubernetes-native resource.",
+  "options": {
+   "A": "GKE NetworkPolicy replaces VPC Firewall Rules",
+   "B": "GKE NetworkPolicy: Kubernetes-native L3/L4 rules restricting pod-to-pod and pod-to-service communication. VPC Firewall Rules: enforce traffic at the VM/node level for traffic to/from non-pod destinations. They are complementary — NetPol for pod-to-pod, VPC Firewall for pod-to-internet and pod-to-GCP APIs",
+   "C": "VPC Firewall Rules and GKE NetworkPolicy enforce identically",
+   "D": "GKE NetworkPolicy is a VPC Firewall Rule in disguise"
+  }
+ },
+ {
+  "id": "S2-322",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Armor: request size limit' and security implications?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Request size limiting: Cloud Armor can deny requests with body size exceeding a configured threshold. Security benefits: (1) Prevents DoS attacks using large payloads that consume backend CPU/memory. (2) Prevents buffer overflow attempts via oversized inputs. (3) Reduces the risk of the 8KB WAF inspection limit being bypassed by hiding malicious content beyond 8KB.\n\nElimination: A: Request size limiting is achievable via Cloud Armor rules. C: Applies to POST/PUT body size. D: Custom rules can reject oversized requests.",
+  "options": {
+   "A": "Cloud Armor has no request size limits",
+   "B": "Cloud Armor can be configured with a maximum request body size — requests exceeding the limit can be rejected (DENY). Protects against: buffer overflow attempts using large payloads, DoS via large request bodies consuming backend processing resources",
+   "C": "Request size limits only apply to GET requests",
+   "D": "Large requests automatically pass through without inspection"
+  }
+ },
+ {
+  "id": "S2-323",
+  "domain": "2",
+  "subdomain": "2.1",
+  "sourceTopic": "Perimeter Security",
+  "difficulty": "medium",
+  "question": "A company is designing a defense-in-depth security architecture for a public API. Rank protection layers from outermost to innermost (internet → backend).",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Defense-in-depth layering for public API: (1) Cloud Armor: first line — Google edge. Blocks SQLi, XSS, DDoS, rate limiting. (2) Cloud NGFW Enterprise IPS: inside VPC perimeter. Blocks CVE-based exploits inline. (3) VPC Firewall rules: VM-level L3/L4. Enforces N-tier segmentation. (4) Application validation: last defense inside the app code.\n\nElimination: A: VPC Firewall is inside Cloud Armor's enforcement scope. C: DNSSEC is DNS security — not API access layer. D: IAP is for user authentication — not API security layers.",
+  "options": {
+   "A": "VPC Firewall → Cloud Armor → NGFW Enterprise → Application WAF",
+   "B": "Cloud Armor (Google edge) → Cloud NGFW Enterprise IPS (VPC perimeter) → VPC Firewall rules (VM level) → Application-level input validation (innermost)",
+   "C": "DNSSEC → Cloud Armor → VPC Firewall → mTLS",
+   "D": "IAP → Cloud Armor → VPC Firewall → Cloud IDS"
+  }
+ },
+ {
+  "id": "S2-324",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "hard",
+  "question": "What is 'VPC-SC: dry run log analysis' using Cloud Logging Log Analytics?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Dry run log analysis: Cloud Logging Log Analytics: SQL-like queries on audit logs. Key analysis: SELECT protoPayload.authenticationInfo.principalEmail, protoPayload.methodName, COUNT(*) FROM cloudaudit.googleapis.com_policy WHERE logName like '%policy%' GROUP BY 1,2 ORDER BY 3 DESC. This reveals: which principals are violating which APIs most frequently.\n\nElimination: A: Cloud Logging and Log Analytics are built-in. C: Logs retained per your Cloud Logging retention settings. D: Log Analytics works with all Cloud Logging log types.",
+  "options": {
+   "A": "VPC-SC dry run logs require a separate tool to analyze",
+   "B": "VPC-SC dry run violation logs in Cloud Logging can be analyzed using Log Analytics (BigQuery-backed): SQL-like queries to identify violating principals, resources, and methods. Key insight: which SAs are violating most? Which API methods? Determines required Ingress/Egress rules before enforcement",
+   "C": "Dry run logs are only visible for 24 hours",
+   "D": "Log Analytics is not compatible with VPC-SC logs"
+  }
+ },
+ {
+  "id": "S2-325",
+  "domain": "2",
+  "subdomain": "2.2",
+  "sourceTopic": "Boundary Segmentation",
+  "difficulty": "medium",
+  "question": "What is the Security Command Center (SCC) and its relationship to network security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security Command Center for network security: (1) Security Health Analytics: automatically scans all VPCs for open ports, no VPC Flow Logs, missing Cloud Armor, etc. (2) Event Threat Detection: detects unusual network access patterns. (3) VPC-SC integration: shows perimeter violations. (4) Web Security Scanner: checks web apps for XSS/injection vulnerabilities.\n\nElimination: A: SCC covers network security, configurations, and threats across the org. C: SCC reports on firewall misconfigurations but doesn't replace them. D: SCC is a security tool.",
+  "options": {
+   "A": "SCC is only for vulnerability scanning",
+   "B": "SCC provides organization-wide security posture visibility including: network misconfigurations (OPEN_SSH_PORT, OPEN_RDP_PORT, OPEN_FIREWALL), VPC-SC violations, unusual network patterns, Cloud Armor findings, and compliance status across all GCP projects",
+   "C": "SCC replaces VPC Firewall rules",
+   "D": "SCC is a billing tool for security services"
+  }
+ },
+ {
+  "id": "S2-326",
+  "domain": "2",
+  "subdomain": "2.3",
+  "sourceTopic": "Private Connectivity",
+  "difficulty": "hard",
+  "question": "What is 'Cloud NAT: STUN/TURN and WebRTC over Cloud NAT'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "WebRTC + Cloud NAT: STUN: client sends UDP to STUN server → server responds with client's external IP:port as seen by server. Without EIM: each new STUN query from same source port gets different NAT external port (port-dependent mapping). With EIM: same source port always maps to same external port → STUN accurately discovers external address → peer-to-peer media works.\n\nElimination: A: WebRTC CAN work with Cloud NAT when properly configured. C: EIM must be explicitly enabled. D: EIM + STUN/TURN enables WebRTC without dedicated IPs.",
+  "options": {
+   "A": "WebRTC cannot work with Cloud NAT",
+   "B": "WebRTC requires NAT traversal (STUN/TURN). With Cloud NAT Endpoint Independent Mapping (EIM): STUN helps peers discover their external IP:port. EIM ensures the external port is consistent — STUN can reliably discover it. Without EIM: STUN discovers a port that changes per destination, breaking peer-to-peer media",
+   "C": "Cloud NAT automatically enables WebRTC support",
+   "D": "WebRTC requires dedicated external IPs — cannot use Cloud NAT"
+  }
+ }
+]

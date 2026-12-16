@@ -1,0 +1,480 @@
+[
+ {
+  "id": "M05-Q27",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Storage for storing user-uploaded files. They want to scan every newly uploaded file for malware BEFORE the file is available to other users for download. Files should be quarantined if malware is detected. Which GCP-native approach implements this scanning workflow?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP doesn't have a native built-in malware scanner for Cloud Storage files, so the standard pattern is: (1) Files are uploaded to a 'landing' or 'incoming' bucket (not accessible to end users), (2) An Eventarc trigger on 'object.created' events fires a Cloud Function, (3) The Cloud Function retrieves the file and calls a malware scanning API, (4) Based on the scan result, the file is moved to either a 'clean' bucket (accessible to users) or a 'quarantine' bucket. A is wrong: Cloud Storage does NOT have a built-in malware scanning feature. C is wrong: SCC Web Security Scanner scans web applications for vulnerabilities — it doesn't scan files for malware. D is wrong: Cloud Armor is a WAF/DDoS protection service — it doesn't scan file contents for malware.",
+  "options": {
+   "A": "Enable Cloud Storage object scanning in the GCS bucket settings, which automatically scans files for malware using Google's built-in scanner.",
+   "B": "Create a Cloud Storage notification (Eventarc or Pub/Sub trigger) on object creation events. Trigger a Cloud Function that downloads the file, scans it using a third-party malware scanning API or VirusTotal, and moves the file to a 'quarantine' bucket if malware is detected or a 'clean' bucket if it passes.",
+   "C": "Use Security Command Center's Web Security Scanner to scan uploaded files for malware.",
+   "D": "Enable the Cloud Armor malware detection feature on the load balancer in front of the file upload endpoint."
+  }
+ },
+ {
+  "id": "M05-Q28",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company processes medical records in Cloud Storage. Per HIPAA requirements, they need to implement data at-rest encryption where the company retains sole control of encryption keys AND the encryption must be performed outside Google's infrastructure for the most sensitive records. Which encryption approach satisfies 'sole control outside Google's infrastructure'?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "D is correct: Application-layer encryption (client-side encryption before upload) is the ONLY approach where encryption operations happen ENTIRELY OUTSIDE Google's infrastructure. The company encrypts files with their own keys using their own code before the encrypted bytes are sent to GCS. Google only ever stores ciphertext and has zero involvement in the encryption/decryption process. B is close but EKM still involves GCP making API calls to the external KMS for each crypto operation — the key material stays external, but the GCP control plane is still involved in the encryption workflow. A is wrong: Cloud HSM is in Google's data center — not outside Google's infrastructure. C is wrong: CSEK transmits the key material to Google's infrastructure for the encryption operation — Google's systems use the key.",
+  "options": {
+   "A": "CMEK with Cloud KMS HSM-backed key — keys are in Google's HSM infrastructure.",
+   "B": "CMEK with External Key Manager (EKM) where the key management system is deployed in the company's own data center or cloud environment outside GCP. GCP calls the EKM for wrap/unwrap operations but never receives plaintext key material.",
+   "C": "CSEK where the company provides the raw key material on each GCS API call — the key is in the company's control but is transmitted to Google for the encryption operation.",
+   "D": "Application-layer encryption using the company's own library, encrypting files BEFORE uploading to GCS. Google only ever receives ciphertext."
+  }
+ },
+ {
+  "id": "M05-Q29",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Spanner as their global database. The security team wants to implement comprehensive audit logging for all data access — every read, write, and schema change — with the logs retained for 2 years in a tamper-proof store. Which configuration provides this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Audit Logs for Cloud Spanner record all Admin Activity (schema changes — always enabled) and, when enabled, all Data Access events (DATA_READ for reads, DATA_WRITE for writes, ADMIN_READ for metadata reads). By routing these logs to a Cloud Storage bucket with a 2-year locked Retention Policy (Bucket Lock), the logs are tamper-proof — even admins cannot delete them before 2 years. A is wrong: Cloud Spanner does not have a built-in 'query logging' setting that retains logs within Spanner. C is wrong: Spanner Change Streams capture DATA CHANGES (DML) but not read operations. D is wrong: Data Catalog Lineage tracks data lineage — it doesn't log individual Spanner query events.",
+  "options": {
+   "A": "Enable Cloud Spanner's built-in query logging in the Spanner settings. Logs are retained for 2 years within Spanner.",
+   "B": "Enable Cloud Audit Logs Data Access (DATA_READ, DATA_WRITE, ADMIN_READ) for Cloud Spanner in the GCP project. Create a log sink routing Spanner audit logs to a Cloud Storage bucket with a 2-year locked retention policy.",
+   "C": "Use Spanner's Change Streams feature to capture all data changes and store them in a separate BigQuery dataset for auditing.",
+   "D": "Enable Data Catalog Lineage for Cloud Spanner to track all data access events and retain them for 2 years."
+  }
+ },
+ {
+  "id": "M05-Q30",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to use Confidential Computing for a critical machine learning inference workload. The ML model processes sensitive financial data and the security team is concerned about insider threats from Google's infrastructure team accessing the data while it's being processed. Which GCP option addresses encryption in use?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Confidential VMs use AMD SEV (Secure Encrypted Virtualization) to encrypt the VM's RAM/memory with keys generated and managed by the AMD processor. The hypervisor (including Google's) cannot read the VM's memory contents. When the ML inference workload is processing sensitive financial data in memory (during inference), the memory is encrypted — Google's infrastructure staff cannot access the plaintext data. A is wrong: CMEK for persistent disk encrypts data AT REST on the disk — it doesn't protect data while it's loaded into RAM for processing (in use). C is wrong: VPC Service Controls restrict which external identities can call GCP APIs — they don't prevent Google's infrastructure team from accessing the underlying hardware/hypervisor. D is wrong: 'Secure prediction endpoints' is not a technical 'encryption in use' mechanism.",
+  "options": {
+   "A": "Deploy the inference workload on standard GCE VMs with CMEK for persistent disk encryption.",
+   "B": "Deploy the inference workload on Confidential VMs (using AMD SEV technology), which encrypts the VM's memory while it's running. Even Google's hypervisor cannot read the plaintext data being processed.",
+   "C": "Deploy the inference workload inside a VPC Service Controls perimeter, which prevents Google from accessing the data.",
+   "D": "Use Vertex AI's secure prediction endpoints, which Google guarantees are not accessible to infrastructure staff."
+  }
+ },
+ {
+  "id": "M05-Q47",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "BGP route preference is important for companies with both Dedicated Cloud Interconnect and HA VPN connecting to the same on-premises network. By default, when both are available, which path does traffic prefer and why?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP's Cloud Router assigns default BGP LOCAL_PREF values based on the connection type: Dedicated Interconnect gets LOCAL_PREF=200 and Partner Interconnect gets LOCAL_PREF=100. HA VPN tunnels get LOCAL_PREF=100 by default. In BGP, higher LOCAL_PREF values are preferred, so Dedicated Interconnect routes win over HA VPN routes when both advertise the same prefixes. This is why Interconnect is typically used as the primary path with HA VPN as backup. A is wrong: GCP does not prefer VPN over Interconnect based on security — security is not a BGP routing criterion. C is wrong: BGP path selection is based on path attributes (AS-PATH, LOCAL_PREF, MED, etc.), not connection establishment timing. D is wrong: ECMP can occur when paths have equal cost, but Interconnect and VPN have different default LOCAL_PREF values, making Interconnect preferred.",
+  "options": {
+   "A": "HA VPN is preferred over Dedicated Interconnect because IPsec-encrypted tunnels are more secure and GCP defaults to security-first routing.",
+   "B": "Dedicated Cloud Interconnect is preferred over HA VPN because Cloud Routers assign a higher LOCAL_PREF value (200) to routes learned via Interconnect compared to HA VPN routes (LOCAL_PREF=100). Higher LOCAL_PREF wins in BGP path selection.",
+   "C": "The most recently established connection (Interconnect or VPN) is preferred over the older connection, regardless of path type.",
+   "D": "GCP uses equal-cost multipath (ECMP) routing between Interconnect and VPN by default, distributing traffic across both paths simultaneously."
+  }
+ },
+ {
+  "id": "M05-Q48",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team wants to verify that a specific Compute Engine VM can communicate with a Cloud SQL instance over private IP. The connection seems to be failing, and the team wants to identify exactly where in the network path the traffic is being blocked (firewall rules, routing, etc.). Which GCP tool provides this connectivity analysis?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Network Intelligence Center Connectivity Tests is GCP's purpose-built tool for diagnosing network connectivity issues. It performs a configuration-based analysis (not live traffic analysis) by: (1) Simulating the packet path through GCP's network configuration, (2) Evaluating VPC routing tables, firewall rules, VPC peering, Private Service Connect, and other network constructs, (3) Reporting exactly which rule or configuration is blocking or allowing the traffic. This is the correct tool for verifying connectivity between a VM and Cloud SQL. A is wrong: VPC Flow Logs capture actual traffic metadata but can only show what traffic was seen — they don't tell you WHY traffic was blocked or analyze the network configuration. C is wrong: Cloud IDS analyzes traffic for threat signatures — it doesn't diagnose connectivity issues. D is wrong: Packet Mirroring captures actual packets — it can show whether traffic is reaching a destination but doesn't explain configuration-level blocking issues.",
+  "options": {
+   "A": "VPC Flow Logs — enable on the VM's subnet to see if traffic is being generated and whether it reaches the Cloud SQL instance.",
+   "B": "Network Intelligence Center Connectivity Tests — specify the source (VM), destination (Cloud SQL private IP), protocol (TCP), and port (5432). The tool analyzes the network configuration (VPC routing tables, firewall rules, peering, etc.) and identifies exactly which component is blocking or allowing the traffic.",
+   "C": "Cloud IDS — deploy in the subnet to detect whether the traffic is being blocked by a security signature.",
+   "D": "Packet Mirroring — mirror traffic from the VM to a collector to see if packets are reaching the Cloud SQL subnet."
+  }
+ },
+ {
+  "id": "M05-Q49",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement Network Detection and Response (NDR) for their GCP environment. They need to capture the actual packet payloads of traffic to/from specific VM instances for deep inspection by a third-party NDR appliance running in GCP. Which GCP feature enables this capability without requiring agents on the monitored VMs?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Packet Mirroring is GCP's agentless network traffic capture capability. By configuring a Packet Mirroring policy, GCP creates copies of packets from specified instances (by instance, subnet, or tag) and forwards them to a collector endpoint (typically an ILB in front of the NDR appliance). The NDR appliance receives the full packet payload for deep inspection. Critically, this requires NO agents on the monitored VMs — it operates at the GCP network layer. A is wrong: VPC Flow Logs capture connection-level METADATA (5-tuple + bytes/packets) — they do NOT capture packet payloads. Flow logs show that a connection happened and how much data flowed, but NOT what the data was. B is wrong: Cloud IDS is Google's managed intrusion detection service that uses Packet Mirroring internally — but it analyzes traffic against Palo Alto Networks threat signatures and generates findings. It doesn't send raw packets to a third-party NDR appliance. D is wrong: GKE Dataplane V2 (eBPF) improves Kubernetes NetworkPolicy enforcement and pod-level observability — it's not a general VM packet capture solution.",
+  "options": {
+   "A": "VPC Flow Logs — enable on subnets containing the monitored VMs to capture all traffic metadata and payloads.",
+   "B": "Cloud IDS — deploy Palo Alto Networks-based IDS sensors in the VPC to inspect traffic for known threat signatures.",
+   "C": "Packet Mirroring — configure a Packet Mirroring policy that mirrors (copies) traffic from specified VMs to an Internal Load Balancer in front of the NDR appliance. The NDR appliance receives identical copies of the actual network packets for deep packet inspection.",
+   "D": "GKE Dataplane V2 (eBPF) — deploy on GKE nodes to capture traffic payloads from containerized workloads."
+  }
+ },
+ {
+  "id": "M05-Q50",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is subject to GDPR Article 32, which requires implementing 'appropriate technical and organisational measures' for the security of personal data processing, including pseudonymisation, encryption, and ensuring ongoing confidentiality, integrity, availability, and resilience. Their GCP architecture stores EU personal data in Cloud SQL (PostgreSQL). Which combination of GCP technical controls best demonstrates GDPR Article 32 compliance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GDPR Article 32 explicitly requires: (1) Pseudonymisation — Cloud DLP pseudonymisation of personal data fields before storing addresses this. (2) Encryption — CMEK with Cloud KMS for Cloud SQL (at-rest encryption with customer-controlled keys). (3) Ongoing confidentiality — Data Access Audit Logs (DATA_READ) log all access to personal data. (4) Integrity — Audit logs in a WORM bucket ensure tamper-proof integrity of access records. (5) Availability and resilience — Cloud SQL HA with automatic failover ensures availability. A is wrong: Google-managed default encryption satisfies basic encryption but doesn't demonstrate customer control (CMEK is more defensible) and doesn't address pseudonymisation, audit logging, or HA. C is wrong: VPC-SC and Cloud Armor address perimeter security but don't address the full Article 32 requirements (pseudonymisation, availability, resilience, integrity audit). D is wrong: Read replicas and Cloud SQL Insights address performance and monitoring but don't address pseudonymisation, CMEK encryption, or audit logging requirements.",
+  "options": {
+   "A": "Enable Google-managed at-rest encryption on Cloud SQL (default) and use HTTPS connections to the database.",
+   "B": "Use Cloud DLP pseudonymisation on personal data fields before storing in Cloud SQL (pseudonymisation). Enable CMEK with Cloud KMS for Cloud SQL (encryption). Configure Cloud SQL HA with a failover replica in a second zone (availability and resilience). Enable Cloud Audit Logs DATA_READ for Cloud SQL (integrity monitoring and confidentiality auditing). Store logs in a WORM bucket for tamper-proofing.",
+   "C": "Enable VPC Service Controls around the Cloud SQL project (confidentiality) and use Cloud Armor for WAF protection (integrity).",
+   "D": "Use Cloud SQL read replicas across multiple regions (availability) and enable Cloud SQL insights (monitoring)."
+  }
+ },
+ {
+  "id": "M06-Q01",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is migrating from on-premises to GCP. Their existing PKI issues X.509 client certificates to all employees. They want GCP services to authenticate employees using these existing certificates — without requiring Google accounts or additional credential issuance. Which GCP feature enables certificate-based authentication to GCP APIs?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Workforce Identity Federation supports SAML 2.0 and OIDC identity providers. If the on-premises IdP (e.g., AD FS, Okta) is configured to perform certificate-based authentication (validating X.509 client certs via mutual TLS), the resulting SAML assertion can be federated into GCP via WIF. Employees present their certificate to the IdP, which issues a SAML assertion, which WIF exchanges for a short-lived GCP access token — no Google accounts needed. A is wrong: Cloud Identity does not support X.509 client certificates as a primary or second-factor authentication method. B is wrong: CAS issues new certificates — it does not consume existing ones for API authentication. D is wrong: Cloud KMS stores cryptographic keys for encryption/signing operations, not for API authentication via certificates.",
+  "options": {
+   "A": "Configure Cloud Identity to accept X.509 certificates as a second factor alongside Google passwords.",
+   "B": "Use Certificate Authority Service (CAS) to issue new GCP-managed certificates, replacing the on-premises PKI.",
+   "C": "Configure Workforce Identity Federation with a SAML IdP that validates client certificates as part of its authentication flow (certificate-based SSO). Map the validated identity to GCP access tokens via the WIF pool.",
+   "D": "Upload the employee certificates to Cloud KMS and use them as hardware-backed credentials for API calls."
+  }
+ },
+ {
+  "id": "M06-Q02",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's GCP organization has the constraint 'iam.disableServiceAccountCreation' enforced at the organization level. A development team reports they cannot create service accounts in their project. The team has a legitimate need for a custom service account for a new Cloud Run deployment. What is the correct resolution?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Organization Policy constraints support child resource overrides. By setting 'iam.disableServiceAccountCreation' to NOT ENFORCED at the project level, the project is exempted from the org-level restriction, allowing service account creation in that specific project only. A is wrong: IAM roles grant permissions to call APIs — but Org Policy constraints block the API REGARDLESS of IAM role. Even roles/iam.serviceAccountAdmin cannot override an Org Policy restriction. C is wrong: Cross-project SA usage is architecturally messy and does not address the legitimate need for a project-specific SA. D is wrong: Using the default Compute Engine SA violates least privilege — the default SA has broad permissions unrelated to the Cloud Run workload.",
+  "options": {
+   "A": "Grant the developer roles/iam.serviceAccountAdmin at the project level — this overrides the org policy for that user.",
+   "B": "Override the org policy at the project level: set 'iam.disableServiceAccountCreation' to NOT ENFORCED for the specific project. This allows service account creation in that project while maintaining the restriction elsewhere.",
+   "C": "Ask the developer to create the service account in a different project and attach it cross-project to the Cloud Run service.",
+   "D": "Use the default Compute Engine service account instead, which already exists and bypasses the org policy restriction."
+  }
+ },
+ {
+  "id": "M06-Q03",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A security team discovers that a GCP service account key was accidentally committed to a public GitHub repository 6 hours ago. The key has not been revoked yet. Which TWO immediate actions should be taken FIRST?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Deleting the compromised key is the FIRST priority — immediately invalidating it stops any ongoing or future misuse. Key deletion takes effect within seconds. B is correct: While or immediately after revoking the key, auditing the past 6 hours of API activity is critical to understand the blast radius — what was accessed, modified, or potentially exfiltrated. Both actions must happen immediately and in parallel. C is wrong: Rotating (creating a new key) does NOT invalidate the old key. The old key remains valid until explicitly deleted. D is wrong: Renaming the SA is cosmetic and provides no security benefit — the key remains active.",
+  "options": {
+   "A": "Immediately delete the compromised service account key in the GCP Console or via gcloud. This invalidates the key for any future use.",
+   "B": "Review Cloud Audit Logs for the past 6 hours, filtering for API calls authenticated with the compromised key's service account, to determine what actions were taken with the key.",
+   "C": "Rotate the service account key by creating a new key — the old key remains valid until it expires in 90 days.",
+   "D": "Change the service account's display name to indicate it is compromised, so other team members are aware."
+  }
+ },
+ {
+  "id": "M06-Q04",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses GCP and wants to implement a 'time-limited access' pattern: a contractor needs elevated access (roles/bigquery.admin) for exactly 4 hours to perform a migration, after which access must automatically be removed. Which GCP feature provides native time-bound IAM access with on-demand requesting?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: Privileged Access Manager (PAM) is specifically designed for just-in-time, time-limited privileged access. An entitlement defines the role, maximum duration (4 hours), and approval requirements. The contractor requests access, an approver approves it, access is granted, and PAM automatically revokes the role binding after the specified duration — no manual intervention needed. It also provides a full audit trail. B is also technically valid but requires pre-configuring the exact time window in advance, making it unsuitable for on-demand requests. PAM (C) is superior because it allows on-demand requests without pre-scheduling. A is wrong: Manual processes fail — calendar reminders can be missed. D is wrong: Temporary Google accounts require Workspace/Cloud Identity admin overhead and don't auto-expire access to GCP roles.",
+  "options": {
+   "A": "Manually grant roles/bigquery.admin to the contractor, set a calendar reminder for 4 hours, then manually revoke.",
+   "B": "Use IAM Conditions with a 'request.time' condition: grant roles/bigquery.admin with a condition restricting access to a pre-scheduled time window (e.g., request.time > timestamp('2024-01-15T09:00:00Z') && request.time < timestamp('2024-01-15T13:00:00Z')). After the window passes, the condition evaluates to false.",
+   "C": "Use Privileged Access Manager (PAM) to create a 4-hour entitlement for roles/bigquery.admin. The contractor requests access on-demand, an approver grants it, and PAM automatically revokes it after 4 hours.",
+   "D": "Create a temporary Google account for the contractor valid for 4 hours, then delete the account."
+  }
+ },
+ {
+  "id": "M06-Q05",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's Cloud Run service calls a downstream Cloud Run service using service-to-service authentication. The upstream service uses its own service account (upstream-sa@project.iam.gserviceaccount.com). To authenticate to the downstream service, the upstream SA must generate an OIDC ID token for the downstream service's URL. Which IAM permission does upstream-sa need ON ITSELF to generate ID tokens?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Two separate permissions are needed: (1) roles/iam.serviceAccountTokenCreator on the upstream SA ITSELF (self-impersonation) — this allows the SA to call the IAM generateIdToken API to create OIDC ID tokens scoped to the downstream service's audience URL. This is a self-referential grant: upstream-sa gets tokenCreator on upstream-sa. (2) roles/run.invoker on the downstream Cloud Run service authorizes the upstream SA to invoke it. Both are required. A is wrong: roles/run.invoker handles AUTHORIZATION but does not enable ID token GENERATION — the SA still needs roles/iam.serviceAccountTokenCreator on itself. C is wrong: roles/iam.serviceAccountUser allows impersonating a DIFFERENT SA — not for self-generated token creation via generateIdToken. D is wrong: Cloud Run services do need explicit permission to generate ID tokens.",
+  "options": {
+   "A": "roles/run.invoker on the downstream Cloud Run service — this allows the upstream SA to call the downstream service and automatically handles ID token generation.",
+   "B": "roles/iam.serviceAccountTokenCreator on the upstream SA itself (self-impersonation), enabling it to call the generateIdToken API for self-generated tokens, PLUS roles/run.invoker on the downstream service for authorization.",
+   "C": "roles/iam.serviceAccountUser on the downstream SA — this allows the upstream SA to act as the downstream SA.",
+   "D": "No additional permissions are needed — Cloud Run services can automatically generate ID tokens for any URL."
+  }
+ },
+ {
+  "id": "M06-Q06",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company has 200 GCP projects. They want to enforce that every project must have at least one owner who is a member of their corporate domain (@company.com), preventing projects from being owned only by personal Gmail accounts. Which control enforces this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The Organization Policy constraint 'iam.allowedPolicyMemberDomains' (Domain Restricted Sharing) restricts which domains can be granted IAM roles across the organization. By configuring it to only allow the company's Cloud Identity/Workspace domain, it becomes impossible to grant ANY IAM role (including roles/owner) to personal Gmail accounts or other external domains. Applied at the org level, it covers all 200 projects automatically. A is wrong: IAM Deny Policies deny specific permissions, not IAM role grants by principal domain. C is wrong: Reactive Cloud Function removal is a detective-corrective control with a gap window. D is wrong: Advanced Protection Program is an account security feature — it does not restrict who can be granted IAM roles.",
+  "options": {
+   "A": "Create an IAM Deny Policy at the org level that denies roles/owner to all non-@company.com accounts.",
+   "B": "Implement Organization Policy 'iam.allowedPolicyMemberDomains' (Domain Restricted Sharing): restrict IAM bindings to only allow members from the company's Cloud Identity domain. This prevents granting any IAM role (including roles/owner) to external domains like gmail.com.",
+   "C": "Write a Cloud Function triggered by IAM policy changes that checks if any owner binding is a Gmail account and removes it.",
+   "D": "Enable Advanced Protection Program for all owner accounts, which restricts ownership to managed accounts."
+  }
+ },
+ {
+  "id": "M06-Q07",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team is performing an access review. They want to find all IAM bindings where a service account has been granted roles to resources OUTSIDE its home project (cross-project service account usage). Which query approach identifies cross-project SA role grants at organization scale?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Asset Inventory's search-all-iam-policies with organization scope returns all IAM policy bindings across all resources in the org. By parsing results to compare (1) the project in the resource path of the binding vs (2) the project in the service account's email address, you identify cross-project SA usage at scale. A is wrong: Manual console review of each project is not feasible for large organizations. C is wrong: IAM Recommender provides role size-down recommendations based on usage — it does not specifically identify cross-project SA bindings as a distinct finding. D is wrong: BigQuery INFORMATION_SCHEMA only covers BigQuery dataset-level access, not all GCP resource types.",
+  "options": {
+   "A": "Review each project's IAM page in the Cloud Console and look for service account emails from other projects.",
+   "B": "Use Cloud Asset Inventory: run 'gcloud asset search-all-iam-policies --scope=organizations/[ORG_ID] --query=\"policy.bindings.members:serviceAccount:*\"', then filter results where the project in the IAM binding resource path differs from the project in the service account email.",
+   "C": "Use IAM Recommender to identify cross-project service account usage and get recommendations to remove the bindings.",
+   "D": "Query BigQuery's INFORMATION_SCHEMA for cross-project dataset access grants involving service accounts."
+  }
+ },
+ {
+  "id": "M06-Q08",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to protect their GCP organization against the 'confused deputy' attack, where a third-party SaaS integration is granted access to the company's resources. A malicious actor could trick the SaaS into accessing a different company's resources using the same granted permissions. Which TWO defenses specifically address confused deputy?",
+  "correctAnswers": [
+   "A",
+   "C"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: Adding an IAM Condition scoping the binding to a specific external SA resource name ensures only THAT specific SA can use the binding — even if the vendor has other SAs running their software. C is correct: WIF with a specific audience (aud) claim containing your organization's unique identifier means the token issued by the vendor's WIF pool is scoped to YOUR organization. The WIF principal identifier (using principalSet with attribute conditions) ensures the token cannot be replayed against another company's resources because the aud claim and attribute conditions would not match that company's expected values. B is wrong: 'resource.name' conditions restrict WHAT resources are accessed, not WHO (which SA) is accessing — it does not prevent confused deputy. D is wrong: VPC-SC restricts by network location — it does not prevent a valid SA making API calls from within an allowed network on behalf of the wrong tenant.",
+  "options": {
+   "A": "When granting an external SA access to your resources, add an IAM Condition using 'request.auth.claims.google.serviceAccounts' to restrict which specific SA from the external project can use the binding — scoping it to a named SA, not the entire external project.",
+   "B": "Use 'resource.name' IAM Conditions to restrict what specific resources the external SA can access — even if they have the role, they can only access resources matching the condition.",
+   "C": "Require the SaaS vendor to use Workload Identity Federation with an audience (aud) claim uniquely identifying your organization, combined with an attribute mapping that includes a condition checking your org identifier. Grant access using the specific WIF principal identifier (e.g., principalSet://iam.googleapis.com/projects/PROJECT_NUM/locations/global/workloadIdentityPools/POOL_ID/attribute.org/YOUR_ORG_ID) rather than the SA email directly.",
+   "D": "Enable VPC Service Controls around your resources so the external SA can only access them from within a specific VPC network."
+  }
+ },
+ {
+  "id": "M06-Q09",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A startup using GCP has a single GCP project. The CTO is the only org admin. They want to add a senior engineer as org admin to share administrative burden, but want to ensure the engineer CANNOT remove the CTO's org admin role. Is this restriction technically enforceable in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP's IAM model does not support granular 'you can modify bindings for some principals but not others' restrictions at the same resource level. All organization administrators have equal authority over the org's IAM policy. There is no native mechanism to prevent one org admin from modifying another's binding. D is a creative attempt but IAM Deny Policies cannot condition on 'the binding being modified contains a specific email address' — they can deny the setIamPolicy permission entirely but not partially based on which binding is being changed. A is wrong: IAM Conditions control when a binding is ACTIVE (time/resource-based), not what modifications the role holder can make to OTHER bindings. C is wrong: roles/resourcemanager.folderAdmin does not provide org-level admin capabilities.",
+  "options": {
+   "A": "Yes — use IAM Conditions to create a binding for the engineer that includes a condition blocking modification of the CTO's specific binding.",
+   "B": "No — in GCP, organization administrators (roles/resourcemanager.organizationAdmin) have equal authority. Any org admin can modify any other org admin's bindings, including removing them. This is a policy/process control, not a technical enforcement.",
+   "C": "Yes — grant the engineer roles/resourcemanager.folderAdmin instead, which allows org-level resource management but not IAM changes at the org level.",
+   "D": "Yes — use IAM Deny Policies to deny the engineer the 'resourcemanager.organizations.setIamPolicy' permission for bindings that include the CTO's email."
+  }
+ },
+ {
+  "id": "M06-Q10",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Terraform to manage GCP IAM with a remote state file stored in a Cloud Storage bucket. A security engineer realizes that anyone with read access to the state bucket can read plaintext service account keys if any were output from Terraform resources. What is the correct architectural fix?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The root cause is storing SA keys in Terraform state at all. The proper fix: (1) Replace SA keys with Workload Identity Federation (no keys to store anywhere), eliminating the risk entirely. (2) For any unavoidable key usage, mark outputs as sensitive and tightly restrict state bucket access to only the CI/CD SA. This addresses the root cause rather than mitigating the symptom. A is wrong: CMEK encrypts data at rest in the bucket, but anyone with IAM access to read the bucket still reads the decrypted state file content, including SA keys. C is wrong: Terraform Cloud encrypted state protects against Terraform Cloud infrastructure compromise, but authenticated users with state access can still read sensitive values. D is wrong: Rotating keys reduces the exposure window but does not eliminate the fundamental problem of keys being in state.",
+  "options": {
+   "A": "Encrypt the Terraform state bucket with CMEK so that keys stored in state are encrypted at rest.",
+   "B": "Eliminate SA key outputs from Terraform entirely: refactor all workloads to use Workload Identity Federation instead of SA keys. For any unavoidable key usage, mark outputs as sensitive and restrict state bucket access to only the CI/CD pipeline SA.",
+   "C": "Use Terraform Cloud's encrypted remote state, which automatically encrypts sensitive values in state files.",
+   "D": "Rotate all SA keys every 24 hours via Cloud Scheduler so any exposed keys in state become invalid quickly."
+  }
+ },
+ {
+  "id": "M06-Q11",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A financial company needs to implement privileged access management for GCP production. The requirement: no standing privileged access — all admin access must be just-in-time, logged, and require manager approval, scoped to specific roles (roles/compute.admin, roles/iam.securityAdmin) for a maximum of 2 hours. Which GCP-native solution satisfies ALL requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP's Privileged Access Manager (PAM) provides: (1) No standing access — roles only granted upon approved request, (2) Just-in-time grant — temporarily bound, (3) Manager approval workflow — built-in approval flow, (4) Automatic revocation — configurable duration, (5) Full audit trail — all requests, approvals, grants, and revocations logged. This satisfies all stated requirements natively. A is wrong: A break-glass project with standing admin roles IS standing access — violating the requirement. C is wrong: Cloud Identity PAM add-on is for Google Workspace super-admin elevation, not GCP IAM roles. D is wrong: A custom Cloud Function solution lacks enterprise-grade audit trail, approval UI, and reliability guarantees of PAM.",
+  "options": {
+   "A": "Create a separate 'break-glass' GCP project with admin roles pre-assigned. Require engineers to log into this project only for emergencies and audit the logins.",
+   "B": "Use Privileged Access Manager (PAM): define entitlements for roles/compute.admin and roles/iam.securityAdmin with max 2-hour duration and manager approval workflow. Engineers request on-demand; PAM logs all requests/approvals/grants and auto-revokes after 2 hours.",
+   "C": "Use Cloud Identity Privileged Access Management add-on to temporarily elevate user accounts to super-admin for 2-hour windows.",
+   "D": "Implement a custom solution: a Cloud Function grants the role when a manager sends an approval email, removes it 2 hours later via Cloud Scheduler."
+  }
+ },
+ {
+  "id": "M06-Q12",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Composer (Apache Airflow) to orchestrate data pipelines. One DAG needs to read from Cloud Storage and write to BigQuery. A security review finds the Composer environment's service account has roles/editor on the project. What is the MINIMUM set of roles needed following least privilege?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Least privilege applied to specific resources: (1) roles/storage.objectViewer on the SPECIFIC GCS bucket grants read access to objects in that bucket only — not all GCS buckets. (2) roles/bigquery.dataEditor on the SPECIFIC BigQuery dataset grants insert/update on tables within that dataset only. Neither role grants access to other buckets, other datasets, compute resources, or any other GCP service. B is wrong: Admin roles include deletion and configuration changes — far beyond what reading GCS and writing BigQuery requires. C is wrong: roles/viewer at project level grants read access to ALL resources in the project — not scoped to the needed bucket. D is wrong: roles/bigquery.user allows running queries and creating datasets project-wide — not scoped to a specific dataset.",
+  "options": {
+   "A": "roles/storage.objectViewer on the specific GCS bucket + roles/bigquery.dataEditor on the specific BigQuery dataset. These two roles provide exactly the permissions needed for this DAG without excess.",
+   "B": "roles/storage.admin on the project + roles/bigquery.admin on the project.",
+   "C": "roles/viewer on the project (provides read across all services) + roles/bigquery.dataEditor on the dataset.",
+   "D": "roles/storage.objectViewer on the project + roles/bigquery.user on the project."
+  }
+ },
+ {
+  "id": "M06-Q13",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GCP environment uses a hub-and-spoke Shared VPC architecture. An application team in a service project needs their GKE cluster to use a specific subnet in the host project. The network team wants to grant ONLY the minimum permission for the GKE service account to USE that subnet, without giving broader network admin capabilities. Which IAM role on which resource achieves this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: roles/compute.networkUser is the purpose-built role for Shared VPC subnet usage. Granted at the SUBNET resource level (not project level), it allows: creating VM interfaces in the subnet, using the subnet for GKE node pools, creating load balancers in the subnet. It does NOT allow modifying the subnet, creating firewall rules, or any administrative network operations. Resource-level binding (on the subnet, not the host project) further limits scope to just that subnet. A is wrong: roles/compute.networkAdmin grants full network control across the project — far too broad. C is wrong: roles/compute.viewer is read-only and does not allow using subnets for workloads. D is wrong: roles/compute.instanceAdmin is for managing compute instances — it does not grant Shared VPC subnet usage rights in the host project.",
+  "options": {
+   "A": "roles/compute.networkAdmin on the host project — gives full network administration including subnet usage.",
+   "B": "roles/compute.networkUser on the SPECIFIC SUBNET resource in the host project — grants exactly the permissions needed to use a subnet (create VM interfaces, use for GKE nodes) without any administrative capabilities.",
+   "C": "roles/compute.viewer on the host project — read-only access to network resources.",
+   "D": "roles/compute.instanceAdmin on the service project — allows GKE to manage instances and implicitly use network resources."
+  }
+ },
+ {
+  "id": "M06-Q14",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement a complete service account governance program covering: (1) prevent SA key creation, (2) detect keys older than 90 days, (3) enforce SA naming convention. Which TWO controls directly address requirements 1 and 2?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: The Org Policy constraint 'iam.disableServiceAccountKeyCreation' prevents creation of SA keys across all projects in the organization when enforced at org level. This directly addresses requirement (1) — preventing new key creation. B is correct: Cloud Asset Inventory can export SA key metadata (including createTime) across the organization. A scheduled Cloud Function comparing createTime to 'now minus 90 days' identifies keys exceeding the age threshold and alerts — directly addressing requirement (2). C is wrong: IAM Recommender identifies UNUSED SA keys based on 90-day usage patterns — it does not flag keys specifically by age (90 days) regardless of usage. D is wrong: Policy Controller/OPA is a GKE admission controller — it enforces policies on Kubernetes resources (pods, namespaces). It cannot validate GCP IAM service account naming at creation time via the IAM API. There is no native GCP Org Policy constraint for SA naming convention enforcement.",
+  "options": {
+   "A": "Organization Policy 'iam.disableServiceAccountKeyCreation' enforced at the org level — prevents creation of any new SA keys across the entire organization.",
+   "B": "Cloud Asset Inventory + a scheduled Cloud Function: export all SA key metadata organization-wide, filter for keys with createTime older than 90 days, and alert the security team.",
+   "C": "IAM Recommender — automatically detects old SA keys and recommends deletion.",
+   "D": "A custom Organization Policy (using Policy Controller/OPA) that validates SA names match the required naming convention before allowing SA creation."
+  }
+ },
+ {
+  "id": "M06-Q15",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a GKE cluster and wants to restrict which container registries pods can pull images from — ONLY their internal Artifact Registry should be allowed; no images from docker.io, gcr.io (other projects), or quay.io. Which mechanism enforces this at pod admission time?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: A ValidatingAdmissionWebhook intercepts pod creation requests and inspects the image field of each container spec before the pod is admitted. A webhook policy checking that every image URI starts with the approved Artifact Registry prefix (e.g., 'us-central1-docker.pkg.dev/PROJECT_ID/REPO/') rejects pods referencing images from other registries. GKE's Binary Authorization can also enforce this with attestation-based or allowlist policies. A is wrong: Firewall egress rules block by IP — registry IP ranges can change or overlap, making this unreliable. Also, Artifact Registry and external registries may share CDN IP ranges. C is wrong: GKE nodes use containerd (not Docker daemon) as the container runtime. Configuring per-registry TLS trust in containerd is complex and does not prevent pulls from other registries. D is wrong: Cloud Armor is for ingress HTTP traffic to load balancers — it cannot intercept outbound image pulls from GKE nodes to external registries.",
+  "options": {
+   "A": "VPC firewall egress rules blocking outbound HTTPS to all IPs except the Artifact Registry IP range.",
+   "B": "A Kubernetes ValidatingAdmissionWebhook or GKE Binary Authorization policy that checks image URIs against an allowlist of approved registry prefixes before allowing pod creation.",
+   "C": "Configure the GKE node's container runtime to only trust the internal Artifact Registry TLS certificate, rejecting pulls from untrusted registries.",
+   "D": "Use Cloud Armor on the GKE Ingress to block image pull requests from unauthorized registries."
+  }
+ },
+ {
+  "id": "M06-Q16",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has Dedicated Cloud Interconnect connecting their data center to GCP. They need ONLY specific RFC 1918 subnets advertised from GCP to on-premises via BGP — NOT all GCP subnets. How is selective route advertisement controlled with Cloud Interconnect?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Router supports custom route advertisement on a per-router or per-BGP-peer basis. By switching from 'Advertise all subnets visible to the Cloud Router' (the default mode) to 'Create custom routes' mode, you specify exact CIDR ranges to advertise via BGP to on-premises peers. Only those CIDRs appear in BGP UPDATE messages sent to the on-premises router — all other VPC subnets are withheld. A is wrong: VLAN attachments are Layer 2 constructs — they do not have route advertisement filtering. Route advertisement is controlled at the Cloud Router (BGP) level. C is wrong: Firewall rules control traffic flows, not BGP route advertisements — a firewall rule blocking traffic from the BGP peer IP would break the BGP session itself. D is wrong: Filtering on the on-premises router means GCP still advertises all routes — on-premises just ignores some. The question asks to control what GCP advertises outbound.",
+  "options": {
+   "A": "Configure IP allowlists on the Interconnect VLAN attachment to filter which routes are sent over the physical connection.",
+   "B": "Use Cloud Router's custom route advertisement feature: switch the Cloud Router associated with the VLAN attachment from 'Advertise all subnets' to 'Create custom routes', specifying only the exact subnet CIDRs to advertise to on-premises via BGP.",
+   "C": "Create VPC firewall rules on subnets that should not be advertised, blocking traffic from the on-premises BGP peer IP.",
+   "D": "Use a BGP route filter on the on-premises router to only accept routes for the desired subnets from GCP."
+  }
+ },
+ {
+  "id": "M06-Q17",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company deploys a three-tier web application: Global HTTPS Load Balancer, GKE pods (application tier), and Cloud SQL (database tier). The security team wants Cloud SQL to accept connections ONLY from the GKE pods, not from any other VM with network access to the GKE nodes. What is the MOST secure approach?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud SQL Auth Proxy uses IAM authentication (Workload Identity in GKE) rather than network-based allowlists. Each pod runs a proxy sidecar authenticating via the pod's GSA with roles/cloudsql.client. With no authorized networks configured (IP-based access disabled) and all connections requiring IAM auth via the proxy, ONLY pods with the correct Workload Identity binding can connect — not other VMs or pods on the same node. A is wrong: Authorized networks (IP allowlists) restrict by IP — any pod on a GKE node shares the node's IP and could reach Cloud SQL. C is wrong: VPC firewall rules to node IP range have the same problem — any pod on the node can reach Cloud SQL. D is wrong: PSC plus firewall rules still rely on network-level restriction, not identity-based authentication.",
+  "options": {
+   "A": "Configure Cloud SQL's authorized networks to include only the GKE cluster's node IP range.",
+   "B": "Use Cloud SQL Auth Proxy as a sidecar in each GKE pod. The proxy authenticates using the pod's Workload Identity SA (roles/cloudsql.client). Remove all authorized networks from Cloud SQL. Only IAM-authenticated proxy connections are accepted.",
+   "C": "Deploy Cloud SQL in the same VPC as GKE and use VPC firewall rules restricting port 5432 to the GKE node IP range.",
+   "D": "Use Private Service Connect to expose Cloud SQL to the GKE cluster, with a firewall rule allowing only GKE pod IP ranges."
+  }
+ }
+]

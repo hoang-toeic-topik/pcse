@@ -1,0 +1,150 @@
+{
+  "id": "M04-Q31",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn TẤT CẢ Cloud Audit Logs từ TẤT CẢ project GCP trong organization được xuất theo thời gian thực tới Splunk SIEM (đặt on-premises). Các project mới thêm vào organization phải tự động được xuất log. Cấu hình nào đạt được điều này với chi phí vận hành liên tục tối thiểu?",
+  "questionAnalysisVi": {
+    "problem": "Chuyển toàn bộ audit log của organization (kể cả project tương lai) theo thời gian thực sang Splunk.",
+    "constraints": [
+      "Mọi project, kể cả project mới, tự động",
+      "Thời gian thực",
+      "Ít công vận hành nhất"
+    ],
+    "testedKnowledge": "Aggregated sink ở cấp organization và tích hợp SIEM qua Pub/Sub."
+  },
+  "keywords": [
+    {
+      "term": "ALL GCP projects",
+      "noteVi": "→ cần sink cấp organization"
+    },
+    {
+      "term": "real-time",
+      "noteVi": "→ Pub/Sub, không phải export theo lô"
+    },
+    {
+      "term": "New projects",
+      "noteVi": "→ includeChildren tự động phủ project mới"
+    },
+    {
+      "term": "minimal ongoing operational overhead",
+      "noteVi": "→ loại cấu hình từng project"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sink từng project phải tạo thủ công cho mọi project hiện có và mỗi project mới, dễ bỏ sót và tốn công. Vi phạm yêu cầu tự động và ít vận hành.",
+      "whenToUse": "Khi chỉ cần xuất log của một vài project cụ thể, hoặc mỗi team tự quản lý đích log riêng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Aggregated sink cấp organization với `--include-children` thu log của mọi folder/project hiện tại và tương lai. Đích Pub/Sub cung cấp luồng gần thời gian thực, và Splunk Add-on for GCP (hoặc Dataflow template to Splunk) tiêu thụ từ subscription. Không cần cấu hình thêm cho project mới.",
+      "whenToUse": "Khi cần tập trung log toàn organization về SIEM bên ngoài, gần thời gian thực, quản lý tại một điểm."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Logging không có \"export job chạy theo giờ\"; và xuất theo lô tạo độ trễ, vi phạm yêu cầu thời gian thực. Phải cấu hình nhiều nơi.",
+      "whenToUse": "Khi mục tiêu là lưu trữ dài hạn/giá rẻ log vào Cloud Storage cho compliance, không cần thời gian thực."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Universal Forwarder chỉ thu log hệ điều hành trên VM, không thu được Cloud Audit Logs (do Google API sinh ra). Lại phải cài trên mọi VM.",
+      "whenToUse": "Khi cần thu log ứng dụng/OS trên VM vào Splunk (tốt hơn nữa là dùng Ops Agent)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Aggregated sink tạo ở cấp organization/folder với `includeChildren=true`.",
+    "Đích sink: Cloud Storage, BigQuery, Pub/Sub, log bucket, project khác.",
+    "Pub/Sub là đích chuẩn cho SIEM bên thứ ba (Splunk Dataflow template, Splunk Add-on).",
+    "Phải cấp quyền cho writer identity của sink trên đích (vd: `roles/pubsub.publisher`)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Aggregated sink vs project sink",
+      "differenceVi": "Aggregated sink cấp org/folder phủ mọi con; project sink chỉ phủ project đó."
+    },
+    {
+      "services": "Pub/Sub vs Cloud Storage làm đích",
+      "differenceVi": "Pub/Sub cho streaming thời gian thực; Cloud Storage cho lưu trữ theo lô, độ trễ cao hơn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có \"all projects\", \"new projects automatically\", \"real-time SIEM\".",
+    "eliminationKeywords": [
+      "per-project sinks → không tự động",
+      "hourly → không real-time"
+    ],
+    "traps": [
+      "Quên cấp quyền writer identity",
+      "Nhầm agent trên VM thu được audit log"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xuất audit log toàn org sang Splunk",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Tất cả project (cả mới)",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Aggregated sink cấp org",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Pub/Sub topic",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Splunk Add-on/Dataflow",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Splunk SIEM on-prem",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "includeChildren"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "route"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "subscribe"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "real-time"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Aggregated sinks overview",
+      "url": "https://cloud.google.com/logging/docs/export/aggregated_sinks"
+    },
+    {
+      "title": "Routing and storage overview",
+      "url": "https://cloud.google.com/logging/docs/routing/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

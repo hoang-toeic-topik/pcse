@@ -1,0 +1,146 @@
+{
+  "id": "M01-Q46",
+  "subdomain": "4.2",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một security policy của Cloud Armor của công ty đã chạy ở chế độ Preview trong 2 tuần. Đội bảo mật muốn phân tích xem các rule ở chế độ Preview có lẽ đã chặn nhầm lưu lượng hợp lệ nào không trước khi chuyển chúng sang chế độ Enforce. Các quyết định ở chế độ Preview được ghi log ở đâu và đội có thể phân tích chúng như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Tìm nơi lưu kết quả đánh giá rule Preview của Cloud Armor để phát hiện false positive.",
+    "constraints": [
+      "Rule đang ở Preview, chưa chặn thật",
+      "Cần phân tích lưu lượng hợp lệ có thể bị chặn",
+      "Muốn quyết định trước khi Enforce"
+    ],
+    "testedKnowledge": "Logging của Cloud Armor qua request log của Application Load Balancer trong Cloud Logging."
+  },
+  "keywords": [
+    {
+      "term": "Preview mode",
+      "noteVi": "→ rule chỉ ghi log, không thực thi"
+    },
+    {
+      "term": "legitimate traffic",
+      "noteVi": "→ tìm false positive"
+    },
+    {
+      "term": "Where do Preview mode decisions get logged",
+      "noteVi": "→ Cloud Logging, request log của load balancer"
+    },
+    {
+      "term": "Enforce mode",
+      "noteVi": "→ bước sau khi đã tinh chỉnh rule"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Không có tab 'Preview' hiển thị log quyết định trong UI Cloud Armor; quyết định của Cloud Armor nằm trong request log của load balancer trên Cloud Logging.",
+      "whenToUse": "Không có tình huống thực tế; muốn xem trực quan nên dùng Logs Explorer hoặc dashboard Cloud Monitoring."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud Armor ghi kết quả vào request log của external Application Load Balancer (resource `http_load_balancer`) trong Cloud Logging, kèm thông tin rule preview khớp (field như `jsonPayload.previewSecurityPolicy` với outcome và priority). Đội có thể truy vấn bằng Logs Explorer/Log Analytics hoặc export sang BigQuery. Tên field trong đáp án mang tính mô tả, nhưng ý chính đúng.",
+      "whenToUse": "Khi cần tinh chỉnh WAF rule (preconfigured rules, sensitivity) dựa trên dữ liệu thực tế trước khi bật chặn."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Preview mode CÓ ghi log; đó chính là mục đích của Preview: thấy rule sẽ làm gì mà không ảnh hưởng lưu lượng.",
+      "whenToUse": "Không có; nhưng lưu ý cần bật logging trên backend service của load balancer để có request log."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC Flow Logs ghi metadata kết nối L3/L4 của VM, không chứa quyết định WAF L7 của Cloud Armor tại edge của load balancer.",
+      "whenToUse": "Khi cần phân tích luồng mạng giữa các VM, thống kê traffic, điều tra kết nối bất thường."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Armor dùng request logging của load balancer; cần bật logging (có sample rate) trên backend service.",
+    "Rule Preview ghi vào `previewSecurityPolicy`, rule đang thực thi ghi vào `enforcedSecurityPolicy`.",
+    "Quy trình chuẩn: tạo rule ở Preview → phân tích log → tinh chỉnh (exclusion, sensitivity) → Enforce.",
+    "Log có thể route sang BigQuery bằng log sink để phân tích dài hạn."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "LB request logs vs VPC Flow Logs",
+      "differenceVi": "Request log ghi quyết định L7 của Cloud Armor; Flow Logs chỉ ghi metadata L3/L4 của VM."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Cloud Armor + Preview/false positive → Cloud Logging request log của load balancer.",
+    "eliminationKeywords": [
+      "VPC Flow Logs → L3/L4, loại",
+      "'not logged' → sai",
+      "tab UI riêng → không tồn tại"
+    ],
+    "traps": [
+      "Nghĩ Preview mode không ghi log."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phân tích rule Preview của Cloud Armor",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client gửi request",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Armor (Preview rule)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Backend (vẫn cho qua)",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "LB request log (Cloud Logging)",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Log Analytics/BigQuery",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "HTTP(S)"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "cho qua"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "ghi log"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "truy vấn"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Use request logging (Cloud Armor)",
+      "url": "https://cloud.google.com/armor/docs/request-logging"
+    },
+    {
+      "title": "Cloud Armor overview",
+      "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án đúng. Lưu ý field thực tế trong log là `jsonPayload.previewSecurityPolicy`/`enforcedSecurityPolicy`, không phải 'securityPolicyDetails'."
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "id": "M01-Q42",
+  "subdomain": "5.1",
+  "topic": "Access Transparency & Access Approval",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty lo ngại khả năng kỹ sư của Google truy cập dữ liệu production của họ trong các lần xử lý yêu cầu hỗ trợ (support escalation) mà họ không hề biết. Họ muốn: (1) nhận thông báo khi nhân viên Google truy cập dữ liệu của họ, (2) có thể phê duyệt hoặc từ chối yêu cầu truy cập trước khi Google được truy cập bất cứ thứ gì. Hai tính năng GCP nào lần lượt đáp ứng yêu cầu (1) và (2)? (Chọn 2)",
+  "questionAnalysisVi": {
+    "problem": "Cần khả năng quan sát và kiểm soát việc nhân viên Google truy cập nội dung khách hàng.",
+    "constraints": [
+      "(1) Biết khi nào và vì sao Google truy cập dữ liệu",
+      "(2) Phê duyệt/từ chối TRƯỚC khi truy cập",
+      "Đối tượng là nhân viên Google, không phải người dùng của công ty"
+    ],
+    "testedKnowledge": "Phân biệt Access Transparency (log sau truy cập), Access Approval (phê duyệt trước) và Cloud Audit Logs."
+  },
+  "keywords": [
+    {
+      "term": "Google engineers",
+      "noteVi": "→ truy cập của nhân viên Google, không phải người dùng nội bộ"
+    },
+    {
+      "term": "receive notifications when Google personnel access",
+      "noteVi": "→ Access Transparency"
+    },
+    {
+      "term": "approve or deny access requests",
+      "noteVi": "→ Access Approval"
+    },
+    {
+      "term": "before Google can access",
+      "noteVi": "→ kiểm soát phòng ngừa, trước khi truy cập"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Access Transparency ghi log gần thời gian thực vào Cloud Logging mỗi khi nhân viên Google truy cập nội dung khách hàng, kèm lý do (justification) và tài nguyên bị truy cập. Đáp ứng chính xác yêu cầu (1).",
+      "whenToUse": "Khi cần khả năng quan sát và bằng chứng kiểm toán về hành động của nhân viên Google trên dữ liệu của mình."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Access Approval yêu cầu khách hàng phê duyệt rõ ràng từng yêu cầu truy cập của nhân viên Google (qua email/Pub/Sub/console) trước khi truy cập diễn ra. Đáp ứng yêu cầu (2). Lưu ý Access Approval cần Access Transparency được bật.",
+      "whenToUse": "Khi tổ chức muốn kiểm soát chủ động, chặn mọi truy cập của Google support cho tới khi được phê duyệt."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Admin Activity audit logs ghi lại thao tác quản trị của các principal gọi API của khách hàng; chúng không phải cơ chế chuyên dụng ghi lại truy cập nội bộ của nhân viên Google vào nội dung khách hàng.",
+      "whenToUse": "Khi cần biết người dùng/service account nào trong tổ chức đã thay đổi cấu hình hoặc metadata tài nguyên."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls chống rò rỉ dữ liệu qua Google API bằng perimeter dành cho các identity và mạng; nó không phải quy trình phê duyệt truy cập của Google support.",
+      "whenToUse": "Khi cần ngăn exfiltration dữ liệu từ các dịch vụ như Cloud Storage, BigQuery ra ngoài perimeter."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Access Transparency**: log về hành động của nhân viên Google, kèm justification; bật ở cấp organization.",
+    "**Access Approval**: phê duyệt/từ chối yêu cầu truy cập của Google trước khi xảy ra; yêu cầu Access Transparency.",
+    "**Key Access Justifications** (với Cloud EKM) cho phép từ chối giải mã dựa trên lý do truy cập.",
+    "Cloud Audit Logs ghi hành động của principal trong tổ chức, không thay thế Access Transparency."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Access Transparency vs Access Approval",
+      "differenceVi": "Transparency = nhìn thấy sau khi truy cập; Approval = cho phép/từ chối trước khi truy cập."
+    },
+    {
+      "services": "Access Transparency vs Cloud Audit Logs",
+      "differenceVi": "Audit Logs ghi hành động của người dùng của bạn; Access Transparency ghi hành động của nhân viên Google."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc 'Google personnel/support access' → nhóm Access Transparency/Access Approval/KAJ.",
+    "eliminationKeywords": [
+      "notify/log → Access Transparency",
+      "approve/deny trước → Access Approval",
+      "VPC-SC → không liên quan nhân viên Google"
+    ],
+    "traps": [
+      "Nhầm Admin Activity logs là log truy cập của Google."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Google support truy cập dữ liệu",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư Google support",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Access Approval",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Khách hàng duyệt?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Truy cập + log Access Transparency",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Truy cập bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "yêu cầu"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Access Transparency overview",
+      "url": "https://cloud.google.com/assured-workloads/access-transparency/docs/overview"
+    },
+    {
+      "title": "Access Approval overview",
+      "url": "https://cloud.google.com/assured-workloads/access-approval/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

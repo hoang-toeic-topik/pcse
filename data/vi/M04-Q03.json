@@ -1,0 +1,143 @@
+{
+  "id": "M04-Q03",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tổ chức GCP có hàng trăm project. Một đợt kiểm toán phát hiện nhiều project vẫn có App Engine default service account (PROJECT_ID@appspot.gserviceaccount.com) mang roles/editor. Đội bảo mật muốn xác định các trường hợp này trên toàn bộ tổ chức. Cách tiếp cận nào có khả năng mở rộng?",
+  "questionAnalysisVi": {
+    "problem": "Cần tìm, trên quy mô toàn tổ chức, mọi IAM binding cấp roles/editor cho App Engine default SA.",
+    "constraints": [
+      "Hàng trăm project → phải tự động, mở rộng được",
+      "Mục tiêu là **xác định/kiểm toán** hiện trạng, không phải tự động khắc phục"
+    ],
+    "testedKnowledge": "Dùng Cloud Asset Inventory để export/tìm kiếm IAM policy trên toàn tổ chức."
+  },
+  "keywords": [
+    {
+      "term": "hundreds of projects",
+      "noteVi": "→ loại thao tác thủ công (A)"
+    },
+    {
+      "term": "across the entire organization",
+      "noteVi": "→ cần công cụ phạm vi org như Cloud Asset Inventory"
+    },
+    {
+      "term": "identify",
+      "noteVi": "→ yêu cầu kiểm toán hiện trạng, không phải đề xuất giảm quyền"
+    },
+    {
+      "term": "Which approach scales",
+      "noteVi": "→ ưu tiên export + truy vấn"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Mở từng project trong Console với hàng trăm project là thủ công, chậm và dễ sót, vi phạm yêu cầu **mở rộng được**.",
+      "whenToUse": "Chỉ hợp lý khi kiểm tra nhanh một vài project đơn lẻ hoặc xác minh lại một phát hiện cụ thể."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud Asset Inventory có thể export (hoặc `searchAllIamPolicies`) toàn bộ IAM policy của tổ chức sang BigQuery/Cloud Storage trong một thao tác. Sau đó truy vấn binding có member chứa `@appspot.gserviceaccount.com` và role `roles/editor` cho ra danh sách đầy đủ, chính xác, tái sử dụng được.",
+      "whenToUse": "Phù hợp nhất cho mọi bài toán kiểm toán IAM 'ai có quyền gì ở đâu' trên quy mô tổ chức, đặc biệt khi cần kết quả có thể truy vấn và lưu làm bằng chứng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "IAM Recommender dựa trên mức sử dụng quyền thực tế để đề xuất giảm quyền; nó không liệt kê đầy đủ mọi binding hiện có, và SA không dùng hết quyền mới có đề xuất. Đề yêu cầu **xác định** hiện trạng chứ không phải tối ưu quyền.",
+      "whenToUse": "Phù hợp ở bước khắc phục: sau khi đã xác định các SA thừa quyền, dùng Recommender để thay roles/editor bằng role hẹp hơn dựa trên dữ liệu sử dụng 90 ngày."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Security Health Analytics có các detector về default service account và primitive role, nhưng phạm vi phát hiện phụ thuộc tier SCC và detector, không cho phép truy vấn linh hoạt theo đúng điều kiện member + role như đề yêu cầu. Đây không phải công cụ kiểm toán IAM chính xác nhất cho câu hỏi này.",
+      "whenToUse": "Phù hợp khi muốn giám sát liên tục và nhận finding tự động về cấu hình sai (ví dụ dùng default SA với quyền editor) trong SCC."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Asset Inventory lưu metadata tài nguyên và IAM policy ở cấp organization/folder/project.",
+    "Có thể export sang BigQuery (`gcloud asset export --content-type=iam-policy`) hoặc dùng `gcloud asset search-all-iam-policies` để truy vấn.",
+    "Default service account (App Engine, Compute) theo mặc định có thể được cấp roles/editor; nên dùng Org Policy `iam.automaticIamGrantsForDefaultServiceAccounts` để tắt.",
+    "IAM Recommender dựa trên usage, phục vụ giảm quyền chứ không phải kiểm kê."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Asset Inventory vs IAM Recommender",
+      "differenceVi": "Asset Inventory trả lời 'hiện có binding nào'; Recommender trả lời 'quyền nào nên bỏ dựa trên mức sử dụng'."
+    },
+    {
+      "services": "Cloud Asset Inventory vs Security Health Analytics",
+      "differenceVi": "Asset Inventory là kho dữ liệu để truy vấn tuỳ ý; SHA là bộ detector sinh finding theo quy tắc định sẵn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về 'tìm/kiểm toán IAM trên toàn tổ chức, hàng trăm project' → Cloud Asset Inventory.",
+    "eliminationKeywords": [
+      "manual/console → loại A",
+      "recommend/reduce → loại C khi đề hỏi identify"
+    ],
+    "traps": [
+      "Chọn IAM Recommender vì nghe 'tự động' nhưng nó không kiểm kê đầy đủ",
+      "Nghĩ SHA luôn có detector đúng điều kiện cần tìm"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm toán IAM toàn tổ chức",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Đội bảo mật",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Asset Inventory export",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "BigQuery dataset",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Truy vấn member + role",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Danh sách binding vi phạm",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "org scope"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "iam-policy"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Asset Inventory overview",
+      "url": "https://cloud.google.com/asset-inventory/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

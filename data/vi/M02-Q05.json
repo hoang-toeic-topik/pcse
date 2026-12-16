@@ -1,0 +1,134 @@
+{
+  "id": "M02-Q05",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một startup vừa nhận được báo cáo kiểm thử xâm nhập cho thấy môi trường GCP của họ có nhiều IAM policy với điều kiện wildcard và gán role quá rộng. CISO muốn một báo cáo tự động cho thấy TẤT CẢ quyền hiệu lực mà bất kỳ principal nào có trên bất kỳ tài nguyên GCP nào, có tính đến việc kế thừa IAM từ cấp org/folder/project. Công cụ nào tạo ra báo cáo này?",
+  "questionAnalysisVi": {
+    "problem": "Cần phân tích quyền HIỆU LỰC (effective) trên toàn hierarchy, có tính kế thừa.",
+    "constraints": [
+      "Tất cả principal, tất cả tài nguyên",
+      "Phải tính kế thừa org → folder → project",
+      "Tự động"
+    ],
+    "testedKnowledge": "Policy Analyzer của Cloud Asset Inventory / Policy Intelligence."
+  },
+  "keywords": [
+    {
+      "term": "effective permissions",
+      "noteVi": "→ quyền hiệu lực sau kế thừa"
+    },
+    {
+      "term": "accounting for IAM inheritance",
+      "noteVi": "→ loại công cụ chỉ đọc một cấp"
+    },
+    {
+      "term": "automated report",
+      "noteVi": "→ Policy Analyzer có thể xuất kết quả sang BigQuery/GCS"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "`gcloud iam list-grantable-roles` chỉ liệt kê role CÓ THỂ cấp trên một loại tài nguyên, không cho biết ai ĐANG có quyền gì.",
+      "whenToUse": "Khi cần biết role nào áp dụng được cho một tài nguyên trước khi viết binding."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Policy Analyzer phân tích IAM policy trên toàn hierarchy, giải quyết kế thừa org → folder → project → resource, mở rộng thành viên group và xét IAM Conditions để trả về quyền hiệu lực; có thể chạy hàng loạt và xuất ra BigQuery để báo cáo.",
+      "whenToUse": "Mỗi khi cần trả lời 'ai có quyền gì trên tài nguyên nào' ở quy mô tổ chức, phục vụ audit hoặc dọn quyền."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "`gcloud projects get-iam-policy` chỉ trả về policy gắn trực tiếp vào project, không bao gồm binding kế thừa từ folder/org – vi phạm yêu cầu tính kế thừa.",
+      "whenToUse": "Khi chỉ cần xem/sao lưu policy đặt trực tiếp trên một project."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Security Health Analytics tạo finding cho một số cấu hình sai đã biết (public access, owner cho user ngoài…), không liệt kê toàn bộ quyền hiệu lực của mọi principal.",
+      "whenToUse": "Khi cần giám sát liên tục các misconfiguration phổ biến và cảnh báo."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Policy Analyzer = phân tích truy cập dựa trên Cloud Asset Inventory, tính kế thừa và group.",
+    "IAM Recommender đề xuất thu hẹp role dựa trên quyền thực dùng.",
+    "get-iam-policy chỉ đọc một node; dùng `gcloud asset analyze-iam-policy` cho quyền hiệu lực.",
+    "Có thể xuất kết quả phân tích sang BigQuery để làm báo cáo."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Policy Analyzer vs IAM Recommender",
+      "differenceVi": "Policy Analyzer cho biết ai CÓ quyền; Recommender gợi ý gỡ quyền KHÔNG DÙNG."
+    },
+    {
+      "services": "Policy Analyzer vs SHA",
+      "differenceVi": "SHA phát hiện misconfiguration theo detector; Policy Analyzer trả lời truy vấn quyền tổng quát."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Cụm 'who has access to what' / 'effective permissions' / 'inheritance'.",
+    "eliminationKeywords": [
+      "get-iam-policy → không kế thừa",
+      "list-grantable-roles → role khả dụng, không phải đã cấp"
+    ],
+    "traps": [
+      "Chọn SHA vì đề nhắc tới role quá rộng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phân tích quyền hiệu lực",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "CISO cần báo cáo",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Policy Analyzer",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "IAM policy org/folder/project",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Báo cáo quyền hiệu lực",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "truy vấn"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "đọc & kế thừa"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Policy Analyzer overview",
+      "url": "https://cloud.google.com/policy-intelligence/docs/policy-analyzer-overview"
+    },
+    {
+      "title": "Analyze IAM policies",
+      "url": "https://cloud.google.com/asset-inventory/docs/analyzing-iam-policy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

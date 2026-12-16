@@ -1,0 +1,478 @@
+[
+ {
+  "id": "M05-Q02",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is building a multi-cloud application where the front-end runs on Azure and the back-end API runs on Cloud Run in GCP. The Azure-hosted front-end needs to call GCP APIs (Cloud Run endpoints protected by IAM). The security team wants Azure-hosted workloads to authenticate to GCP WITHOUT creating GCP service account keys. Which approach enables this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Azure Managed Identities issue OIDC tokens that can be used with GCP's Workload Identity Federation. By configuring a WIF pool and provider in GCP that trusts Azure AD as the OIDC issuer, Azure workloads can exchange their Azure OIDC tokens for short-lived GCP access tokens via the STS API. GCP IAM then grants the necessary roles to the Azure managed identity. No long-lived GCP credentials are stored in Azure. A is wrong: Storing GCP SA keys in Azure Key Vault still uses long-lived credentials. C is wrong: Network VPN provides connectivity but doesn't replace IAM authentication for GCP API calls. D is wrong: Making Cloud Run publicly accessible removes authentication entirely.",
+  "options": {
+   "A": "Generate a GCP SA key, store it in Azure Key Vault, and inject it as an environment variable in the Azure workload.",
+   "B": "Configure Workload Identity Federation in GCP to trust Azure AD (Microsoft Entra ID) as an identity provider. Azure workloads authenticate with their Azure Managed Identity (which issues OIDC tokens). These OIDC tokens are exchanged for GCP access tokens via the WIF STS endpoint.",
+   "C": "Use VPN between Azure and GCP VPCs so the Azure workload can call GCP APIs without authentication.",
+   "D": "Configure Cloud Run to accept unauthenticated requests (allUsers) since Azure cannot use Google IAM natively."
+  }
+ },
+ {
+  "id": "M05-Q03",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's security policy mandates that all GCP user accounts must be enforced to use phishing-resistant MFA. Regular 2FA via SMS or TOTP (time-based codes from apps like Google Authenticator) is not sufficient due to recent SIM swap and phishing attacks. Which Cloud Identity/Google Workspace MFA method is phishing-resistant?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: FIDO2/WebAuthn-based hardware security keys are the gold standard for phishing-resistant MFA. They use public-key cryptography where the private key never leaves the device, and the authentication ceremony is bound to the SPECIFIC domain (relying party) — a fake phishing site cannot intercept or replay the challenge-response because the key verifies the site's origin. A is wrong: SMS verification codes are vulnerable to SIM swapping and can be intercepted. B is wrong: TOTP codes can be phished — a real-time phishing attack can capture and replay a TOTP code before it expires. D is wrong: Google prompt/push notifications can be bypassed by persistent phishing and 'prompt bombing' attacks where the attacker sends repeated approval requests until the user accepts.",
+  "options": {
+   "A": "SMS-based verification codes — standard 2FA via text message.",
+   "B": "TOTP codes via Google Authenticator — 6-digit time-based codes.",
+   "C": "Hardware security keys using FIDO2/WebAuthn (like YubiKey or Google Titan Keys) — these bind authentication to the specific domain and are immune to phishing because the key verifies the relying party domain.",
+   "D": "Google prompt (push notification to the Google app on a trusted device) — this is the most convenient MFA option."
+  }
+ },
+ {
+  "id": "M05-Q04",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's Terraform-managed GCP environment has a CI/CD pipeline. The platform team wants to ensure that all IAM changes in the organization can only be made via the CI/CD pipeline using Terraform — no human should be able to make IAM changes directly via the Console or gcloud CLI. Which TWO controls together enforce this policy?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: IAM Deny Policies can specifically deny IAM modification permissions (setIamPolicy) for human user accounts at the organization level. Since Deny Policies are evaluated BEFORE grant policies, even if humans have roles that include setIamPolicy, the Deny Policy blocks them. The Terraform SA is explicitly excluded from the deny policy. B is correct: Complementary to A — ensuring humans don't have IAM write roles in the first place. Together, A provides the deny-layer enforcement and B removes the underlying grants, meaning humans can't make IAM changes via any direct method. C is wrong: Alerting after a human makes a change is detective, not preventive. D is wrong: 'iam.restrictCrossProjectServiceAccountLiveness' is not a real Org Policy constraint related to IAM changes.",
+  "options": {
+   "A": "Create an IAM Deny Policy at the organization level that denies 'resourcemanager.projects.setIamPolicy', 'resourcemanager.folders.setIamPolicy', and 'resourcemanager.organizations.setIamPolicy' for all human user accounts (not service accounts). Only the Terraform CI/CD pipeline's service account is allowed to call these APIs.",
+   "B": "Revoke all human users' direct IAM write permissions, keeping only the Terraform pipeline SA with IAM write permissions.",
+   "C": "Enable Cloud Audit Logs for all IAM changes and alert the security team when a human makes an IAM change, so they can manually revert it.",
+   "D": "Use Org Policy 'iam.restrictCrossProjectServiceAccountLiveness' to prevent service accounts from making IAM changes."
+  }
+ },
+ {
+  "id": "M05-Q05",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has a monolithic application running on a Compute Engine VM with a service account that has roles/editor. The application team is breaking the monolith into 10 microservices, each needing different GCP service permissions. How should the service account strategy be redesigned for the microservices?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The microservices architecture is an opportunity to implement least-privilege service identities. Each microservice has different backend dependencies — a dedicated SA per service means: (1) Compromise of one microservice's SA only exposes that service's permissions, (2) Each SA has only the minimum permissions for its specific function, (3) Audit logs show which service account performed what action, improving attribution. On GKE, Workload Identity binds each pod's identity to the specific SA via KSA annotation. A is wrong: Application-level enforcement of API usage is not a security boundary — the SA's token can be used to call any API the role allows. C is wrong: 10 identical SAs with roles/editor provides isolation of identity but not isolation of privilege. D is wrong: Sharing SAs among multiple microservices eliminates attribution in audit logs.",
+  "options": {
+   "A": "Keep the single roles/editor SA and use environment variables to tell each microservice which subset of APIs it's 'supposed' to use (application-level enforcement).",
+   "B": "Create one dedicated service account per microservice with only the specific IAM roles needed for that service (least privilege per service). If running on GKE, use Workload Identity to bind each microservice pod to its dedicated SA.",
+   "C": "Create 10 identical service accounts, each with roles/editor, for isolation purposes.",
+   "D": "Create 2 service accounts: one for 'read-only' services and one for 'read-write' services, and share them among appropriate microservices."
+  }
+ },
+ {
+  "id": "M05-Q06",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Identity and has several Google Groups used for GCP IAM bindings. A security review finds that one group ('all-engineers@company.com') is a member of 'dev-access@company.com' which has roles/bigquery.dataViewer on a sensitive dataset. An engineer was recently offboarded and removed from all-engineers@company.com. Does the offboarded engineer still have BigQuery access?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP IAM fully supports nested Google Groups (groups that are members of other groups). When evaluating IAM permissions, GCP recursively resolves group membership — a user is considered to have the permissions of ALL groups they belong to, directly OR transitively. Removing the engineer from 'all-engineers@company.com' removes their transitive membership in 'dev-access@company.com' (assuming they're not also a DIRECT member of dev-access@). A is wrong: This would be correct if the engineer was ALSO a direct member of dev-access@company.com, but the question only says they were removed from all-engineers@. C is wrong: GCP IAM DOES support nested group resolution. D is wrong: Nested group resolution is not tier-dependent.",
+  "options": {
+   "A": "Yes — because the engineer was only removed from 'all-engineers@company.com' but not from 'dev-access@company.com' directly (if they're a direct member), so they retain access.",
+   "B": "No — GCP IAM resolves nested groups recursively. Removing the user from the top-level group automatically removes their transitive group membership from all nested groups for IAM evaluation.",
+   "C": "Yes — GCP IAM does NOT support nested group resolution. IAM only evaluates direct group members, not members of member groups.",
+   "D": "It depends on the organization's Cloud Identity license tier — nested group resolution is only available for Google Workspace Enterprise customers."
+  }
+ },
+ {
+  "id": "M05-Q07",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "An organization requires that all IAM role grants containing 'Admin' permissions must be approved by TWO members of the security team (dual-control). The organization currently uses a GitOps workflow where Terraform manages all IAM via a CI/CD pipeline. How can dual-control approval be technically enforced for Admin role grants?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: In a GitOps workflow, the primary control point is the source code repository. By: (1) Adding a CI/CD pipeline step that parses changed Terraform IAM files and flags any role containing 'Admin' in the name, (2) Configuring branch protection rules to require TWO specific security team approvals on PRs that trigger this flag, the pipeline blocks the merge (and subsequent automated apply) until both approvals are received. The Git PR history provides an immutable audit trail. B is wrong: There's no 'override token' mechanism in IAM Deny Policies. C is wrong: Manual email approvals then manual Terraform apply creates a process that's hard to audit and can be bypassed. D is wrong: 'iam.requireDualApproval' is not a real GCP Organization Policy constraint.",
+  "options": {
+   "A": "Configure the CI/CD pipeline to require two approvals on pull requests that modify IAM bindings containing 'admin' role names (detected by a PR analysis script). Block the pipeline unless both approvals are recorded.",
+   "B": "Use IAM Deny Policies that block 'admin' role grants until a special override token is provided.",
+   "C": "Create a separate Terraform workspace for admin role changes and manually apply it after receiving two email approvals.",
+   "D": "Configure GCP to require two-person integrity for IAM changes via the Organization Policy 'iam.requireDualApproval'."
+  }
+ },
+ {
+  "id": "M05-Q08",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's security engineer needs to quickly check if a specific Google Group (engineering-team@company.com) has any IAM bindings at the project level or above in the organization. A fast, scalable method is needed. Which approach works best?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: 'gcloud asset search-all-iam-policies' with a scope of the organization and a query filtering for the specific group member quickly searches all IAM policies across all resources in the organization and returns all policies containing a binding for 'group:engineering-team@company.com'. This is the fastest and most complete approach. A is wrong: Manual console review of every project is not feasible for large organizations. C is wrong: Checking each group member's individual project access is indirect and slow. D is wrong: Deleting the group to see what breaks is reckless — it could cause production outages if the group controls critical access.",
+  "options": {
+   "A": "Manually check each project's IAM page in the Cloud Console, searching for the group name.",
+   "B": "Run 'gcloud asset search-all-iam-policies --scope=organizations/[ORG_ID] --query=policy.bindings.members:engineering-team@company.com' to find all IAM bindings containing this group across the organization.",
+   "C": "Use the Groups API to list the group's members and check each member's project access individually.",
+   "D": "Delete the Google Group — any resources that break will indicate where the group had IAM bindings."
+  }
+ },
+ {
+  "id": "M05-Q09",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A regulated company needs to implement non-repudiation for all privileged IAM changes — specifically, every time roles/owner or roles/security.admin is granted to any principal, there must be cryptographic proof that a specific human authorized the change (not just a service account). Which technical control provides cryptographic non-repudiation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cryptographic non-repudiation specifically requires that an individual CANNOT DENY having authorized an action. A GPG digital signature cryptographically ties the authorization to the individual's private key — only they possess it. The signed approval stored in a locked (WORM) GCS bucket creates an immutable record that the specific individual, holding the private key, authorized the change. C is wrong: Cloud Audit Logs provide attribution but not cryptographic non-repudiation in the strict sense — they're GCP-controlled records, not cryptographic proofs tied to the individual's personal key. A is wrong: Shell history is local, not tamper-proof, and can be modified or deleted. D is wrong: 2SV proves the person authenticated but doesn't cryptographically prove they authorized a SPECIFIC action.",
+  "options": {
+   "A": "Require all privileged IAM changes to be made via gcloud CLI, which records the command in the local shell history.",
+   "B": "Implement a custom approval workflow: when a privileged role grant is requested, the approving security team member must digitally sign the request using their GPG private key. The signed approval is stored in a tamper-proof log (locked GCS bucket). The CI/CD pipeline verifies the signature before executing the Terraform apply.",
+   "C": "Use Cloud Audit Logs — these record the identity of the principal who made the IAM change, providing attribution.",
+   "D": "Enable 2-Step Verification for all admin accounts, which adds a second factor to prove identity during login."
+  }
+ },
+ {
+  "id": "M05-Q10",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company discovers that their Cloud Run service (running in us-central1) has been receiving requests from unexpected geographic locations. Investigation reveals that the IAP (Identity-Aware Proxy) protecting the service wasn't validating that requests came from corporate IP ranges — only that users authenticated. The security team wants to add IP-range restriction in addition to identity verification. Which control adds network-based restriction to IAP-protected resources?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Access Context Manager (ACM) is specifically designed to work with IAP to provide context-aware access. ACM access levels can define conditions based on: IP subnetworks (corporate IP ranges), device attributes, time, and more. When an ACM access level is attached to an IAP policy, IAP evaluates BOTH the user's identity (authentication) AND whether the request meets the access level conditions (including IP range check). C is also technically valid (Cloud Armor can block non-corporate IPs at the load balancer level before IAP), but B is the designed mechanism for adding network context to IAP. A is wrong: VPC-SC restricts GCP API access from VPC networks — it doesn't restrict IAP-proxied user requests based on IP. D is wrong: Setting Cloud Run to 'Internal' ingress would block the corporate internet users who are authenticating via IAP.",
+  "options": {
+   "A": "Add a VPC Service Controls perimeter around the Cloud Run project restricting API access to corporate IPs.",
+   "B": "Configure Access Context Manager access levels with an IP-subnetwork condition specifying the corporate IP ranges. Apply these access levels to the IAP policy for the Cloud Run service. IAP will then require BOTH valid identity AND the request to originate from the corporate IP range.",
+   "C": "Add a Cloud Armor security policy to the load balancer in front of the IAP-protected Cloud Run service, with an IP allowlist rule blocking all non-corporate IPs.",
+   "D": "Deploy the Cloud Run service with 'Internal' ingress setting, which restricts access to internal VPC traffic only."
+  }
+ },
+ {
+  "id": "M05-Q11",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement fine-grained access control for BigQuery where different columns in the same table have different access levels. Some columns (name, email) should only be readable by HR, while other columns (department, job_level) are readable by all employees. Which BigQuery feature implements this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: BigQuery Column-Level Security (CLS) using Data Catalog Policy Tags is precisely designed for this use case. Policy Tags classify specific columns (name, email) with a tag. Only users granted the Fine-Grained Reader role on the 'PII' taxonomy/tag can read those columns — others see NULL. This applies consistently across all queries, including joins. A is wrong: Maintaining two separate tables doubles maintenance overhead and doesn't work seamlessly for joins. C is wrong: Row-Level Security restricts which ROWS a user can see — it controls data volume, not which COLUMNS are visible in each row. D is wrong: Authorized views require maintaining separate view definitions for each access level. Column-Level Security (B) applies directly to the underlying table.",
+  "options": {
+   "A": "Create two separate BigQuery tables: one with PII columns for HR and one without PII columns for all employees.",
+   "B": "Use BigQuery Column-Level Security with Data Catalog Policy Tags: classify name and email columns with a 'PII' policy tag. Grant only HR the Fine-Grained Reader role on the 'PII' tag. All other users querying the table see NULL for restricted columns. Joins work normally — restricted columns are masked based on the querying user's tag permissions.",
+   "C": "Use BigQuery Row-Level Security (row access policies) to restrict which rows each user can see, effectively limiting access to PII columns.",
+   "D": "Use BigQuery authorized views: create a view that selects all non-PII columns for all employees, and a second view that selects all columns for HR."
+  }
+ },
+ {
+  "id": "M05-Q12",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs workloads in GKE. The security team wants to use Google's 'Binary Authorization' to ensure that only container images built by their internal CI/CD pipeline and attested by their security team can be deployed. The company has a 'break-glass' scenario requirement: in a production emergency, a specific on-call engineer must be able to bypass Binary Authorization temporarily without permanently disabling it. Which Binary Authorization feature supports the break-glass procedure?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Binary Authorization has a built-in break-glass mechanism. By adding the specific annotation 'alpha.image-policy.k8s.io/break-glass: true' to a pod spec, the pod is allowed to deploy even if the image doesn't meet the Binary Authorization policy requirements. Critically: (1) The policy itself is NOT changed, (2) All breakglass deployments are logged in Cloud Audit Logs with the 'breakglass' event, enabling security team review of emergency bypasses. A is wrong: Swapping to a permissive policy changes the policy for ALL deployments. C is wrong: Deleting and recreating the policy is operationally risky and creates a window where all images are allowed. D is wrong: Granting policyAdmin allows permanently disabling Binary Authorization — too broad for an emergency break-glass use case.",
+  "options": {
+   "A": "Create a separate Binary Authorization policy with 'allow all images' and swap to it during an emergency.",
+   "B": "Use Binary Authorization's 'breakglass' annotation: pods deployed with the annotation 'alpha.image-policy.k8s.io/break-glass: true' bypass policy enforcement. Cloud Audit Logs record every breakglass event, providing an audit trail. The policy itself is not changed.",
+   "C": "Delete and recreate the Binary Authorization policy without attestation requirements during the emergency.",
+   "D": "Grant the on-call engineer roles/binaryauthorization.policyAdmin so they can temporarily disable the policy."
+  }
+ },
+ {
+  "id": "M05-Q13",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company wants to ensure that when a developer creates a new GCP project, a standard set of security configurations are automatically applied: (1) A specific set of APIs are disabled by default, (2) Default IAM bindings for the developer are limited, (3) A log sink to the central SIEM is created. Which GCP feature automates this project bootstrapping?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The Cloud Foundation Toolkit (CFT) Project Factory is Google's reference architecture for automated, standardized GCP project creation. By encoding security requirements in a Terraform module (disabling default APIs, setting initial IAM bindings, creating log sinks), every new project created through the pipeline gets the standard security configuration applied consistently and automatically. A is wrong: A documented checklist relies on human compliance — developers can skip steps. C is wrong: Deployment Manager (Google's older IaC tool) is less maintained than Terraform and requiring developers to USE a specific template relies on the same human compliance issue. D is wrong: The Cloud Console does not have a 'Project Template' feature that applies security configurations to new projects.",
+  "options": {
+   "A": "Require developers to follow a documented checklist of steps when creating a new project.",
+   "B": "Use a Cloud Foundation Toolkit (CFT) Terraform module or a Project Factory, triggered via a CI/CD pipeline, that creates projects with predefined configurations including API enablement, IAM bindings, and log sink creation.",
+   "C": "Create a GCP Deployment Manager template that developers must use for new projects.",
+   "D": "Use the Cloud Console's 'Project Template' feature to apply security configurations to new projects."
+  }
+ },
+ {
+  "id": "M05-Q14",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Google Cloud Armor and Apigee as their API gateway. External API consumers authenticate using OAuth 2.0 JWT tokens issued by their identity provider. Apigee validates these JWTs. The security team also wants to ensure that authenticated API calls from the correct clients can ONLY be made from specific IP ranges (belt-and-suspenders). Where should IP-based access control be enforced?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Armor is the appropriate tool for IP-based access control at the perimeter. Positioned in front of Apigee's load balancer, Cloud Armor evaluates requests FIRST based on their source IP (using an allowlist rule). Only requests from approved IP ranges reach Apigee for JWT validation and API processing. This provides: (1) Defense in depth — IP check + JWT validation = two independent controls, (2) Reduced Apigee load — malicious IPs are blocked before consuming API gateway resources. A is wrong: Validating the X-Forwarded-For header inside Apigee is unreliable — X-Forwarded-For can be spoofed by the client. Cloud Armor enforces IP at the actual TCP connection level. C is wrong: Apigee is a Google-managed service — direct VPC firewall rules cannot be applied to its managed infrastructure. D is wrong: OAuth scopes control what ACTIONS a token can perform — they don't restrict the IP addresses from which the token can be used.",
+  "options": {
+   "A": "Implement IP-based access control inside the Apigee API proxy using a custom API policy that validates the X-Forwarded-For header.",
+   "B": "Implement IP-based access control at Cloud Armor (deployed in front of Apigee via a Global HTTPS LB). A Cloud Armor security policy with an IP allowlist rule blocks all requests from non-approved IP ranges BEFORE they reach Apigee, reducing load on the API gateway and enforcing the control at the network perimeter.",
+   "C": "Implement IP-based access control at the VPC firewall level by restricting ingress to Apigee's managed IPs.",
+   "D": "Use Apigee's built-in OAuth scope validation to restrict API access to specific client IP ranges."
+  }
+ },
+ {
+  "id": "M05-Q15",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has a GKE cluster with nodes that have external IPs. The security team wants all pod traffic to external destinations (internet) to exit through a single, static IP address so they can whitelist this IP with external partners. However, direct SSH access to nodes from the internet must be blocked. Which configuration achieves BOTH requirements?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud NAT supports reserving specific static external IP addresses for the NAT gateway. When pods route outbound traffic through the NAT gateway, all outbound connections appear to originate from the NAT's reserved static IPs — these can be whitelisted with external partners. Removing external IPs from GKE nodes means the nodes themselves have no directly addressable public IP, so internet-initiated SSH connections to nodes are impossible (no target IP). B is wrong: Assigning static external IPs to each node makes the nodes directly SSH-accessible from the internet (violating requirement 2). C is wrong: A Proxy VM is a custom solution that requires management and creates a single point of failure. Cloud NAT (A) is a managed GCP service. D is wrong: Cloud CDN is for caching and accelerating content delivery — it cannot proxy arbitrary outbound TCP traffic from pods.",
+  "options": {
+   "A": "Use Cloud NAT with a fixed (reserved) external IP address attached to the NAT gateway. All pod traffic egresses through the NAT's fixed IP. Remove external IPs from GKE nodes. Configure a VPC firewall egress-deny rule blocking port 22 outbound to prevent SSH sessions being initiated from pods.",
+   "B": "Assign a static external IP directly to each GKE node and configure iptables on each node to NAT pod traffic to the node's IP.",
+   "C": "Use a Proxy VM with a static external IP in the VPC. Configure pod networking to route all external traffic through the Proxy VM.",
+   "D": "Use Cloud CDN with a fixed IP to proxy all pod outbound traffic."
+  }
+ },
+ {
+  "id": "M05-Q16",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement a 'default deny' network security posture for all GCP VPCs. By default, GCP VPCs have an 'implied allow all internal' rule and an 'implied deny all external' rule. The company wants to ensure that even internal VPC traffic (RFC 1918) follows an explicit allow model. What is the correct approach to implement this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP VPC firewall rules have an implied 'allow all internal' rule at priority 65534. Custom VPC firewall rules are evaluated before implied rules. By creating explicit DENY rules for RFC 1918 ranges at priority 65530 (higher priority than the implied rule) and adding specific ALLOW rules for legitimate traffic at higher priorities (e.g., 1000-50000), you implement an explicit-allow model. A is wrong: The implied firewall rules in GCP VPCs cannot be directly deleted from the network settings — they are implicit, not visible or editable rules. C is wrong: VPC Flow Logs are a monitoring feature — enabling them has no effect on traffic flows or firewall rules. D is wrong: Creating a 'deny all' at the organization level would block legitimate traffic across ALL VPCs in the org.",
+  "options": {
+   "A": "Delete the implied allow-all-internal rule directly from the VPC network settings.",
+   "B": "Create explicit VPC firewall INGRESS rules with action=DENY for all RFC 1918 ranges (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) at priority 65530 (overriding the implied rule at 65534). Then add explicit ALLOW rules at higher priorities (lower number = higher priority) for approved traffic flows.",
+   "C": "Enable VPC Flow Logs on all subnets, which automatically applies a default-deny posture.",
+   "D": "Use Hierarchical Firewall Policies at the organization level with a default-deny rule at the lowest priority, overriding all VPC-level rules."
+  }
+ },
+ {
+  "id": "M05-Q17",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has a GCP VPC with a Cloud NAT gateway. They want to audit which specific Internet-bound TCP connections were made by each VM using VPC Flow Logs, including the destination IP and port. They notice that VPC Flow Logs show the VM's private IP as the source. Is the actual internet destination IP visible in flow logs, and where?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: VPC Flow Logs capture traffic at the VM's network interface (subnet level), which is BEFORE Cloud NAT translation occurs. At this capture point, flow logs record: source = VM's private IP, destination = the actual internet destination IP (the site the VM is connecting to), and port. The NAT translation happens AFTER this capture point in the packet flow. So subnet-level VPC Flow Logs DO show the actual internet destination IPs. Cloud NAT itself also has logging capabilities, but that shows the translated flows from NAT's perspective. A is wrong: Partially correct but missing the nuance about where different logs are captured. B is more precise about where to look. C is wrong: Flow Logs at the subnet level show actual internet destinations BEFORE NAT. D is wrong: VPC Flow Logs CAN capture internet-bound NAT traffic at the subnet level.",
+  "options": {
+   "A": "VPC Flow Logs capture traffic BEFORE NAT translation. The flow log source is the VM's private IP, and the destination is the actual internet destination IP (post-NAT destination). No special configuration is needed.",
+   "B": "VPC Flow Logs on the SUBNET capture traffic before it leaves the subnet — the destination shows the actual internet destination IP (before NAT). However, VPC Flow Logs on the CLOUD NAT GATEWAY show the post-NAT (translated) source IP. The customer should look at subnet-level flow logs to see VM private IP → actual internet destination IP.",
+   "C": "Cloud NAT's NAT gateway IP appears as the destination in flow logs because GCP Flow Logs capture traffic at the NAT layer. To see actual destinations, enable Packet Mirroring instead.",
+   "D": "VPC Flow Logs cannot capture internet-bound traffic from NAT-translated connections. A third-party network monitoring appliance must be deployed."
+  }
+ },
+ {
+  "id": "M05-Q18",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Load Balancing with a Regional External Application Load Balancer to serve traffic for multiple domains (app1.company.com and app2.company.com) to different backend services. They want to implement HTTPS with separate SSL certificates for each domain. Which load balancer feature handles multi-domain SSL termination?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Load Balancers support attaching MULTIPLE SSL certificates to a single HTTPS listener. When a client connects via HTTPS, the TLS handshake includes the SNI (Server Name Indication) extension specifying the requested hostname. The load balancer matches the requested hostname against the available certificates and presents the appropriate one. This allows one load balancer to handle multiple domains with separate certificates. Google-managed certificates automate certificate provisioning and renewal. A is wrong: Separate load balancers per domain adds cost and operational complexity unnecessarily. C is wrong: A wildcard certificate is a valid option but gives less flexibility. D is wrong: SSL passthrough forwards encrypted traffic to backends without LB termination — preventing LB-level features like content routing and Cloud Armor.",
+  "options": {
+   "A": "Create a separate load balancer for each domain with its own SSL certificate.",
+   "B": "Use Google-managed SSL certificates for each domain, and attach multiple SSL certificates to the same HTTPS listener on the load balancer. The load balancer uses SNI (Server Name Indication) to serve the correct certificate for each domain based on the incoming hostname.",
+   "C": "Use a wildcard SSL certificate (*.company.com) so a single certificate covers both subdomains.",
+   "D": "Configure SSL passthrough so each backend service handles its own SSL certificate."
+  }
+ },
+ {
+  "id": "M05-Q19",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GKE cluster uses Dataplane V2 (eBPF-based). The security team wants to understand how Dataplane V2 changes the network security model compared to the legacy iptables-based approach. Which statement correctly describes a security benefit of Dataplane V2?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GKE Dataplane V2 (using Cilium's eBPF-based data plane) provides several improvements over the legacy iptables approach: (1) More efficient NetworkPolicy enforcement (eBPF programs vs iptables chains — better performance at scale), (2) Better observability — Dataplane V2 enables network policy logging (Hubble integration), showing which connections were allowed/denied by NetworkPolicy, (3) Future features like FQDN-based NetworkPolicies. A is wrong: VPC firewall rules are still enforced — Dataplane V2 implements KUBERNETES NetworkPolicies more efficiently but doesn't replace GCP VPC-level firewall rules. C is wrong: Dataplane V2 does not encrypt pod-to-pod traffic by default. D is wrong: Workload Identity is the GCP mechanism for pod-to-GCP API authentication. Dataplane V2 is about network data plane performance and NetworkPolicy.",
+  "options": {
+   "A": "Dataplane V2 eliminates the need for VPC firewall rules because all traffic control is handled by eBPF programs in the kernel.",
+   "B": "Dataplane V2 provides improved observability via built-in eBPF-based network policy enforcement with per-connection visibility in cloud logging, and implements Kubernetes NetworkPolicies more efficiently without iptables chains. It also enables features like FQDN-based NetworkPolicies and improved pod identity enforcement for network policies.",
+   "C": "Dataplane V2 encrypts all pod-to-pod traffic by default using eBPF-based encryption.",
+   "D": "Dataplane V2 replaces Workload Identity for service-to-service authentication, using eBPF-based identity tokens."
+  }
+ },
+ {
+  "id": "M05-Q20",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement Network Function Virtualization (NFV) in GCP. They need a stateful firewall that inspects ALL traffic entering and leaving their VPC (not just traffic to/from the internet), including east-west traffic between subnets. They want a GCP-native managed service. Which GCP service provides managed stateful firewall inspection for VPC traffic including east-west?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud NGFW (Cloud Next-Generation Firewall) is GCP's managed stateful firewall service. Applied via Firewall Policies (hierarchical or network-level), Cloud NGFW: (1) Provides stateful L4 packet inspection for all TCP/UDP connections, (2) With Enterprise tier, adds L7 inspection including TLS interception for deep packet inspection, (3) Applies to ALL VPC traffic including east-west (subnet-to-subnet) flows. A is wrong: VPC Firewall Rules are stateful L4 rules but they're per-firewall-rule evaluations, not a unified stateful firewall engine. 'Cloud NGFW' specifically addresses the use case of managed stateful firewall for VPC traffic. C is wrong: Cloud Armor is a WAF/DDoS protection for external-facing load balancers — it cannot inspect east-west subnet traffic. D is wrong: Cloud IDS is an INTRUSION DETECTION service — it analyzes traffic for threats but cannot BLOCK traffic (detection only, not prevention).",
+  "options": {
+   "A": "VPC Firewall Rules — configure stateful rules between subnets.",
+   "B": "Cloud Firewall (Cloud NGFW) Essentials/Standard/Enterprise tier with 'Firewall Policies' applied at the VPC or hierarchical level. Cloud NGFW policies provide stateful L4 inspection and, with Enterprise tier, L7 application-aware inspection including TLS decryption for east-west VPC traffic.",
+   "C": "Cloud Armor with an internal load balancer frontend, inspecting all inter-subnet traffic.",
+   "D": "Cloud IDS with Packet Mirroring — mirrors all traffic to the IDS for stateful inspection."
+  }
+ },
+ {
+  "id": "M05-Q21",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company has deployed a multi-regional application with Cloud Spanner (global database) and GKE clusters in us-central1, europe-west1, and asia-southeast1. They want to restrict Spanner access so that ONLY their GKE clusters can call Spanner APIs, and no access can come from outside their VPCs. Which configuration restricts Spanner API access to only the company's VPCs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: VPC Service Controls is the correct mechanism for restricting GCP API access (including Cloud Spanner) to specific VPC networks. By placing the Spanner project in a VPC-SC perimeter and configuring access levels requiring requests to originate from specific VPC networks (via 'VPC Network' access level conditions), any request to the Spanner API from outside these VPCs is denied. GKE pods accessing Spanner via Private Google Access from the authorized VPCs are allowed. A is wrong: VPC firewall egress rules control what traffic VMs can SEND — they don't restrict who can ACCESS the Spanner API. C is wrong: Private Google Access allows VMs without external IPs to reach Google APIs without going to the internet — it doesn't RESTRICT Spanner access to only those VPCs. D is wrong: Cloud Spanner is a managed Google service — VPN tunnels don't connect GKE VPCs to Spanner's 'managed network.'",
+  "options": {
+   "A": "Configure a VPC firewall egress rule allowing traffic only to Spanner's IP ranges, blocking other destinations.",
+   "B": "Place the Spanner project and all GKE projects in a VPC Service Controls perimeter. Configure the perimeter's access policy to allow Spanner API calls only from within the specified VPC networks (using VPC Network access levels). External access to Spanner from outside the VPCs will be denied.",
+   "C": "Use Private Google Access for Cloud Spanner, which automatically restricts Spanner to only VPC-connected VMs.",
+   "D": "Create a VPN tunnel between each GKE VPC and Cloud Spanner's managed network."
+  }
+ },
+ {
+  "id": "M05-Q22",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud SQL for PostgreSQL with IAM database authentication enabled. A developer reports that despite having the Cloud SQL Admin role in GCP, they cannot connect to the database using IAM authentication. The error is: 'pg_hba.conf rejects connection.' What is the most likely cause?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud SQL IAM database authentication for PostgreSQL has TWO requirements that both must be met: (1) IAM-level: the user/SA must have roles/cloudsql.instanceUser or roles/cloudsql.client on the Cloud SQL instance, (2) Database-level: a PostgreSQL user matching the GCP account's email must exist in the database. This database user is created using Cloud SQL's admin commands. If the database user doesn't exist, PostgreSQL's pg_hba.conf rejects the connection. Having roles/cloudsql.admin satisfies the GCP IAM requirement but doesn't automatically create the database user. A is wrong: VPC-SC would cause a different error type. C is wrong: Both direct SSL connection and proxy can use IAM authentication — the proxy isn't required. D is wrong: IAM database authentication is supported for BOTH Cloud SQL for MySQL and PostgreSQL.",
+  "options": {
+   "A": "The developer's GCP account is blocked by a VPC Service Controls perimeter.",
+   "B": "Cloud SQL IAM database authentication requires both: (1) The GCP IAM permission (roles/cloudsql.instanceUser on the instance), AND (2) A PostgreSQL database user corresponding to the GCP account must be created inside the database. If the database user doesn't exist, pg_hba.conf rejects the connection.",
+   "C": "The developer needs to use the Cloud SQL Auth Proxy instead of direct connection for IAM authentication.",
+   "D": "IAM database authentication only works for Cloud SQL for MySQL, not PostgreSQL."
+  }
+ },
+ {
+  "id": "M05-Q23",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company stores customer personally identifiable information (PII) in a BigQuery table. They want to create a PUBLIC dashboard using Google Looker Studio that shows aggregate statistics WITHOUT exposing any PII. The dashboard should be accessible without authentication. Which approach achieves this MOST securely?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Creating a BigQuery authorized view that only computes and returns aggregated statistics (no individual rows, no PII columns) and connecting Looker Studio to this view via a specific service account follows defense in depth: (1) The authorized view only exposes aggregate data — even if the connection is misconfigured, only counts/distributions are accessible. (2) The service account is granted access only to the authorized view, not the underlying PII table. (3) The public dashboard uses the service account's credentials, not viewer credentials. A is wrong: Granting allUsers dataViewer on a PII table exposes all individual records — an attacker can query any column, any row, even if the dashboard only shows aggregates. C is wrong: BigQuery Dynamic Data Masking can mask columns, but if masking is improperly configured or a new column is added without a masking rule, PII could be exposed. The authorized view approach (B) is more restrictive. D is wrong: Exporting to Google Sheets creates a data copy with its own security model that can be misconfigured.",
+  "options": {
+   "A": "Grant allUsers the roles/bigquery.dataViewer role on the PII BigQuery table. The dashboard uses aggregation functions, so no PII is shown.",
+   "B": "Create a BigQuery authorized view that contains ONLY the aggregate SQL query results (no individual row access), connected by a specific service account with dataViewer on only the authorized view. Publish the Looker Studio dashboard connected to this view, using the service account's credentials.",
+   "C": "Use BigQuery Dynamic Data Masking to mask PII columns for allUsers, then grant allUsers dataViewer on the table.",
+   "D": "Export the aggregated statistics to a public Google Sheet daily, and connect Looker Studio to the Sheet instead of BigQuery."
+  }
+ },
+ {
+  "id": "M05-Q24",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses a Cloud Storage bucket for storing sensitive documents. They want to implement Object Lifecycle Management to delete documents after 7 years. However, they also want to ensure that no document can be DELETED BEFORE 7 years by any means, including accidental 'gsutil rm' commands by admins. Additionally, during the 7-year retention period, documents must be downloadable by authorized users. Which configuration achieves all requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: A LOCKED GCS Retention Policy is the only GCP mechanism that provides immutable, inviolable protection against premature deletion: (1) No principal (not even org admins) can delete an object before the retention period expires — this includes 'gsutil rm', Console deletions, lifecycle rules, and API calls. (2) Lifecycle rules CAN be set, but the GCS lifecycle engine enforces the retention policy — lifecycle-triggered deletions ONLY execute after the retention period expires. (3) Downloads (reads) are not affected by retention policy — authorized users can still download during the 7-year period. A is wrong: Lifecycle rules and Requester Pays don't prevent deletion — admins can still manually delete objects. C is wrong: Archive storage class has an early deletion BILLING penalty but does NOT prevent actual deletion of the object. D is wrong: BigQuery table expiration is a BigQuery concept — it cannot be applied to Cloud Storage buckets or objects.",
+  "options": {
+   "A": "Set the GCS bucket lifecycle rule to delete objects at age = 2555 days (7 years). Configure the bucket with Requester Pays to prevent inadvertent deletion by reducing the motivation to delete.",
+   "B": "Enable a GCS Retention Policy of 7 years (2555 days) and LOCK the retention policy. Add a lifecycle rule to delete objects when age > 2555 days. Grant authorized users roles/storage.objectViewer for downloads. The locked retention policy prevents any deletion before 7 years — not by admins, scripts, or lifecycle rules (lifecycle deletion triggers ONLY after the retention period expires).",
+   "C": "Set the bucket to 'Archive' storage class, which prevents deletion for 365 days but allows downloads.",
+   "D": "Enable BigQuery table expiration on the bucket metadata, which prevents deletion before the expiration date."
+  }
+ },
+ {
+  "id": "M05-Q25",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company uses Cloud Bigtable for storing IoT sensor data. The security team wants to implement CMEK for all Bigtable instances in the organization to satisfy an audit requirement. What is the correct way to enable CMEK for a Cloud Bigtable instance?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A is correct: Cloud Bigtable CMEK is configured at the CLUSTER level, not the instance level. When creating a Bigtable cluster (which belongs to a Bigtable instance), the Cloud KMS key is specified in the cluster configuration. Once a cluster is created with a specific CMEK key, the key cannot be changed (immutable after creation). If CMEK is needed for an existing cluster, a new cluster with CMEK must be created and data migrated. B is wrong: CMEK for Bigtable is specified at the cluster level (not instance level) and is immutable after cluster creation. C is wrong: There's no project-level CMEK setting for Bigtable that applies to all instances. D is wrong: Cloud Bigtable DOES support CMEK.",
+  "options": {
+   "A": "CMEK for Bigtable is specified at the CLUSTER level when creating the cluster (not at the instance level). The Cloud KMS key is specified per cluster during creation and cannot be changed after cluster creation.",
+   "B": "CMEK for Bigtable is enabled at the instance level in the instance settings, and can be changed after instance creation.",
+   "C": "CMEK for Bigtable is enabled via a project-level setting in the API configuration console, applying to all new Bigtable instances in the project.",
+   "D": "Cloud Bigtable does not support CMEK — all Bigtable data uses Google-managed encryption only."
+  }
+ },
+ {
+  "id": "M05-Q26",
+  "domain": "3",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company wants to implement end-to-end encryption for sensitive data flowing through their architecture: Cloud Pub/Sub → Dataflow → BigQuery. They want to use a SINGLE Cloud KMS key for all three services. The security team asks: which services along this pipeline support CMEK using Cloud KMS, and are there any limitations?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Pub/Sub, Dataflow, and BigQuery all support CMEK with Cloud KMS keys. All three can use the same KMS key (same key resource name). However, each service uses its own Google-managed service agent (SA) that must be granted roles/cloudkms.cryptoKeyEncrypterDecrypter on the KMS key: (1) Pub/Sub SA, (2) Dataflow SA (for temporary storage and shuffle data), and (3) BigQuery SA. A is wrong: Pub/Sub does support CMEK. C is wrong: Dataflow does support CMEK for temporary storage. D is wrong: Pub/Sub does support CMEK. BigQuery streaming inserts do write to CMEK-encrypted tables.",
+  "options": {
+   "A": "Only BigQuery supports CMEK with Cloud KMS. Pub/Sub and Dataflow must use Google-managed encryption.",
+   "B": "All three services (Pub/Sub, Dataflow, BigQuery) support CMEK with Cloud KMS. However, they require separate KMS key configurations per service — the same key ARN can be used for all three, but each service's SA must be granted cryptoKeyEncrypterDecrypter on that key.",
+   "C": "Pub/Sub and BigQuery support CMEK, but Dataflow temporary storage uses Google-managed encryption only.",
+   "D": "Dataflow supports CMEK but Pub/Sub does not. BigQuery supports CMEK only for standard tables, not for streaming inserts."
+  }
+ }
+]

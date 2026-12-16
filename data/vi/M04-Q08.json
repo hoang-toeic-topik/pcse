@@ -1,0 +1,141 @@
+{
+  "id": "M04-Q08",
+  "subdomain": "1.2",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có một project GCP dùng chung cho nhiều đội. Mỗi đội dùng một namespace riêng trong một cụm GKE. Pod của Đội A chỉ được xác thực tới API GCP bằng service account GCP của Đội A, và pod của Đội B bằng SA của Đội B. Với GKE Workload Identity đã bật ở cấp cụm, cấu hình nào cô lập đúng việc sử dụng SA theo namespace Kubernetes?",
+  "questionAnalysisVi": {
+    "problem": "Cô lập danh tính GCP của pod theo namespace/đội trong cùng một cụm GKE.",
+    "constraints": [
+      "Mỗi đội chỉ dùng SA của mình",
+      "Workload Identity đã bật",
+      "Dùng chung project và cụm"
+    ],
+    "testedKnowledge": "Ánh xạ KSA ↔ GSA trong GKE Workload Identity và binding `roles/iam.workloadIdentityUser`."
+  },
+  "keywords": [
+    {
+      "term": "separate namespace",
+      "noteVi": "→ ranh giới cô lập là namespace/KSA"
+    },
+    {
+      "term": "Workload Identity enabled",
+      "noteVi": "→ không dùng key"
+    },
+    {
+      "term": "only authenticate to GCP APIs using Team A's GCP service account",
+      "noteVi": "→ mỗi đội một GSA riêng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Tạo GSA riêng cho mỗi đội, annotate KSA trong namespace tương ứng với email GSA, và chỉ cấp `roles/iam.workloadIdentityUser` trên GSA cho member `serviceAccount:PROJECT.svc.id.goog[team-a/ksa]`. Như vậy chỉ KSA đúng namespace mới impersonate được GSA của đội.",
+      "whenToUse": "Phù hợp nhất cho cụm multi-team: mỗi workload/namespace có danh tính riêng, least privilege. Hiện nay cũng có thể cấp quyền IAM trực tiếp cho principal KSA mà không cần GSA."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Một GSA chung cho mọi namespace khiến mọi pod có cùng quyền GCP, mất hoàn toàn sự cô lập. RBAC chỉ điều khiển API Kubernetes, không giới hạn quyền GCP của GSA.",
+      "whenToUse": "Chỉ chấp nhận khi cụm chỉ chạy một ứng dụng/đội duy nhất với nhu cầu quyền giống nhau."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Tắt Workload Identity và mount SA key là bước lùi bảo mật: key dài hạn có thể bị lộ qua Secret, phải xoay vòng thủ công.",
+      "whenToUse": "Gần như không nên dùng; chỉ khi cụm không hỗ trợ Workload Identity (ví dụ cụm ngoài GCP không có fleet) và chưa có phương án federation."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "IAM Conditions không có thuộc tính nhãn namespace của pod; GCP không biết pod nào gọi API ngoài danh tính KSA/GSA. Vì vậy không thể giới hạn bằng điều kiện như mô tả.",
+      "whenToUse": "IAM Conditions phù hợp để giới hạn theo tên tài nguyên, thời gian hoặc tag, không phải theo nhãn pod."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Workload Identity cho phép KSA hoạt động như một principal IAM qua workload pool `PROJECT_ID.svc.id.goog`.",
+    "Mô hình cũ: KSA annotate `iam.gke.io/gcp-service-account` + GSA cấp `roles/iam.workloadIdentityUser` cho `[NAMESPACE/KSA]`.",
+    "Mô hình mới: cấp role trực tiếp cho `principal://iam.googleapis.com/projects/NUM/locations/global/workloadIdentityPools/PROJECT.svc.id.goog/subject/ns/NAMESPACE/sa/KSA`.",
+    "Lưu ý identity sameness: cùng tên namespace/KSA ở các cụm khác nhau trong cùng project được coi là cùng danh tính."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Workload Identity (GKE) vs Workload Identity Federation",
+      "differenceVi": "GKE Workload Identity cho pod trong GKE; Federation cho workload ngoài GCP."
+    },
+    {
+      "services": "Kubernetes RBAC vs IAM",
+      "differenceVi": "RBAC kiểm soát API Kubernetes trong cụm; IAM kiểm soát API Google Cloud."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Pod theo namespace cần danh tính GCP riêng → KSA riêng + binding workloadIdentityUser theo `[namespace/ksa]`.",
+    "eliminationKeywords": [
+      "shared SA → loại",
+      "SA key → loại",
+      "RBAC cho quyền GCP → sai tầng"
+    ],
+    "traps": [
+      "Nghĩ RBAC có thể giới hạn quyền GCP",
+      "Quên rằng IAM Conditions không biết nhãn pod"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cô lập SA theo namespace GKE",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod namespace team-a",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "KSA team-a (annotated)",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "workloadIdentityUser binding",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "GSA team-a-gsa",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Gọi API GCP với quyền team A",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "impersonate"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "cho phép"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "About Workload Identity Federation for GKE",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

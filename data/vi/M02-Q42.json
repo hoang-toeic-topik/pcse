@@ -1,0 +1,148 @@
+{
+  "id": "M02-Q42",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một doanh nghiệp lớn có các project GCP trải rộng trên nhiều đơn vị kinh doanh (BU). Nhóm compliance muốn xác minh rằng nguyên tắc đặc quyền tối thiểu (least privilege) đang được tuân thủ cho TẤT CẢ các IAM binding trong toàn tổ chức — cụ thể, họ muốn gắn cờ bất kỳ service account nào được gán nhiều hơn một primitive role (Owner, Editor, Viewer) ở bất kỳ cấp tài nguyên nào. Công cụ nào thực hiện phân tích này hiệu quả nhất?",
+  "questionAnalysisVi": {
+    "problem": "Cần phân tích toàn bộ IAM binding trên toàn tổ chức để tìm service account có nhiều primitive role, phục vụ kiểm tra least privilege.",
+    "constraints": [
+      "Phạm vi là TOÀN BỘ tổ chức, mọi cấp tài nguyên (org, folder, project, resource)",
+      "Đối tượng là service account có primitive role",
+      "Yêu cầu công cụ hiệu quả nhất, ưu tiên công cụ có sẵn"
+    ],
+    "testedKnowledge": "Policy Intelligence: Policy Analyzer (Cloud Asset Inventory AnalyzeIamPolicy) và IAM Recommender."
+  },
+  "keywords": [
+    {
+      "term": "least privilege",
+      "noteVi": "→ gợi ý IAM Recommender / Policy Intelligence"
+    },
+    {
+      "term": "across the organization",
+      "noteVi": "→ cần công cụ phạm vi org, không làm từng project"
+    },
+    {
+      "term": "primitive role",
+      "noteVi": "→ roles/owner, roles/editor, roles/viewer (basic roles)"
+    },
+    {
+      "term": "most effectively",
+      "noteVi": "→ chọn công cụ dựng sẵn, ít công sức nhất"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "`gcloud asset search-all-iam-policies` chỉ tìm các policy có chứa role theo dạng tìm kiếm, trả về từng binding riêng lẻ. Nó không phân tích kế thừa và không tự gom nhóm để chỉ ra service account nào có NHIỀU primitive role ở các cấp khác nhau, nên còn phải xử lý thủ công.",
+      "whenToUse": "Phù hợp khi chỉ cần tra cứu nhanh xem binding nào chứa một role cụ thể, ví dụ liệt kê tất cả nơi gán roles/owner để rà soát ad-hoc."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "AnalyzeIamPolicy (Policy Analyzer) truy vấn được toàn tổ chức theo principal và role, có tính đến kế thừa, nên lọc ngay các service account có primitive role. IAM Recommender bổ sung bằng cách chỉ ra principal bị cấp thừa quyền dựa trên mức sử dụng thực tế và đề xuất hạ quyền — đúng mục tiêu least privilege.",
+      "whenToUse": "Đây là lựa chọn tốt nhất khi cần kiểm toán least privilege ở quy mô tổ chức bằng công cụ có sẵn của Google Cloud, vừa phát hiện vừa có đề xuất khắc phục."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Export Cloud Asset Inventory sang BigQuery rồi viết SQL vẫn làm được, nhưng cần nhiều công dựng pipeline, viết và duy trì truy vấn, và không tận dụng phân tích kế thừa/đề xuất có sẵn. Vì đề hỏi cách hiệu quả nhất nên đây không phải đáp án.",
+      "whenToUse": "Phù hợp khi cần báo cáo tuỳ biến, lưu lịch sử snapshot IAM theo thời gian hoặc kết hợp với dữ liệu khác (ví dụ dashboard compliance định kỳ trong Looker)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "SCC Compliance Dashboard hiển thị trạng thái các control theo framework (CIS, PCI...), không phải công cụ phân tích tổng quát về service account có nhiều primitive role. Không có loại finding đúng như mô tả để giải quyết yêu cầu này.",
+      "whenToUse": "Phù hợp khi auditor muốn xem mức độ tuân thủ theo benchmark như CIS GCP Foundations, ví dụ kiểm tra việc service account có quyền admin theo detector của Security Health Analytics."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Policy Analyzer** (AnalyzeIamPolicy) trả lời câu hỏi 'ai có quyền gì trên tài nguyên nào' trên phạm vi org, có tính kế thừa.",
+    "**IAM Recommender** dựa trên dữ liệu sử dụng quyền (khoảng 90 ngày) để đề xuất gỡ hoặc thay role bằng role hẹp hơn.",
+    "Primitive/basic roles (Owner, Editor, Viewer) quá rộng; best practice là thay bằng predefined hoặc custom role.",
+    "`search-all-iam-policies` là tìm kiếm, `analyze-iam-policy` là phân tích — hai API khác nhau của Cloud Asset Inventory."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "search-all-iam-policies vs AnalyzeIamPolicy",
+      "differenceVi": "Search tìm binding khớp truy vấn; AnalyzeIamPolicy phân tích quyền hiệu lực có kế thừa, mở rộng group và role."
+    },
+    {
+      "services": "IAM Recommender vs SCC Compliance",
+      "differenceVi": "Recommender đề xuất hạ quyền dựa trên mức dùng thực tế; SCC Compliance báo trạng thái control theo framework."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về rà soát least privilege / quyền thừa trên toàn tổ chức → nghĩ ngay tới Policy Intelligence.",
+    "eliminationKeywords": [
+      "custom SQL / export → loại vì tốn công",
+      "Compliance Dashboard → loại vì là báo cáo framework",
+      "search → loại vì không phân tích kế thừa"
+    ],
+    "traps": [
+      "Chọn gcloud search vì trông cụ thể và đúng cú pháp",
+      "Nghĩ BigQuery export là 'mạnh nhất' nên hiệu quả nhất"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Rà soát least privilege toàn tổ chức",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Nhóm compliance",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Policy Analyzer (AnalyzeIamPolicy)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "IAM Recommender",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "SA có nhiều primitive role",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Đề xuất hạ quyền",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "truy vấn org"
+      },
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Policy Analyzer overview",
+      "url": "https://cloud.google.com/policy-intelligence/docs/policy-analyzer-overview"
+    },
+    {
+      "title": "Role recommendations",
+      "url": "https://cloud.google.com/policy-intelligence/docs/role-recommendations-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án B phù hợp với hướng dẫn hiện tại; lưu ý IAM Recommender dựa trên mức sử dụng chứ không lọc trực tiếp theo số primitive role."
+  }
+}

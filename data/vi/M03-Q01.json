@@ -1,0 +1,139 @@
+{
+  "id": "M03-Q01",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "medium",
+  "questionTranslationVi": "Nhóm bảo mật của một công ty muốn đảm bảo rằng khi một service account GCP bị xoá, mọi IAM binding tham chiếu đến service account đó trên tất cả project trong tổ chức đều được tự động xác định. Sau khi xoá, các binding mồ côi (orphaned) vẫn còn trong IAM policy nhưng tham chiếu đến một principal không còn tồn tại. Công cụ nào xác định các binding mồ côi này trên toàn tổ chức?",
+  "questionAnalysisVi": {
+    "problem": "Tìm các IAM binding còn trỏ tới service account đã bị xoá trên toàn tổ chức.",
+    "constraints": [
+      "Phạm vi toàn tổ chức, mọi project",
+      "Principal đã bị xoá, không còn liệt kê được",
+      "Cần cách xác định có hệ thống"
+    ],
+    "testedKnowledge": "Định dạng `deleted:serviceAccount:` trong IAM policy và Cloud Asset Inventory để tìm kiếm/export IAM policy toàn org."
+  },
+  "keywords": [
+    {
+      "term": "orphaned bindings",
+      "noteVi": "→ binding dạng deleted:serviceAccount:...?uid=..."
+    },
+    {
+      "term": "organization-wide",
+      "noteVi": "→ Cloud Asset Inventory phạm vi org"
+    },
+    {
+      "term": "non-existent principal",
+      "noteVi": "→ không dùng lệnh liệt kê SA đang tồn tại"
+    },
+    {
+      "term": "service account is deleted",
+      "noteVi": "→ SA xoá có thể undelete trong 30 ngày"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "`gcloud iam service-accounts list` chỉ hiện SA đang tồn tại, nên không thấy SA đã xoá. Phải chạy từng project rồi đối chiếu thủ công, không hiệu quả và dễ sót.",
+      "whenToUse": "Phù hợp khi cần kiểm kê SA đang hoạt động trong một project, ví dụ tìm SA không dùng để vô hiệu hoá."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Khi SA bị xoá, binding trong IAM policy được hiển thị dạng `deleted:serviceAccount:EMAIL?uid=...`. Cloud Asset Inventory export hoặc search toàn bộ IAM policy của org, sau đó lọc theo tiền tố `deleted:serviceAccount:` để tìm tất cả binding mồ côi.",
+      "whenToUse": "Cách chuẩn để rà soát IAM toàn tổ chức: dùng Cloud Asset Inventory (search-all-iam-policies, export sang BigQuery) để truy vấn theo mẫu principal."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Security Health Analytics không có detector tạo finding cho từng binding mồ côi với principal đã xoá. Nó tập trung vào cấu hình sai như SA có quyền admin, key do người dùng quản lý.",
+      "whenToUse": "SHA phù hợp khi muốn phát hiện liên tục các misconfiguration như bucket public, SA key quá hạn xoay vòng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Identity quản lý danh tính người dùng và group trong Google Workspace/Cloud Identity, không quản lý service account GCP. Không thể dùng để liệt kê SA hay so sánh binding.",
+      "whenToUse": "Cloud Identity phù hợp để quản lý user, group, SSO và 2SV cho nhân viên."
+    }
+  },
+  "coreKnowledgeVi": [
+    "SA bị xoá: binding đổi thành `deleted:serviceAccount:...?uid=...`; tạo lại SA cùng tên KHÔNG kế thừa binding cũ (khác unique ID).",
+    "SA xoá có thể **undelete** trong 30 ngày, binding sẽ hoạt động lại.",
+    "Cloud Asset Inventory hỗ trợ search/export IAM policy ở phạm vi org, có thể export sang BigQuery để truy vấn.",
+    "Best practice: disable SA trước khi xoá để kiểm tra ảnh hưởng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Asset Inventory vs Security Health Analytics",
+      "differenceVi": "CAI là kho metadata để tra cứu/phân tích tài nguyên và IAM; SHA là detector tạo finding cho misconfiguration đã định nghĩa."
+    },
+    {
+      "services": "Cloud Identity vs IAM service accounts",
+      "differenceVi": "Cloud Identity quản lý danh tính con người; service account là danh tính workload trong IAM của Google Cloud."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi tìm kiếm IAM binding trên toàn tổ chức → Cloud Asset Inventory.",
+    "eliminationKeywords": [
+      "service-accounts list → loại vì chỉ thấy SA tồn tại",
+      "Cloud Identity → loại vì không quản lý SA",
+      "SHA → loại vì không có detector này"
+    ],
+    "traps": [
+      "Nghĩ SCC phát hiện mọi vấn đề IAM",
+      "Nghĩ tạo lại SA cùng email sẽ khôi phục binding"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tìm binding mồ côi sau khi xoá SA",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Security team",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Asset Inventory (org)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Lọc deleted:serviceAccount:",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Danh sách binding mồ côi",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "export/search IAM"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Asset Inventory overview",
+      "url": "https://cloud.google.com/asset-inventory/docs/overview"
+    },
+    {
+      "title": "Delete and restore service accounts",
+      "url": "https://cloud.google.com/iam/docs/service-accounts-delete-undelete"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

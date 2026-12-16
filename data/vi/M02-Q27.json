@@ -1,0 +1,137 @@
+{
+  "id": "M02-Q27",
+  "subdomain": "3.1",
+  "topic": "Cloud SQL & database security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy Cloud SQL for MySQL chỉ với private IP. Họ dùng xác thực user/password tích hợp của Cloud SQL. Một cuộc kiểm toán bảo mật phát hiện tài khoản database của một nhân viên cũ vẫn tồn tại và có quyền SELECT trên mọi bảng production. Việc sửa lỗi này đòi hỏi phải kết nối vào database. Cách nào AN TOÀN NHẤT và đúng về mặt vận hành để thực hiện thay đổi?",
+  "questionAnalysisVi": {
+    "problem": "Cần xoá tài khoản database của nhân viên cũ trên Cloud SQL private IP mà không mở rộng bề mặt tấn công.",
+    "constraints": [
+      "Cloud SQL chỉ có private IP",
+      "Dùng built-in user/password",
+      "Ưu tiên an toàn nhất và đúng vận hành"
+    ],
+    "testedKnowledge": "Quản lý user Cloud SQL qua Cloud SQL Admin API (control plane) thay vì kết nối trực tiếp."
+  },
+  "keywords": [
+    {
+      "term": "private IP only",
+      "noteVi": "→ loại phương án bật public IP"
+    },
+    {
+      "term": "former employee's database user account",
+      "noteVi": "→ cần xoá/revoke đúng user đó"
+    },
+    {
+      "term": "MOST secure",
+      "noteVi": "→ ưu tiên không mở thêm đường kết nối"
+    },
+    {
+      "term": "built-in user/password authentication",
+      "noteVi": "→ user MySQL được quản lý được qua Admin API"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai. Bật public IP tạm thời, kết nối từ laptop bằng mật khẩu admin làm tăng bề mặt tấn công và vi phạm thiết kế private-only.",
+      "whenToUse": "Chỉ chấp nhận khi không còn đường kết nối nội bộ nào và có kiểm soát authorized networks chặt chẽ — hiếm khi là lựa chọn tốt."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai (theo đáp án gốc). Cloud SQL Auth Proxy trong VPC là cách kết nối an toàn, nhưng vẫn phải mở phiên SQL trực tiếp và cấp roles/cloudsql.admin cho service account là thừa quyền; Admin API làm được việc này mà không cần kết nối.",
+      "whenToUse": "Phù hợp khi cần chạy câu lệnh SQL thực sự (REVOKE quyền chi tiết trên từng bảng, đổi GRANT) mà Admin API không hỗ trợ."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng. Cloud SQL Admin API có method users.delete (gcloud sql users delete) xoá user MySQL qua control plane, có IAM kiểm soát và audit log, không cần mở kết nối mạng tới instance.",
+      "whenToUse": "Phù hợp khi tạo/xoá/đổi mật khẩu user built-in của Cloud SQL — thao tác quản trị user không cần client SQL."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Reset mật khẩu admin không ảnh hưởng tới tài khoản riêng của nhân viên cũ, và tạo lại mọi user gây gián đoạn lớn không cần thiết.",
+      "whenToUse": "Chỉ hợp lý khi chính mật khẩu admin bị lộ; khi đó xoay vòng mật khẩu admin là một bước ứng cứu."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`gcloud sql users delete/create/set-password` quản lý user built-in qua Cloud SQL Admin API.",
+    "Cloud SQL Auth Proxy cung cấp kết nối mã hoá, xác thực IAM, nhưng vẫn là kết nối data plane.",
+    "IAM database authentication giúp bỏ mật khẩu tĩnh, gắn user DB với danh tính IAM.",
+    "Quy trình offboarding nên bao gồm cả tài khoản database, không chỉ tài khoản Cloud Identity."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud SQL Admin API vs kết nối SQL",
+      "differenceVi": "Admin API quản lý instance/user ở control plane; kết nối SQL (Auth Proxy) dùng để chạy câu lệnh trong DB."
+    },
+    {
+      "services": "Built-in auth vs IAM database authentication",
+      "differenceVi": "Built-in dùng mật khẩu MySQL; IAM DB auth dùng token IAM ngắn hạn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi xoá/quản lý user Cloud SQL 'an toàn nhất' → nghĩ đến Admin API trước khi nghĩ đến kết nối.",
+    "eliminationKeywords": [
+      "enable public IP → loại A",
+      "reset admin password ... recreate → loại D"
+    ],
+    "traps": [
+      "Chọn Auth Proxy vì nghe 'an toàn' nhưng thừa bước và thừa quyền"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xoá user DB qua control plane",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Security admin",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud SQL Admin API (users.delete)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud SQL MySQL (private IP)",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "User nhân viên cũ bị xoá",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "IAM + audit log"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Manage users with built-in authentication",
+      "url": "https://cloud.google.com/sql/docs/mysql/create-manage-users"
+    },
+    {
+      "title": "Cloud SQL Auth Proxy",
+      "url": "https://cloud.google.com/sql/docs/mysql/sql-proxy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

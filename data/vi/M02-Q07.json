@@ -1,0 +1,141 @@
+{
+  "id": "M02-Q07",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Chính sách bảo mật của một công ty quy định mọi tài nguyên GCP phải được gắn label 'cost-center' trước khi được tạo. Chính sách phải CHẶN việc tạo tài nguyên nếu thiếu label – không chỉ phát hiện vi phạm sau khi đã xảy ra. Các đội dịch vụ dùng Terraform. Cơ chế nào thực thi điều này theo cách phòng ngừa?",
+  "questionAnalysisVi": {
+    "problem": "Cần một control phòng ngừa, áp dụng bất kể công cụ tạo tài nguyên, chặn tài nguyên thiếu label cost-center.",
+    "constraints": [
+      "Phải CHẶN, không chỉ phát hiện",
+      "Áp dụng cho mọi tài nguyên",
+      "Đội dùng Terraform nhưng người khác có thể dùng công cụ khác"
+    ],
+    "testedKnowledge": "Custom Organization Policy constraint (CEL) là control phòng ngừa phía server."
+  },
+  "keywords": [
+    {
+      "term": "BLOCK resource creation",
+      "noteVi": "→ preventive control"
+    },
+    {
+      "term": "not just detect",
+      "noteVi": "→ loại SCC/Asset feed"
+    },
+    {
+      "term": "Terraform",
+      "noteVi": "→ bẫy: control phía client có thể bị bỏ qua"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Custom Org Policy constraint viết bằng CEL (vd: `has(resource.labels['cost-center'])`) được đánh giá tại thời điểm CREATE/UPDATE trên API; vi phạm sẽ bị từ chối dù dùng Terraform, gcloud hay Console. Lưu ý: custom constraint chỉ hỗ trợ một số loại tài nguyên/dịch vụ nhất định, nên 'mọi tài nguyên' trong thực tế phụ thuộc danh sách hỗ trợ.",
+      "whenToUse": "Khi cần chặn cấu hình không tuân thủ ngay tại API cho các loại tài nguyên được custom constraint hỗ trợ."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Security Health Analytics là control PHÁT HIỆN; tài nguyên đã được tạo rồi mới có finding – vi phạm yêu cầu 'BLOCK'.",
+      "whenToUse": "Khi chỉ cần giám sát tuân thủ và báo cáo vi phạm."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Terraform precondition chỉ chạy phía client trong module đó; ai dùng gcloud, Console hoặc module khác sẽ bỏ qua được. Không phải control ở mức nền tảng.",
+      "whenToUse": "Như một kiểm tra 'shift-left' bổ sung để báo lỗi sớm cho developer, kết hợp với control phía server."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Asset feed + Cloud Function xoá tài nguyên là phản ứng sau khi tạo, có cửa sổ vi phạm và rủi ro xoá nhầm workload – không phải chặn trước.",
+      "whenToUse": "Khi cần auto-remediation cho loại tài nguyên mà Org Policy không hỗ trợ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Custom Org Policy constraint: viết điều kiện CEL trên trường tài nguyên, method CREATE/UPDATE, action ALLOW/DENY.",
+    "Org Policy là preventive, phía server, không phụ thuộc công cụ.",
+    "Labels khác Tags: Tags có thể dùng trong điều kiện IAM/Org Policy; labels phục vụ billing/phân loại.",
+    "Custom constraint chỉ hỗ trợ các dịch vụ/tài nguyên được liệt kê trong tài liệu."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs SCC",
+      "differenceVi": "Org Policy chặn trước; SCC phát hiện sau."
+    },
+    {
+      "services": "Terraform validation vs Org Policy",
+      "differenceVi": "Validation phía client có thể bị vượt qua; Org Policy thực thi ở API."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'BLOCK' / 'preventively' / 'not just detect'.",
+    "eliminationKeywords": [
+      "detect/finding → loại",
+      "delete non-compliant → reactive, loại",
+      "Terraform precondition → có thể bypass"
+    ],
+    "traps": [
+      "Chọn Terraform vì đề nhắc Terraform"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn tài nguyên thiếu label",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Team tạo tài nguyên",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Custom Org Policy (CEL)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Có label cost-center?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Tạo thành công",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "API CREATE"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Creating and managing custom constraints",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/creating-managing-custom-constraints"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

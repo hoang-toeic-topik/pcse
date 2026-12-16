@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S4-377",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Build Timeout Security",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Build - Build Timeout' security implication?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Build timeout security: (1) Default Cloud Build timeout: 10 minutes per step, 60 minutes per build; (2) Set step-level timeouts: a 'run tests' step shouldn't take more than 5 minutes; (3) Malicious scenario: an attacker injects code into a dependency that mines cryptocurrency during the build — a strict timeout limits the mining duration and flags an anomaly; (4) Cost protection: runaway builds accumulate charges; (5) Alert on timed-out builds — they indicate something unexpected happening.\n\nElimination: A is wrong — build timeouts serve both security and operational purposes. C is wrong — timeouts fail the build but don't automatically delete artifacts that were already created. D is wrong — Secret Manager access is controlled by IAM, not timeouts.",
+  "options": {
+   "A": "Build timeouts have no security implications",
+   "B": "Setting appropriate build timeouts prevents runaway builds that could be caused by: infinite loops in build scripts, hung test suites, or malicious code that tries to mine cryptocurrency during a build — limiting the blast radius of a compromised build step",
+   "C": "Build timeouts automatically fail and delete all artifacts",
+   "D": "Timeouts prevent the build SA from accessing Secret Manager"
+  }
+ },
+ {
+  "id": "S4-378",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC - Attack Path Simulation Architecture",
+  "difficulty": "hard",
+  "question": "What is 'SCC - Asset Path' and how is it used in Attack Path Simulation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Attack Path Simulation asset path: (1) Entry point: publicly accessible VM with a known vulnerability; (2) Step 1: attacker exploits VM, gains access to its attached service account; (3) Step 2: service account has roles/bigquery.dataViewer on a dataset containing PII; (4) High-Value Resource: the BigQuery dataset with PII; (5) The attack path shows each hop and which vulnerability/misconfiguration enables it; (6) Fixing any node in the path breaks the attack chain. APS prioritizes findings that appear in multiple attack paths.\n\nElimination: A is wrong — SCC findings are stored in SCC's managed storage, not a user GCS path. C is wrong — project folder structure is the GCP resource hierarchy. D is wrong — attack paths include permissions, service accounts, and application vulnerabilities, not just network routes.",
+  "options": {
+   "A": "Asset Path is the GCS path where SCC findings are stored",
+   "B": "In Attack Path Simulation, an Asset Path represents the chain of resources and permissions an attacker would traverse to reach a High-Value Resource — visualizing how a public VM could pivot through service account permissions to reach a sensitive database",
+   "C": "Asset Path is the folder structure of GCP projects",
+   "D": "Asset Path only shows network routes between VMs"
+  }
+ },
+ {
+  "id": "S4-379",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Build Caching - Vulnerability Risk",
+  "difficulty": "hard",
+  "question": "What is the security significance of 'Container Image Layer Caching' in relation to vulnerability management?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Layer caching vulnerability risk: (1) Docker caches layers based on Dockerfile instruction hash; (2) 'RUN apt-get update && apt-get install -y openssl' — if cached, skips fetching today's patched openssl; (3) Container Analysis will detect old openssl CVE in cached layer; (4) Mitigation: --no-cache for security builds (forces fresh package fetch); alternatively, include a timestamp ARG to invalidate caches on schedule; (5) Remote Build Caches (Cloud Build or Artifact Registry) may have similar implications.\n\nElimination: A is wrong — caching can introduce stale vulnerable packages. C is wrong — Container Analysis scans the final image regardless of how layers were built. D is wrong — Binary Authorization enforces deployment policy; it has no relationship to layer caching.",
+  "options": {
+   "A": "Layer caching makes images more secure by default",
+   "B": "Cached layers from previous builds may contain outdated, vulnerable package versions — if a 'apt-get install' layer is cached, the build reuses old packages instead of fetching the latest patched versions; use --no-cache for security-critical builds or invalidate specific layers",
+   "C": "Layer caching prevents Container Analysis from scanning",
+   "D": "Layer caching is handled automatically by Binary Authorization"
+  }
+ },
+ {
+  "id": "S4-380",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Armor vs ETD - Defense in Depth",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Armor security policy' and how does it complement ETD for threat detection?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Layered defense with Cloud Armor + ETD: Cloud Armor: (1) Edge protection at Load Balancer; (2) WAF rules (OWASP Top 10, SQL injection, XSS); (3) DDoS protection; (4) Rate limiting; (5) Blocks attacks BEFORE they reach application code. ETD: (1) Post-perimeter detection; (2) Catches threats that Cloud Armor couldn't stop (zero-day exploits, insider threats, compromised credentials); (3) Analyzes logs from inside GCP; (4) Behavioral detection. Neither is sufficient alone — an attacker who bypasses Cloud Armor needs to be caught by ETD.\n\nElimination: A is wrong — they serve different security functions at different layers. C is wrong — ETD and Cloud Armor complement each other; neither replaces the other. D is wrong — ETD is a detection service; it doesn't manage Cloud Armor rules.",
+  "options": {
+   "A": "Cloud Armor and ETD are duplicate services",
+   "B": "Cloud Armor PREVENTS web application attacks (WAF rules, DDoS protection) at the edge BEFORE they reach GCP resources; ETD DETECTS threats that bypass edge controls by analyzing logs from INSIDE GCP — prevention at edge + detection inside = defense in depth",
+   "C": "Cloud Armor replaces ETD for all cloud security",
+   "D": "ETD controls Cloud Armor rules automatically"
+  }
+ },
+ {
+  "id": "S4-381",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Vulnerability Exception Management",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'Image Vulnerability Exceptions' in a Binary Authorization policy?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Vulnerability exception management: (1) Many CVEs have no fix available or are LOW severity; (2) If the attestation script blocks any CVE, builds could be permanently blocked; (3) Pattern: maintain an exception list (CVE-XXXX-YYYY: accepted, reason, expiry date, approver); (4) The attestation script checks: no CRITICAL/HIGH CVEs without exceptions; (5) Exceptions require: risk assessment, business justification, approver sign-off, expiry date (review annually); (6) Track exception aging — old exceptions need review as fixes become available.\n\nElimination: A is wrong — vulnerability exceptions don't disable scanning; they accept specific known findings. C is wrong — exceptions are managed by the customer's security team, not Google. D is wrong — expiry timelines are customer-defined; there's no automatic 90-day rule in GCP.",
+  "options": {
+   "A": "Vulnerability exceptions disable Container Analysis scanning",
+   "B": "Vulnerability exceptions allow images with known, accepted CVEs to be deployed when the vulnerability has been assessed as low-risk or has no available fix — the attestation script accepts these exceptions before creating the attestation, rather than failing the build indefinitely",
+   "C": "Vulnerability exceptions are granted by Google Support",
+   "D": "Vulnerability exceptions automatically expire after 90 days"
+  }
+ },
+ {
+  "id": "S4-382",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - _AllLogs View Access Control",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Logging - _AllLogs predefined view' and when should it be restricted?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "_AllLogs view access control: (1) Every Cloud Logging bucket has a predefined _AllLogs view showing all data; (2) If an aggregated bucket holds logs from 500 projects, anyone with access to _AllLogs sees everything; (3) Solution: create filtered views (project-specific, service-specific); (4) Grant roles/logging.viewer on the filtered view for each team; (5) Only the Security team and SOC should have access to _AllLogs view; (6) This enables multi-tenant log access without per-project bucket sprawl.\n\nElimination: A is wrong — _AllLogs shows ALL log types in the bucket, including audit logs, VPC Flow Logs, and application logs. C is wrong — _AllLogs shows raw log data; sensitive data filtering requires Dataflow/DLP transformation. D is wrong — every Cloud Logging bucket in any project has an _AllLogs view.",
+  "options": {
+   "A": "_AllLogs is a view that only shows application logs",
+   "B": "The _AllLogs view in a Cloud Logging bucket shows ALL log entries in that bucket without restriction — it should be restricted (via IAM on the view, not the whole bucket) for buckets shared across teams, so teams see only their relevant logs",
+   "C": "_AllLogs view automatically filters sensitive data",
+   "D": "_AllLogs view is only available in the Security Logging project"
+  }
+ },
+ {
+  "id": "S4-383",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Third-party CD Tools - GCP Security Integration",
+  "difficulty": "medium",
+  "question": "What is 'Harness' or 'Spinnaker' in the GCP CI/CD context and how do they relate to security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Third-party CD tools with GCP security: (1) Binary Authorization enforcement is at the GKE admission controller level — it doesn't care which tool sends the kubectl request; (2) Harness/Spinnaker: authenticate via Workload Identity Federation or service accounts; (3) They must deploy images that have been properly attested through the Cloud Build attestation pipeline; (4) Security team concern: ensure these tools authenticate with least-privilege service accounts; (5) The enforcement remains GCP-native (Binary Authorization, IAM) regardless of which CD tool is used.\n\nElimination: A is wrong — Harness and Spinnaker are third-party products, not GCP-native services. C is wrong — Binary Authorization enforcement is at the Kubernetes admission controller level and cannot be bypassed by any CD tool. D is wrong — these tools complement (not replace) Cloud Build in some organizations.",
+  "options": {
+   "A": "Harness and Spinnaker are GCP-native services",
+   "B": "Harness and Spinnaker are third-party continuous delivery platforms that integrate with GCP — they can deploy to GKE/Cloud Run while still enforcing Binary Authorization (the GKE admission controller checks attestations regardless of which CD tool triggers the deployment)",
+   "C": "Harness and Spinnaker bypass Binary Authorization",
+   "D": "These tools replace Cloud Build for all GCP deployments"
+  }
+ },
+ {
+  "id": "S4-384",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC ETD - BigQuery Data Exfiltration",
+  "difficulty": "hard",
+  "question": "What does 'ETD: Exfiltration: BigQuery Data Extraction' detect and what log sources does it analyze?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "BigQuery Exfiltration detection by ETD: (1) Data Access Logs (always on for BigQuery) provide: principal, job type, tables scanned, bytes billed; (2) Anomaly indicators: bytes_billed >> historical average, SELECT * on PII tables by non-data-team users, EXPORT DATA to external GCS bucket, CROSS JOIN without GROUP BY (data dump pattern); (3) Also covers: bigquery.jobs.create by unusual service accounts; (4) Insider threat: a data analyst suddenly querying 100x their usual volume; (5) Response: query Admin Activity Logs for the same principal to see what other actions they took.\n\nElimination: A is wrong — ETD analyzes log patterns; Sensitive Data Protection (DLP) scans actual table contents. C is wrong — ETD detects both insider and external attacker exfiltration. D is wrong — BigQuery exfiltration detection uses BigQuery Data Access Logs, not VPC Flow Logs.",
+  "options": {
+   "A": "ETD scans BigQuery table contents for sensitive data",
+   "B": "ETD analyzes BigQuery Data Access Logs for patterns indicating data exfiltration: large bytes_billed, queries to sensitive tables from unusual principals, frequent SELECT * queries, or data being exported to external GCS buckets outside the organization",
+   "C": "This finding only detects external attackers, not insiders",
+   "D": "ETD BigQuery detection requires enabling VPC Flow Logs"
+  }
+ },
+ {
+  "id": "S4-385",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Parallel Security Scanning",
+  "difficulty": "medium",
+  "question": "What is the purpose of 'Cloud Build - Steps Parallelization' from a security perspective?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Parallel security scanning in Cloud Build: (1) SAST analysis, secrets scanning, and SCA can run simultaneously (each analyzes different aspects); (2) In Cloud Build: use 'waitFor: ['-']' to run steps in parallel from the start; (3) Security benefit: faster pipeline = less developer friction = better adoption; (4) Caution: if parallel steps both write to the same /workspace file, race conditions can corrupt results or mask findings; (5) Best practice: parallel READ-ONLY steps (each scans but writes to different output files).\n\nElimination: A is wrong — parallel scanning maintains the same accuracy; it's the same scans running concurrently. C is wrong — step-level SA assignment is independent of parallelization. D is wrong — Binary Authorization checks happen at deployment time, not in the build pipeline.",
+  "options": {
+   "A": "Running steps in parallel makes security scans faster but reduces accuracy",
+   "B": "Some security scans (SAST, dependency scan, secrets scan) can run in parallel, reducing pipeline time without sacrificing coverage — but parallel steps sharing the same workspace must be carefully designed to avoid race conditions writing to the same output files",
+   "C": "Parallel steps automatically share service accounts",
+   "D": "Parallelization disables Binary Authorization checks"
+  }
+ },
+ {
+  "id": "S4-386",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Resource Types Filtering",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Logging - Resource Types' and why are they important for security log filtering?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Resource type filtering examples: (1) resource.type='gce_instance' — all VM logs across all projects; (2) resource.type='k8s_container' — all GKE container logs; (3) resource.type='gcs_bucket' AND protoPayload.methodName='storage.buckets.delete' — all bucket deletions; (4) resource.type='cloudsql_database' — all Cloud SQL events; (5) Combined with project filter: resource.type='k8s_cluster' AND resource.labels.project_id='prod-project'. Essential for creating targeted Log Sinks (e.g., route all GKE logs to one destination, all Cloud SQL logs to another).\n\nElimination: A is wrong — resource types identify the generating GCP service, not billing categories. C is wrong — resource types are present in ALL Cloud Logging log entries. D is wrong — resource.type is one of the most commonly used fields in Log Sink filter expressions.",
+  "options": {
+   "A": "Resource types identify the billing category of log entries",
+   "B": "Every log entry has a 'resource.type' field identifying the GCP service that generated it (gce_instance, gcs_bucket, k8s_container, cloud_run_revision, etc.) — enabling precise filtering to find logs from specific service types across many projects",
+   "C": "Resource types are only relevant for VPC Flow Logs",
+   "D": "Resource types cannot be used in Log Sink filters"
+  }
+ },
+ {
+  "id": "S4-387",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Software Supply Chain Security - GCP Services Overview",
+  "difficulty": "medium",
+  "question": "What is the 'Software Supply Chain Security Policy' concept and which GCP services implement it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Software Supply Chain Security in GCP is not one tool but an integrated set: (1) Source: branch protection, signed commits; (2) Build: Cloud Build (ephemeral), Workload Identity Federation (keyless auth), Secret Manager (no hardcoded credentials); (3) Artifact: Artifact Registry (controlled registry), Container Analysis (scan), immutable tags; (4) Deploy: Binary Authorization (enforce attestations), Cloud Build Provenance (SLSA compliance); (5) Runtime: Policy Controller (Kubernetes policies), Workload Identity (no SA keys), GKE Sandbox (isolation). Together these form a comprehensive supply chain security posture.\n\nElimination: A is wrong — there is no single 'Supply Chain Security' GCP service; it's a combination of many services. C is wrong — supply chain security applies to all software artifacts, not just open-source. D is wrong — supply chain security is a shared responsibility between security and DevOps teams (DevSecOps).",
+  "options": {
+   "A": "It is a single GCP service called 'Supply Chain Security'",
+   "B": "It is a holistic set of controls across the development lifecycle: Binary Authorization (enforce), Container Analysis (scan), Cloud Build Provenance (verify), Artifact Registry (store + scan), Secret Manager (protect credentials), Policy Controller (runtime), and Workload Identity (authenticate)",
+   "C": "Supply chain security only applies to open-source dependencies",
+   "D": "Supply chain security requires a separate security team distinct from DevOps"
+  }
+ },
+ {
+  "id": "S4-388",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Logging - Export Latency",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Logging - Export Latency' and why does it matter for security investigations?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Export latency in security investigations: (1) Cloud Logging ingests logs near-real-time; (2) Log Sink export to BigQuery: typically 1-5 minutes delay (data needs to be batched and written); (3) Log Sink to GCS: batched writes every few minutes or when buffer is full; (4) Log Sink to Pub/Sub: near-real-time (fastest option); (5) Investigation tip: for live incidents, use Cloud Logging console (direct bucket access) rather than waiting for BigQuery export. BigQuery is better for historical analysis of older incidents.\n\nElimination: A is wrong — log ingestion latency is typically sub-second; export latency is the subsequent delay to sink destinations. C is wrong — export latency affects real-time investigations, not just archival. D is wrong — export latency varies by destination type and volume; Pub/Sub is much faster than GCS.",
+  "options": {
+   "A": "Export latency is how long logs take to reach Cloud Logging from the source service",
+   "B": "Export latency is the delay between a log entry being generated and appearing in a Log Sink destination (BigQuery, GCS, Pub/Sub) — typically seconds to minutes; for security investigations, logs may not yet be in BigQuery when the analyst starts — check the Cloud Logging _Default bucket directly first",
+   "C": "Export latency is only relevant for compliance archival",
+   "D": "Export latency is fixed at exactly 5 minutes for all sinks"
+  }
+ },
+ {
+  "id": "S4-389",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Security - Read-only Root Filesystem",
+  "difficulty": "medium",
+  "question": "What is the purpose of 'read-only root filesystem' (readOnlyRootFilesystem: true) in container security?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "readOnlyRootFilesystem security: (1) Container's OS filesystem is mounted read-only; (2) Application can still write to: mounted volumes (emptyDir, PVC), tmpfs mounts; (3) Attack prevention: if an attacker exploits RCE vulnerability, they cannot: write malware to /tmp, modify /etc/passwd, install tools (apt-get), create backdoor scripts; (4) Enforcement: securityContext.readOnlyRootFilesystem: true; Pod Security Standards Restricted profile requires this; Gatekeeper constraint; (5) Combined with non-root user = very limited post-exploitation capability.\n\nElimination: A is wrong — containers can still write to explicitly mounted volumes and tmpfs; only the root OS filesystem is read-only. C is wrong — readOnlyRootFilesystem applies to any container image. D is wrong — this is about write protection, not encryption.",
+  "options": {
+   "A": "Read-only root filesystem prevents containers from using any storage",
+   "B": "A read-only root filesystem prevents container processes from writing to the container's own filesystem — if an attacker exploits the app, they cannot write backdoors, drop malware, or modify binaries inside the container's OS filesystem",
+   "C": "Read-only root filesystem is only for Distroless containers",
+   "D": "readOnlyRootFilesystem: true encrypts the container filesystem"
+  }
+ },
+ {
+  "id": "S4-390",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "SCC Standard Limitations vs Premium",
+  "difficulty": "medium",
+  "question": "What is the 'SCC Standard tier' limitation compared to Premium for detecting active threats?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Standard tier limitation: SHA detects: public bucket, open firewall, missing MFA, weak service account, outdated GKE version — all CONFIGURATION-BASED findings found by scanning resource state. What Standard CANNOT detect: VM communicating with C2 server RIGHT NOW, service account key used from suspicious geography, cryptomining in progress, data exfiltration happening via BigQuery. These require BEHAVIORAL analysis of real-time log streams (ETD = Premium). Organizations with compliance requirements for active threat detection MUST use Premium.\n\nElimination: A is wrong — Standard detects misconfigurations via SHA; it just can't detect active behavioral threats. C is wrong — SHA runs continuously and finds misconfigurations as soon as they appear; there's no 24-hour delay. D is wrong — SCC is available in all GCP regions.",
+  "options": {
+   "A": "Standard tier cannot detect any threats",
+   "B": "SCC Standard (SHA + Web Security Scanner) only detects STATIC misconfigurations — it cannot detect ACTIVE threats happening in real-time (cryptomining, compromised accounts, data exfiltration) that require log analysis. ETD (Premium) provides behavioral threat detection",
+   "C": "Standard tier has a 24-hour detection delay",
+   "D": "Standard tier only works in the us-central1 region"
+  }
+ },
+ {
+  "id": "S4-391",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Configuration Source Security",
+  "difficulty": "hard",
+  "question": "What is the purpose of 'Cloud Build - Build Configuration from Repository' versus 'Inline build configuration'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Build configuration security comparison: Repository config (cloudbuild.yaml): (1) Version-controlled in Git; (2) Goes through PR review; (3) Audit trail of all changes; (4) Must have branch protection to prevent unauthorized modification. Inline trigger config: (1) Only visible to those with trigger admin access; (2) Changes not subject to code review; (3) Harder to audit changes over time; (4) May be appropriate for sensitive triggers that shouldn't expose pipeline internals in the repo. Best practice: use repository config with strong branch protection for reproducibility and auditability.\n\nElimination: A is wrong — inline config avoids code review; repository config is more auditable. C is wrong — neither automatically prevents malicious steps; both require careful review. D is wrong — repository config works with any supported source (GitHub, GitLab, Cloud Source Repositories).",
+  "options": {
+   "A": "Inline configuration is always more secure",
+   "B": "Build configuration from repository (cloudbuild.yaml in source) is more secure because it goes through code review like application code — inline configuration in the trigger is harder to review and track. However, repository config can be tampered if branch protection is weak",
+   "C": "Inline configuration prevents malicious build steps",
+   "D": "Build configuration from repository is only for GitHub integrations"
+  }
+ },
+ {
+  "id": "S4-392",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Monitoring - Uptime Checks Security",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Monitoring - Uptime Checks' security relevance?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Uptime checks security applications: (1) DDoS detection: service becomes unreachable → uptime check fails → alert triggered; (2) Certificate expiry: uptime checks validate TLS certificates — alert 30 days before expiry (prevention of certificate-related security risks); (3) Service integrity: verify expected response codes and body content; (4) DNS hijacking detection: uptime check from multiple regions detecting unexpected responses; (5) Incident detection: sudden uptime check failure may indicate: attack, misconfiguration, or infrastructure failure requiring security investigation.\n\nElimination: A is wrong — uptime checks provide security signals (DDoS, cert expiry, outage detection). C is wrong — uptime checks verify application reachability; VPC Flow Logs capture network traffic details. D is wrong — uptime checks work for internal services (via VPC) and external services.",
+  "options": {
+   "A": "Uptime checks have no security relevance",
+   "B": "Uptime checks verify that services are reachable and responding correctly — from a security perspective: detecting unexpected service downtime (possibly caused by DDoS or security incident), verifying that SSL certificates are valid and not expired, and confirming services respond on expected ports",
+   "C": "Uptime checks replace VPC Flow Logs for connectivity monitoring",
+   "D": "Uptime checks only work for external public-facing services"
+  }
+ },
+ {
+  "id": "S4-393",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Terraform Module Supply Chain Security",
+  "difficulty": "expert",
+  "question": "What is 'Supply Chain Security for Terraform Modules' and how is it enforced?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Terraform module supply chain: (1) Module sources: use verified, pinned versions (source='hashicorp/vpc/google' version='~>3.0'); (2) Version pinning: ref tags or version constraints prevent pulling untested/malicious updates; (3) Private registry: mirror approved modules in your own Artifact Registry (coming for Terraform); (4) Scanning: tfsec/Checkov can scan module code for misconfigurations before use; (5) Dependency confusion: similar to package managers, a malicious public module could override an internal one if module sources are ambiguous.\n\nElimination: A is wrong — Container Analysis scans container images; Terraform module scanning uses IaC-specific tools (tfsec, Checkov). C is wrong — Binary Authorization is for container deployments; Terraform modules are configuration code. D is wrong — public modules can be compromised or contain security issues; all sources should be verified.",
+  "options": {
+   "A": "Terraform modules are automatically scanned by Container Analysis",
+   "B": "Terraform modules (reusable infrastructure components) should be sourced from trusted registries (Terraform Registry, private Artifact Registry), pinned to specific versions/digests, and scanned with tfsec/Checkov before use — preventing malicious module substitution",
+   "C": "Terraform module security requires Binary Authorization",
+   "D": "Only internal modules need security verification; public modules are trusted"
+  }
+ },
+ {
+  "id": "S4-394",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Compliance - PCI-DSS Logging Requirements",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Logging - Compliance Report Generation' and how does it support PCI-DSS audits?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCI-DSS compliance with GCP logging: (1) Requirement 10: log all access to CHD (cardholder data), admin actions, failures — use Admin Activity + Data Access + VPC Flow Logs; (2) Requirement 10.7: log retention for at least 1 year, 3 months immediately accessible — GCS Archive (1 year) + BigQuery (3 months hot); (3) Requirement 10.6: review logs daily — use SCC Notification Config + ETD for automated anomaly detection; (4) Bucket Lock: WORM ensures tamper-proof logs (PCI 10.5); (5) SCC Compliance Monitoring: downloadable PCI-DSS compliance reports.\n\nElimination: A is wrong — compliance reports are not automatic; they require proper log enablement and configuration. C is wrong — PCI-DSS requires both access logs and network activity logs. D is wrong — GCP's native tools (SCC, Cloud Logging) provide sufficient compliance evidence without mandatory third-party tools.",
+  "options": {
+   "A": "Cloud Logging automatically generates PCI-DSS reports",
+   "B": "For PCI-DSS: export Admin Activity Logs, Data Access Logs for cardholder data environments, and VPC Flow Logs to immutable storage; use SCC Compliance Monitoring to generate PCI-DSS control assessment reports; provide auditors access to the Security Logging project's BigQuery for evidence queries",
+   "C": "PCI-DSS compliance reporting only requires Network logs",
+   "D": "Compliance reports require a third-party auditing tool always"
+  }
+ },
+ {
+  "id": "S4-395",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "GKE Shielded Nodes",
+  "difficulty": "medium",
+  "question": "What is the 'GKE - Shielded Nodes' feature and how does it differ from Shielded VMs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GKE Shielded Nodes: (1) Enabled per node pool: --shielded-secure-boot, --shielded-vtpm, --shielded-integrity-monitoring; (2) Node identity: vTPM provides cryptographic node identity that GKE control plane verifies (mitigates node impersonation attacks); (3) Secure Boot: prevents loading untrusted kernel modules; (4) Integrity Monitoring: detects unauthorized changes to node boot sequence; (5) Security benefit: if an attacker compromises a node and tries to persist via boot-level malware, Shielded Nodes detect and prevent this; (6) GKE Autopilot enables Shielded Nodes by default.\n\nElimination: A is wrong — Shielded Nodes provide boot integrity protection, not just storage encryption. C is wrong — Shielded Nodes are available on all GKE release channels. D is wrong — Shielded Nodes don't limit node customization options.",
+  "options": {
+   "A": "Shielded Nodes are GKE nodes with extra storage encryption",
+   "B": "GKE Shielded Nodes apply Shielded VM technology (Secure Boot, vTPM, Integrity Monitoring) to GKE node VMs specifically — ensuring GKE nodes cannot be compromised at the boot level even if an attacker gains access to the underlying infrastructure",
+   "C": "Shielded Nodes are only available on the Rapid Release Channel",
+   "D": "Shielded Nodes disable all node-level customizations"
+  }
+ },
+ {
+  "id": "S4-396",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Cloud Monitoring - Security Custom Metrics",
+  "difficulty": "medium",
+  "question": "What is 'Cloud Monitoring - Custom Metrics' and how can they support security monitoring?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security custom metrics examples: (1) Log-Based Metric: count of 'Authentication Failed' log entries/min → Cloud Monitoring alert if > 100/min (brute force detection); (2) Log-Based Metric: count of IAM policy changes/hour → alert on unusual spikes; (3) API write: a Cloud Function resolving SCC findings writes the resolution_time_minutes metric → track mean time to remediate; (4) Distribution metric: distribution of BigQuery bytes_billed → detect anomalous data query volumes. Custom metrics make security KPIs visible in Cloud Monitoring dashboards.\n\nElimination: A is wrong — custom metrics can track any quantifiable event, including security-specific events. C is wrong — custom metrics are available in standard Cloud Monitoring. D is wrong — custom metrics can absolutely be used in Cloud Monitoring Alert Policies.",
+  "options": {
+   "A": "Custom metrics are only for application performance monitoring",
+   "B": "Security teams can create custom metrics from Log-Based Metrics (counting specific security events) or direct API writes — enabling: tracking number of failed login attempts/minute, counting firewall rule changes per hour, measuring time-to-remediation for SCC findings",
+   "C": "Custom metrics require Cloud Monitoring Premium",
+   "D": "Custom metrics cannot trigger alerting policies"
+  }
+ },
+ {
+  "id": "S4-397",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Supply Chain Integrity - Deployment Verification",
+  "difficulty": "hard",
+  "question": "What is the security concept behind 'Supply Chain Integrity Verification at Deployment'?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Supply chain integrity at deployment: (1) The image digest ties together all evidence: the exact bytes of the image; (2) Attestations signed over the image digest prove: scan passed (no critical CVEs), build provenance (built from specific commit), approval (human sign-off); (3) Binary Authorization verifies ALL required attestations are present and signatures are valid; (4) If ANY step was tampered with (malicious injection between build and registry), the digest would change and attestations would not match; (5) This is why digests > tags: digests are the cryptographic binding of the integrity chain.\n\nElimination: A is wrong — supply chain integrity is about software artifact provenance, not physical security. C is wrong — supply chain integrity verification covers all attestation types including build provenance, not just vulnerability scans. D is wrong — Binary Authorization verifies every deployment, not just the first one.",
+  "options": {
+   "A": "Verifying the deployment environment is physically secure",
+   "B": "At deployment time, the admission controller verifies that the artifact being deployed has an unbroken, cryptographically verified chain from source code through all pipeline stages — ensuring the production artifact is exactly what was built and approved, with no tampering in between",
+   "C": "Supply chain verification only checks vulnerability scan results",
+   "D": "Verification happens only during the first deployment of an image"
+  }
+ },
+ {
+  "id": "S4-398",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "Shared Responsibility - Logging and Monitoring",
+  "difficulty": "medium",
+  "question": "What is 'Google Cloud's Shared Responsibility Model' for logging and monitoring?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shared Responsibility for logging/monitoring: Google's responsibility: (1) Always-on Admin Activity Logs (cannot be disabled); (2) SCC SHA scanning infrastructure; (3) ETD threat intelligence and detection logic; (4) Underlying infrastructure security logs; (5) Access Transparency logs. Customer's responsibility: (1) Enabling Data Access Logs for sensitive services; (2) Enabling VPC Flow Logs on relevant subnets; (3) Configuring Log Sinks to appropriate destinations; (4) Setting up SCC Notification Configs; (5) Creating Log-Based Alerts; (6) Reviewing and responding to findings; (7) Log retention policies.\n\nElimination: A is wrong — customers must configure appropriate logging (Data Access Logs, VPC Flow Logs, etc.); Google doesn't do this for you. C is wrong — Google provides and maintains Cloud Logging, SCC, and ETD infrastructure. D is wrong — shared responsibility is about roles, not data volume splitting.",
+  "options": {
+   "A": "Google manages all logging and monitoring for customers",
+   "B": "Google manages: underlying infrastructure logging (hardware, hypervisor, network fabric), GCP service availability, and provides tools (Cloud Logging, SCC, ETD); Customer manages: enabling appropriate log types, routing logs to secure destinations, configuring detection rules, and responding to alerts",
+   "C": "Customers manage everything; Google provides no logging infrastructure",
+   "D": "Shared responsibility means splitting log volume 50/50"
+  }
+ },
+ {
+  "id": "S4-399",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Cloud Build - Private Worker Pool Security",
+  "difficulty": "hard",
+  "question": "What is 'Cloud Build - Private Worker Pools with VPC Peering' security benefit?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Private Worker Pool security benefits: (1) Network isolation: build workers connect to customer VPC via VPC peering; (2) Access private resources: pull base images from private Artifact Registry, access internal package mirrors, query internal configuration services; (3) No internet exposure: build workers don't need public IPs; (4) Consistent network controls: organization's firewall policies (VPC firewall rules) apply to build workers; (5) Compliance: builds that handle sensitive code or credentials stay in controlled network environment; (6) Required for: builds accessing resources only accessible via VPN/on-premises.\n\nElimination: A is wrong — encryption is handled by TLS and CMEK; Private Worker Pools are about network isolation. C is wrong — Binary Authorization is configured separately; it's not automatically enabled by Private Worker Pools. D is wrong — public (default) pools are appropriate for many builds; Private Pools are needed when builds must access private resources.",
+  "options": {
+   "A": "Private Worker Pools encrypt all build artifacts",
+   "B": "Private Worker Pools peer to the customer's VPC — builds can access internal resources (private Artifact Registry, internal PyPI mirrors, VPN-connected on-premises systems) without internet exposure, and build traffic stays within Google's network",
+   "C": "Private Worker Pools automatically enable Binary Authorization",
+   "D": "Private Worker Pools are required for all production builds"
+  }
+ },
+ {
+  "id": "S4-400",
+  "domain": "4",
+  "subdomain": "4.2",
+  "sourceTopic": "PCSE Exam Scenario - Multi-requirement Solution",
+  "difficulty": "hard",
+  "question": "A PCSE exam scenario: Your organization is deploying a financial application to GKE. You must ensure: (1) only vulnerability-scanned images deploy, (2) the security team approves production deployments, (3) all audit events are retained for 7 years, (4) active threats are detected in real-time. Which combination of GCP services satisfies ALL four requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Requirement mapping: (1) Only scanned images deploy: Container Analysis scan → Attestor creates 'scan-passed' attestation → Binary Authorization requires this attestation; (2) Security team approval: second Attestor ('security-approval') that security team must sign; Binary Authorization requires BOTH attestations; (3) 7-year retention: Aggregated Org-level Log Sink → GCS Archive storage class + Bucket Lock (locked retention policy, 7 years); (4) Real-time threat detection: SCC Premium ETD analyzes log streams for cryptomining, unusual geography, data exfiltration. All four requirements are satisfied by this combination.\n\nElimination: A is wrong — Container Analysis + Cloud Logging don't enforce deployment control or provide real-time threat detection. C is wrong — VM Manager is for VMs, not containers; SCC Standard lacks ETD for real-time detection. D is wrong — Cloud Armor is for web WAF; BigQuery is analytics storage; this combination misses deployment control and compliance retention.",
+  "options": {
+   "A": "Container Analysis + Cloud Logging only",
+   "B": "Container Analysis (scan) + Binary Authorization with two attestors (scan + security-approval) + Aggregated Log Sink to locked GCS Archive (7yr retention) + SCC Premium ETD (real-time threat detection)",
+   "C": "VM Manager + SCC Standard + VPC Flow Logs only",
+   "D": "Cloud Armor + BigQuery + Cloud Monitoring only"
+  }
+ },
+ {
+  "id": "S4-401",
+  "domain": "4",
+  "subdomain": "4.1",
+  "sourceTopic": "Container Tags - Production Security",
+  "difficulty": "easy",
+  "question": "What is the security implication of using 'latest' tag for container images in production Kubernetes deployments?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "'latest' tag risks: (1) Unpredictable: different pod replicas may run different images if 'latest' changed between their starts; (2) Attack vector: if attacker pushes a compromised image as 'latest', all pods restarted after that point pull the malicious image; (3) Binary Authorization: works with digests not tags — you must reference by digest to link to an attestation; (4) Best practice: pin to specific version tag or SHA256 digest in all Kubernetes manifests; (5) CI/CD: build system tags with semantic versions AND pushes attestation for the specific digest.\n\nElimination: A is wrong — 'latest' provides no security benefit and significant risk. C is wrong — Kubernetes uses 'latest' as specified; imagePullPolicy affects whether it re-pulls. D is wrong — Container Analysis scans by registry/digest regardless of tag name.",
+  "options": {
+   "A": "The latest tag is more secure because it always has the newest patches",
+   "B": "Using 'latest' means the image pulled may change between pod restarts (whatever is latest in the registry at that time) — a compromised image pushed as 'latest' could be pulled automatically; always use specific version tags or digests in production",
+   "C": "Kubernetes ignores the latest tag in production",
+   "D": "The latest tag prevents container image scanning"
+  }
+ }
+]

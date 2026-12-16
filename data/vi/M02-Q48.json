@@ -1,0 +1,149 @@
+{
+  "id": "M02-Q48",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn dùng Cloud Logging để phát hiện khi bất kỳ người dùng nào trong tổ chức chạy lệnh 'gsutil rm -r gs://production-bucket' (xoá toàn bộ object trong bucket GCS production). Họ muốn có cảnh báo trong vòng 2 phút. Tổ hợp nào đạt được điều này? (Chọn 2)",
+  "questionAnalysisVi": {
+    "problem": "Phát hiện việc xoá hàng loạt object trong bucket production và cảnh báo nhanh trong 2 phút.",
+    "constraints": [
+      "Dùng Cloud Logging làm nguồn phát hiện",
+      "Cảnh báo trong vòng 2 phút",
+      "Chỉ áp dụng cho production-bucket",
+      "Chọn đúng 2 đáp án"
+    ],
+    "testedKnowledge": "Data Access audit logs (DATA_WRITE) cho Cloud Storage, log-based metric và Cloud Monitoring alerting policy."
+  },
+  "keywords": [
+    {
+      "term": "Cloud Logging",
+      "noteVi": "→ log-based metric từ audit log"
+    },
+    {
+      "term": "deleting all objects",
+      "noteVi": "→ storage.objects.delete, cần bật Data Access logs"
+    },
+    {
+      "term": "alert within 2 minutes",
+      "noteVi": "→ Cloud Monitoring alerting policy"
+    },
+    {
+      "term": "Choose 2",
+      "noteVi": "→ một bước tạo metric, một bước tạo alert"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "`storage.objects.delete` được ghi trong Data Access audit logs (phải bật DATA_WRITE cho Cloud Storage). Log-based metric lọc theo method và tên bucket production tạo ra bộ đếm gần thời gian thực — nguồn dữ liệu cho cảnh báo.",
+      "whenToUse": "Dùng log-based metric khi muốn biến một loại sự kiện trong log thành số liệu để đếm, vẽ biểu đồ và cảnh báo."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Alerting policy trong Cloud Monitoring trên metric ở A kích hoạt khi số lượt xoá vượt ngưỡng và gửi thông báo qua email/PagerDuty. Cửa sổ đánh giá có thể ngắn tới 1 phút nên đáp ứng yêu cầu 2 phút. A và B kết hợp thành giải pháp hoàn chỉnh.",
+      "whenToUse": "Dùng khi cần thông báo dựa trên ngưỡng của một metric; với sự kiện đơn lẻ cũng có thể dùng log-based alert trực tiếp."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Flow Logs chỉ ghi metadata kết nối mạng (IP, port, bytes) từ VM, không thấy được lời gọi API Cloud Storage hay nội dung thao tác xoá object. Không thể phát hiện chính xác hành động xoá.",
+      "whenToUse": "VPC Flow Logs phù hợp để điều tra lưu lượng mạng bất thường, ví dụ VM kết nối tới IP đáng ngờ hoặc phân tích exfiltration qua mạng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Event Threat Detection không có detector chuyên biệt bắt mọi lần xoá hàng loạt bởi người dùng hợp lệ; nó tập trung vào hành vi đe doạ, và không cấu hình được ngưỡng theo bucket cụ thể. Giải pháp A+B chính xác và tuỳ biến hơn.",
+      "whenToUse": "SCC ETD phù hợp để phát hiện mối đe doạ đã biết như exfiltration dữ liệu BigQuery, IAM anomalous grant hoặc malware mà không cần tự viết rule."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Thao tác đọc/ghi object Cloud Storage nằm trong **Data Access audit logs**, mặc định TẮT, cần bật DATA_WRITE/DATA_READ.",
+    "**Log-based metric** (counter) + **alerting policy** = mẫu cảnh báo chuẩn dựa trên log.",
+    "Log-based alert (log match condition) là lựa chọn khác để cảnh báo trên từng log entry.",
+    "`gsutil` đang được thay bằng `gcloud storage`; cả hai đều gọi cùng API nên audit log giống nhau."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Admin Activity vs Data Access audit logs",
+      "differenceVi": "Admin Activity ghi thay đổi cấu hình (luôn bật); Data Access ghi đọc/ghi dữ liệu như xoá object (phải bật)."
+    },
+    {
+      "services": "Log-based metric vs log-based alert",
+      "differenceVi": "Metric đếm và cảnh báo theo ngưỡng; log-based alert gửi thông báo ngay khi có log entry khớp."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Cần cảnh báo khi có hành động cụ thể trong log → log-based metric + alerting policy.",
+    "eliminationKeywords": [
+      "VPC Flow Logs → loại vì không thấy lời gọi API",
+      "ETD tự động → loại khi cần ngưỡng tuỳ biến"
+    ],
+    "traps": [
+      "Quên rằng xoá object cần Data Access logs",
+      "Chọn SCC vì nghe như giải pháp bảo mật 'tự động'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cảnh báo xoá hàng loạt object",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng chạy gsutil rm -r",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Data Access audit log",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Log-based metric (objects.delete)",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Alerting policy vượt ngưỡng?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Thông báo team bảo mật",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "storage.objects.delete"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Log-based metrics overview",
+      "url": "https://cloud.google.com/logging/docs/logs-based-metrics"
+    },
+    {
+      "title": "Cloud Storage audit logging",
+      "url": "https://cloud.google.com/storage/docs/audit-logging"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án A+B đúng. Ghi chú: gsutil đang được khuyến nghị thay bằng gcloud storage, nhưng không ảnh hưởng tới đáp án."
+  }
+}

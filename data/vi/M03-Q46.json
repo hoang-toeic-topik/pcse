@@ -1,0 +1,141 @@
+{
+  "id": "M03-Q46",
+  "subdomain": "2.3",
+  "topic": "Private Google Access & Private Service Connect",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Private Service Connect (PSC) để cung cấp một ứng dụng nội bộ chạy trong một project GCP (producer project) cho các consumer ở những project GCP khác, mà không dùng VPC Peering. Nhóm của consumer project báo rằng họ có thể tới được PSC endpoint nhưng không kết nối được ứng dụng — họ nhận lỗi TCP connection refused. Ứng dụng trong producer project đang chạy và healthy. Nguyên nhân KHẢ DĨ NHẤT là gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định vì sao consumer tạo được PSC endpoint nhưng kết nối TCP bị từ chối dù backend healthy.",
+    "constraints": [
+      "Không dùng VPC Peering",
+      "Endpoint tồn tại nhưng kết nối bị refused",
+      "Ứng dụng producer healthy"
+    ],
+    "testedKnowledge": "Cơ chế chấp nhận kết nối (connection preference, accept list) của PSC service attachment."
+  },
+  "keywords": [
+    {
+      "term": "Private Service Connect",
+      "noteVi": "→ mô hình producer/consumer qua service attachment"
+    },
+    {
+      "term": "without using VPC Peering",
+      "noteVi": "→ loại đáp án yêu cầu peering"
+    },
+    {
+      "term": "connection refused",
+      "noteVi": "→ kết nối PSC chưa được thiết lập (pending/rejected)"
+    },
+    {
+      "term": "running and healthy",
+      "noteVi": "→ loại nguyên nhân phía backend"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Nếu URI service attachment sai, việc tạo forwarding rule thường thất bại hoặc kết nối không bao giờ trỏ tới producer; đề cho biết endpoint đã tạo được và tiếp cận được, nên đây không phải nguyên nhân khả dĩ nhất.",
+      "whenToUse": "Là nguyên nhân hợp lý khi consumer không tạo được endpoint hoặc endpoint trỏ sang dịch vụ khác do sao chép nhầm URI."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Khi service attachment dùng chế độ chấp nhận thủ công (ACCEPT_MANUAL), kết nối của consumer ở trạng thái PENDING cho tới khi producer thêm project consumer vào accept list. Endpoint vẫn tồn tại nhưng lưu lượng không được chuyển tới backend, gây lỗi kết nối dù ứng dụng healthy.",
+      "whenToUse": "Đúng nhất khi endpoint đã tạo nhưng trạng thái kết nối PSC là Pending/Rejected; producer cần duyệt project consumer."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Service attachment của PSC trỏ tới forwarding rule của internal load balancer có backend service; đề nói ứng dụng chạy healthy, không có dấu hiệu cấu hình load balancer thiếu backend.",
+      "whenToUse": "Là nguyên nhân khi producer mới dựng load balancer chưa gắn backend hoặc health check thất bại."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "PSC được thiết kế để hoạt động **không cần** VPC Peering; yêu cầu peering mâu thuẫn với chính mục đích của PSC và với ràng buộc của đề.",
+      "whenToUse": "Peering chỉ cần khi chọn mô hình kết nối VPC-to-VPC truyền thống thay vì PSC, chấp nhận lộ toàn bộ dải mạng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "PSC service attachment có connection preference: **ACCEPT_AUTOMATIC** hoặc **ACCEPT_MANUAL** (accept/reject list theo project hoặc network).",
+    "Trạng thái kết nối của endpoint: Accepted, Pending, Rejected, Closed — kiểm tra bằng `gcloud compute forwarding-rules describe`.",
+    "PSC không yêu cầu VPC Peering và không cần dải IP không chồng lấn.",
+    "Producer cần subnet NAT dành riêng cho PSC (purpose PRIVATE_SERVICE_CONNECT)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Private Service Connect vs VPC Peering",
+      "differenceVi": "PSC chỉ phơi bày một dịch vụ cụ thể qua endpoint; Peering nối toàn bộ dải mạng hai VPC."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "PSC + endpoint tạo được + không kết nối được + backend healthy → kiểm tra việc producer chấp nhận kết nối.",
+    "eliminationKeywords": [
+      "VPC Peering must also → loại vì PSC không cần peering",
+      "healthy → loại nguyên nhân backend"
+    ],
+    "traps": [
+      "Nghĩ phải bật peering",
+      "Đổ lỗi cho firewall/backend khi đề đã nói healthy"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kết nối PSC cần producer chấp nhận",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Consumer endpoint",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Service attachment",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Producer đã chấp nhận?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Ứng dụng nội bộ (ILB)",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Pending: kết nối bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "yêu cầu kết nối"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Private Service Connect overview",
+      "url": "https://cloud.google.com/vpc/docs/private-service-connect"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án đúng khi service attachment dùng chế độ chấp nhận thủ công; nếu dùng ACCEPT_AUTOMATIC thì sẽ không có bước duyệt."
+  }
+}

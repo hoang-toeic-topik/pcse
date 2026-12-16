@@ -1,0 +1,479 @@
+[
+ {
+  "id": "M09-Q43",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company has deployed a new Cloud Run revision. Within minutes, SCC Event Threat Detection generates a 'Malware: Cryptomining Bad Domain' finding — the Cloud Run service is making DNS lookups to known cryptomining pool domains. The security team needs to respond. What does this finding indicate and what are the appropriate response actions?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: SCC's Event Threat Detection 'Malware: Cryptomining Bad Domain' finding is triggered when GCP detects DNS queries (via Cloud DNS logs or network activity logs) from a resource to domains known to be associated with cryptomining pools (based on Google's threat intelligence). For Cloud Run: (1) Cloud Run containers CAN make outbound DNS queries if they have VPC connectivity or use default internet egress. (2) The finding indicates the CONTAINER IMAGE likely contains a cryptominer (either injected during build via supply chain attack, or the image intentionally contains one). (3) RESPONSE PRIORITY: immediate containment (route 0% traffic to stop active mining), then forensic investigation (analyze image, trace supply chain), then remediation (clean image deployment), then prevention (Binary Authorization deny list, image scanning). A is wrong: Cloud Run containers absolutely CAN make DNS queries — they have internet egress by default. C is wrong: DNS lookups to cryptomining pool domains are NOT normal — this is a clear indicator of compromise. D is wrong: 'max-instances=0' is not a valid Cloud Run configuration for stopping traffic — traffic splitting (0% to compromised revision) is the correct mechanism.",
+  "options": {
+   "A": "This is a false positive — Cloud Run services cannot make DNS lookups to external domains.",
+   "B": "The 'Malware: Cryptomining Bad Domain' ETD finding indicates that the Cloud Run service's outbound DNS queries matched known cryptomining pool domain names in GCP's threat intelligence feeds. This strongly suggests the container image contains malware (a cryptominer). Response: (1) IMMEDIATE: route 0% traffic to the compromised revision using Cloud Run traffic splitting — stop new requests. (2) INVESTIGATION: pull the container image from Artifact Registry and run malware scanning (e.g., in an isolated environment). Check the CI/CD pipeline that built the image for supply chain compromise. Review git history for the image for unauthorized changes. (3) REMEDIATE: deploy a clean image. (4) PREVENT: add the malicious image digest to Binary Authorization's denied list. Enable Artifact Registry continuous scanning. Review CI/CD pipeline security.",
+   "C": "DNS lookups to cryptomining domains are normal for Cloud Run services making external API calls — acknowledge and dismiss the finding.",
+   "D": "Scale down Cloud Run to 0 instances by reducing max-instances to 0 and wait for further investigation before any other action."
+  }
+ },
+ {
+  "id": "M09-Q44",
+  "domain": "4",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a complex GCP environment with 500+ projects. The security team wants to implement a 'configuration drift detection' program: any change to the security-critical configuration of GCP resources (VPC firewall rules, GCS bucket IAM policies, Cloud SQL public IP settings) should be detected within 5 minutes and compared against a known-good baseline stored in Cloud Asset Inventory snapshots. Deviations from baseline must trigger an alert. Which architecture implements this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Asset Inventory real-time feeds are the correct mechanism for near-real-time configuration change detection: (1) CAI FEEDS: a feed configured at the ORG level with specific asset type filters (compute.googleapis.com/Firewall, storage.googleapis.com/Bucket, sqladmin.googleapis.com/Instance) receives change notifications for ALL matching resources across ALL 500 projects automatically — no per-project setup needed. (2) REAL-TIME: feed notifications arrive in Pub/Sub within seconds of a resource change — well within the 5-minute requirement. (3) BASELINE COMPARISON: periodic CAI exports (e.g., daily) to BigQuery create baseline snapshots. The Cloud Function queries BigQuery for the asset's last known-good state and compares it to the real-time change notification. (4) ALERTING: deviations trigger Cloud Monitoring custom metrics, PagerDuty, Slack, or email alerts. A is wrong: Polling with Cloud Scheduler every 5 minutes introduces up to 5-minute detection delay AND generates large exports repeatedly — inefficient compared to real-time feeds. C is wrong: SCC Security Health Analytics detects SECURITY MISCONFIGURATIONS against best practices — it doesn't perform baseline comparison against a customer-defined known-good state. D is wrong: Cloud Monitoring doesn't have a generic 'resource configuration changed' metric covering arbitrary GCP resource types — this would require custom metric instrumentation.",
+  "options": {
+   "A": "Run 'gcloud asset export' every 5 minutes via Cloud Scheduler — compare exports to detect drift.",
+   "B": "Use Cloud Asset Inventory (CAI) real-time feeds: configure CAI feeds for specific asset types (compute.firewalls, storage.buckets, sqladmin.instances) at the organization level. CAI pushes change notifications to a Pub/Sub topic in near real-time (within seconds of resource changes). A Cloud Function subscribed to the topic: (1) receives the changed asset's new state, (2) compares it against the baseline snapshot stored in a BigQuery table (populated by periodic CAI exports), (3) if the new state deviates from baseline, publishes an alert to Cloud Monitoring or sends to the security team's incident channel within seconds of the change.",
+   "C": "Enable SCC Security Health Analytics — it automatically detects all configuration changes and compares to baseline.",
+   "D": "Use Cloud Monitoring to alert on the 'resource configuration changed' metric across all 500 projects."
+  }
+ },
+ {
+  "id": "M09-Q45",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is preparing for a SOC 2 Type II audit covering the Availability Trust Service Criteria (TSC). The auditor asks for evidence of controls satisfying CC7.5: 'The entity responds to identified security incidents by: executing a defined incident response program.' The company uses GCP. Which combination of GCP capabilities and artifacts provides evidence for CC7.5?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: SOC 2 CC7.5 requires evidence that security incidents are responded to according to a defined program. The evidence package maps technical GCP capabilities to the criteria's requirements: (1) DETECTION: SCC findings demonstrate that the monitoring system detected security events — the findings record includes detection timestamp, finding type, resource affected, and severity. (2) DEFINED PROCESS: the incident response runbook documents the defined procedure — this is the 'defined' part of 'defined incident response program.' (3) EXECUTION: Cloud Audit Logs provide irrefutable evidence of WHAT was done in response (which APIs were called, when, by whom) — this is evidence that the defined process was EXECUTED. (4) LEARNING: postmortem documentation shows the program includes improvement cycles. SOC 2 Type II auditors evaluate OVER TIME (typically 6-12 months) — they want to see incidents that were detected AND responded to consistently according to the defined program. A is wrong: CC7.5 is BOTH procedural AND technical — auditors examine technical evidence that responses actually occurred. C is wrong: Alert configuration shows detection capability but doesn't demonstrate incident response program execution. D is wrong: Acknowledging security bulletins demonstrates awareness but not active incident response program execution.",
+  "options": {
+   "A": "Evidence for CC7.5 is purely procedural — GCP technical capabilities are not relevant to incident response criteria.",
+   "B": "CC7.5 evidence should demonstrate a defined, executed incident response program. GCP-specific evidence: (1) SCC findings history: export SCC findings showing detected incidents, their severity, and closure timestamps — demonstrates detection capability and response timelines. (2) Cloud Audit Logs for remediation actions: audit logs showing the specific GCP API calls made during incident response (SA disabled, firewall rules added, compromised VM snapshots taken) — evidence that defined response procedures were executed. (3) Runbook documentation: the company's GCP incident response runbook defining response steps per finding type. (4) Postmortem records: documented postmortems referencing specific SCC finding IDs and Cloud Audit Log timestamps. Together: SCC findings show WHAT was detected, audit logs show HOW it was responded to, runbooks show the DEFINED process, postmortems show LESSONS LEARNED.",
+   "C": "Configure Cloud Monitoring to alert on all SCC findings — the alert configuration serves as evidence of the incident response program.",
+   "D": "Subscribe to Google's security bulletins and acknowledge receipt — this demonstrates compliance with CC7.5 incident response requirements."
+  }
+ },
+ {
+  "id": "M09-Q46",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A healthcare company is undergoing a HIPAA Security Rule audit. The auditor asks about the Technical Safeguard requirement at 45 CFR 164.312(b): 'Implement hardware, software, and/or procedural mechanisms that record and examine activity in information systems that contain or use electronic protected health information (ePHI).' The company uses GCP Cloud Healthcare API and BigQuery for ePHI processing. Which GCP controls provide evidence for this audit activity log requirement?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: HIPAA 45 CFR 164.312(b) (Audit Controls) is a REQUIRED implementation specification (not addressable) — it mandates recording and examining access to ePHI systems. The GCP evidence: (1) Cloud Healthcare API Data Access Audit Logs are the primary mechanism — every FHIR search, DICOM retrieve, and HL7 ingest is logged with full context (who, what, when, which patient resource). DATA_READ must be explicitly enabled (not on by default). (2) BigQuery Data Access Audit Logs capture all SQL queries against ePHI datasets with the exact SQL text and principal. (3) Immutable log retention: exporting to a locked GCS bucket ensures logs cannot be tampered with — important for audit integrity under HIPAA. (4) Log REVIEW procedures satisfy the 'examine' part of the requirement — just collecting logs is insufficient; the organization must demonstrate they periodically review them. Notably, Admin Activity logs are always on and capture resource creation/deletion in the Healthcare API without additional configuration. A is wrong: Disk encryption satisfies 164.312(a)(2)(iv) (Encryption) — not audit controls. C is wrong: Google's ISO 27001 certification covers Google's own controls — the customer must implement audit logging for their ePHI workloads. D is wrong: Cloud Monitoring ALERTS notify on events — they don't provide a comprehensive activity LOG satisfying the audit controls requirement.",
+  "options": {
+   "A": "HIPAA 164.312(b) is satisfied by enabling Google's standard disk encryption on Cloud Healthcare API instances.",
+   "B": "HIPAA 45 CFR 164.312(b) requires audit activity logging for ePHI systems. GCP evidence: (1) Cloud Healthcare API Data Access Audit Logs: enable DATA_READ and DATA_WRITE audit logging for the Cloud Healthcare API (healthcare.googleapis.com) — these log every FHIR resource access, DICOM store operation, and HL7 message with: principal email, timestamp, resource name (patient ID, study UID), and operation type. (2) BigQuery Data Access Audit Logs: enable DATA_READ audit logging for BigQuery datasets containing ePHI — logs every query with the SQL text and principal. (3) Cloud Audit Logs export to immutable storage (locked GCS bucket) for the required retention period. (4) Regular audit log review procedures (documented evidence of periodic review). Together these satisfy: 'record activity' (audit logs), 'examine activity' (log review procedures), 'in systems containing ePHI' (scoped to Healthcare API and BigQuery ePHI datasets).",
+   "C": "HIPAA 164.312(b) is satisfied by Google's ISO 27001 certification of the Cloud Healthcare API.",
+   "D": "Enable Cloud Monitoring alerts for all Cloud Healthcare API calls — the alert configuration satisfies the activity logging requirement."
+  }
+ },
+ {
+  "id": "M09-Q47",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is preparing for PCI-DSS v4.0 compliance. The QSA asks about Requirement 6.3.3: 'All system components are protected from known vulnerabilities by installing applicable security patches/updates.' The company's production environment includes GKE clusters, GCE VMs, and Cloud SQL instances. Which controls demonstrate compliance with PCI-DSS v4.0 Requirement 6.3.3 across all three compute types?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: PCI-DSS v4.0 Req 6.3.3 requires all system components to be protected from known vulnerabilities via patches. Under the shared responsibility model, customers are responsible for patching the components they manage: (1) GKE nodes: customers choose the release channel (Regular, Stable, Rapid) and enable auto-upgrade. The node OS (Container-Optimized OS or Ubuntu) is patched via GKE node upgrades. Audit evidence: GKE node pool upgrade history in Cloud Logging. (2) GCE VMs: customers are fully responsible for patching GCE VM operating systems. VM Manager OS Patch Jobs automate patch deployment and generate patch compliance reports showing which patches are installed and which VMs are out of compliance. (3) Cloud SQL: Google patches the underlying hardware and hypervisor (not customer-visible), but customers must update database engine minor versions. Cloud SQL maintenance windows with automatic minor version upgrades handle this. Evidence: Cloud SQL instance version + maintenance logs. PCI-DSS v4.0 Req 6.3.3 specifies timelines: critical patches within 1 month of release, non-critical within defined periods. C is wrong: Customer-managed components (GCE VM OS, GKE node OS) are NOT automatically patched by Google — they require customer action. D is wrong: Vulnerability scanners IDENTIFY vulnerabilities but don't demonstrate that patches were applied — patch deployment history (B) is the primary evidence.",
+  "options": {
+   "A": "PCI-DSS 6.3.3 only applies to operating systems — application-layer updates are not in scope.",
+   "B": "PCI-DSS v4.0 Req 6.3.3 applies to ALL system components in the CDE (Cardholder Data Environment). Evidence for each component: (1) GKE clusters: enable GKE's automatic node upgrade (release channel auto-upgrade) — nodes are automatically patched to the latest GKE node version with OS patches included. Evidence: GKE upgrade history logs in Cloud Logging, node pool version history. (2) GCE VMs: use VM Manager (OS Config) to deploy and track OS patch compliance — configure OS patch jobs targeting CDE VMs. Evidence: VM Manager patch compliance reports showing patch installation dates and remaining vulnerabilities. (3) Cloud SQL: enable Cloud SQL maintenance windows and automatic minor version upgrades — Google patches the database engine automatically. Evidence: Cloud SQL maintenance history in Cloud Logging, instance version information. For all three: demonstrate that patch SLA (critical patches within 1 month, non-critical within 3 months per PCI-DSS v4.0) is being met using the respective patch history reports.",
+   "C": "GCP services are fully managed — Google handles all patching automatically. No customer action or evidence is required for PCI-DSS 6.3.3.",
+   "D": "Install a third-party vulnerability scanner on all GCE VMs and GKE nodes — the scan reports serve as the only acceptable evidence for PCI-DSS 6.3.3."
+  }
+ },
+ {
+  "id": "M09-Q48",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses GCP and is subject to the California Consumer Privacy Act (CCPA) / California Privacy Rights Act (CPRA). A California resident submits a 'Right to Know' request asking for all personal information the company has collected about them, including inferences drawn from it. The company stores customer data in BigQuery (transactional history), Cloud Storage (uploaded documents), and Firestore (profile data). Which GCP capabilities help fulfill this data subject access request (DSAR)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: CCPA/CPRA Right to Know requests require businesses to disclose ALL personal information collected in the past 12 months (CCPA) or, under CPRA, with broader data categories and lookahead periods. The GCP-specific fulfillment workflow: (1) DLP Data Profiles help map WHERE personal data lives across GCS and BigQuery — without this, you need to search everywhere. (2) BigQuery INFORMATION_SCHEMA helps identify which tables reference the data subject's identifiers. (3) Targeted DLP jobs scan specific buckets for the data subject's information (name, email, phone patterns). (4) Firestore direct queries retrieve profile data. CPRA specifically adds the requirement to disclose 'inferences' — if the company uses Vertex AI or BigQuery ML to make predictions about the user (purchase likelihood, churn risk, etc.), those model outputs stored or associated with the user must also be disclosed. A is wrong: CCPA/CPRA applies based on WHERE THE CONSUMER IS LOCATED (California residents), not where the data is stored geographically. C is wrong: GCP does NOT have a built-in DSAR management tool — customers must implement their own DSAR workflows using GCP data tools. D is wrong: CCPA Right to Know covers the 12-month lookback period for data COLLECTED — CPRA extends categories further. Older data may still need to be disclosed if it falls within scope.",
+  "options": {
+   "A": "CCPA/CPRA only applies to data stored in California-region GCP resources — data in other regions is exempt.",
+   "B": "Fulfilling a CCPA/CPRA Right to Know DSAR requires identifying all personal data across systems. GCP capabilities: (1) Cloud DLP Data Profiles: if DLP Auto Discovery has profiled the BigQuery datasets and Cloud Storage buckets, data profiles identify which tables/buckets/columns contain personal data — narrowing the search scope. (2) BigQuery query: search INFORMATION_SCHEMA.JOBS_BY_ORGANIZATION for queries related to the data subject's identifier, then query the actual tables for their records. (3) Cloud Storage DLP inspection: run a targeted DLP inspection job on Cloud Storage buckets using the data subject's identifiers as matching patterns. (4) Firestore: query the data subject's profile document by their user ID. (5) Compile all found personal data + any ML model predictions/inferences (CPRA specifically requires disclosure of 'inferences drawn from personal information'). Document the response with data categories, sources, and how it's used.",
+   "C": "Use Google's built-in DSAR management tool in the GCP Console — it automatically compiles all personal data for a specified identity.",
+   "D": "CCPA/CPRA DSARs only need to be fulfilled for data stored within the past 12 months — older data can be excluded."
+  }
+ },
+ {
+  "id": "M09-Q49",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's CISO is reviewing their GCP security program and asks: 'What is the difference between Security Command Center Standard tier and Premium tier, and which tier is required for compliance with frameworks that mandate threat detection capabilities (SOC 2, PCI-DSS, ISO 27001)?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: The Standard vs Premium distinction is critical for compliance: SCC STANDARD (included free with GCP): Security Health Analytics finds configuration problems (public buckets, weak firewall rules, missing audit logs, CIS benchmark violations) — detective of BAD CONFIGURATIONS. SCC PREMIUM (paid tier, priced per billable GCP resource): adds THREAT DETECTION capabilities: Event Threat Detection (ETD): analyzes Cloud Audit Logs, VPC Flow Logs, and DNS logs in near real-time using ML to detect: compromised SA credentials, privilege escalation, data exfiltration, cryptomining, phishing attacks on workspace. Container Threat Detection (CTD): monitors GKE container runtime for suspicious activity (reverse shells, privilege escalation in containers). VM Threat Detection (VMTD): agentless memory scanning for malware. For compliance frameworks: SOC 2 CC7.2 requires detecting anomalous behavior and intrusions — this requires Premium ETD/CTD. PCI-DSS Req 10.7 requires detecting failures of security controls; Req 11.4 requires IDS/IPS — Premium ETD satisfies IDS-like capabilities. ISO 27001 A.8.16 (Monitoring activities) requires detecting security events — Premium provides this. Standard alone satisfies configuration compliance (hardening, benchmark adherence) but NOT active threat detection requirements.",
+  "options": {
+   "A": "Standard and Premium tiers are identical — the only difference is the support level included.",
+   "B": "SCC Standard tier includes: Security Health Analytics (configuration findings — misconfigurations, CIS benchmarks), Web Security Scanner for public App Engine/GCE/GKE apps, and basic asset inventory. SCC Premium tier adds: Event Threat Detection (ETD) — real-time threat detection using ML on Cloud Logging (detecting compromised credentials, cryptomining, data exfiltration, malware), Container Threat Detection (CTD) — runtime container security monitoring, Virtual Machine Threat Detection (VMTD) — agentless memory analysis for malware, Posture Management, Attack Exposure Scores, and Compliance dashboards (mapping findings to PCI-DSS, CIS, NIST CSF, ISO 27001, SOC 2 controls). For compliance frameworks requiring THREAT DETECTION (detecting attacks in progress, not just misconfigurations): Premium tier is required — ETD and CTD provide the active threat detection evidence needed for SOC 2 CC7.2 (Monitor system components for anomalous behavior), PCI-DSS Req 10/11 (logging and IDS/IPS), and ISO 27001 A.8.16 (monitoring activities).",
+   "C": "Premium tier is only needed for government/regulated industries — standard commercial companies only need Standard tier for any compliance framework.",
+   "D": "SCC Standard is free; SCC Premium costs the same as a full SIEM deployment — most companies should not use Premium tier."
+  }
+ },
+ {
+  "id": "M09-Q50",
+  "domain": "5",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A multinational company operates in the EU and uses GCP. They have appointed a Data Protection Officer (DPO) as required by GDPR. The DPO asks: 'Under GDPR Article 28, Google acts as our data processor for GCP services. What is the formal instrument establishing this relationship, and what obligations does it place on our company as the data controller?'",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GDPR Article 28 requires that when a controller uses a processor, there must be a binding contract (Data Processing Agreement) that specifies: the subject matter and duration of processing, the nature and purpose, the type of personal data, the categories of data subjects, and the obligations and rights of the controller. Google's DPA: (1) Is accepted through the Google Cloud Console (Settings → Data Protection) or included in enterprise agreements. (2) Incorporates GDPR Article 28(3) mandatory clauses. (3) Lists Google's sub-processors and requires Google to inform the controller of sub-processor changes. (4) Commits Google to processing only on controller instructions. Controller obligations under Article 28: (a) Due diligence: assess Google's DPA, certifications (ISO 27001, SOC 2, SOC 3), and compliance reports — available via Google's compliance reports portal. (b) Written instructions: GCP service configuration (which APIs to call, what data to process) constitutes the processing instructions. (c) Sub-processor approval: the DPA requires reviewing Google's sub-processor list (published at cloud.google.com/terms/subprocessors). (d) Article 30 record: maintain a processing register documenting GCP-based processing activities. A is wrong: The formal DPA must be in place — using GCP without accepting the DPA creates a GDPR compliance gap. C is wrong: Google is a DATA PROCESSOR for customer-uploaded data in GCP — the customer is the data controller. D is wrong: EU-US DPF addresses international data transfers (GDPR Chapter V) — it doesn't waive Article 28 DPA requirements.",
+  "options": {
+   "A": "No formal instrument is needed — using GCP automatically establishes a controller-processor relationship under GDPR.",
+   "B": "Google's Data Processing Amendment (DPA) to the Google Cloud Terms of Service (formally called the 'Data Processing Addendum') is the GDPR Article 28 compliant data processing agreement (DPA). Key points: (1) INSTRUMENT: the Google Cloud DPA (accepted through the Cloud Console or automatically incorporated in enterprise agreements) constitutes the formal data processing agreement required by GDPR Article 28. (2) CONTROLLER OBLIGATIONS under GDPR Art. 28: the controller (the company) must: use only processors providing sufficient guarantees (Google's DPA, certifications, and compliance program serve as evidence of this), instruct the processor in writing (GCP service configuration and API calls constitute instructions), conduct due diligence on the processor (review Google's DPA, SOC 2 reports, ISO 27001 certifications), ensure Google only processes data per the company's instructions, and verify sub-processor arrangements (Google discloses sub-processors in the DPA). (3) The company must maintain a record of processing activities (Article 30) for all GCP-based processing.",
+   "C": "Google is a data controller for all GCP data — the company does not need a data processing agreement.",
+   "D": "GDPR Article 28 DPA requirements are waived for US-headquartered cloud providers operating under EU-US Data Privacy Framework."
+  }
+ },
+ {
+  "id": "M10-Q01",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Run jobs (not services) for batch processing — each job run processes a file from Cloud Storage and writes results to BigQuery. The jobs are triggered by Cloud Scheduler. The security team wants to ensure each Cloud Run job execution is traceable to the specific schedule that triggered it, and that the job SA has exactly the permissions needed with no extras. What is the minimal IAM setup and how is trigger attribution achieved?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Two dedicated SAs with minimal permissions: (1) job-sa: needs only objectViewer on the specific GCS bucket and dataEditor on the specific BigQuery dataset — not project-wide storage or BigQuery roles. (2) scheduler-sa: needs only roles/run.invoker on the specific Cloud Run job — allowing Scheduler to trigger the job but nothing else. Attribution chain: Cloud Audit Logs record (a) Cloud Scheduler invoking the job (caller: scheduler-sa, method: RunJob, target: job name) and (b) the job execution itself (caller: job-sa, API calls to GCS/BigQuery). Cloud Scheduler also passes the schedule name as an environment variable (CLOUD_RUN_JOB, CLOUD_RUN_EXECUTION) in the job execution context. A is wrong: The default Compute Engine SA has broad project-level permissions far exceeding what the job needs, violating least privilege. C is wrong: A shared SA between Scheduler and the job blurs attribution and grants the Scheduler unnecessarily broad permissions. D is wrong: roles/editor is an overly broad primitive role granting modification rights to almost all GCP resources.",
+  "options": {
+   "A": "Use the default Compute Engine SA for Cloud Run jobs — it has sufficient permissions and Cloud Scheduler automatically adds attribution metadata.",
+   "B": "Create a dedicated SA for the Cloud Run job (job-sa@) with: roles/storage.objectViewer on the specific GCS bucket and roles/bigquery.dataEditor on the specific BigQuery dataset. Create a separate SA for Cloud Scheduler (scheduler-sa@) with roles/run.invoker on the Cloud Run job. Cloud Scheduler includes the triggering schedule name in the HTTP request headers when invoking the job. Cloud Audit Logs record both the Scheduler invocation (authenticated as scheduler-sa) and the job execution (authenticated as job-sa) providing full attribution chain.",
+   "C": "Use one shared SA for both Cloud Scheduler and the Cloud Run job — shared SAs simplify IAM management.",
+   "D": "Grant job-sa roles/editor on the project — editor role covers all needed permissions without fine-grained configuration."
+  }
+ },
+ {
+  "id": "M10-Q02",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GCP organization uses Tags (not labels) for resource access control. They want to implement a policy where VMs tagged with 'environment: production' can ONLY be started/stopped by members of the 'prod-ops@company.com' Google Group, while other engineers can start/stop dev VMs. How do Tags and IAM Conditions work together to enforce this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: GCP Resource Tags (from Resource Manager API — distinct from GCE VM metadata 'labels') are specifically designed for IAM Condition-based access control. The workflow: (1) Create a Tag key 'environment' and Tag values 'production'/'development' in the organization's Tag Manager. (2) Bind the 'production' tag to production VMs (Tag bindings are separate resources). (3) In IAM, grant roles/compute.instanceAdmin to prod-ops@company.com with an IAM Condition using 'resource.matchTag()' — this CEL function checks if the resource being accessed has the specified Tag binding. (4) The condition 'resource.matchTag(\"ORG_ID/environment\", \"production\")' evaluates to true only when the IAM call targets a VM with that tag bound to it. Without the tag, the condition evaluates to false and access is denied. A is wrong: Tags don't automatically restrict access — they must be used in IAM Conditions to have access control effect. C is wrong: IAM Conditions do NOT support 'resource.labels' for VM metadata labels — only GCP Resource Tags (from Tag Manager) support 'resource.matchTag()' in IAM Conditions. D is wrong: Per-resource access control based on Tags is supported without project separation.",
+  "options": {
+   "A": "GCP Tags automatically restrict who can manage tagged resources — no IAM configuration is needed once Tags are applied.",
+   "B": "GCP Tags (resource tags from the Resource Manager API, distinct from metadata labels) can be used in IAM Conditions. Configure: (1) Apply the Tag binding 'environment: production' to prod VMs using Tag Manager. (2) Create an IAM binding at the folder/project level: grant roles/compute.instanceAdmin to prod-ops@company.com with an IAM Condition: 'resource.matchTag(\"ORGANIZATION_ID/environment\", \"production\")'. (3) Other engineers get roles/compute.instanceAdmin with condition: 'resource.matchTag(\"ORGANIZATION_ID/environment\", \"development\")'. Tag conditions evaluate the Tag bindings on the specific resource being accessed — prod VM Tag binding triggers the prod-ops condition.",
+   "C": "Use metadata labels instead of Tags — IAM Conditions can reference metadata labels with 'resource.labels.environment == \"production\"'.",
+   "D": "Create separate GCP projects for prod and dev VMs — IAM cannot enforce per-VM access control based on Tags."
+  }
+ },
+ {
+  "id": "M10-Q03",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Identity Premium and wants to implement conditional access: users accessing GCP from unmanaged personal devices must complete MFA even if they are already authenticated via SSO, while corporate-managed devices with Endpoint Verification compliance skip the additional MFA challenge. Which GCP/Google Workspace feature implements this device-conditional MFA step-up?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: BeyondCorp Enterprise with Context-Aware Access provides device-conditional access policies. The architecture: (1) Endpoint Verification extension (Chrome) and native clients (macOS/Windows/Linux) collect device posture signals (managed status, OS version, disk encryption, screen lock). (2) Access Context Manager access levels encode device compliance requirements as conditions. (3) Google Workspace or IAP policies can require different access levels for the same application: managed-device users satisfy the higher-trust access level and bypass additional MFA challenges; unmanaged-device users fall through to a lower-trust level requiring step-up authentication. (4) Cloud Identity's adaptive authentication can trigger additional verification when the device doesn't meet the managed-device policy. A is wrong: Global MFA enforcement doesn't differentiate between managed and unmanaged devices — BeyondCorp Context-Aware Access provides the conditional logic. C is wrong: VPC-SC restricts GCP API access by network/identity perimeter — it cannot enforce MFA challenges for web application access. D is wrong: Two Cloud Identity domains creates organizational complexity and doesn't solve the dynamic per-device conditional MFA requirement.",
+  "options": {
+   "A": "Configure Cloud Identity 2-Step Verification enforcement globally — all users always complete MFA regardless of device.",
+   "B": "Implement BeyondCorp Enterprise Context-Aware Access: define two Access Levels in Access Context Manager: (1) 'managed-device': requires Endpoint Verification compliance (corp-managed, disk encrypted, screen lock, OS updated). (2) 'unmanaged-device': all other devices. Apply an IAP or Google Workspace policy that allows access from 'managed-device' level with SSO only, and from 'unmanaged-device' requires an additional MFA challenge (enforced via Cloud Identity's adaptive authentication or additional verification step). The device posture is checked at access time via Endpoint Verification.",
+   "C": "Use VPC Service Controls with a device-based access level — VPC-SC enforces MFA at the network perimeter.",
+   "D": "Create two Cloud Identity domains — one for managed device users and one for unmanaged, with different MFA policies per domain."
+  }
+ },
+ {
+  "id": "M10-Q04",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's audit team wants to perform a comprehensive review of 'who can do what' in their GCP organization. Specifically they need: (1) all principals with the ability to modify IAM policies at any level, (2) all principals who can create or delete GCP projects. Which TWO GCP tools provide this organization-wide permission analysis efficiently?",
+  "correctAnswers": [
+   "A",
+   "B"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: IAM Policy Analyzer (via the Cloud Asset Inventory API's analyzeIamPolicy method) is the most direct tool for permission-level analysis. It accepts: a specific permission list, a resource scope (organization), and returns all principals that have those permissions — including through group membership, role inheritance, and conditional bindings. This directly answers 'who can do X' without requiring the analyst to know which roles contain those permissions. B is correct: Cloud Asset Inventory's search-all-iam-policies is complementary — it searches IAM policy bindings by role name across the org. By searching for relevant role names (resourcemanager.projectCreator, resourcemanager.admin, etc.) and cross-referencing the GCP predefined role permission lists, analysts can identify principals with the target permissions. This approach requires knowing which roles contain the permissions of interest. C is wrong: Manual per-project Console review is not feasible at org scale (150 projects), doesn't cover org/folder-level bindings, and doesn't expand group memberships. D is wrong: Cloud Monitoring audit log metrics show who HAS performed IAM actions historically — this is an activity log, not a capability analysis. It answers 'who DID change IAM' not 'who CAN change IAM'.",
+  "options": {
+   "A": "Cloud Asset Inventory IAM Policy Analyzer: run analyzeIamPolicy with the specific permissions (resourcemanager.projects.setIamPolicy, resourcemanager.organizations.setIamPolicy, resourcemanager.projects.create, resourcemanager.projects.delete) at the organization scope. The analyzer traverses the entire hierarchy, resolves all role-to-permission mappings, expands group memberships, and returns every effective principal with those permissions — including inherited bindings.",
+   "B": "Cloud Asset Inventory search-all-iam-policies: search for bindings containing roles that include the target permissions (resourcemanager.admin, roles/owner, roles/resourcemanager.projectCreator, etc.) across the org scope. Filter results to identify principals with those roles, then cross-reference with role permission lists to confirm permission coverage.",
+   "C": "Manually check the IAM page of each project in the Cloud Console — 150 projects reviewed individually.",
+   "D": "Cloud Monitoring: create a metric filtering Cloud Audit Logs for setIamPolicy calls — this shows who HAS MADE IAM changes, not who CAN make them."
+  }
+ },
+ {
+  "id": "M10-Q05",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company is migrating a monolithic application to microservices on GKE. The monolith ran with a single SA (monolith-sa@) that had broad permissions. The team wants to implement proper SA-per-microservice isolation but the application has 15 services. A developer asks: 'Can all 15 services share one SA if we restrict that SA's permissions to the union of all services' needs?' What is the security assessment?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Sharing one SA across 15 microservices creates the same security problems as the original monolith SA, just with a smaller permission scope. The correct microservices identity pattern: (1) Each microservice has its own Kubernetes Service Account (KSA) and Google Service Account (GSA). (2) GKE Workload Identity binds each KSA to its corresponding GSA. (3) Each GSA has ONLY the permissions for that specific service (payment service → only access payment DB; logging service → only write to the logging bucket). Benefits: (a) Blast radius isolation: compromise of one service doesn't give attacker permissions of other services. (b) Audit attribution: each API call is attributed to the specific service SA. (c) Least privilege: each service has the minimal permissions it needs. The 'union of all permissions' approach violates all three principles. A is wrong: Union permissions ≠ individual service permissions. A compromised payment service in a union model can access user profiles, which is not true with per-service SAs. C is wrong: Namespace placement doesn't affect the blast radius problem — a compromised pod in any namespace with the shared SA still gets all permissions. D is wrong: Even without sensitive permissions, attribution loss and blast radius amplification make sharing harmful.",
+  "options": {
+   "A": "Yes — one SA shared across 15 services with the union of all permissions is equivalent in security to 15 dedicated SAs.",
+   "B": "No — sharing one SA across 15 microservices recreates the same monolith anti-pattern in a microservices architecture. Problems: (1) Blast radius: compromise of any single microservice gives the attacker all 15 services' combined permissions — an attacker exploiting the payment service gains access to the user profile service, logging service, notification service, etc. (2) Audit attribution: Cloud Audit Logs show calls by 'shared-sa' — impossible to determine which of the 15 services made a specific API call. (3) Least privilege violation: the union of 15 services' permissions is far broader than what any individual service needs. Each service should have its own SA with only its specific permissions using GKE Workload Identity — this is the correct microservices SA pattern.",
+   "C": "It depends on whether the services are in the same namespace — services in the same namespace can safely share a SA.",
+   "D": "Yes — as long as no single service needs sensitive permissions (like IAM admin), sharing is acceptable."
+  }
+ },
+ {
+  "id": "M10-Q06",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GCP environment enforces that all GCE VM instances must be created using a specific set of approved machine types. An engineer accidentally creates a VM with machine type n2-standard-96 (not in the approved list). The team wants to prevent this entirely. Which Org Policy constraint prevents VM creation with non-approved machine types?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "C is correct: The Organization Policy constraint 'constraints/compute.restrictMachineTypes' is specifically designed to restrict which GCE machine types can be used. As a list constraint, it supports: (1) 'allowedValues': a list of allowed machine type resource paths or patterns (e.g., 'zones/*/machineTypes/n2-standard-4' or using wildcards). (2) Enforced at org/folder/project level — inherited downward. (3) When a user tries to create or modify a VM with a machine type not in the allowed list, the Compute Engine API returns a 403 with a policy violation message. This prevents both intentional and accidental use of expensive or non-standard machine types, helping with both security and cost governance. A is wrong: 'compute.trustedImageProjects' restricts which GCP projects can provide VM boot images — not machine types. B is wrong: 'compute.restrictCloudSQLInstances' doesn't exist as described; it's not an Org Policy for machine types. D is wrong: 'compute.vmExternalIpAccess' restricts VMs from having external IPs — not machine type restrictions.",
+  "options": {
+   "A": "'compute.trustedImageProjects' — restricts which projects can provide VM images, not machine types.",
+   "B": "'constraints/compute.restrictCloudSQLInstances' — restricts Cloud SQL instance types, not Compute Engine machine types.",
+   "C": "'constraints/compute.restrictMachineTypes' (also known as 'compute.allowedMachineTypes') — a list constraint that specifies which GCE machine type families or specific machine types are allowed in the organization/folder/project. Setting allowedValues to ['n1-standard-*', 'n2-standard-4', 'n2-standard-8'] would block creation of VMs with machine types not matching the allowed list. Attempts to create VMs with non-listed machine types return a policy violation error.",
+   "D": "'constraints/compute.vmExternalIpAccess' — restricts external IPs on VMs, not machine types."
+  }
+ },
+ {
+  "id": "M10-Q07",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Anthos clusters (GKE clusters registered with the Anthos Fleet). They want a single IAM policy that grants the same RBAC permissions across ALL clusters in the fleet — both GKE clusters on GCP and attached clusters on-premises or other clouds — without configuring RBAC separately on each cluster. Which Anthos feature provides this fleet-wide RBAC capability?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Anthos Config Management (ACM) with Config Sync is the standard fleet-wide policy management solution. Config Sync watches a Git repository (or OCI registry) and continuously reconciles the repository's state with the cluster's state. By storing Kubernetes RBAC resources (ClusterRole, ClusterRoleBinding, Role, RoleBinding) in the Config Sync repository: (1) All clusters enrolled in ACM receive these RBAC resources automatically. (2) New clusters joining the fleet immediately receive the policies on ACM enrollment. (3) Any drift (someone manually deletes a ClusterRoleBinding) is automatically corrected by Config Sync. (4) Works across GKE on GCP, Anthos on VMware, Anthos on bare metal, and attached EKS/AKS clusters. C is wrong: 'GKE Fleet IAM' is a real feature (roles/gkehub.viewer etc.) that controls access to the Fleet API itself — but it does NOT automatically create Kubernetes RBAC bindings inside member clusters. It manages GCP-level IAM for fleet management operations. D is wrong: Anthos Service Mesh manages service-to-service traffic and mTLS certificates — it does not replicate Kubernetes RBAC policies.",
+  "options": {
+   "A": "Create identical Kubernetes ClusterRoleBindings manually on each cluster — there is no fleet-wide RBAC mechanism.",
+   "B": "Use Anthos Config Management (ACM) with Config Sync: store the ClusterRoleBinding resources in a Git repository. Config Sync automatically syncs these RBAC resources to ALL clusters in the fleet that are enrolled in ACM. When a new cluster joins the fleet and enrolls in ACM, it automatically receives the RBAC policies from the Git repo without manual configuration.",
+   "C": "GKE Fleet IAM: create an IAM binding at the Fleet level (fleet.googleapis.com) that automatically creates matching Kubernetes RBAC bindings in all member clusters.",
+   "D": "Use Anthos Service Mesh to propagate RBAC policies across clusters — ASM's federation feature replicates Kubernetes ClusterRoleBindings."
+  }
+ },
+ {
+  "id": "M10-Q08",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "medium",
+  "question": "A company's Cloud Functions (2nd gen) are deployed with default settings. A security review finds that the Cloud Functions service account has roles/cloudfunctions.invoker and roles/run.invoker implicitly — because 2nd gen Cloud Functions run on Cloud Run underneath. The team wants to understand: can a Cloud Function (2nd gen) be invoked by unauthenticated callers, and how is this controlled?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: 2nd gen Cloud Functions are built on Cloud Run — they are essentially Cloud Run services with a Cloud Functions management layer. Authentication control works like Cloud Run: (1) If 'allUsers' is granted roles/run.invoker on the underlying Cloud Run service, the function accepts unauthenticated HTTP requests. (2) If 'allUsers' is NOT granted (only specific identities have run.invoker), the function requires an OIDC ID token in the Authorization header. (3) Org Policy 'iam.allowedPolicyMemberDomains' prevents adding 'allUsers' or 'allAuthenticatedUsers' if the policy only allows corporate domains — this is how organizations enforce 'all functions must require authentication' as a default. During deployment: 'gcloud functions deploy --allow-unauthenticated' adds allUsers:run.invoker; '--no-allow-unauthenticated' removes it. A is wrong: 2nd gen functions CAN be publicly accessible with allUsers:run.invoker granted. C is wrong: VPC firewall rules control network-level access to GCE VMs — they don't control Cloud Functions' HTTP trigger authentication. D is wrong: IAP is not automatically configured on Cloud Functions — IAP must be explicitly set up.",
+  "options": {
+   "A": "2nd gen Cloud Functions can never be invoked without authentication — all invocations require a Google identity.",
+   "B": "By default, 2nd gen Cloud Functions allow unauthenticated invocations if the 'allUsers' principal is granted roles/run.invoker on the underlying Cloud Run service. This setting is controlled via the Cloud Functions UI/API ('--allow-unauthenticated' flag or the Cloud Console's authentication setting). The default behavior for new functions follows the organization's Org Policy 'iam.allowedPolicyMemberDomains': if the policy restricts to corporate domains, 'allUsers' cannot be added and new functions default to requiring authentication. The Cloud Run backend service must have allUsers:run.invoker removed to require authentication.",
+   "C": "Authentication for 2nd gen Cloud Functions is controlled by VPC firewall rules — create a rule blocking external traffic.",
+   "D": "2nd gen Cloud Functions always require IAP authentication — IAP is automatically configured on all Cloud Functions."
+  }
+ },
+ {
+  "id": "M10-Q09",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses GCP and needs to implement separation of duties for their Cloud KMS key management. The requirement: the engineer who CREATES a KMS key must be different from the engineer who USES the key for encryption operations. Additionally, a third administrator who manages IAM bindings on keys must not be able to use or create keys. How should these three roles be configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Separation of duties in Cloud KMS requires custom roles to achieve fine-grained permission separation that predefined roles don't provide: (1) KEY CREATOR: needs 'cloudkms.keyRings.create', 'cloudkms.cryptoKeys.create', 'cloudkms.keyRings.get', 'cloudkms.cryptoKeys.get'. Does NOT need useToEncrypt, useToDecrypt, or setIamPolicy. (2) KEY USER: needs 'cloudkms.cryptoKeyVersions.useToEncrypt', 'cloudkms.cryptoKeyVersions.useToDecrypt', 'cloudkms.cryptoKeys.get'. Does NOT need create or setIamPolicy. (3) KEY IAM ADMIN: needs 'cloudkms.cryptoKeys.setIamPolicy', 'cloudkms.keyRings.setIamPolicy', 'cloudkms.cryptoKeys.getIamPolicy'. Does NOT need create or useToEncrypt/Decrypt. Each group gets only its custom role on the Cloud KMS key ring or specific keys. Zero overlap between the three groups means no single person can create + use + manage IAM — true separation of duties. A is wrong: Time-based IAM Conditions control WHEN access is active, not what different people can do — they don't enforce the three-role separation. C is wrong: Cloud KMS Key Access Justifications require justifications for access (used with EKM) — they don't enforce creation/usage/admin separation. D is wrong: Process-based controls alone are insufficient for a technical separation of duties requirement.",
+  "options": {
+   "A": "Assign all three roles to separate Google Groups and use time-based IAM Conditions to ensure no single person holds two roles simultaneously.",
+   "B": "Use three distinct IAM roles assigned to different groups: (1) KEY CREATOR (roles/cloudkms.admin scoped down): grant 'cloudkms.cryptoKeys.create' and 'cloudkms.keyRings.create' only — via a custom role. This person creates keys but cannot encrypt/decrypt. (2) KEY USER (roles/cloudkms.cryptoKeyEncrypterDecrypter): can call encrypt/decrypt APIs but cannot create keys or manage IAM. (3) KEY IAM ADMIN (roles/cloudkms.admin minus encrypt/decrypt + IAM permissions): can set IAM policy on keys but cannot encrypt/decrypt or create keys — via a custom role with 'cloudkms.cryptoKeys.setIamPolicy' and 'cloudkms.keyRings.setIamPolicy' but excluding cryptoKeyVersions.useToEncrypt/useToDecrypt. Assign to three separate groups with no overlap.",
+   "C": "Use Cloud KMS Key Access Justifications — this service automatically enforces separation of duties.",
+   "D": "Grant all three roles to the security team SA and implement separation of duties via a ticketing system process."
+  }
+ },
+ {
+  "id": "M10-Q10",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Endpoints to expose an API. They want to implement API-level rate limiting and authentication: each calling service must present a JWT, the JWT must be validated against the calling service's Google identity, and each calling service must not exceed 100 requests per minute. How should Cloud Endpoints be configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Endpoints with ESPv2 (Extensible Service Proxy v2) provides both JWT validation and rate limiting natively: (1) JWT AUTHENTICATION: in the OpenAPI or gRPC service config, define the authentication provider. For Google identity tokens (SAs or users), specify issuer='https://accounts.google.com' and jwks_uri. ESPv2 validates: JWT signature (against Google's public keys), issuer, audience, and expiry on every request — rejecting invalid tokens with 401. (2) RATE LIMITING via Service Infrastructure: define consumer quota limits in the service configuration. Each calling service is identified by its Google identity (from the JWT 'sub' claim). Quota limits (e.g., 100 requests/minute) are enforced per consumer. Exceeding the quota returns 429. This is all configured in the Cloud Endpoints service configuration YAML without custom code. A is wrong: Cloud Endpoints DOES support JWT validation and quota/rate limiting natively via the Service Infrastructure and ESPv2 proxy. C is wrong: A custom Cloud Function for auth adds latency, complexity, and maintenance burden — ESPv2 handles this natively. D is wrong: TCP connection limits at the firewall layer are network-level controls — they don't understand JWT tokens or per-SA rate limiting.",
+  "options": {
+   "A": "Cloud Endpoints does not support JWT validation or rate limiting — use Apigee instead.",
+   "B": "Configure Cloud Endpoints (ESP/ESPv2) with: (1) JWT AUTHENTICATION: in the OpenAPI spec's 'securityDefinitions', add a 'google_id_token' security definition specifying the issuer as 'https://accounts.google.com' and the jwks_uri. Apply 'security: [{google_id_token: []}]' to all API paths. ESP validates the JWT signature and expiry on every request. (2) RATE LIMITING: add usage plans via the Service Infrastructure quota system. Define a metric (requests per minute per calling SA) and set a quota limit of 100 per minute. Calling services must pass the 'X-Goog-User-Project' header or be identified via the JWT's 'sub' claim for per-caller quota attribution.",
+   "C": "Configure ESP to forward all requests to a custom authentication Cloud Function that validates JWTs and enforces rate limits.",
+   "D": "Use VPC firewall rules to limit each calling service to 100 TCP connections per minute, providing network-layer rate limiting."
+  }
+ },
+ {
+  "id": "M10-Q11",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's GCP projects are managed by an automated Deployment Manager (now deprecated) or Config Controller (Policy Controller for infrastructure). They discover that Config Controller's SA has roles/owner on their prod project — a massive over-privilege. The team wants to reduce this to only what Config Controller needs. What is the minimum set of permissions Config Controller's SA requires?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Config Connector (the underlying technology of Config Controller) uses a workload identity-based SA model. Best practices for Config Connector SA scoping: (1) Config Connector supports per-namespace service accounts — different Kubernetes namespaces can use different GSAs (Google Service Accounts) via Workload Identity annotations. (2) Each namespace SA should have only the IAM roles needed for the GCP resource types managed in that namespace. (3) This follows the principle of least privilege at the Config Connector level — just as each application SA should have minimal permissions, the infrastructure-as-code SA should too. Examples: Cloud SQL namespace SA → roles/cloudsql.admin; IAM namespace SA → roles/resourcemanager.projectIamAdmin; GCS namespace SA → roles/storage.admin. Roles are granted at specific project or resource levels, not organization-wide. A is wrong: Config Connector does NOT require roles/owner — this is the most common misconfiguration in Config Controller deployments. B correctly describes the per-namespace scoping approach. C is wrong: roles/editor is still overly broad — it grants modification rights to many services that Config Connector may not manage. D is wrong: roles/viewer is read-only — Config Connector needs write permissions to create and update GCP resources.",
+  "options": {
+   "A": "Config Controller needs roles/owner — it cannot function with less privileged roles.",
+   "B": "Config Controller (Anthos Config Controller using Config Connector) manages GCP resources via the Kubernetes Resource Model. Its SA (the Config Connector SA) needs only the permissions to manage the SPECIFIC resource types it is responsible for — not roles/owner. Best practice: use Config Connector's per-namespace SA configuration (Workload Identity-based), where each namespace's resources use a dedicated SA with only the IAM roles needed for the resource types in that namespace. For example: a namespace managing Cloud SQL instances → the namespace SA gets roles/cloudsql.admin; a namespace managing GCS buckets → roles/storage.admin; a namespace managing IAM → roles/resourcemanager.projectIamAdmin. No namespace SA needs roles/owner.",
+   "C": "Config Controller's SA needs roles/editor — editor is the minimum viable permission level for infrastructure management.",
+   "D": "Reduce Config Controller's SA to roles/viewer — it only needs to read resource states, not manage them."
+  }
+ },
+ {
+  "id": "M10-Q12",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company processes financial data in GCP. Their external auditor requires 'four-eyes principle' (dual control) for all IAM policy changes on production projects: every IAM change must be reviewed AND approved by a SECOND authorized person before taking effect. Is this achievable with GCP-native controls, and how?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: True technical four-eyes enforcement for IAM changes is achieved via GitOps: (1) Remove direct IAM change permissions from all humans for prod projects — only the CI/CD pipeline SA can call setIamPolicy. (2) IAM changes must go through a Git PR with mandatory branch protection: 'Require at least 2 approvals' or 'Require review from CODEOWNERS' where CODEOWNERs are the authorized second approvers. (3) No individual can bypass the Git workflow since they lack direct IAM permission. (4) The Git history provides an auditable record satisfying the auditor's evidence requirement. This is architecturally sound because: the PROPOSER submits the PR (first person), the APPROVER merges it (second person), the CI/CD SA applies it — three distinct roles, no single individual can complete the cycle. D is partially valid: PAM supports approval workflows, but standard PAM requires one approver (not two). PAM can be configured with peer-approval but it's for granting temporary role ACCESS, not for reviewing/approving permanent IAM binding changes. A is wrong: Technical enforcement IS achievable via GitOps workflow — process controls alone are insufficient for a stringent financial services audit requirement. C is wrong: KMS keys cannot be used to protect IAM policy changes — this functionality doesn't exist.",
+  "options": {
+   "A": "GCP's IAM API allows instant application of IAM changes — the four-eyes principle cannot be technically enforced at the API level. It can only be a process control.",
+   "B": "Implement four-eyes via GitOps IAM management: (1) All prod project IAM is managed exclusively through Terraform in a protected Git repository (no one has direct IAM change permissions). (2) Branch protection rules require at least 1 reviewer approval + 1 additional CODEOWNER approval before merging IAM changes. (3) The CI/CD pipeline SA (the only principal with prod IAM change permission) applies changes only from the main branch after both approvals. (4) Git audit trail provides irrefutable evidence: who proposed the change, who approved it, timestamp, and exact diff. Cloud Audit Logs record the CI/CD SA applying the change. This enforces dual-control at the workflow level — technically, two distinct authorized people must approve before any IAM change applies.",
+   "C": "Enable Cloud KMS key protection on IAM policies — any IAM change requires two KMS keys held by two different people.",
+   "D": "Use PAM (Privileged Access Manager) with a two-approver requirement — PAM's approval workflow requires two approvers for every IAM grant."
+  }
+ },
+ {
+  "id": "M10-Q13",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company runs a multi-tenant SaaS application on GCP where each tenant's data is in separate BigQuery datasets and Cloud Storage buckets within the same GCP project. A security audit requires demonstrating that tenant A cannot access tenant B's data. Which TWO technical controls provide demonstrable isolation between tenants within the same GCP project?",
+  "correctAnswers": [
+   "A",
+   "C"
+  ],
+  "selectionCount": 2,
+  "sourceExplanation": "A is correct: SA-scoped IAM is the primary technical isolation mechanism. Each tenant has a dedicated SA with IAM bindings ONLY on their own resources. GCP's IAM enforcement is at the API level — a call from tenant A's SA to list objects in tenant B's bucket returns 403 PERMISSION_DENIED regardless of application logic. This can be demonstrated to auditors via IAM policy export showing the per-resource, per-SA bindings. C is correct: BigQuery row-level security (row access policies) provides a defense-in-depth layer within a tenant's dataset. If the application uses a shared query SA (not per-tenant SAs) or if dataset-level IAM must be broader, row access policies ensure each tenant only sees their own rows. The policy is enforced by BigQuery at query execution time — rows not matching the policy are invisible to the calling identity. B is wrong: VPC Service Controls creates perimeters around GCP SERVICES (BigQuery API, GCS API) — it restricts which networks/identities can call these APIs from outside the perimeter. Within the same project's perimeter, VPC-SC doesn't differentiate between tenants. D is wrong: GKE namespace isolation is a Kubernetes API boundary — it doesn't enforce GCP IAM isolation. All pods in the same namespace sharing one SA have the SAME GCP resource access.",
+  "options": {
+   "A": "Tenant-specific service accounts with IAM bindings scoped to per-tenant resources: tenant A's application SA gets roles/bigquery.dataViewer only on tenant A's BigQuery dataset and roles/storage.objectViewer only on tenant A's GCS bucket. Tenant B's SA similarly scoped. IAM is enforced by GCP regardless of application code — tenant A's SA is technically blocked from accessing tenant B's dataset.",
+   "B": "VPC Service Controls perimeter around the project — VPC-SC enforces per-tenant data isolation within the project.",
+   "C": "BigQuery row-level security (row access policies) on each dataset: define row access policies that restrict each tenant SA to only see rows where tenant_id = their own tenant ID. Even if tenant A somehow calls BigQuery with tenant B's dataset reference, row-level policies return only rows matching tenant A's policy.",
+   "D": "Deploy all tenants in the same GKE namespace with a single SA — namespace-level isolation prevents cross-tenant access."
+  }
+ },
+ {
+  "id": "M10-Q14",
+  "domain": "1",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team receives an alert: 'A service account key was created for data-pipeline-sa@project.iam.gserviceaccount.com by user attacker@external.com at 2:47 AM.' The Org Policy 'iam.disableServiceAccountKeyCreation' is enforced at the org level. How was a key created despite the Org Policy, and what should the investigation focus on?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Org Policy enforcement is hierarchical with override capability. A key attack vector is: (1) Attacker first compromises an account with 'resourcemanager.projects.setIamPolicy' or 'orgpolicy.constraints.setPolicy' on the target project. (2) Attacker overrides the org-level 'iam.disableServiceAccountKeyCreation' at the PROJECT level by setting the policy to NOT_ENFORCED for that project. (3) Attacker then creates an SA key using their iam.serviceAccountKeyAdmin permissions. (4) Attacker now has a persistent credential (SA key) that survives even if their original compromised account is locked. Investigation checklist: (a) Current project-level Org Policy state. (b) Cloud Audit Logs for 'SetPolicy' on the project's Org Policy. (c) The external account's IAM bindings — how did they get orgpolicy.setPolicy AND serviceAccountKeyAdmin? (d) Was this a single account or two compromised accounts working in sequence? A is wrong: Org-level policy changes generate loud audit events — this would have been flagged. The project-level override is the more likely and stealthier vector. C is wrong: Org Policy applies to ALL principals including external accounts — domain restriction doesn't affect Org Policy enforcement. D is wrong: Org Policy CAN be overridden at child resource levels — this is a known security gap.",
+  "options": {
+   "A": "The Org Policy may have been disabled organization-wide before the key was created — someone with org policy admin rights temporarily disabled it.",
+   "B": "Despite org-level enforcement, the Org Policy 'iam.disableServiceAccountKeyCreation' can be OVERRIDDEN at the project level by setting it to NOT_ENFORCED. The investigation should focus on: (1) Check if the project's Org Policy was overridden to NOT_ENFORCED — run 'gcloud org-policies describe iam.disableServiceAccountKeyCreation --project=PROJECT'. (2) Who made the override: Cloud Audit Logs for 'orgpolicy.googleapis.com' with method 'OrgPolicyService.CreatePolicy' or 'SetPolicy' at the project level. (3) How did attacker@external.com get permission to create SA keys — check their IAM bindings (roles/iam.serviceAccountAdmin or roles/iam.serviceAccountKeyAdmin). (4) Whether attacker@external.com created the Org Policy override AND the SA key — indicating a coordinated attack.",
+   "C": "Org Policy constraints never apply to external accounts (non-corporate domains) — the policy only blocked internal users.",
+   "D": "The SA key creation must be a false positive — the Org Policy is enforced, making key creation impossible."
+  }
+ },
+ {
+  "id": "M10-Q15",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses GKE with Anthos Service Mesh. They want to implement traffic mirroring: all production traffic to the 'payment-service' should be simultaneously mirrored to a 'payment-service-shadow' deployment for testing, WITHOUT the shadow deployment's responses being returned to clients. Failures in shadow do not affect production. Which ASM/Istio feature implements traffic mirroring?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Istio (Anthos Service Mesh) VirtualService supports traffic mirroring natively via the 'mirror' and 'mirrorPercentage' fields. Configuration: the VirtualService for payment-service defines: route to payment-service (100% production traffic, responses returned to client) AND mirror to payment-service-shadow (fire-and-forget copy, percentage configurable). The mirrored requests are sent to the shadow destination asynchronously — the shadow's response is discarded by Envoy without being returned to the original client. Benefits: (1) Shadow testing with real production traffic without client impact. (2) Shadow failures don't affect production availability or latency. (3) Shadow can run a new version for compatibility testing. A is wrong: Kubernetes Services route traffic by pod selector — a Service can only target ONE set of pods; adding two selectors would load balance between them (responses from shadow could reach client). C is wrong: HPA is an autoscaling mechanism — it adjusts replica count based on metrics, doesn't implement traffic mirroring. D is wrong: Cloud LB traffic splits for A/B testing return responses from BOTH endpoints to clients — traffic split is not mirroring (shadow testing).",
+  "options": {
+   "A": "Configure a Kubernetes Service with two selectors — requests go to both deployments simultaneously.",
+   "B": "Configure an Istio VirtualService with a 'mirror' field pointing to the payment-service-shadow destination. Set 'mirrorPercentage: 100' to mirror all traffic. The Envoy proxy sends fire-and-forget copies of requests to the shadow destination — shadow responses are discarded by the proxy and never returned to clients. Production traffic continues to the real payment-service unaffected.",
+   "C": "Use a Kubernetes HorizontalPodAutoscaler targeting both deployments — HPA distributes load between them.",
+   "D": "Configure a Cloud Load Balancer traffic split directing 50% to production and 50% to shadow."
+  }
+ },
+ {
+  "id": "M10-Q16",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company's security team wants to detect and block HTTP request smuggling attacks targeting their Global HTTPS Load Balancer. HTTP request smuggling exploits ambiguities in how the front-end (LB) and back-end (Cloud Run) parse HTTP message boundaries. Which component in GCP's architecture provides protection against request smuggling?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: HTTP request smuggling exploits differences in how front-end proxies and back-end servers parse HTTP/1.1 message boundaries (Content-Length vs Transfer-Encoding conflicts). GCP's Global HTTPS Load Balancer provides inherent protection because: (1) It fully parses and normalizes HTTP requests — it doesn't blindly forward raw bytes. Conflicting CL/TE headers are resolved at the LB level, and a single, unambiguous request is forwarded to the backend. (2) If the LB uses HTTP/2 to communicate with backends (Cloud Run supports HTTP/2), HTTP/2's binary framing eliminates TE-CL ambiguity entirely — making smuggling from LB-to-backend impossible. (3) Cloud Armor method enforcement and header validation rules can detect and block malformed requests before they reach the normalization layer. A is wrong: While Cloud Armor custom rules can help, the primary protection comes from the LB's request normalization (B). C is wrong: Adding an NGINX proxy adds complexity and isn't necessary — GCP LB provides request normalization natively. D is wrong: Request smuggling CAN affect HTTPS LBs — HTTPS terminates TLS but HTTP/1.1 can still be used for LB-to-backend, maintaining the vulnerability in that segment.",
+  "options": {
+   "A": "Configure Cloud Armor with a custom rule matching patterns in the Transfer-Encoding header to block smuggling attempts.",
+   "B": "GCP's Global HTTPS Load Balancer normalizes HTTP requests before forwarding to backends — it strips or normalizes conflicting Content-Length and Transfer-Encoding headers, resolving the ambiguity that request smuggling exploits. The LB acts as an HTTP/2 or HTTP/1.1 proxy, parsing requests fully before forwarding clean requests to backends. Additionally, Cloud Armor can be configured with the 'method enforcement' ruleset. For comprehensive protection, enable Cloud Armor preconfigured rule 'evaluatePreConfiguredExpr(\"methodenforcement-v33-stable\")' and consider HTTP/2 backends (HTTP/2 is immune to TE-CL smuggling as it uses binary framing).",
+   "C": "Deploy a separate NGINX reverse proxy between the LB and Cloud Run — NGINX provides request smuggling protection that GCP LB lacks.",
+   "D": "HTTP request smuggling only affects load balancers with TCP passthrough — HTTPS LBs are inherently immune."
+  }
+ },
+ {
+  "id": "M10-Q17",
+  "domain": "2",
+  "subdomain": null,
+  "sourceTopic": null,
+  "difficulty": "hard",
+  "question": "A company uses Cloud Armor Managed Protection Plus (now called Cloud Armor Enterprise). They receive a large-scale Layer 7 DDoS attack that adaptive protection has detected. They want to leverage Cloud Armor's DDoS Response Support. What does DDoS Response Support provide and how does it differ from standard Cloud Armor?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "B is correct: Cloud Armor Enterprise (formerly Managed Protection Plus) provides premium features beyond standard Cloud Armor: (1) DDoS RESPONSE SUPPORT: Google's DDoS Response Team provides active support during large-scale attacks — analyzing attack patterns, recommending new rules, and working with the customer in real-time. This is a key differentiator from standard Cloud Armor which is self-service. (2) ATTACK PROTECTION COMMITMENT: a financial commitment from Google — if a protected load balancer experiences a DDoS attack, Google commits to waive billing charges for the additional traffic generated by the attack (attack traffic billing protection). (3) ADVANCED TELEMETRY: more detailed attack analytics and reporting. Standard Cloud Armor (not Enterprise) includes Adaptive Protection ML-based detection and allows WAF rule configuration but: no dedicated human support team, no attack billing protection commitment, no DDoS Response Team engagement. Cloud Armor Enterprise also includes all standard features plus preconfigured WAF rule sets and Google Threat Intelligence. A is wrong: DDoS Response Support provides expert human assistance — it doesn't automatically block all attacks without customer involvement. C is wrong: Cloud Armor Enterprise applies to any Global HTTPS LB, not just CDN-backed ones. D is wrong: Enterprise provides material additional features (human support team, billing protection) beyond standard Cloud Armor.",
+  "options": {
+   "A": "DDoS Response Support automatically blocks all DDoS attacks without any customer involvement.",
+   "B": "Cloud Armor Enterprise's DDoS Response Support provides: (1) ACCESS TO GOOGLE'S DDoS RESPONSE TEAM: during an active volumetric attack, customers can engage Google's DDoS response experts who assist with real-time attack analysis and rule recommendations. (2) COMMITTED PROTECTION: financial protection against billing spikes caused by DDoS attacks on protected resources (attack protection commitment). (3) ADVANCED ANALYTICS: enhanced attack telemetry and reporting beyond standard Adaptive Protection. Standard Cloud Armor: provides Adaptive Protection ML-based detection and WAF rules but no dedicated human support team or financial protections during attacks. The difference is the SLA-backed human expert engagement and financial protection during large-scale attacks.",
+   "C": "Cloud Armor Enterprise only applies to Cloud CDN-backed services — standard load balancers cannot use DDoS Response Support.",
+   "D": "DDoS Response Support is identical to standard Cloud Armor Premium — the names were changed but features are the same."
+  }
+ }
+]

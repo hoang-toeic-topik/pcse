@@ -1,0 +1,147 @@
+{
+ "id": "M04-Q26",
+ "subdomain": "1.2",
+ "topic": "Workload Identity & Workload Identity Federation",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một công ty muốn dùng Storage Transfer Service để chuyển dữ liệu từ bucket AWS S3 sang bucket GCS. Nhóm bảo mật yêu cầu: (1) dữ liệu được mã hoá khi truyền, (2) thông tin xác thực AWS dùng để truy cập S3 không được lưu lâu dài trong GCP, (3) mọi thao tác chuyển phải được ghi log. Cấu hình nào thoả mãn cả ba yêu cầu?",
+ "questionAnalysisVi": {
+  "problem": "Chuyển dữ liệu S3 sang GCS mà không lưu khoá AWS lâu dài trong GCP.",
+  "constraints": [
+   "Mã hoá khi truyền",
+   "Không lưu credential AWS lâu dài",
+   "Ghi log mọi thao tác"
+  ],
+  "testedKnowledge": "Storage Transfer Service xác thực với AWS bằng IAM role qua federated identity (AssumeRoleWithWebIdentity)."
+ },
+ "keywords": [
+  {
+   "term": "must not be stored in GCP long-term",
+   "noteVi": "→ loại access key/secret"
+  },
+  {
+   "term": "encrypted in transit",
+   "noteVi": "→ HTTPS/TLS"
+  },
+  {
+   "term": "all transfer operations must be logged",
+   "noteVi": "→ Cloud Audit Logs"
+  },
+  {
+   "term": "Cloud Storage Transfer Service",
+   "noteVi": "→ hỗ trợ AWS role ARN"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Access key AWS lưu trong Secret Manager vẫn là credential dài hạn nằm trong GCP, vi phạm yêu cầu (2).",
+   "whenToUse": "Đúng khi môi trường không cho phép tạo IAM role federation, và chấp nhận xoay vòng khoá định kỳ trong Secret Manager."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Storage Transfer Service dùng danh tính Google của service agent để AssumeRoleWithWebIdentity vào AWS IAM role, nhận token STS ngắn hạn — không lưu khoá; dữ liệu qua HTTPS; Cloud Audit Logs ghi thao tác.",
+   "whenToUse": "Cách khuyến nghị cho mọi chuyển dữ liệu S3 sang GCS: federation thay vì khoá truy cập."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Đặt khoá trong metadata object là thực hành sai, khoá vẫn dài hạn, CMEK không thay đổi điều đó.",
+   "whenToUse": "Không có tình huống tốt; metadata object không phải nơi lưu bí mật."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Dataflow với khoá AWS trong biến môi trường vẫn lưu credential dài hạn, lại dễ lộ trong cấu hình job.",
+   "whenToUse": "Dataflow đúng khi cần biến đổi dữ liệu phức tạp trong lúc chuyển, khi đó vẫn nên dùng federation."
+  }
+ },
+ "coreKnowledgeVi": [
+  "Storage Transfer Service hỗ trợ xác thực AWS bằng role ARN qua federated identity.",
+  "AWS role trust policy tin tưởng accounts.google.com với subject là ID service agent.",
+  "Token STS ngắn hạn, không cần lưu access key.",
+  "Cloud Audit Logs và transfer logs ghi lại hoạt động."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Federation vs access key",
+   "differenceVi": "Federation cấp token ngắn hạn theo yêu cầu; access key tồn tại lâu, phải lưu và xoay vòng."
+  },
+  {
+   "services": "Secret Manager vs không có secret",
+   "differenceVi": "Secret Manager bảo vệ bí mật, nhưng tốt nhất là loại bỏ bí mật dài hạn."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Yêu cầu 'không lưu credential lâu dài' → federation, token ngắn hạn.",
+  "eliminationKeywords": [
+   "Secret Manager, env var → vẫn là credential dài hạn"
+  ],
+  "traps": [
+   "Coi lưu trong Secret Manager là đủ"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Chuyển S3 sang GCS bằng federation",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "Storage Transfer Service",
+    "kind": "service"
+   },
+   {
+    "id": "n2",
+    "label": "AWS STS AssumeRoleWithWebIdentity",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Token ngắn hạn",
+    "kind": "result"
+   },
+   {
+    "id": "n4",
+    "label": "AWS S3 bucket",
+    "kind": "resource"
+   },
+   {
+    "id": "n5",
+    "label": "GCS bucket",
+    "kind": "resource"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "Google ID token"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "đọc qua HTTPS"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "chuyển"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Configure access to Amazon S3",
+   "url": "https://cloud.google.com/storage-transfer/docs/source-amazon-s3"
+  },
+  {
+   "title": "Storage Transfer Service overview",
+   "url": "https://cloud.google.com/storage-transfer/docs/overview"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

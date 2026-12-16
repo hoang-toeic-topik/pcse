@@ -1,0 +1,65 @@
+{
+  "id": "M04-Q46",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Global HTTPS Load Balancer cùng Cloud Armor. Họ muốn chặn mọi yêu cầu có header HTTP 'User-Agent' chứa chuỗi của các công cụ scan/khai thác đã biết (như 'nikto', 'sqlmap', 'nessus'). Loại rule và điều kiện match nào của Cloud Armor đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Chặn yêu cầu dựa trên nội dung header User-Agent chứa các chuỗi cụ thể.",
+    "constraints": ["Điều kiện dựa trên **giá trị header**, không phải IP", "Danh sách chuỗi cụ thể do khách hàng chỉ định"],
+    "testedKnowledge": "Cloud Armor custom rules language (CEL): request.headers, matches() với regex."
+  },
+  "keywords": [
+    {"term": "User-Agent", "noteVi": "→ match trên request.headers['user-agent']"},
+    {"term": "nikto", "noteVi": "→ danh sách chuỗi cụ thể → regex tự định nghĩa"},
+    {"term": "rule type and match condition", "noteVi": "→ custom rule với biểu thức CEL"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Threat Intelligence của Cloud Armor cung cấp danh sách IP theo uy tín (Tor exit node, IP độc hại, crawler...), dùng `evaluateThreatIntelligence` với tên danh sách cụ thể; nó không lọc theo nội dung User-Agent.", "whenToUse": "Khi muốn chặn lưu lượng từ IP xấu đã biết, Tor exit node hoặc IP của cloud công cộng."},
+    "B": {"isCorrect": false, "explanation": "Theo nguồn, tên 'scannerdetection-v33-stable' trong đáp án không đúng định dạng phiên bản thực tế, và đề yêu cầu chặn đúng các chuỗi được chỉ định. Lưu ý: Cloud Armor thực sự có preconfigured WAF rule 'scannerdetection' (vd: scannerdetection-v33-stable trong bộ ModSecurity CRS 3.3), nên đáp án này có thể gây tranh cãi.", "whenToUse": "Khi muốn dùng bộ WAF được Google duy trì để phát hiện chung các công cụ scan mà không tự quản lý danh sách chuỗi."},
+    "C": {"isCorrect": true, "explanation": "Custom rule với biểu thức như `request.headers['user-agent'].matches('(?i).*(nikto|sqlmap|nessus).*')` và action deny(403) chặn chính xác các chuỗi được chỉ định, kiểm soát hoàn toàn danh sách.", "whenToUse": "Khi cần chặn theo giá trị header/path/query cụ thể do mình định nghĩa, ví dụ User-Agent của công cụ khai thác."},
+    "D": {"isCorrect": false, "explanation": "Bộ rule XSS phát hiện payload cross-site scripting trong tham số, không nhằm phát hiện chuỗi User-Agent của công cụ scan.", "whenToUse": "Khi cần bảo vệ ứng dụng web khỏi tấn công XSS."}
+  },
+  "coreKnowledgeVi": [
+    "Cloud Armor custom rules dùng ngôn ngữ dựa trên **CEL**: `request.headers`, `request.path`, `origin.region_code`...",
+    "Hàm `matches()` hỗ trợ regex; `(?i)` để không phân biệt hoa thường.",
+    "**Preconfigured WAF rules** (sqli, xss, lfi, rce, scannerdetection...) dựa trên OWASP ModSecurity CRS, gọi bằng `evaluatePreconfiguredWaf()`.",
+    "**Threat Intelligence** (Cloud Armor Enterprise) lọc theo danh sách IP, không theo nội dung request."
+  ],
+  "confusingServicesVi": [
+    {"services": "Custom rule vs preconfigured WAF rule", "differenceVi": "Custom rule: tự viết điều kiện chính xác; preconfigured WAF: bộ chữ ký do Google duy trì, có độ nhạy (sensitivity level)."},
+    {"services": "Threat Intelligence vs WAF rules", "differenceVi": "Threat Intelligence dựa trên uy tín IP; WAF rules dựa trên nội dung yêu cầu."}
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu chặn theo giá trị header cụ thể → custom rule với `request.headers[...]`.",
+    "eliminationKeywords": ["Threat Intelligence → chỉ IP", "XSS → payload, không phải User-Agent"],
+    "traps": ["Tên biểu thức preconfigured có thể bị viết sai trong đề; hãy chú ý cú pháp đúng là `evaluatePreconfiguredWaf`/`evaluatePreconfiguredExpr`."]
+  },
+  "flowDiagram": {
+    "title": "Chặn công cụ scan theo User-Agent",
+    "nodes": [
+      {"id": "n1", "label": "Client gửi request", "kind": "actor"},
+      {"id": "n2", "label": "Global HTTPS Load Balancer", "kind": "service"},
+      {"id": "n3", "label": "Cloud Armor custom rule (regex)", "kind": "control"},
+      {"id": "n4", "label": "UA chứa nikto|sqlmap|nessus?", "kind": "decision"},
+      {"id": "n5", "label": "Deny 403", "kind": "threat"},
+      {"id": "n6", "label": "Chuyển tới backend", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Có"},
+      {"from": "n4", "to": "n6", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Cloud Armor custom rules language reference", "url": "https://cloud.google.com/armor/docs/rules-language-reference"},
+    {"title": "Cloud Armor preconfigured WAF rules", "url": "https://cloud.google.com/armor/docs/waf-rules"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "C vẫn là đáp án chính xác nhất vì đề nêu danh sách chuỗi cụ thể. Tuy nhiên, giải thích nguồn cho rằng 'scannerdetection-v33-stable' không tồn tại là chưa chính xác: Cloud Armor có preconfigured rule scannerdetection-v33-stable (gọi qua evaluatePreconfiguredWaf/evaluatePreconfiguredExpr), nên B cũng có thể chặn công cụ scan phổ biến."
+  }
+}

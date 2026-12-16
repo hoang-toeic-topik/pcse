@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S1-001",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "easy",
+  "question": "What is the primary distinction between Cloud Identity and Cloud IAM?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Identity is the directory service (IDaaS) where user accounts and groups live. It handles Authentication (AuthN) — 'Who are you?' Cloud IAM is the permission system where roles and policies live. It handles Authorization (AuthZ) — 'What can you do?' These are two distinct services that work together.\n\nElimination: A is reversed. C is incorrect (both have free/paid tiers). D is incorrect — Cloud Identity manages all principals including humans.",
+  "options": {
+   "A": "Cloud Identity manages roles; IAM manages users",
+   "B": "Cloud Identity manages users/groups (Authentication); IAM manages roles/permissions (Authorization)",
+   "C": "Cloud Identity is free; IAM is paid",
+   "D": "Cloud Identity is for service accounts; IAM is for human users"
+  }
+ },
+ {
+  "id": "S1-002",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "easy",
+  "question": "Google Cloud Directory Sync (GCDS) synchronizes users from Active Directory to Cloud Identity. What is the directionality of this sync?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCDS is strictly a one-way sync from on-premises LDAP/Active Directory to Google Cloud Identity. It reads from the LDAP directory and updates Cloud Identity to match. Changes made directly in Cloud Identity are overwritten on the next GCDS run if they conflict with AD. It NEVER pushes changes back to AD.\n\nElimination: A is incorrect — GCDS is never bidirectional. B is the wrong direction. D is incorrect — GCDS syncs FROM on-prem to Google, not between Google services.",
+  "options": {
+   "A": "Two-way: changes in either system are synced to the other",
+   "B": "One-way: Cloud Identity → Active Directory",
+   "C": "One-way: Active Directory → Cloud Identity",
+   "D": "One-way: Cloud Identity → Google Workspace"
+  }
+ },
+ {
+  "id": "S1-003",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "easy",
+  "question": "After deleting a user from Active Directory, GCDS runs. What happens to that user's account in Cloud Identity by default?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "By default, GCDS SUSPENDS (does not delete) accounts in Cloud Identity when they are removed from Active Directory. This is a safety mechanism to prevent accidental data loss — the user's Google Drive files, emails, and other data are preserved. An admin must explicitly configure GCDS to delete accounts, or manually delete them afterward.\n\nElimination: A is wrong — GCDS defaults to suspend, not delete. C is incorrect. D is incorrect — the entire account is suspended, not just memberships.",
+  "options": {
+   "A": "The user is permanently deleted from Cloud Identity",
+   "B": "The user's account is suspended in Cloud Identity",
+   "C": "The user's account is transferred to a new owner",
+   "D": "The user's group memberships are removed but the account remains active"
+  }
+ },
+ {
+  "id": "S1-004",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "easy",
+  "question": "What is the SAML 2.0 role that Google Cloud plays when SSO is configured with an external Identity Provider?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "In SAML 2.0 SSO, Google Cloud acts as the Service Provider (SP). It is the service being accessed. The external system (ADFS, Okta, Azure AD) acts as the Identity Provider (IdP) — it verifies the user's password and issues the signed SAML assertion. The SP (Google) trusts the SP (IdP) because it was configured with the IdP's X.509 certificate to validate signatures.\n\nElimination: A is wrong — Google is the SP, not the IdP. C and D are not SAML roles in this context.",
+  "options": {
+   "A": "Identity Provider (IdP)",
+   "B": "Service Provider (SP)",
+   "C": "Certificate Authority (CA)",
+   "D": "Attribute Authority (AA)"
+  }
+ },
+ {
+  "id": "S1-005",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "An enterprise has 10,000 users in on-premises Active Directory. They want all users to use their AD credentials to log into Google Cloud. No Google passwords should be used. Which configuration is needed?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "You need BOTH. GCDS creates the user accounts in Cloud Identity (so Google knows who the users are and can apply IAM policies). SSO handles the authentication — when users log in, Google redirects them to the AD/ADFS login page instead of showing a Google password field. Without GCDS, Google doesn't know who the users are. Without SSO, users would have separate Google passwords.\n\nElimination: A alone: Users would have Google accounts but no SSO — they'd need Google passwords. B alone: SSO won't work if the user accounts don't exist in Cloud Identity yet. D is for external partners without Google accounts.",
+  "options": {
+   "A": "GCDS only",
+   "B": "SSO (SAML 2.0) only",
+   "C": "GCDS to sync accounts + SSO to handle authentication",
+   "D": "Workforce Identity Federation"
+  }
+ },
+ {
+  "id": "S1-006",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "A company uses Okta as their Identity Provider. An employee reports they cannot log into the Google Cloud Console and sees the error 'The caller does not have permission.' Which is the MOST LIKELY cause?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "'The caller does not have permission' is an IAM authorization error — the user authenticated successfully (got past SSO) but has no IAM roles in the resource they are trying to access. If the issue were with SSO/SAML, the error would occur during the login redirect phase, before reaching any Google Cloud resource.\n\nElimination: A: Password issues would prevent SSO login entirely — not an IAM permission error. B: A suspended account would prevent login at the identity layer. D: An expired certificate causes 'Signature Validation Failed' or similar SSO errors.",
+  "options": {
+   "A": "The user's password is incorrect in Okta",
+   "B": "The user's Google Cloud Identity account is suspended",
+   "C": "The user has no IAM roles granted in the Google Cloud project",
+   "D": "The SAML certificate in Okta has expired"
+  }
+ },
+ {
+  "id": "S1-007",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "When should a Super Admin account NOT be configured with SSO?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The Super Admin account should NOT use SSO because it must remain accessible even if the external Identity Provider (ADFS/Okta) is unavailable. If SSO is enforced and the IdP goes down, the Super Admin would be locked out of Google Cloud with no way to recover. The Super Admin is the 'break-glass' emergency account. It uses a direct Google password protected by a hardware security key (FIDO2).\n\nElimination: A is irrelevant — the type of AD doesn't matter. C is wrong — MFA should ALWAYS be enforced, but via a hardware key directly on Google. D is irrelevant.",
+  "options": {
+   "A": "When the company uses Active Directory",
+   "B": "Always — Super Admin should have a direct Google password as a break-glass account",
+   "C": "When MFA is enforced",
+   "D": "When the account needs to access external services"
+  }
+ },
+ {
+  "id": "S1-008",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "easy",
+  "question": "Which Multi-Factor Authentication (MFA) method provides the highest level of protection against phishing attacks?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "FIDO2 hardware security keys (Titan Key, YubiKey) are phishing-resistant by design. When you insert the key, it cryptographically verifies the domain you are logging into. If a phishing site tricks you into entering your credentials, the key will refuse to respond because the domain doesn't match. SMS OTPs, TOTP codes, and Google prompts can all be intercepted by a real-time phishing relay attack.\n\nElimination: A (SMS): Vulnerable to SIM swapping and SS7 attacks. B (TOTP): Can be captured and replayed in real-time by a phishing proxy. D (Google Prompt): Vulnerable to MFA fatigue attacks where attackers spam requests until the user clicks 'Approve'.",
+  "options": {
+   "A": "SMS-based OTP",
+   "B": "TOTP app (e.g., Google Authenticator)",
+   "C": "FIDO2 hardware security key (e.g., Titan Key)",
+   "D": "Google Push notification"
+  }
+ },
+ {
+  "id": "S1-009",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "What is the key difference between Workforce Identity Federation and configuring SSO with GCDS?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "This is the defining difference. GCDS+SSO: GCDS creates actual Google Cloud Identity accounts, and SSO provides authentication via external IdP. The accounts EXIST in Cloud Identity. Workforce Identity Federation: No Google accounts are created. Users authenticate via their external IdP, and Google recognizes them as 'federated' principals without creating a Cloud Identity account, eliminating the need for Cloud Identity licenses.\n\nElimination: A is wrong — both can use SAML or OIDC depending on configuration. C is wrong — Workforce Identity Federation is specifically for human users (not machines — that's Workload Identity Federation). D is wrong — Workforce Identity Federation reduces the need for Cloud Identity licenses.",
+  "options": {
+   "A": "Workforce Identity Federation supports SAML; GCDS+SSO supports OIDC",
+   "B": "GCDS+SSO creates Google user accounts; Workforce Identity Federation does NOT create Google accounts",
+   "C": "Workforce Identity Federation only works for service accounts; GCDS+SSO is for human users",
+   "D": "Workforce Identity Federation requires Cloud Identity Premium licenses"
+  }
+ },
+ {
+  "id": "S1-010",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A financial services company has 500 partner organizations, each with their own Azure AD. Partners need temporary access to specific Google Cloud Storage buckets. What is the recommended approach?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Workforce Identity Federation is designed for exactly this scenario: external human users with their own IdP who need access to GCP without creating Google accounts. Each partner's Azure AD is added as a provider in the Workforce Identity Pool. Partners authenticate via their own Azure AD and receive short-lived GCP tokens. This avoids creating 500+ Google accounts, managing GCDS sync, and the risk of shared service account keys.\n\nElimination: A: Operational burden and licensing cost for thousands of accounts. B: Would require GCDS installed and configured for 500 separate AD instances — not practical. D: Service account keys are long-lived, hard to rotate, and sharing them with external partners creates significant security risk.",
+  "options": {
+   "A": "Create individual Google accounts for all partner users",
+   "B": "Configure GCDS to sync all partner AD users",
+   "C": "Use Workforce Identity Federation with each partner's Azure AD as an OIDC/SAML provider in a Workforce Identity Pool",
+   "D": "Share service account keys with partner organizations"
+  }
+ },
+ {
+  "id": "S1-011",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "A Dynamic Group is configured with the query: user.department == 'Security'. A new employee is hired and their AD profile shows department = 'Security'. After GCDS runs and the employee's account is created in Cloud Identity, what happens to their group membership?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Dynamic Groups evaluate the membership query against user attributes automatically. When the new employee's Cloud Identity account is created (with department = 'Security' attribute synced from AD via GCDS), the Dynamic Group engine automatically includes them in the group. No manual intervention is required. This is the primary benefit of Dynamic Groups — lifecycle management is automated.\n\nElimination: A: Manual addition defeats the purpose of Dynamic Groups. C: Dynamic Groups don't use invitation flows. D: Dynamic Groups work with all Cloud Identity accounts regardless of how they were created.",
+  "options": {
+   "A": "An admin must manually add them to the Dynamic Group",
+   "B": "They are automatically added to the Dynamic Group based on the membership query",
+   "C": "They receive a request to join the group via email",
+   "D": "Nothing — Dynamic Groups do not work with GCDS-synced accounts"
+  }
+ },
+ {
+  "id": "S1-012",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "What happens to the Google Cloud access of an SSO user when their account is disabled in the external IdP (e.g., Okta)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When a user is disabled in the IdP, they can no longer authenticate via SSO — the IdP will not issue new SAML assertions. However, any existing browser sessions in the Google Cloud Console that were established before the IdP account was disabled may remain active until the session expires (based on Google's session timeout settings). To ensure immediate access termination, you should ALSO suspend the user in Cloud Identity AND revoke active OAuth tokens.\n\nElimination: A is wrong — if SSO is enforced, there is no Google password fallback. C is partially wrong — sessions don't automatically terminate upon IdP account disablement without explicit action. D is wrong — GCDS syncing the suspension would require GCDS to run.",
+  "options": {
+   "A": "Nothing — the user can still log in using their Google password",
+   "B": "The user cannot obtain new SAML tokens but existing sessions may remain active until they expire",
+   "C": "All active Google sessions are immediately terminated",
+   "D": "The user is automatically suspended in Cloud Identity"
+  }
+ },
+ {
+  "id": "S1-013",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "During SSO configuration, you upload an X.509 certificate from your IdP to Google. What is the purpose of this certificate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The X.509 certificate contains the public key of the IdP's signing certificate. Google uses this public key to verify that SAML assertions (XML tokens) were genuinely signed by the configured IdP and haven't been tampered with. Without this certificate, anyone could craft a fake SAML assertion claiming to be any user. This is the core of SAML's security model.\n\nElimination: A is wrong — SAML doesn't encrypt passwords. Passwords are entered at the IdP and never sent to Google. C is wrong — TLS uses separate certificates. D is wrong — the certificate is for SAML signature verification, not API authentication.",
+  "options": {
+   "A": "To encrypt the user's password before sending to Google",
+   "B": "To allow Google to verify the digital signature on SAML assertions sent by the IdP",
+   "C": "To establish a TLS connection between Google and the IdP",
+   "D": "To authenticate the IdP to Cloud Identity Directory API"
+  }
+ },
+ {
+  "id": "S1-014",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "A team needs all project-level IAM roles to be automatically applied when a new developer joins. Which approach provides the most manageable and scalable solution?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Granting IAM roles to Google Groups (which can be Dynamic Groups) is the recommended best practice. When a developer joins and their department attribute is set to 'engineer' in AD, GCDS syncs the account, the Dynamic Group automatically adds them based on the attribute query, and they inherit all the IAM roles granted to that group. No manual IAM changes are needed. GCDS does NOT sync roles — it only syncs user/group structures.\n\nElimination: A: Doesn't scale and creates operational burden. C: Still requires manual assignment per user. D: GCDS cannot sync IAM roles — it only syncs user accounts and group memberships.",
+  "options": {
+   "A": "Grant roles to individual user accounts as they join",
+   "B": "Use a Dynamic Group based on the 'engineer' department attribute, then grant IAM roles to the group",
+   "C": "Create a Custom Role for developers and manually assign it to each new user",
+   "D": "Use GCDS to sync roles from Active Directory to Cloud IAM"
+  }
+ },
+ {
+  "id": "S1-015",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "Which GCDS behavior is considered a 'safety net' and why?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The default GCDS behavior of suspending (not deleting) users when they are removed from AD is a safety net. If a user was accidentally deleted from AD, their Google data (Drive, Gmail, etc.) is preserved in the suspended Cloud Identity account. An admin can re-enable the account to recover the data. If GCDS deleted immediately, an accidental AD deletion would cause permanent data loss in Google Cloud.\n\nElimination: A: GCDS creates active accounts unless told to suspend (the suspension on delete is the safety net). C: Not syncing passwords is a default setting when SSO is used, not specifically a safety net. D: Not a GCDS feature.",
+  "options": {
+   "A": "Creating users as suspended until an admin activates them",
+   "B": "Suspending (not deleting) users in Cloud Identity when they are deleted in AD",
+   "C": "Not syncing passwords to prevent Google from having access to them",
+   "D": "Creating backup accounts for all Super Admins"
+  }
+ },
+ {
+  "id": "S1-016",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "easy",
+  "question": "An employee changed their last name after marriage. Their name is updated in Active Directory. After the next GCDS run, what happens in Cloud Identity?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCDS synchronizes user attributes, including name changes, from AD to Cloud Identity. The existing account is updated — no new account is created. The user's email address (which is their identity) typically remains the same. Only the display name changes. This ensures continuity of access and data ownership.\n\nElimination: A: Creating new accounts for name changes would break all IAM bindings and data ownership. C: GCDS does sync attribute changes. D: No approval workflow exists for attribute changes.",
+  "options": {
+   "A": "A new Cloud Identity account is created with the new name; the old account remains",
+   "B": "The existing Cloud Identity account's display name is updated to reflect the new name",
+   "C": "GCDS cannot sync name changes — this must be done manually",
+   "D": "The account is suspended until the admin manually approves the name change"
+  }
+ },
+ {
+  "id": "S1-017",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "A company wants to ensure that only users from their corporate domain (company.com) can be granted IAM roles in their Google Cloud Organization. Which Org Policy constraint implements this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The constraints/iam.allowedPolicyMemberDomains constraint, when set to the organization's customer ID, ensures that only principals from the specified Cloud Identity/Google Workspace domains can be added to IAM policies. Attempting to grant a role to user@gmail.com or user@external.com will fail.\n\nElimination: A prevents key creation — unrelated. C controls export destinations — unrelated. D controls service account lien removal — unrelated.",
+  "options": {
+   "A": "constraints/iam.disableServiceAccountKeyCreation",
+   "B": "constraints/iam.allowedPolicyMemberDomains",
+   "C": "constraints/resourcemanager.allowedExportDestinations",
+   "D": "constraints/iam.restrictCrossProjectServiceAccountLienRemoval"
+  }
+ },
+ {
+  "id": "S1-018",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "What is the correct sequence of events in an SP-initiated SAML 2.0 SSO flow?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SP-Initiated flow: (1) User tries to access Google Cloud Console (SP). (2) Google detects domain, redirects browser to IdP (e.g., Okta). (3) User authenticates at Okta (enters Okta password, MFA). (4) Okta creates signed SAML assertion (XML). (5) Browser is redirected back to Google with the SAML assertion. (6) Google validates the assertion's signature using the uploaded X.509 cert. (7) Google creates a session and grants access.\n\nElimination: A describes IdP-initiated flow (user starts at IdP, not Google). C is backwards — the SP never generates assertions. D is incorrect — SP doesn't request tokens; the assertion is pushed via browser redirect.",
+  "options": {
+   "A": "IdP authenticates user → Sends SAML assertion to SP → SP grants access",
+   "B": "User accesses SP → SP redirects to IdP → User authenticates at IdP → IdP sends SAML assertion to SP → SP validates and grants access",
+   "C": "SP generates SAML assertion → User presents to IdP → IdP validates → SP grants access",
+   "D": "User authenticates at SP → SP requests token from IdP → IdP returns token → SP grants access"
+  }
+ },
+ {
+  "id": "S1-019",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "easy",
+  "question": "Which service manages user accounts and groups in Google Cloud's identity layer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Identity is Google's Identity as a Service (IDaaS). It is the directory service that stores user accounts, groups, and organizational units. It is the Google Cloud equivalent of Active Directory. Cloud IAM uses the identities defined in Cloud Identity to enforce access control.\n\nElimination: A (Cloud IAM): Manages permissions/roles, not user accounts. C (Secret Manager): Stores secrets, not identities. D (Access Context Manager): Defines context-based access levels, not user accounts.",
+  "options": {
+   "A": "Cloud IAM",
+   "B": "Cloud Identity",
+   "C": "Secret Manager",
+   "D": "Access Context Manager"
+  }
+ },
+ {
+  "id": "S1-020",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A company uses Workforce Identity Federation. A data scientist from a partner organization (with their own Okta) needs access to a BigQuery dataset. After the configuration is complete, the data scientist authenticates via Okta and accesses BigQuery. What IAM principal type represents this user in GCP audit logs?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Workforce Identity Federation users are represented as federated principals in IAM and audit logs with the format: principal://iam.googleapis.com/locations/global/workforcePools/[POOL_ID]/subject/[SUBJECT_ID]. They are NOT Google accounts (user:) and are NOT service accounts (serviceAccount:). This unique principal format allows you to audit exactly which external user performed which action.\n\nElimination: A: Service accounts are for machines. B: Google accounts have @google.com format. D: Groups could include federated principals but the individual user is represented as shown in C.",
+  "options": {
+   "A": "serviceAccount:...",
+   "B": "user:dataScientist@google.com",
+   "C": "principal://iam.googleapis.com/locations/global/workforcePools/[POOL]/subject/[USER_ID]",
+   "D": "group:partners@company.com"
+  }
+ },
+ {
+  "id": "S1-021",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "You need to revoke a user's access to all Google Cloud resources immediately upon termination. The user authenticates via ADFS SSO. What is the FASTEST and MOST COMPLETE approach?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete and immediate revocation requires multiple steps: (1) Disable AD account → prevents new SSO logins. (2) Disable Cloud Identity account → prevents any Google-native logins. (3) Revoke OAuth tokens via Google Admin Console → terminates active sessions that were established before steps 1-2. Removing from IAM policies (A) alone leaves active sessions intact. Disabling AD (B) alone leaves existing Google sessions active. Deleting from Cloud Identity (D) is too drastic and may lose data.\n\nElimination: A alone: Active sessions remain. B alone: New SAML tokens blocked but existing Google sessions continue. D: Permanent and risks data loss — suspension is preferred.",
+  "options": {
+   "A": "Remove the user from all IAM policies",
+   "B": "Disable the user's AD account",
+   "C": "Disable the user in Cloud Identity AND revoke their OAuth tokens AND disable their AD account",
+   "D": "Delete the user from Cloud Identity"
+  }
+ },
+ {
+  "id": "S1-022",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "What does GCDS do if it encounters a user in Cloud Identity that does NOT exist in Active Directory?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCDS operates in a 'match and sync' mode. Any Cloud Identity user that has no corresponding AD account is treated as a deleted user from the AD perspective. By default, GCDS suspends these users to prevent accidental data loss. This is the same 'safety net' behavior as when a user is actually deleted from AD.\n\nElimination: A: GCDS does take action on non-matching accounts. C: Immediate deletion is not the default behavior. D: GCDS is an automated tool with configured actions, not an alert system.",
+  "options": {
+   "A": "Nothing — it only creates users, never deletes",
+   "B": "By default, it suspends the user in Cloud Identity",
+   "C": "It immediately deletes the user from Cloud Identity",
+   "D": "It sends an email alert to the Admin but takes no action"
+  }
+ },
+ {
+  "id": "S1-023",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "What is the purpose of Security Groups in Cloud Identity?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Security Groups in Cloud Identity are a type designation you can apply to groups. The primary purpose is to flag groups that hold sensitive IAM permissions (like admin groups, SCC Admin, etc.) so that security tools and audit processes can identify and monitor them more easily. They don't change the technical access control behavior — they provide a semantic marker for security governance.\n\nElimination: A: No special encryption is provided. C: Group membership control is a separate setting. D: Security Groups can be used in any context.",
+  "options": {
+   "A": "They provide higher security encryption for group members",
+   "B": "They are a group type designation that flags groups holding sensitive permissions for auditing purposes",
+   "C": "They prevent non-admin users from modifying group membership",
+   "D": "They are used exclusively for Workforce Identity Federation"
+  }
+ },
+ {
+  "id": "S1-024",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A company's GCDS configuration accidentally deleted 200 user accounts from Cloud Identity. How can you recover the user data?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When users are deleted (not suspended) from Cloud Identity, there is a grace period (typically 20 days) during which the account and its data can be restored from the Google Admin Console. This is why the default GCDS behavior is to SUSPEND rather than DELETE — to give admins time to catch and correct such errors. After 20 days, deletion may become permanent.\n\nElimination: B: Google does provide a recovery window. C: Restoring AD and running GCDS would recreate accounts but NOT restore existing data (Drive files, emails). D: Cloud Storage Archive is for GCS data, not Cloud Identity user data.",
+  "options": {
+   "A": "Restore from the Google Admin Console Recycle Bin (users suspended for up to 20 days can be restored)",
+   "B": "Contact Google Support — all user data is immediately and permanently deleted",
+   "C": "Restore the AD backup and rerun GCDS",
+   "D": "Use Cloud Storage Archive to restore the user data"
+  }
+ },
+ {
+  "id": "S1-025",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "medium",
+  "question": "Which of the following is NOT a valid attribute that can be used in a Dynamic Group membership query?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Dynamic Group queries in Cloud Identity use user attributes from the Cloud Identity directory (synced from LDAP/AD). Valid attributes include: user.department, user.costCenter, user.title, user.country, user.email, user.employeeType, and others defined in the directory schema. IAM roles are NOT user directory attributes — they are access control bindings, not profile attributes. You cannot query group membership based on IAM roles.\n\nElimination: A, B, C are all valid user directory attributes commonly synced from AD/LDAP. D is not a directory attribute.",
+  "options": {
+   "A": "user.department",
+   "B": "user.costCenter",
+   "C": "user.country",
+   "D": "user.iamRole"
+  }
+ }
+]

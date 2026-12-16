@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S1-151",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is logged during SA impersonation in Cloud Audit Logs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Full audit trail: (1) generateAccessToken call → logged with caller=original principal, resource=impersonated SA. (2) API calls using the resulting token → logged with the SA identity. Full accountability for both who triggered impersonation and what was done.\n\nElimination: A: Impersonation IS logged. C: The impersonation request itself IS logged. D: Logging applies regardless of SA roles.",
+  "options": {
+   "A": "Nothing — SA impersonation is not logged",
+   "B": "The impersonation request (caller, impersonated SA, method=GenerateAccessToken) AND all subsequent API calls using the token",
+   "C": "Only the final API calls — not the impersonation request",
+   "D": "Only logged if the SA has Admin role"
+  }
+ },
+ {
+  "id": "S1-152",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What is contained in a Service Account JSON key file?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "A SA JSON key contains: type, project_id, private_key_id, private_key (sensitive RSA/EC private key!), client_email, client_id, auth_uri, token_uri, and certificate URL fields. The private key signs JWT assertions for OAuth token requests.\n\nElimination: A: Contains private key, not just public key. C: IAM roles are in IAM policies, not the key file. D: SAML is a different protocol.",
+  "options": {
+   "A": "Only the public key",
+   "B": "The private key, SA email, client_id, token_uri, and other metadata for JWT-based OAuth authentication",
+   "C": "The SA's IAM roles and permissions",
+   "D": "A SAML assertion signed by Google"
+  }
+ },
+ {
+  "id": "S1-153",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "Recommended SA key rotation sequence for a critical production system?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Zero-downtime rotation: (1) Create new key (don't delete old). (2) Test. (3) Staged production deploy. (4) Validate. (5) Delete old key. This prevents any authentication gap.\n\nElimination: A: Downtime is not acceptable in production. C: Deleting first leaves a credential gap. D: 10-year wait is not a rotation strategy.",
+  "options": {
+   "A": "Rotate without testing — downtime is acceptable for security",
+   "B": "Create new key → deploy to test → verify → deploy to production → validate → delete old key",
+   "C": "Delete old key first, then create new key",
+   "D": "Only rotate when the key expires after 10 years"
+  }
+ },
+ {
+  "id": "S1-154",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What does a Cloud Scheduler SA enable when targeting a Cloud Run service?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Scheduler + authenticated target: SA generates an OIDC ID token → passes it to the Cloud Run endpoint → Cloud Run verifies the OIDC token and checks if the SA has roles/run.invoker.\n\nElimination: A: Each job uses its own configured SA. C: Scheduler triggers jobs, doesn't execute code. D: No email notification mechanism.",
+  "options": {
+   "A": "Cloud Scheduler uses one Google-managed SA for all jobs",
+   "B": "Cloud Scheduler uses the specified SA to generate an OIDC token when calling the Cloud Run endpoint — Cloud Run verifies this token via IAM",
+   "C": "The SA executes scheduled code directly",
+   "D": "The SA sends email notifications for the job"
+  }
+ },
+ {
+  "id": "S1-155",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "Why create separate SAs per environment (dev/staging/prod)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Separate SAs per environment: (1) Blast radius isolation — dev SA compromise doesn't affect prod. (2) Different permissions — prod SA is minimal; dev SA may have broader debugging access. (3) Clear audit trail per environment.\n\nElimination: A: Same SA across environments: compromising dev SA = prod risk. C: Conditions add complexity; separate SAs are cleaner. D: Environment isolation is best achieved with separate SAs.",
+  "options": {
+   "A": "Use one SA across all environments for consistency",
+   "B": "Environment-specific SAs prevent a compromised dev SA from accessing production, and allow different permission levels per environment",
+   "C": "IAM Conditions handle environment separation without separate SAs",
+   "D": "SAs don't need to be environment-specific"
+  }
+ },
+ {
+  "id": "S1-156",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "Security concern with iam.serviceAccounts.list permission?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Enumerating SAs in an environment helps attackers identify high-value targets (e.g., 'prod-admin-sa'). Audit who holds iam.serviceAccounts.list — even read-only SA access should be restricted.\n\nElimination: A: It is a security concern in compromised environments. C: List shows ALL SAs in the project. D: Multiple lesser-privileged roles include list.",
+  "options": {
+   "A": "No concern — listing SAs is harmless",
+   "B": "An attacker who can list SAs knows exactly which high-privilege SAs to target for impersonation or key theft",
+   "C": "List permission only shows SAs the user has already accessed",
+   "D": "SA listing requires Owner role"
+  }
+ },
+ {
+  "id": "S1-157",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What external token types does Workload Identity Federation support?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "WIF supports: (1) OIDC tokens — JWT from GitHub Actions, Azure AD, AWS STS, any OIDC IdP. (2) SAML 2.0 assertions — XML-based from SAML providers. Both exchange for short-lived GCP SA credentials via Google STS.\n\nElimination: A: SAML is also supported. C: OIDC is also supported. D: Kerberos is not supported.",
+  "options": {
+   "A": "Only JWT tokens",
+   "B": "OIDC tokens (JWT format) and SAML 2.0 assertions from configured external IdPs",
+   "C": "Only SAML 2.0 assertions",
+   "D": "Only Kerberos tickets"
+  }
+ },
+ {
+  "id": "S1-158",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "What is the email domain for user-managed Service Accounts?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "User-managed SA email: [NAME]@[PROJECT_ID].iam.gserviceaccount.com. The project ID is embedded in the email. Default Compute SA uses a different format: [PROJECT_NUMBER]-compute@developer.gserviceaccount.com.\n\nElimination: A: Google-managed service agents use google.com domains. C: Org domain is not used. D: cloudservices.gserviceaccount.com is for specific Google-managed agents.",
+  "options": {
+   "A": "@google.com",
+   "B": "@[PROJECT_ID].iam.gserviceaccount.com",
+   "C": "@[ORG_DOMAIN].iam.gserviceaccount.com",
+   "D": "@cloudservices.gserviceaccount.com"
+  }
+ },
+ {
+  "id": "S1-159",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "How do you restrict SA key creation to specific trusted IP ranges?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "(1) Create ACM access level for corporate IP range. (2) Add IAM Condition to serviceAccountKeyAdmin binding: 'accessPolicies/.../accessLevels/corp-network' in request.auth.access_levels. (3) Only users on the corporate network can create keys. Org Policy to disable key creation entirely is even stronger.\n\nElimination: A: IP restriction IS possible via IAM Conditions + ACM. C: Not restricted to VPC by default. D: Premium not required.",
+  "options": {
+   "A": "SA key creation cannot be restricted by IP",
+   "B": "Apply an IAM Condition on the serviceAccountKeyAdmin role binding referencing an Access Context Manager access level for the trusted IP range",
+   "C": "SA key creation is automatically restricted to the project's VPC",
+   "D": "SA key creation IP restriction requires Cloud Identity Premium"
+  }
+ },
+ {
+  "id": "S1-160",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "Difference between roles/iam.serviceAccountTokenCreator and roles/iam.workloadIdentityUser?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Distinct impersonation roles: tokenCreator → granted to GCP principals who call iamcredentials.generateAccessToken. workloadIdentityUser → granted to external WIF principals who exchange their external OIDC/SAML tokens.\n\nElimination: A: Different principals use different roles. C: Both used in production. D: Different contexts, not a 'more/less' comparison.",
+  "options": {
+   "A": "Same role, different names",
+   "B": "tokenCreator: GCP principals (humans/SAs) generate tokens by impersonating the SA. workloadIdentityUser: external WIF principals (GitHub, K8s SA, AWS role) exchange external tokens for GCP SA credentials",
+   "C": "tokenCreator for production; workloadIdentityUser for development",
+   "D": "tokenCreator grants more permissions"
+  }
+ },
+ {
+  "id": "S1-161",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "Why are short-lived credentials preferred over long-lived SA keys?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Short-lived advantages: (1) 1-hour maximum lifetime. (2) No key file to leak. (3) Auto-invalidation — no rotation burden. (4) Full audit trail. A leaked 10-year key could be exploited undetected for years.\n\nElimination: A: They ARE more secure because they expire. C: Performance overhead is negligible. D: Tokens support all GCP API operations.",
+  "options": {
+   "A": "Short-lived credentials are less secure because they expire quickly",
+   "B": "Short-lived tokens expire in 1 hour — a stolen token has a tiny exploitation window vs. a SA key valid for 10 years by default",
+   "C": "Short-lived credentials degrade performance significantly",
+   "D": "Short-lived credentials can only be used for read operations"
+  }
+ },
+ {
+  "id": "S1-162",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "How does GKE metadata concealment relate to Workload Identity?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Metadata concealment: pods cannot directly call 169.254.169.254 to retrieve the node pool SA's credentials. Only the Workload Identity token-exchange path is permitted. Prevents a compromised pod from escalating to node-level SA permissions.\n\nElimination: A: Specific metadata paths are blocked, not all metadata. C: Not encryption-based. D: Env vars are container-level, not metadata.",
+  "options": {
+   "A": "Hides all VM metadata from pods",
+   "B": "Blocks pod access to the raw node-level metadata server — only the Workload Identity metadata server path is accessible, preventing pods from stealing the node pool SA's token",
+   "C": "Encrypts metadata in transit",
+   "D": "Prevents pods from reading other pods' env vars"
+  }
+ },
+ {
+  "id": "S1-163",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What cryptographic structure underlies SA JSON key authentication?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SA authentication uses RSA/EC asymmetric cryptography: (1) You sign a JWT with the private key from the JSON file. (2) Google verifies the JWT signature using the corresponding public key it stored when the key was created. (3) If valid, Google returns an OAuth access token.\n\nElimination: A: Not symmetric. C: No Kerberos. D: OAuth client ID/secret are for web OAuth flows, not SA auth.",
+  "options": {
+   "A": "Symmetric HMAC signing",
+   "B": "Asymmetric key pair: JSON contains the private_key you use to sign JWT assertions; Google stores the corresponding public key for verification",
+   "C": "Pre-shared Kerberos secret",
+   "D": "OAuth client ID and secret"
+  }
+ },
+ {
+  "id": "S1-164",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "What does 'principalSubject' in Cloud Audit Logs indicate for a SA API call?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "principalSubject vs principalEmail: principalEmail = the SA's own email. principalSubject = when another principal (human or SA) is impersonating this SA — it shows the impersonated SA's identity, while the audit log also captures the original caller. Enables full attribution in delegation scenarios.\n\nElimination: A: Key type is in serviceAccountKeyId. C: Direct SA calls use principalEmail. D: Self-delegation is not a standard pattern.",
+  "options": {
+   "A": "The SA used a Google-managed key",
+   "B": "A human or another SA is impersonating this SA — the field captures the original caller who invoked generateAccessToken",
+   "C": "The request was made by the SA directly with its own credentials",
+   "D": "The SA was performing a self-delegation"
+  }
+ },
+ {
+  "id": "S1-165",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "How does cross-project SA access work?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cross-project access: (1) SA-A exists in Project-A. (2) In Project-B's IAM: add SA-A's email, grant a role. (3) Workloads in Project-A using SA-A can access Project-B resources. Standard IAM cross-project grant — no credential sharing needed.\n\nElimination: A: Cross-project grants are a core IAM feature. C: VPC peering is for network connectivity. D: Standard IAM configuration, no special approval.",
+  "options": {
+   "A": "SAs can only access resources in their own project",
+   "B": "Grant the SA's email in the TARGET project's IAM policy — workloads using that SA in the SOURCE project can then access resources in the target project",
+   "C": "Cross-project SA access requires VPC peering",
+   "D": "Requires Organization Admin approval"
+  }
+ },
+ {
+  "id": "S1-166",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What does generateIdToken do and when is it used?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "generateIdToken creates an OIDC ID token for the SA. Used when: calling Cloud Run/Functions endpoints that require OIDC authentication. Different from generateAccessToken which creates OAuth 2.0 tokens for GCP API calls.\n\nElimination: A: Generates a token, not an identifier. C: generateAccessToken creates OAuth tokens. D: Signed URLs use a different mechanism.",
+  "options": {
+   "A": "Generates a unique identifier for a new SA",
+   "B": "Generates an OIDC ID token (JWT) signed as the SA — used to authenticate to Cloud Run, Cloud Functions, or any OIDC-verifying endpoint",
+   "C": "Generates an OAuth 2.0 access token for GCP APIs",
+   "D": "Creates a signed URL for Cloud Storage"
+  }
+ },
+ {
+  "id": "S1-167",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What SA configuration enables a GKE pod to query BigQuery in a different project?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "(1) Create GSA. (2) Bind GSA to KSA (WI annotation + IAM workloadIdentityUser binding). (3) In OTHER project's IAM: grant GSA roles/bigquery.dataViewer on specific dataset. The GKE WI mechanism gets a GSA token authorised in the other project.\n\nElimination: A: VPN is for network connectivity. C: Admin role is over-privileged. D: Cross-project access IS supported.",
+  "options": {
+   "A": "VPN between the two projects",
+   "B": "Create GSA in GKE project → bind to pod KSA via Workload Identity → grant GSA roles/bigquery.dataViewer in the OTHER project's IAM",
+   "C": "Default Compute SA with BigQuery Admin in the other project",
+   "D": "Cross-project BigQuery access from GKE is not supported"
+  }
+ },
+ {
+  "id": "S1-168",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "Security risk of granting roles/iam.serviceAccountAdmin to a CI/CD pipeline?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "serviceAccountAdmin in CI/CD = privilege escalation risk: pipeline could create a new admin-level SA or generate keys for existing privileged SAs. Best practice: CI/CD should only have deployment permissions (run.developer, etc.), NOT SA management capabilities.\n\nElimination: A: Significant security risk. C: serviceAccountAdmin has full write capabilities. D: No automatic restriction.",
+  "options": {
+   "A": "No concern — CI/CD pipelines need this for deployment",
+   "B": "The pipeline could create new SAs with elevated permissions or generate keys for existing high-privilege SAs — enabling a persistent backdoor",
+   "C": "serviceAccountAdmin is read-only",
+   "D": "Automatically restricted when granted to SAs"
+  }
+ },
+ {
+  "id": "S1-169",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "expert",
+  "question": "Attribute condition CEL syntax for GitHub Actions Workload Identity Federation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GitHub WIF condition: limits to specific repo AND specific branch. Prevents forked repos or other branches from obtaining GCP credentials.\n\nElimination: A: Workflow name alone is insufficient. C: token. is not the correct prefix. D: subject. is not the correct syntax.",
+  "options": {
+   "A": "assertion.workflow == 'deploy'",
+   "B": "assertion.repository == 'my-org/my-repo' && assertion.ref == 'refs/heads/main'",
+   "C": "token.repository_owner == 'my-org'",
+   "D": "subject.github.repo == 'my-repo'"
+  }
+ },
+ {
+  "id": "S1-170",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "SA token caching best practice for custom implementations?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cache with a 60-second buffer before expiry: (1) Reduces latency on every request. (2) Avoids token expiry mid-request. (3) Prevents rate-limiting on token generation API. SDKs handle this automatically — but custom implementations must implement it manually.\n\nElimination: A: Never caching creates latency on every call. C: Forever caching misses token expiry. D: True for SDK users; custom implementations need explicit caching.",
+  "options": {
+   "A": "Never cache — always generate fresh tokens",
+   "B": "Cache tokens until ~60 seconds before expiry, then proactively refresh to avoid latency and rate limits",
+   "C": "Cache forever — token generation is expensive",
+   "D": "Only Google SDKs cache — no manual caching needed"
+  }
+ },
+ {
+  "id": "S1-171",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "Difference between a Kubernetes Service Account and a GCP Service Account?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Clear distinction: KSA → K8s API server authority. GSA → GCP API authority. Workload Identity maps KSA to GSA so pods authenticate to GCP APIs.\n\nElimination: A: Different concepts with different authorities. C: Different permission domains. D: Both are current and in use.",
+  "options": {
+   "A": "They are the same concept",
+   "B": "KSA: Kubernetes identity for pods (K8s RBAC). GSA: GCP identity for accessing GCP APIs. GKE Workload Identity bridges the two — pod's KSA authenticates to GCP using a linked GSA's permissions",
+   "C": "KSA has more permissions than GSA",
+   "D": "GSA is deprecated in favour of KSA"
+  }
+ },
+ {
+  "id": "S1-172",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "Best practice for SA key storage inside a container?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Never in image layers (permanent, potentially public). Never in env vars in deployment spec (visible via kubectl describe). Use: Kubernetes Secret + etcd encryption, or Secret Manager retrieval via Workload Identity.\n\nElimination: A: Image layers are persistent and pushable to public registries. C: Deployment spec env vars are visible in API responses. D: Source code is widely accessible.",
+  "options": {
+   "A": "Bake the key into the container image at build time",
+   "B": "Mount as a Kubernetes Secret or retrieve from Secret Manager at runtime — never include in the image layer",
+   "C": "Store in environment variables in the K8s deployment spec",
+   "D": "Hard-code as a constant in source code"
+  }
+ },
+ {
+  "id": "S1-173",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "medium",
+  "question": "What SA key security findings does Security Command Center detect?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCC SA key audit: (1) Security Health Analytics (SHA) — flags SAs with user-managed keys, admin roles, key age issues. (2) Event Threat Detection (ETD) — detects key exfiltration (e.g., key on GitHub) and suspicious key creation patterns.\n\nElimination: A: SCC does detect SA key issues. C: Applies to all projects. D: Some SHA findings are available in Standard tier.",
+  "options": {
+   "A": "SCC cannot detect SA key issues",
+   "B": "SHA findings: SAs with user-managed keys, SAs with Admin privileges, key age violations. ETD findings: key creation in suspicious context, key exfiltration to GitHub",
+   "C": "Only detects SA keys in production projects",
+   "D": "Requires Premium tier for all SA key findings"
+  }
+ },
+ {
+  "id": "S1-174",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "easy",
+  "question": "Summary: Workforce Identity Federation vs Workload Identity Federation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Mnemonic: Workforce = Workers (humans). A partner's Okta user needs GCP Console access → Workforce Identity Federation. Workload = Workloads (machines). AWS Lambda needs to call a GCP API → Workload Identity Federation.\n\nElimination: A: Different products, different use cases. C: Reversed. D: Neither requires Workspace or Premium.",
+  "options": {
+   "A": "Same product at different pricing tiers",
+   "B": "Workforce = human users from external IdPs accessing GCP without Google accounts. Workload = external machines/services from other clouds accessing GCP without SA keys",
+   "C": "Workforce for GCP-native; Workload for external",
+   "D": "Workforce requires Workspace; Workload requires Cloud Identity Premium"
+  }
+ },
+ {
+  "id": "S1-175",
+  "domain": "1",
+  "subdomain": "1.2",
+  "sourceTopic": "Service Accounts",
+  "difficulty": "hard",
+  "question": "What SA impersonation data appears in Cloud Audit Logs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Full audit chain: (1) generateAccessToken call → Admin Activity log with caller identity + impersonated SA. (2) Subsequent API calls → logged under the SA identity. Full attribution for who triggered impersonation and what was done.\n\nElimination: A: The impersonation request IS logged. C: Logged in the project where the token was generated. D: Available in Standard tier.",
+  "options": {
+   "A": "Only the final API call — impersonation itself is not logged",
+   "B": "The impersonation call: caller=alice@company.com, method=GenerateAccessToken, resource=backend-sa. Plus all API calls made with the resulting token",
+   "C": "Logged only in the impersonated SA's project",
+   "D": "Requires SCC Premium"
+  }
+ }
+]

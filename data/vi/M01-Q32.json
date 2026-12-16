@@ -1,0 +1,142 @@
+{
+ "id": "M01-Q32",
+ "subdomain": "4.1",
+ "topic": "GKE security",
+ "difficulty": "medium",
+ "questionTranslationVi": "Một công ty dùng GKE Autopilot cho các workload container hoá. Một deployment mới cần chạy container yêu cầu truy cập host network namespace để bắt các gói tin mạng thô cho một mục đích giám sát bảo mật hợp lệ. Đội bảo mật hỏi liệu điều này có khả thi không và hệ quả là gì.",
+ "questionAnalysisVi": {
+  "problem": "Xác định GKE Autopilot có cho phép pod dùng host network để bắt gói tin hay không.",
+  "constraints": [
+   "Cluster đang là GKE Autopilot",
+   "Workload cần hostNetwork để capture raw packets"
+  ],
+  "testedKnowledge": "Các hạn chế bảo mật mặc định của GKE Autopilot so với GKE Standard."
+ },
+ "keywords": [
+  {
+   "term": "GKE Autopilot",
+   "noteVi": "→ node do Google quản lý, chính sách bảo mật pod nghiêm ngặt"
+  },
+  {
+   "term": "host network namespace",
+   "noteVi": "→ hostNetwork: true bị Autopilot chặn"
+  },
+  {
+   "term": "raw network packets",
+   "noteVi": "→ cần quyền mức node, gợi ý dùng GKE Standard"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": false,
+   "explanation": "Autopilot admission controller từ chối pod có `hostNetwork: true` bất kể namespace nào; dùng namespace riêng không mở được quyền này.",
+   "whenToUse": "Trên GKE Standard, pod có thể đặt `hostNetwork: true` (thường kèm Pod Security Admission mức privileged cho namespace đó)."
+  },
+  "B": {
+   "isCorrect": true,
+   "explanation": "Autopilot chặn privileged container, hostNetwork, hostPID và các quyền có thể phá vỡ mô hình node được quản lý. Nhu cầu bắt gói tin mức host buộc phải dùng GKE Standard (ngoại lệ duy nhất là một số partner workload được Google allowlist).",
+   "whenToUse": "Khi workload cần quyền mức node như hostNetwork, privileged hoặc kernel module thì chọn GKE Standard thay vì Autopilot."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "Namespace kube-system trên Autopilot do Google quản lý; người dùng không thể triển khai workload vào đó để lấy thêm quyền host network.",
+   "whenToUse": "Không có tình huống hợp lệ; kube-system chỉ dành cho thành phần hệ thống. Trên GKE Standard, quản trị viên có thể tự triển khai DaemonSet hệ thống nhưng không nên lạm dụng kube-system."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "Không tồn tại annotation `cloud.google.com/hostnet`; hạn chế bảo mật của Autopilot không thể bị vượt qua bằng annotation.",
+   "whenToUse": "Không có; nếu cần cấu hình node đặc biệt thì phải tạo node pool trên GKE Standard."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**GKE Autopilot** cấm privileged pod, `hostNetwork`, `hostPID`, `hostPath` ghi và nhiều Linux capability nguy hiểm.",
+  "Workload cần quyền mức node (bắt gói tin, eBPF agent tự viết) phải chạy trên **GKE Standard**.",
+  "Một số giải pháp bảo mật của đối tác được Google allowlist để chạy trên Autopilot; người dùng thường không tự bật được.",
+  "Autopilot không cho SSH vào node và không cho tuỳ chỉnh node trực tiếp."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "GKE Autopilot vs GKE Standard",
+   "differenceVi": "Autopilot: Google quản lý node, áp chính sách bảo mật cố định; Standard: bạn quản lý node pool và có thể cho phép pod privileged/hostNetwork."
+  },
+  {
+   "services": "Packet capture trong pod vs Packet Mirroring",
+   "differenceVi": "Packet Mirroring sao chép lưu lượng VPC sang collector mà không cần pod có hostNetwork; là cách giám sát mạng thay thế."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Đề nhắc Autopilot kèm privileged, hostNetwork hoặc hostPID → đáp án gần như luôn là không được, phải dùng Standard.",
+  "eliminationKeywords": [
+   "annotation để bật tính năng bảo mật bị cấm → loại",
+   "kube-system cho user workload → loại"
+  ],
+  "traps": [
+   "Tin rằng namespace riêng hoặc annotation có thể nới lỏng chính sách Autopilot"
+  ]
+ },
+ "flowDiagram": {
+  "title": "Triển khai pod hostNetwork trên Autopilot",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "DevOps triển khai pod",
+    "kind": "actor"
+   },
+   {
+    "id": "n2",
+    "label": "Autopilot admission controller",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "hostNetwork: true?",
+    "kind": "decision"
+   },
+   {
+    "id": "n4",
+    "label": "Pod bị từ chối",
+    "kind": "threat"
+   },
+   {
+    "id": "n5",
+    "label": "Chuyển sang GKE Standard",
+    "kind": "result"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2"
+   },
+   {
+    "from": "n2",
+    "to": "n3"
+   },
+   {
+    "from": "n3",
+    "to": "n4",
+    "label": "Có"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "giải pháp"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Autopilot overview",
+   "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/autopilot-overview"
+  },
+  {
+   "title": "Autopilot security capabilities",
+   "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/autopilot-security"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": "Đúng với hành vi hiện tại; ngoại lệ là các partner workload được Google allowlist (Autopilot partner workloads) mới được dùng quyền đặc biệt."
+ }
+}

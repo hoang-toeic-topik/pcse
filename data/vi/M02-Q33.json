@@ -1,0 +1,148 @@
+{
+  "id": "M02-Q33",
+  "subdomain": "4.2",
+  "topic": "Compute metadata & VM security (Shielded VM, OS Login)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một kỹ sư bảo mật nhận thấy log truy cập SSH của một VM Compute Engine có các lần đăng nhập từ một địa chỉ IP bất thường và đã xác thực thành công. Điều tra thêm cho thấy OS Login trên VM bị tắt và VM dùng SSH key cấp project. Vector tấn công KHẢ NĂNG CAO NHẤT là gì và cách khắc phục đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định vector tấn công khi đăng nhập SSH thành công từ IP lạ trên VM dùng project-level SSH key, và đưa ra khắc phục.",
+    "constraints": [
+      "Xác thực thành công (không phải brute-force thất bại)",
+      "OS Login tắt",
+      "Dùng project-level SSH keys"
+    ],
+    "testedKnowledge": "Quản lý SSH key qua metadata vs OS Login, IAP TCP forwarding."
+  },
+  "keywords": [
+    {
+      "term": "successfully authenticated",
+      "noteVi": "→ kẻ tấn công có credential hợp lệ (private key)"
+    },
+    {
+      "term": "project-level SSH keys",
+      "noteVi": "→ key trong metadata áp cho mọi VM trong project"
+    },
+    {
+      "term": "OS login was disabled",
+      "noteVi": "→ không có kiểm soát IAM/2SV cho SSH"
+    },
+    {
+      "term": "unusual IP address",
+      "noteVi": "→ cần giới hạn nguồn SSH (IAP)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai. VM Compute Engine mặc định tắt xác thực bằng mật khẩu SSH; manh mối là project-level key, không phải password.",
+      "whenToUse": "Đúng khi image tuỳ chỉnh bật PasswordAuthentication và log cho thấy nhiều lần thử thất bại trước khi thành công."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng. Private key tương ứng với public key trong project metadata bị lộ cho phép đăng nhập mọi VM trong project. Khắc phục: xoá project-level keys, bật OS Login (SSH gắn IAM), dùng IAP TCP forwarding và giới hạn firewall SSH chỉ từ 35.235.240.0/20.",
+      "whenToUse": "Mẫu khắc phục chuẩn cho mọi sự cố lộ SSH key trên Compute Engine."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai. Firewall mở 0.0.0.0/0 chỉ là điều kiện cho phép tiếp cận, không giải thích xác thực thành công; chỉ sửa firewall không thu hồi key bị lộ.",
+      "whenToUse": "Đúng khi câu hỏi chỉ hỏi về việc giảm bề mặt tiếp cận mạng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai. Service account key dùng để gọi Google API, không dùng để SSH vào VM khi OS Login tắt.",
+      "whenToUse": "Đúng khi log cho thấy API call bất thường bằng key của service account."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Project-level SSH keys trong metadata áp cho mọi VM không chặn (block-project-ssh-keys).",
+    "OS Login gắn quyền SSH với IAM (roles/compute.osLogin, osAdminLogin), hỗ trợ 2SV.",
+    "Bật OS Login khiến metadata SSH keys bị bỏ qua.",
+    "IAP TCP forwarding: SSH không cần IP public, firewall chỉ mở cho 35.235.240.0/20.",
+    "Có Org Policy `compute.requireOsLogin` để bắt buộc OS Login."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "OS Login vs metadata SSH keys",
+      "differenceVi": "OS Login: IAM, thu hồi tập trung; metadata keys: thủ công, dễ lộ, khó thu hồi."
+    },
+    {
+      "services": "IAP TCP forwarding vs bastion host",
+      "differenceVi": "IAP: không cần IP public, kiểm soát IAM; bastion: phải tự quản lý VM."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "SSH thành công + project-level keys → key bị lộ → OS Login + IAP.",
+    "eliminationKeywords": [
+      "brute-forced password → loại A",
+      "service account key ... SSH → loại D"
+    ],
+    "traps": [
+      "Chọn C vì chỉ thấy 'IP lạ'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Khắc phục truy cập SSH",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kẻ tấn công có private key",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Project metadata SSH key",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Xoá key + bật OS Login",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "IAP TCP forwarding + firewall",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "SSH chỉ qua IAM, đã kiểm soát",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "lạm dụng"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "khắc phục"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "OS Login overview",
+      "url": "https://cloud.google.com/compute/docs/oslogin"
+    },
+    {
+      "title": "Using IAP for TCP forwarding",
+      "url": "https://cloud.google.com/iap/docs/using-tcp-forwarding"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

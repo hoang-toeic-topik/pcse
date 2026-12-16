@@ -1,0 +1,477 @@
+[
+ {
+  "id": "S5-377",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "easy",
+  "question": "Which specific document should a company request from Google to prove physical data center security to their board?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Physical security board-level evidence: SOC 2 Type II is the gold standard because: (1) Independent: A licensed CPA firm (not Google itself) audited the controls. (2) Operating effectiveness: Type II covers a period of time (not just a point-in-time design assessment), confirming controls actually functioned. (3) Physical coverage: Explicitly covers CC6.4 Physical Access Controls. (4) Accessible: Available from Security → Compliance → Compliance Reports Manager in Cloud Console. Under NDA in most cases. Available for ISO 27001 as well.\n\nElimination: A is incorrect: SLAs are commercial availability commitments with no security control content. C is incorrect: Google does not allow customer visits to production data centers. D is incorrect: Corporate blog posts are marketing materials—not independently verified audit evidence.",
+  "options": {
+   "A": "Google Cloud Service Level Agreements for uptime commitments.",
+   "B": "Google Cloud SOC 2 Type II report from the Compliance Reports Manager—the Physical and Environmental Security section provides independent third-party auditor attestation of data center physical controls (badge access, biometrics, guards, environmental systems) over a 6-12 month period.",
+   "C": "A scheduled guided tour of the nearest Google data center.",
+   "D": "Google's corporate security blog posts and press releases."
+  }
+ },
+ {
+  "id": "S5-378",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A financial services company asks whether they can achieve SOX Section 404 compliance with Google Cloud. What is the correct answer?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SOX on Google Cloud: (1) SOC 1 Type II (SSAE 16): Google's audit report specifically covering controls relevant to financial reporting—ITGCs for security, availability, and change management at the infrastructure layer. Customers inherit these as foundational evidence. (2) Customer ITGCs: Logical access (IAM least privilege), change management (Cloud Build pipeline with code review and approvals), audit logging (Admin Activity + Data Access with 7-year retention), backup/recovery (Cloud SQL, Spanner backups). Many Fortune 500 companies successfully run SOX-in-scope financial systems on Google Cloud.\n\nElimination: A is incorrect: SOX can absolutely be achieved on cloud; GCP is used by major financial institutions for SOX workloads. C is incorrect: SOX applies to the publicly traded CUSTOMER company's financial systems—GCP is the platform they use. D is incorrect: Google handles infrastructure ITGCs; customers must implement and evidence application-level controls.",
+  "options": {
+   "A": "No—SOX requires on-premises infrastructure only.",
+   "B": "Yes. Google provides SOC 1 Type II (SSAE 16) reports covering IT General Controls (ITGCs) relevant to financial reporting. Customers inherit Google's infrastructure ITGCs and implement their own application-level controls: IAM (access controls), Cloud Audit Logs with 7-year locked retention (audit trails), Cloud Build with approval gates (change management), and Cloud Asset Inventory (configuration management).",
+   "C": "SOX applies only to publicly traded companies—cloud providers are exempt.",
+   "D": "Google Cloud automatically handles all SOX controls on customers' behalf."
+  }
+ },
+ {
+  "id": "S5-379",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "How do you enforce that only authorized GitHub repositories can obtain GCP credentials via Workload Identity Federation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "WIF attribute conditions enforce repository restrictions: (1) GitHub Actions generates OIDC tokens with claims including: repository (org/repo), ref (branch), workflow name, actor. (2) WIF provider attribute mapping: Map token claims to Google attributes (e.g., attribute.repository = assertion.repository). (3) Attribute condition (critical security gate): 'attribute.repository == \"myorg/myrepo\"' means only that specific repository's OIDC tokens are accepted. Adding '&& attribute.ref == \"refs/heads/main\"' further restricts to the main branch only. (4) Result: Other repositories cannot exchange tokens for GCP credentials—the STS rejects them.\n\nElimination: A is incorrect: Without attribute conditions, ANY GitHub Actions workflow could potentially get credentials—this is the security gap that conditions prevent. C is incorrect: WIF with OIDC is specifically designed to eliminate SA keys for external CI/CD systems. D is incorrect: Cloud Armor is a web application firewall—it does not evaluate or restrict GCP STS token exchange requests.",
+  "options": {
+   "A": "All GitHub Actions workflows in any repository automatically receive GCP credentials.",
+   "B": "In the Workload Identity Federation pool provider configuration, set an attribute condition such as 'attribute.repository==\"myorg/myrepo\" && attribute.ref==\"refs/heads/main\"'. Google's STS evaluates this condition before issuing credentials—only OIDC tokens from matching repositories and branches succeed.",
+   "C": "GitHub and GCP have no native integration; service account keys must be used.",
+   "D": "Use Cloud Armor to block credential requests from unauthorized GitHub IPs."
+  }
+ },
+ {
+  "id": "S5-380",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "What is the most efficient approach for implementing a consistent security baseline across a GCP environment with 500+ projects?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Org-level controls scale infinitely: (1) Organization Policies at org level: Applied once, cascade to all 500+ projects and any new projects created in the future. No per-project action required. (2) SCC at org level: Automatically discovers and monitors all projects—new projects are covered immediately. (3) Aggregated log sink at org level: One sink configuration captures matching audit logs from ALL projects. New projects automatically contribute to the existing sink. (4) This 'policy as code at the top' approach makes scale a non-issue—adding the 501st project requires zero security team action.\n\nElimination: A is incorrect: Configuring 500+ projects individually is not scalable and will inevitably miss new projects. C is incorrect: Deployment Manager templates must be executed per project and don't automatically apply to existing or future projects. D is incorrect: Training establishes intent but does not technically enforce security controls.",
+  "options": {
+   "A": "Configure each project individually using the Cloud Console.",
+   "B": "Apply controls at the Organization level: Organization Policies cascade automatically to all projects (current and future); SCC enabled at org level monitors all projects; an aggregated log sink at org level captures audit logs from all projects. One configuration change propagates to all 500+ projects instantly.",
+   "C": "Use Cloud Deployment Manager templates executed per project.",
+   "D": "Conduct security training for all developers across all projects."
+  }
+ },
+ {
+  "id": "S5-381",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Which specific GCP defense addresses container supply chain attacks where a malicious actor compromises an image registry and injects malware into images?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Supply chain attack defense—Binary Authorization: (1) Attack vector: Compromised registry injects malicious image without going through trusted build pipeline. (2) Defense: Binary Authorization requires cryptographic proof (attestation) that the image was built by your trusted pipeline (Cloud Build + Container Analysis + security gates). (3) Enforcement: GKE's admission webhook checks for required attestation at deploy time—images lacking attestation are rejected regardless of registry origin. (4) This implements SLSA (Supply-chain Levels for Software Artifacts) level 2+ requirements.\n\nElimination: A is incorrect: Cloud Armor is an edge WAF for inbound HTTP traffic—it has no capability to validate container image provenance or block malicious images. C is incorrect: Using Docker Hub bypasses your controlled registry and trusted pipeline entirely—increased supply chain risk. D is incorrect: VPC-SC restricts who can access the registry but does not validate image content provenance or block malicious images that successfully enter it.",
+  "options": {
+   "A": "Enable Cloud Armor on the GKE load balancer ingress.",
+   "B": "Binary Authorization with attestation requirements: Container Analysis scans images for CVEs when pushed to Artifact Registry; a trusted attestor cryptographically signs images that pass all checks; Binary Authorization policy requires valid attestation before GKE deploys any image—unsigned/unattested images from a compromised registry are automatically rejected.",
+   "C": "Store all container images in public Docker Hub registries.",
+   "D": "Apply VPC Service Controls around Artifact Registry."
+  }
+ },
+ {
+  "id": "S5-382",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "easy",
+  "question": "If a company moves their financial system to GCP, can external auditors audit the environment without physical data center access?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud auditing is evidence-based, not physically access-based: (1) Log review: Cloud Audit Logs exported to BigQuery provide a queryable record of all access and configuration changes. Auditors sample and test from this data. (2) Configuration evidence: Cloud Asset Inventory snapshots show resource configurations at any point in time. (3) Access testing: Policy Analyzer demonstrates who has what access at any given time. (4) Google's SOC 1 Type II: Provides ITGC evidence that auditors can rely on as complementary assurance. External Big 4 and regional CPA firms routinely audit Fortune 500 companies running financial systems on GCP.\n\nElimination: A is incorrect: Cloud auditing is performed through evidence review of logs, configurations, and third-party audit reports—physical access is not needed or possible. C is incorrect: Independent external auditors (Big 4, regional CPA firms) perform customer system audits. D is incorrect: GCP provides comprehensive audit evidence; the environment is absolutely auditable.",
+  "options": {
+   "A": "Auditors must have physical access to Google data centers to perform ITGC testing.",
+   "B": "Yes. External auditors can fully audit GCP environments remotely: review exported Cloud Audit Logs in BigQuery, examine Cloud Asset Inventory configuration snapshots, query Policy Analyzer for access rights, and rely on Google's SOC 1 Type II report (independently assessed by a CPA firm) as infrastructure-level ITGC evidence.",
+   "C": "Only Google-employed auditors can audit GCP environments.",
+   "D": "GCP environments cannot be audited—the infrastructure is proprietary."
+  }
+ },
+ {
+  "id": "S5-383",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "hard",
+  "question": "Cloud Storage buckets created 2 years ago by former employees lack CMEK. Current policy requires CMEK. What is the correct remediation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud Storage CMEK retroactive limitation: Unlike some GCP services, Cloud Storage buckets cannot have their encryption configuration changed after creation. The CMEK key is set at bucket creation time and is immutable. Remediation steps: (1) Create new bucket(s) with the desired CMEK key configured as default_kms_key_name. (2) Copy all objects: during the copy operation, objects are re-encrypted at the destination with the new CMEK key. (3) Validate object counts and checksums in the new bucket. (4) Update application/service references to the new bucket name. (5) Delete the old unencrypted buckets. (6) Prevention: Custom Org Policy requiring CMEK on all new bucket creations.\n\nElimination: A is incorrect: There is no Cloud Console option to enable CMEK on an existing bucket—the configuration is immutable after creation. C is incorrect: Project-level CMEK settings apply to NEW buckets created after the setting is applied, not retroactively to existing ones. D is incorrect: The 'gsutil kms update' command does not exist for retroactive CMEK application to existing buckets.",
+  "options": {
+   "A": "Enable CMEK on the existing buckets via the Cloud Console settings page.",
+   "B": "Cloud Storage bucket CMEK cannot be added retroactively to existing buckets. Correct process: create new buckets with default_kms_key_name set to the CMEK key, copy all objects (gsutil -m cp or Storage Transfer Service—objects are re-encrypted during copy), update all application configurations to use the new bucket names, then delete the old non-CMEK buckets.",
+   "C": "CMEK is automatically applied to all objects when enabled at the project level.",
+   "D": "Run 'gsutil kms update' on each existing bucket to apply CMEK retroactively."
+  }
+ },
+ {
+  "id": "S5-384",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Access Transparency",
+  "difficulty": "medium",
+  "question": "Google Support accessed a production Cloud SQL database to resolve a ticket. Access Transparency is enabled but Access Approval was not configured. What actions are appropriate now and going forward?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Post-access review and future prevention: NOW: Access Transparency logs contain: Google engineer identity (e.g., google-support-engineer@google.com), exact timestamp, specific resource accessed (Cloud SQL instance), and justification code. Verify the access legitimately matches a customer-opened support ticket (justification = CUSTOMER_INITIATED_SUPPORT with ticket reference). Document this as evidence of controlled, justified access. GOING FORWARD: Enable Access Approval—this adds the preventive gate so that next time, any Google engineer access requires your organization's explicit approval before being granted.\n\nElimination: A is incorrect: Investigation using the existing logs and implementing future controls are both valuable and actionable. C is incorrect: Access Transparency logs are compliance evidence of legitimate, justified access—deleting them constitutes a compliance violation. D is incorrect: Revoking all Google Support access would prevent engineers from helping during production outages—an impractical overreaction.",
+  "options": {
+   "A": "Nothing can be done after access has occurred.",
+   "B": "NOW: Review Access Transparency logs for the event—verify Google engineer identity, timestamp, resource accessed, and justification code (should be CUSTOMER_INITIATED_SUPPORT matching the ticket). Document findings for compliance records. GOING FORWARD: Enable Access Approval so future Google engineer access requires explicit customer approval before being granted.",
+   "C": "Delete the Access Transparency logs to avoid creating a paper trail.",
+   "D": "Immediately revoke all Google Support access permanently."
+  }
+ },
+ {
+  "id": "S5-385",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "What is the standard mechanism a SaaS company running on GCP uses to share security assurance with enterprise customers?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SOC 2 Type II is the industry-standard security assurance mechanism: (1) Independent: A licensed CPA firm audited the controls—customers trust independent verification over self-attestation. (2) Type II (operating effectiveness): Covers a period of time (typically 6-12 months) proving controls actually operated as designed—stronger than Type I point-in-time design assessment. (3) Trust Service Criteria: Customers review relevant criteria (Security, Availability, Confidentiality) that map to their procurement requirements. (4) Confidentiality: Shared under NDA—detailed findings don't become public. As a GCP customer, the SaaS provider inherits Google's infrastructure controls from Google's SOC 2 and adds their own application-layer controls.\n\nElimination: A is incorrect: Granting project access exposes the entire production environment, IP, and customer data to external parties. C is incorrect: Published policies are self-attestation—they lack independent verification and can be fabricated. D is incorrect: Live console access exposes sensitive infrastructure configurations and is not a standard audit evidence mechanism.",
+  "options": {
+   "A": "Grant enterprise customers read access to the SaaS provider's GCP projects.",
+   "B": "Complete a SOC 2 Type II examination by an independent licensed CPA firm and share the resulting report with customers under mutual NDA. The report provides third-party-attested evidence of security controls' design and operating effectiveness.",
+   "C": "Publish all internal security policies publicly on the company's website.",
+   "D": "Demonstrate security by providing customers live access to the Cloud Console."
+  }
+ },
+ {
+  "id": "S5-386",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "What authentication method should a service deployed on GCP use to call other GCP APIs?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Keyless authentication is Google's recommended best practice: (1) Application Default Credentials (ADC): The Google Cloud SDK automatically locates credentials from the environment: GKE pods with Workload Identity → short-lived tokens via projected volume. Cloud Run services → automatically attached SA token from metadata server. Compute Engine VMs → SA token from metadata server. (2) No key files: No static long-lived credentials that can be leaked via source code, environment variables, or container images. (3) Automatic rotation: Short-lived tokens rotate automatically; no manual key rotation required. This approach eliminates the single largest source of GCP credential exposure incidents.\n\nElimination: A is incorrect: Hardcoded SA keys are exposed via code reviews, git history, container image layers, and source leaks—the most dangerous approach. C is incorrect: Environment variables containing SA keys are exposed via container manifests, deployment configs, and process inspection. D is incorrect: GCP APIs use OAuth 2.0 bearer tokens and IAM authentication—HTTP Basic authentication is not supported.",
+  "options": {
+   "A": "Hardcode a downloaded service account JSON key in the application source code.",
+   "B": "For GCP-native deployments (GKE, Cloud Run, Compute Engine): use Workload Identity or Application Default Credentials (ADC)—the service automatically uses its attached service account identity via the metadata server, with no key files required. For external workloads: use Workload Identity Federation to exchange native tokens for short-lived GCP credentials.",
+   "C": "Store service account JSON keys in application environment variables.",
+   "D": "Use HTTP Basic authentication (username and password) for all GCP API calls."
+  }
+ },
+ {
+  "id": "S5-387",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "A European Data Protection Authority (DPA) sends an inquiry about a company's data processing activities on Google Cloud. Which Google Cloud documentation helps prepare the response?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Documentation for EU DPA inquiries: (1) Cloud DPA: The Article 28 contract governing Google's role as Data Processor—specifies security measures, sub-processors, and data subject rights assistance. (2) Privacy Notice: Google's Article 13/14 transparency obligations. (3) Sub-Processor List: Required disclosure of sub-processors under Article 28(2). (4) ISO 27701 (PIMS): Privacy Information Management System certification. (5) ISO 27018: Code of practice for cloud privacy. (6) Google Cloud Trust Center: Comprehensive compliance documentation including GDPR-specific resources. Together these demonstrate that Google Cloud processing complies with GDPR requirements.\n\nElimination: A is incorrect: Pricing and billing are commercial documents with no relevance to data protection inquiries. C is incorrect: SLAs address availability commitments, not data processing obligations or privacy practices. D is incorrect: Release notes describe product feature updates—irrelevant to DPA privacy inquiries.",
+  "options": {
+   "A": "Google Cloud pricing and billing documentation.",
+   "B": "Google Cloud Data Processing Addendum (Cloud DPA), Google Cloud Privacy Notice, Google's Sub-Processor List, ISO 27701 and ISO 27018 certification reports from the Compliance Reports Manager, and the Google Cloud Trust Center compliance documentation.",
+   "C": "Google Cloud Service Level Agreements and uptime reports.",
+   "D": "Google Cloud release notes and product update announcements."
+  }
+ },
+ {
+  "id": "S5-388",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A cloud architect claims 'Shared VPC creates a unified security perimeter across all projects sharing the network.' Is this accurate?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Shared VPC vs. security perimeter: What Shared VPC provides: Centralized VPC network management. Host project's Network Admin manages firewall rules for all service projects. Consistent network topology and IP management. What Shared VPC does NOT provide: IAM isolation: Each service project has completely independent IAM policies. Data perimeter: A resource in Service Project A can still call the BigQuery API in Service Project B via authorized API calls—Shared VPC doesn't block this. For data-level perimeter isolation, VPC Service Controls must be configured separately. Shared VPC = network centralization. VPC-SC = data access perimeter.\n\nElimination: A is incorrect: Shared VPC provides network-level sharing but not a data exfiltration prevention perimeter. C is incorrect: Shared VPC explicitly does NOT share IAM policies—each project maintains its own independent IAM. D is incorrect: Shared VPC and VPC-SC are complementary services addressing different security concerns.",
+  "options": {
+   "A": "Correct—Shared VPC creates both network and data security perimeters.",
+   "B": "Partially inaccurate. Shared VPC centralizes NETWORK management (host project's VPC subnets shared with service projects, consistent firewall rules applied centrally) but does NOT create a data security perimeter—projects retain independent IAM, and VPC Service Controls is still needed separately to prevent API-level data exfiltration between projects.",
+   "C": "Correct—Shared VPC also automatically shares IAM policies between projects.",
+   "D": "Correct—Shared VPC replaces the need for VPC Service Controls."
+  }
+ },
+ {
+  "id": "S5-389",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "Map Google Cloud services to the NIST CSF 2.0 'Detect' function (DE.AE and DE.CM categories).",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "NIST CSF 2.0 Detect function mappings: DE.AE (Adverse Events Analysis): SCC Event Threat Detection—ML models analyze audit logs for credential compromise, malware indicators, privilege escalation. DE.CM (Continuous Monitoring): SCC Security Health Analytics—continuously scans all GCP resources for misconfiguration deviations. Cloud IDS—continuous VPC traffic threat inspection. Cloud Monitoring—metric-based anomaly detection. Cloud Audit Logs with log-based alerts—near-real-time detection of suspicious operations. Access Transparency—detects unexpected Google employee access.\n\nElimination: A is incorrect: CMEK and Cloud HSM are encryption key management services—they map to the Protect function (PR.DS: Data Security). C is incorrect: Cloud Armor is a preventive control (web application firewall)—it maps to the Protect function (PR.AC). D is incorrect: Assured Workloads provides compliance posture governance—it maps to the Govern and Protect functions.",
+  "options": {
+   "A": "CMEK and Cloud HSM for the Detect function.",
+   "B": "SCC Security Health Analytics (misconfiguration detection), SCC Event Threat Detection (ML-based threat detection from audit logs), SCC Container Threat Detection (GKE runtime threats), Cloud Audit Logs with log-based alerting (change and access anomalies), Cloud IDS (VPC network intrusion detection), Cloud Monitoring (metric anomaly detection), Access Transparency Logs (Google employee access detection).",
+   "C": "Cloud Armor for the Detect function.",
+   "D": "Assured Workloads for the Detect function."
+  }
+ },
+ {
+  "id": "S5-390",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "easy",
+  "question": "What does Zero Trust architecture mean in a GCP context, and which services implement it?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Zero Trust = BeyondCorp Enterprise on GCP: Traditional security: 'Inside the corporate network = trusted.' Zero Trust replaces this with: 'Never trust, always verify—regardless of network location.' Implementation: (1) Identity: Cloud Identity enforces strong authentication (MFA, hardware security keys). (2) Device: Access Context Manager evaluates device health (MDM enrollment, OS patch level, disk encryption) via Endpoint Verification. (3) Continuous authorization: IAP evaluates identity + context for every request to internal applications. (4) No VPN required: Remote employees access apps via IAP with the same context evaluation as office users. This is Google's own internal model (BeyondCorp) made available to customers.\n\nElimination: A is incorrect: Zero Trust is a security philosophy and access model, not an infrastructure architecture choice. C is incorrect: Cloud Armor blocks external threats—Zero Trust is about evaluating and authorizing all access regardless of source network. D is incorrect: VPN is a network-perimeter model; Zero Trust explicitly replaces VPN-based trust with identity and context-based trust.",
+  "options": {
+   "A": "Zero Trust means using only serverless services with no network configuration.",
+   "B": "Zero Trust (BeyondCorp model): No implicit trust based on network location. Every access request is evaluated based on: Identity (Cloud Identity with MFA), Device health (Access Context Manager endpoint verification), and Request context (IAP + Access Levels). Key services: Identity-Aware Proxy (application access), Access Context Manager (device/IP/context policies), Cloud Identity (strong authentication), Workforce Identity Federation (external identity).",
+   "C": "Zero Trust means blocking all external traffic using Cloud Armor.",
+   "D": "Zero Trust requires a VPN for all user access to GCP resources."
+  }
+ },
+ {
+  "id": "S5-391",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "expert",
+  "question": "A multi-tier PCI DSS financial application uses: Cloud Armor → GKE → Cloud Run → Cloud SQL → BigQuery. Which PCI DSS controls apply at each tier?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCI DSS applies to ALL components in the cardholder data environment (CDE): Tier-by-tier mapping: Cloud Armor: WAF for OWASP Top 10 protection (Req 6.4 web app security) + DDoS mitigation (Req 11.4). GKE: Binary Authorization + Container Analysis (Req 6 secure development), Kubernetes Network Policies (Req 1 segmentation), node auto-upgrade for patching (Req 6). Cloud Run API: Minimum-privilege service account (Req 7), private ingress restricting to VPC (Req 1). Cloud SQL: Private IP only (Req 1), CMEK (Req 3 protect stored data), Data Access audit logs (Req 10). BigQuery: DLP tokenization of PAN (Req 3.4 render PAN unreadable), column-level security (Req 7), VPC-SC (Req 4), Data Access logs (Req 10).\n\nElimination: A is incorrect: CMEK is one protection control (Req 3); PCI DSS requires access control, WAF, network segmentation, logging, and vulnerability management across all tiers. C is incorrect: All tiers in the CDE have PCI requirements—the entire application stack is in scope. D is incorrect: Cloud Armor satisfies Req 6.4 for the web tier; all other tiers have additional requirements.",
+  "options": {
+   "A": "Apply CMEK to all tiers and PCI compliance is satisfied.",
+   "B": "Cloud Armor: WAF rules (Req 6.4), DDoS protection. GKE: Binary Authorization + Container Analysis (Req 6), Network Policies (Req 1), node auto-upgrade (Req 6). Cloud Run: Least-privilege SA (Req 7), private ingress only (Req 1). Cloud SQL: Private IP via sql.restrictPublicIp (Req 1), CMEK (Req 3), Data Access logs (Req 10). BigQuery: DLP tokenization of PAN (Req 3.4), column-level security (Req 7), VPC-SC (Req 4), Data Access logs (Req 10).",
+   "C": "Only Cloud SQL and BigQuery require PCI DSS controls.",
+   "D": "Cloud Armor is the only PCI DSS control required."
+  }
+ },
+ {
+  "id": "S5-392",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Data Residency",
+  "difficulty": "medium",
+  "question": "What additional configuration beyond enabling Cloud Logging provides the highest audit log integrity guarantee?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Maximum audit log integrity requires three properties: (1) Separation: Export to a dedicated log archive project where production admins have NO write access. An insider who has admin access to the production project cannot delete their own Cloud Audit Log entries. Different project = different IAM = different attack surface. (2) WORM lock: Locked Retention Policy on the GCS bucket prevents deletion even by the archive project owner until the retention period expires. Even Organization Admins cannot override a locked bucket retention. (3) Object versioning: Protects against overwrite attacks on stored log files. This implements NIST 800-53 AU-9 (Protection of Audit Information).\n\nElimination: A is incorrect: Cloud Logging does not have a separate 'access logging' service for itself. C is incorrect: CMEK on log buckets protects log confidentiality (prevents unauthorized reading) but does not prevent deletion by authorized admins—integrity protection requires the WORM lock. D is incorrect: Pub/Sub delivers messages to subscribers but does not provide permanent, tamper-proof storage; messages have limited retention.",
+  "options": {
+   "A": "Add access logging to the Cloud Logging service itself.",
+   "B": "Export logs via a log sink to a dedicated GCP project (separate from production—production admins have NO write/delete access) with a Cloud Storage destination configured with a Locked Retention Policy (WORM) and Object Versioning. This creates tamper-proof, access-controlled, long-term audit log archives.",
+   "C": "Enable CMEK on Cloud Logging log buckets.",
+   "D": "Send logs to a Pub/Sub topic for external processing."
+  }
+ },
+ {
+  "id": "S5-393",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "hard",
+  "question": "A compliance requirement specifies: 'RESTRICTED data must be encrypted in FIPS 140-2 Level 3 hardware, stored only in Germany, with access requiring MFA on a corporate device.' Map each requirement to GCP controls.",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Four requirements, four distinct controls: (1) 'FIPS 140-2 Level 3 hardware': CMEK + Cloud HSM backend—Cloud HSM is FIPS 140-2 Level 3 certified hardware. Customer manages key lifecycle (CMEK); hardware provides Level 3 protection (HSM). (2) 'Stored only in Germany': constraints/gcp.resourceLocations Org Policy set to in:europe-west3-locations—blocks creation of resources outside Frankfurt. (3) 'MFA': Cloud Identity 2SV enforcement (for MFA generally) + hardware security key policy (phishing-resistant MFA for high-assurance). (4) 'Corporate device': Access Context Manager Access Level with device policy attribute (endpoint verification confirms MDM enrollment, OS currency).\n\nElimination: A is incorrect: Cloud Armor is a web application firewall—it addresses none of the four stated requirements. C is incorrect: CSEK doesn't use Cloud HSM FIPS L3 hardware; VPN controls network access but not device trust or MFA enforcement. D is incorrect: Assured Workloads EU addresses data residency and EU sovereignty staffing but does not automatically implement FIPS L3 keys or device trust requirements.",
+  "options": {
+   "A": "Cloud Armor handles all four requirements.",
+   "B": "FIPS L3 hardware encryption: CMEK with Cloud HSM backend. Germany storage: constraints/gcp.resourceLocations = in:europe-west3-locations Org Policy. MFA requirement: Cloud Identity 2-Step Verification enforcement with hardware security keys. Corporate device: Access Context Manager Access Level requiring device policy (MDM enrollment, OS patch, disk encryption).",
+   "C": "CSEK for encryption + Cloud VPN for access control.",
+   "D": "Assured Workloads EU handles all four requirements automatically."
+  }
+ },
+ {
+  "id": "S5-394",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "medium",
+  "question": "Which statement about Cloud KMS key version destruction is TRUE?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Cloud KMS key destruction mechanics: Phase 1 - DESTROY_SCHEDULED: Triggered by customer. Minimum 24 hours (configurable to 120 days). During this phase: Key version is no longer used for new encryptions (primary status removed). Key version CAN be restored (cancel the scheduled destruction). Data encrypted with this version is still decryptable. Phase 2 - DESTROYED: After the grace period expires, the key material is permanently deleted. Data encrypted with this version is permanently unrecoverable—there is no recovery path, not even through Google Support. This grace period exists specifically to protect against accidental key deletion causing permanent data loss.\n\nElimination: A is incorrect: The mandatory minimum 24-hour grace period ensures destruction is not instantaneous—this is a deliberate safety mechanism. C is incorrect: After permanent destruction, Google Support cannot recover destroyed key material—it is cryptographically erased. D is incorrect: Permanently destroyed key versions make ALL data encrypted with them unrecoverable—including all existing encrypted objects.",
+  "options": {
+   "A": "Key version destruction is instantaneous—once triggered, the key is immediately gone.",
+   "B": "Cloud KMS uses a two-phase destruction process: the key version first enters 'DESTROY_SCHEDULED' state (minimum 24-hour configurable grace period up to 120 days) during which it can be restored; after the scheduled time passes, the key version is permanently destroyed and all data encrypted with it becomes permanently unrecoverable.",
+   "C": "Google Support can recover a permanently destroyed Cloud KMS key version upon request.",
+   "D": "Destroying a key version only affects future encryption operations—previously encrypted data remains accessible."
+  }
+ },
+ {
+  "id": "S5-395",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "easy",
+  "question": "What is the correct physical security boundary in the Google Cloud Shared Responsibility Model?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Physical security boundary in shared responsibility: Google's physical security (within Google's facilities): Data center building access control (biometric, multi-factor badge), continuous CCTV monitoring, 24/7 security personnel, custom security hardware (Titan chips for supply chain integrity), NIST 800-88 compliant media destruction. Customer's physical security: Devices USED TO ACCESS GCP (employee laptops, mobile phones, hardware security keys). Customer's own office/facility physical access controls. On-premises HSMs used with Cloud EKM. The dividing line: Google's data center perimeter is entirely Google's. Customer-owned equipment anywhere else is the customer's.\n\nElimination: A is incorrect: Customers have absolutely no physical access to or responsibility for Google data center hardware—this is 100% Google's domain. C is incorrect: Physical security within Google's facilities is entirely Google's responsibility; it is not split 50/50. D is incorrect: Customers do have physical security responsibilities for their own premises and endpoint devices.",
+  "options": {
+   "A": "Customers are responsible for physical security of the VM hardware running their workloads.",
+   "B": "Google is responsible for: data center building security (perimeter, badge access, biometrics, guards), hardware physical security (server racks, Titan security chips), environmental controls (power redundancy, cooling, fire suppression), and physical media destruction. Customers are responsible for: physical security of their own premises and endpoint devices used to access GCP.",
+   "C": "Physical security is a 50/50 shared responsibility between Google and customers.",
+   "D": "Customers have no physical security responsibilities when using Google Cloud."
+  }
+ },
+ {
+  "id": "S5-396",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Shared Responsibility",
+  "difficulty": "hard",
+  "question": "A PCI DSS QSA asks about wireless network monitoring (PCI DSS Req 11.2) for a cloud-native GCP deployment. How do you address this?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "PCI DSS Req 11.2 scoping for cloud-native deployments: Google data center layer: Google manages and secures all data center networking (including any wireless within their facilities). Customers inherit this via Google's SOC 2/PCI DSS Attestation of Compliance. Document as 'inherited from cloud provider—see Google's PCI DSS AOC.' Customer premises layer: If customer offices, retail locations, or remote work environments have wireless networks that touch the CDE (e.g., employees using WiFi to access payment systems on GCP), those wireless networks must be monitored per Req 11.2. Customers manage this themselves with corporate wireless monitoring tools.\n\nElimination: A is incorrect: Req 11.2 applies to relevant wireless environments—but the scope for cloud-native workloads is limited to customer-controlled wireless environments, not Google's. C is incorrect: Customers cannot deploy equipment in Google data centers. D is incorrect: Cloud Armor is a web application firewall for inbound HTTP traffic—it cannot monitor wireless RF environments.",
+  "options": {
+   "A": "This requirement does not apply to cloud-native workloads.",
+   "B": "For the GCP infrastructure layer: Google's data center wireless network security is Google's responsibility—covered in their SOC 2 report (customers inherit this control). For customer environments accessing GCP (offices, remote work locations): customers must implement wireless security controls per Req 11.2 for any wireless networks in their CDE scope. Document the scope appropriately.",
+   "C": "Deploy wireless monitoring sensors in all Google data centers.",
+   "D": "Enable Cloud Armor on all GCP endpoints to monitor wireless traffic."
+  }
+ },
+ {
+  "id": "S5-397",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Key Access Justifications / EKM",
+  "difficulty": "expert",
+  "question": "How does Cloud EKM + KAJ provide a fundamentally different level of cryptographic protection than Access Approval alone for gating Google access to customer data?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Trust model difference between process-level and cryptographic enforcement: Access Approval: You trust Google's internal systems to enforce the approval gate correctly. Theoretical risk: a bug, misconfiguration, or compromise in Google's approval enforcement system could potentially allow access without approval. Trust is in Google's code and processes. EKM + KAJ: Cryptographic enforcement. The raw key material is in YOUR external HSM—outside Google's systems entirely. Even if all of GCP is compromised, an attacker cannot decrypt data without successfully calling your HSM and receiving a KAJ approval. Your HSM policy (DENY THIRD_PARTY_DATA_REQUEST) is enforced by your hardware—not Google's software. Trust is in mathematics and your hardware.\n\nElimination: A is incorrect: The trust models are fundamentally different—process-level vs. cryptographic enforcement. C is incorrect: 'Mandatory' does not equal 'cryptographically enforced'—process controls can theoretically be bypassed if the enforcing system is compromised. D is incorrect: EKM+KAJ provides genuine cryptographic protection—a Google insider cannot decrypt data without the customer's external HSM cooperation.",
+  "options": {
+   "A": "They provide identical protection through different mechanisms.",
+   "B": "Access Approval enforces a PROCESS-LEVEL gate: relies on the correctness and integrity of Google's own approval workflow system. Cloud EKM + KAJ enforces a CRYPTOGRAPHIC gate: key material is in the customer's external HSM; even a fully compromised GCP system cannot perform decryption without successfully calling the customer's external HSM, which evaluates the request based on KAJ policy.",
+   "C": "Access Approval is stronger because it is mandatory and cannot be bypassed.",
+   "D": "Neither provides meaningful protection against a determined Google insider."
+  }
+ },
+ {
+  "id": "S5-398",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Assured Workloads",
+  "difficulty": "expert",
+  "question": "A company needs to deploy a US federal healthcare application processing CUI with health PII, requiring IL4, HIPAA, and FISMA High compliance. Which GCP architecture best supports all requirements?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-framework federal healthcare architecture: IL4 + FISMA High: Assured Workloads IL4 folder—enforces US-only regions, FIPS 140-2 compliant encryption, US Persons-only support, continuous drift detection. FedRAMP High authorization: Google's platform-level ATO + customer system ATO. HIPAA: HIPAA BAA execution (mandatory legal prerequisite) + Cloud Healthcare API (HIPAA-eligible service) + ePHI access controls (IAM). Encryption: Cloud HSM CMEK for FIPS L3 at rest; Confidential VMs for in-use if needed. Access control: Access Approval + Access Transparency for Google access. Data isolation: VPC Service Controls to prevent ePHI exfiltration.\n\nElimination: A is incorrect: Default settings satisfy none of IL4, HIPAA, or FISMA High requirements. C is incorrect: FedRAMP Moderate (NIST 800-53 Moderate baseline) does not satisfy IL4 or FISMA High requirements—these require High baseline controls including FIPS L3. D is incorrect: GCP's cloud infrastructure with Assured Workloads IL4 and HIPAA configurations is used by government healthcare organizations.",
+  "options": {
+   "A": "Use a single default GCP project with CMEK applied.",
+   "B": "Assured Workloads IL4 folder (addresses FedRAMP High/FISMA High and CUI/IL4: US regions, FIPS L3 encryption, US Persons support, drift detection) + HIPAA BAA execution with Google + Cloud Healthcare API for PHI + Cloud HSM CMEK + Access Approval + Access Transparency + VPC Service Controls.",
+   "C": "Use Assured Workloads FedRAMP Moderate as a proxy for all three requirements.",
+   "D": "On-premises deployment is required because cloud cannot meet these frameworks simultaneously."
+  }
+ },
+ {
+  "id": "S5-399",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A security team discovers mixed Cloud Storage access controls: some objects have public ACLs while the bucket has restrictive IAM policies. What is the risk and correct remediation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Mixed access control risk in Cloud Storage: Without Uniform Bucket-Level Access (UBA): Buckets support both IAM AND legacy object-level ACLs. An object with allUsers:READER ACL is publicly accessible even if the bucket IAM is restrictive. This inconsistency makes it impossible to verify security by reviewing bucket IAM alone. Remediation: Enable UBA (Uniform Bucket-Level Access)—this disables legacy object ACLs entirely. All access governed by IAM. Consistent and auditable. Also apply constraints/storage.publicAccessPrevention Org Policy to prevent future allUsers grants.\n\nElimination: A is incorrect: Mixed systems create complexity and potential public exposure—public ACLs override IAM restrictions, which is the opposite of defense in depth. C is incorrect: Object ACLs are a legacy system; they can grant LESS restrictive access than bucket IAM—undermining security. D is incorrect: UBA is specifically designed to resolve this mixed configuration—it can be enabled on any bucket.",
+  "options": {
+   "A": "No risk—having both systems provides defense in depth for access control.",
+   "B": "Risk: Object-level public ACLs can OVERRIDE bucket-level IAM restrictions, exposing specific objects to the public internet even if the bucket IAM appears restrictive. The mixed systems create complex, difficult-to-audit access control. Remediation: Enable Uniform Bucket-Level Access (UBA) which disables all object-level ACLs and enforces consistent IAM-only access control for all objects.",
+   "C": "Object-level ACLs always take precedence and are more secure than IAM.",
+   "D": "This mixed configuration is required by GCP and cannot be simplified."
+  }
+ },
+ {
+  "id": "S5-400",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "expert",
+  "question": "A company processes EU citizen data (GDPR), US government CUI (FedRAMP), payment card data (PCI DSS), and healthcare data (HIPAA) in Google Cloud. What is the single most critical architectural principle?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Multi-regulatory architecture—data segregation is the master principle: GDPR EU data: EU Regions & Support AW folder → europe-west3 only. FedRAMP CUI: FedRAMP Moderate AW folder → US regions only. PCI DSS CHD: Minimal-scope project with CMEK, DLP tokenization, VPC-SC. HIPAA PHI: HIPAA-covered services with BAA, dedicated project. Why NOT one project (option C): EU-only and US-only location requirements are mutually exclusive—impossible in one project. Compliance scope creep means all services become in-scope for all frameworks. Why NOT least restrictive (option D): Each regulated data type must meet ITS OWN applicable framework requirements. HIPAA PHI cannot be treated as general business data. PCI CHD cannot skip Req 3.4. Each framework's requirements are non-negotiable for its covered data.\n\nElimination: A is incorrect: Separate encryption keys per data type are good practice but encryption alone doesn't solve the architectural segregation challenge—location policies and access controls must also be segregated. C is incorrect: Conflicting location requirements (EU-only vs. US-only) physically cannot coexist in one project; compliance scope bloat affects cost and complexity. D is incorrect: You cannot substitute one framework for another—each regulated data type must meet its applicable framework requirements independently.",
+  "options": {
+   "A": "Use the maximum number of encryption keys—one per data type per service.",
+   "B": "Data segregation by regulatory classification: each data type must reside in a separate Assured Workloads folder with the appropriate compliance regime, separate projects within those folders, and VPC Service Controls perimeters preventing cross-classification data movement. Never mix regulated data of different and potentially conflicting classifications in the same environment.",
+   "C": "Use one unified project with the strictest controls applied across all data types.",
+   "D": "Select only the least restrictive applicable compliance framework and apply it uniformly to all data."
+  }
+ },
+ {
+  "id": "S5-401",
+  "domain": "5",
+  "subdomain": "5.1",
+  "sourceTopic": "Control Mapping",
+  "difficulty": "medium",
+  "question": "A company's SCC generates a PUBLIC_BUCKET_ACCESS finding. Their automated remediation pipeline should execute within 5 minutes. Which architecture is correct?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Automated SCC remediation: (1) SCC generates PUBLIC_BUCKET_ACCESS finding. (2) SCC Notification Channel publishes to Pub/Sub in near-real-time. (3) Cloud Function triggers: reads finding JSON, extracts bucket name, calls Cloud Storage IAM API to remove allUsers:objectViewer binding, logs the remediation to Cloud Logging. (4) Slack/PagerDuty alert confirms auto-fix. This chain executes within 2-3 minutes—well within the 5-minute SLA.\n\nElimination: A is incorrect: Manual email response could take hours—automated remediation is required. C is incorrect: Daily review allows prolonged public data exposure. D is incorrect: Customer IAM is the customer's responsibility; Google Support doesn't modify customer bucket IAM.",
+  "options": {
+   "A": "Email the project owner and wait for manual action.",
+   "B": "SCC Notification Channel → Pub/Sub topic → Cloud Function: reads finding, extracts bucket name, calls storage.buckets.setIamPolicy to remove allUsers binding, writes remediation log entry, sends Slack alert confirming fix.",
+   "C": "Wait for the next daily security review.",
+   "D": "Contact Google Support to remove the public access."
+  }
+ }
+]

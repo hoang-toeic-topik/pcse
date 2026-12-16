@@ -1,0 +1,149 @@
+{
+ "id": "M01-Q16",
+ "subdomain": "2.1",
+ "topic": "Cloud NAT",
+ "difficulty": "hard",
+ "questionTranslationVi": "Một đội bảo mật phát hiện Cloud NAT gateway trong VPC đang bị các VM sử dụng để rò rỉ (exfiltrate) dữ liệu tới các địa chỉ IP bên ngoài. Họ cần chặn NGAY LẬP TỨC TẤT CẢ traffic ra internet từ các VM hiện có, ngoại trừ traffic tới Google APIs (ví dụ Cloud Storage, BigQuery) vẫn phải hoạt động. Biện pháp khắc phục NHANH NHẤT và HIỆU QUẢ NHẤT là gì?",
+ "questionAnalysisVi": {
+  "problem": "Cắt toàn bộ đường ra internet đang bị lạm dụng qua Cloud NAT nhưng giữ truy cập Google APIs.",
+  "constraints": [
+   "Chặn TẤT CẢ egress internet ngay lập tức",
+   "Google APIs vẫn phải hoạt động",
+   "Áp dụng cho VM hiện có, nhanh nhất"
+  ],
+  "testedKnowledge": "Vai trò của Cloud NAT với VM không có external IP, Private Google Access, giới hạn của VPC Service Controls."
+ },
+ "keywords": [
+  {
+   "term": "Cloud NAT gateway",
+   "noteVi": "→ nguồn egress internet của VM không có external IP"
+  },
+  {
+   "term": "block ALL internet egress",
+   "noteVi": "→ không chỉ chặn một port"
+  },
+  {
+   "term": "except for traffic to Google APIs",
+   "noteVi": "→ Private Google Access"
+  },
+  {
+   "term": "FASTEST",
+   "noteVi": "→ thao tác đơn giản, không duy trì allowlist IP"
+  }
+ ],
+ "optionExplanationsVi": {
+  "A": {
+   "isCorrect": true,
+   "explanation": "VM dùng Cloud NAT thường không có external IP; xoá NAT gateway cắt ngay mọi đường ra internet. Bật Private Google Access trên subnet giúp VM không có external IP vẫn gọi được Google APIs qua mạng nội bộ của Google.",
+   "whenToUse": "Cách nhanh và triệt để khi Cloud NAT là đường thoát duy nhất; về lâu dài nên kết hợp VPC Service Controls và firewall egress chặt chẽ."
+  },
+  "B": {
+   "isCorrect": false,
+   "explanation": "Chỉ chặn port 443 thì vẫn rò rỉ qua port khác; duy trì allowlist dải IP Google rất lớn và thay đổi, chậm và dễ sai.",
+   "whenToUse": "Phù hợp khi cần kiểm soát egress chi tiết lâu dài, ví dụ deny-all egress kèm allow tới dải `private.googleapis.com` (199.36.153.8/30)."
+  },
+  "C": {
+   "isCorrect": false,
+   "explanation": "VM dùng Cloud NAT vốn không có external IP nên bước gỡ external IP không có tác dụng; hơn nữa đáp án không bật Private Google Access nên truy cập Google APIs sẽ hỏng.",
+   "whenToUse": "Phù hợp khi VM có external IP trực tiếp và đó chính là đường rò rỉ."
+  },
+  "D": {
+   "isCorrect": false,
+   "explanation": "VPC Service Controls bảo vệ dữ liệu trong Google APIs (ví dụ chặn copy dữ liệu Cloud Storage ra project ngoài perimeter), không chặn VM gửi traffic tới IP tuỳ ý trên internet.",
+   "whenToUse": "Phù hợp khi mối đe doạ là rò rỉ dữ liệu qua Google APIs, ví dụ dùng credential bị đánh cắp để copy bucket sang project khác."
+  }
+ },
+ "coreKnowledgeVi": [
+  "**Cloud NAT** cung cấp egress internet cho VM KHÔNG có external IP.",
+  "**Private Google Access** cho phép VM chỉ có IP nội bộ gọi Google APIs, bật ở cấp **subnet**.",
+  "VPC Service Controls chống exfiltration qua **Google APIs**, không phải firewall internet.",
+  "Kiểm soát egress dài hạn: firewall egress deny + allow có chọn lọc, hoặc Secure Web Proxy."
+ ],
+ "confusingServicesVi": [
+  {
+   "services": "Cloud NAT vs Private Google Access",
+   "differenceVi": "Cloud NAT cho ra internet; Private Google Access chỉ cho tới Google APIs, không ra internet."
+  },
+  {
+   "services": "VPC Service Controls vs Firewall egress",
+   "differenceVi": "VPC SC chặn truy cập API dịch vụ Google qua ranh giới perimeter; firewall chặn luồng mạng IP/port."
+  }
+ ],
+ "examTipVi": {
+  "recognize": "Exfiltration qua Cloud NAT + vẫn cần Google APIs → bỏ NAT + Private Google Access.",
+  "eliminationKeywords": [
+   "port 443 only → không chặn hết, loại",
+   "VPC Service Controls → không chặn egress IP tuỳ ý, loại"
+  ],
+  "traps": [
+   "Nghĩ VPC Service Controls chặn mọi exfiltration.",
+   "Gỡ external IP trong khi VM vốn đã không có."
+  ]
+ },
+ "flowDiagram": {
+  "title": "Cắt egress internet, giữ Google APIs",
+  "nodes": [
+   {
+    "id": "n1",
+    "label": "VM không có external IP",
+    "kind": "resource"
+   },
+   {
+    "id": "n2",
+    "label": "Cloud NAT (đã xoá)",
+    "kind": "control"
+   },
+   {
+    "id": "n3",
+    "label": "Internet / IP lạ",
+    "kind": "threat"
+   },
+   {
+    "id": "n4",
+    "label": "Private Google Access (subnet)",
+    "kind": "control"
+   },
+   {
+    "id": "n5",
+    "label": "Cloud Storage, BigQuery",
+    "kind": "service"
+   }
+  ],
+  "edges": [
+   {
+    "from": "n1",
+    "to": "n2",
+    "label": "bị cắt"
+   },
+   {
+    "from": "n2",
+    "to": "n3",
+    "label": "không còn đường"
+   },
+   {
+    "from": "n1",
+    "to": "n4"
+   },
+   {
+    "from": "n4",
+    "to": "n5",
+    "label": "đường nội bộ Google"
+   }
+  ]
+ },
+ "references": [
+  {
+   "title": "Cloud NAT overview",
+   "url": "https://cloud.google.com/nat/docs/overview"
+  },
+  {
+   "title": "Private Google Access",
+   "url": "https://cloud.google.com/vpc/docs/private-google-access"
+  }
+ ],
+ "answerCheck": {
+  "agreesWithSource": true,
+  "verificationStatus": "verified",
+  "noteVi": ""
+ }
+}

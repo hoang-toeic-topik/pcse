@@ -1,0 +1,144 @@
+{
+  "id": "M03-Q32",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Build cho pipeline CI/CD. Một developer báo cáo rằng một job Cloud Build gần đây có vẻ đã đánh cắp các secret dùng trong build và gửi ra một endpoint bên ngoài. Đội bảo mật nghi ngờ một cuộc tấn công chuỗi cung ứng trong đó image container của một build step bên thứ ba đã bị xâm phạm. Đội bảo mật nên điều tra gì ĐẦU TIÊN để xác nhận giả thuyết này?",
+  "questionAnalysisVi": {
+    "problem": "Chọn nguồn bằng chứng đầu tiên để xác nhận việc build step đã gửi secret ra bên ngoài.",
+    "constraints": [
+      "Nghi ngờ exfiltration trong lúc build",
+      "Nghi ngờ image build step bên thứ ba bị xâm phạm",
+      "Cần xác nhận giả thuyết, điều tra ĐẦU TIÊN"
+    ],
+    "testedKnowledge": "Nguồn log điều tra cho Cloud Build và sự khác biệt giữa kiểm soát phòng ngừa và điều tra."
+  },
+  "keywords": [
+    {
+      "term": "exfiltrated build secrets to an external endpoint",
+      "noteVi": "→ tìm dấu vết kết nối ra ngoài trong lúc build"
+    },
+    {
+      "term": "third-party build step container image",
+      "noteVi": "→ output của build step nằm trong build logs"
+    },
+    {
+      "term": "FIRST",
+      "noteVi": "→ bằng chứng trực tiếp nhất"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng theo nguồn: build logs trong Cloud Logging chứa stdout/stderr của từng build step, là nơi trực tiếp nhất để tìm dấu vết build step gọi tới endpoint lạ, từ đó xác nhận hoặc bác bỏ giả thuyết.",
+      "whenToUse": "Khi cần xác minh nhanh một build cụ thể đã làm gì, step nào chạy image nào và in ra gì."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai vì cấu hình trigger cho biết build dùng image nào, hữu ích về sau, nhưng không chứng minh việc exfiltration đã xảy ra.",
+      "whenToUse": "Phù hợp khi điều tra liệu kẻ tấn công có sửa trigger để chèn image độc hại hay không."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai vì tạo SA key liên quan đến duy trì truy cập (persistence) sau sự cố, không xác nhận việc secret bị gửi ra ngoài trong lúc build.",
+      "whenToUse": "Phù hợp khi đánh giá phạm vi sự cố: kẻ tấn công có tạo credential lâu dài hay không."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai vì Binary Authorization là kiểm soát phòng ngừa khi deploy, không phải công cụ điều tra build đã xảy ra, và không kiểm tra image dùng trong build step.",
+      "whenToUse": "Phù hợp khi muốn chặn deploy image chưa được attest lên GKE/Cloud Run trong tương lai."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Build logs của Cloud Build được lưu trong Cloud Logging và có thể cả bucket GCS.",
+    "Build log chỉ có những gì build step in ra; để thấy kết nối mạng, cần private pool với VPC Flow Logs hoặc firewall logs.",
+    "Nên pin image build step theo digest và dùng image đáng tin cậy.",
+    "Secret nên lấy từ Secret Manager, giới hạn quyền của build service account."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Binary Authorization vs điều tra log",
+      "differenceVi": "Binary Authorization chặn trước khi deploy; log dùng để điều tra sau sự cố."
+    },
+    {
+      "services": "Build logs vs Cloud Audit Logs",
+      "differenceVi": "Build logs ghi output của step; Audit Logs ghi lời gọi API Google Cloud."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'investigate FIRST to confirm' sau một sự cố build.",
+    "eliminationKeywords": [
+      "Binary Authorization → phòng ngừa, không điều tra",
+      "SA key creation → persistence, không phải exfiltration"
+    ],
+    "traps": [
+      "Chọn kiểm soát phòng ngừa cho câu hỏi điều tra"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Điều tra build nghi exfiltration",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Build step bên thứ ba",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Build",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Build logs (Cloud Logging)",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Có gọi endpoint lạ?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Xác nhận sự cố",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "chạy trong"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "stdout/stderr"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Build security overview",
+      "url": "https://cloud.google.com/build/docs/securing-builds/overview"
+    },
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Build logs chỉ chứa output mà build step in ra; một image độc hại có thể gửi dữ liệu mà không in gì. Bằng chứng mạng chắc chắn hơn cần private pool với VPC Flow Logs. Tuy vậy, trong các lựa chọn, A vẫn là bước điều tra trực tiếp nhất."
+  }
+}
