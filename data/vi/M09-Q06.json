@@ -1,0 +1,125 @@
+{
+  "id": "M09-Q06",
+  "subdomain": "1.1",
+  "difficulty": "hard",
+  "topic": "SSO, SAML & Workforce Identity Federation",
+  "questionTranslationVi": "Một công ty dùng Workforce Identity Federation của Google Cloud để nhân viên trong Azure AD truy cập tài nguyên GCP. Sau khi cấu hình pool và provider WIF, một nhân viên xác thực thành công qua Azure AD nhưng mọi lệnh gọi API GCP đều trả về 403. Cấu hình WIF có vẻ đúng vì token OIDC đã được đổi thành thông tin xác thực GCP. Khả năng cao nhất là còn thiếu cấu hình nào?",
+  "questionAnalysisVi": {
+    "problem": "Tìm bước cấp quyền còn thiếu sau khi trao đổi token thành công.",
+    "constraints": [
+      "Nhân viên đã xác thực thành công.",
+      "Mọi lời gọi API đều bị từ chối."
+    ],
+    "testedKnowledge": "Sự khác biệt giữa xác thực qua provider và phân quyền bằng IAM."
+  },
+  "keywords": [
+    {
+      "term": "successfully authenticates",
+      "noteVi": "Nhân viên đã xác thực thành công."
+    },
+    {
+      "term": "403",
+      "noteVi": "Mọi lời gọi API đều bị từ chối."
+    },
+    {
+      "term": "OIDC tokens",
+      "noteVi": "Bước trao đổi token đã hoạt động."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Workforce Identity Federation hỗ trợ danh tính bên ngoài. Không cần sao chép tài khoản sang Cloud Identity để sửa lỗi sau khi đã có token.",
+      "whenToUse": "Đồng bộ tài khoản nếu nhân viên cần tài khoản Google được quản lý. Xác định rõ dịch vụ nào yêu cầu loại tài khoản đó."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B xác định đúng khả năng thiếu IAM binding trên tài nguyên đích. Tuy nhiên ví dụ URI cho cá nhân phải bắt đầu bằng principal:// thay vì principalSet://.",
+      "whenToUse": "Kiểm tra subject được ánh xạ và vai trò chứa permission cần dùng. Gán vai trò tối thiểu cho subject hoặc nhóm tương ứng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Azure AD có thể làm IdP qua OIDC. Trao đổi token thành công cũng bác bỏ giả định chỉ hỗ trợ Workspace.",
+      "whenToUse": "Dùng tài khoản Workspace khi doanh nghiệp quản lý trực tiếp người dùng Google. Có thể gán quyền IAM cho nhóm nội bộ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Workforce pool dùng vị trí global. Quyền gọi API không phụ thuộc việc đặt provider cùng vùng với dữ liệu.",
+      "whenToUse": "Kiểm tra vị trí khi dịch vụ đích quy định tài nguyên phải cùng vùng. Ví dụ là thao tác với các dataset có yêu cầu tương thích vị trí."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Token xác nhận danh tính đã được chấp nhận.",
+    "IAM binding liên kết principal với vai trò.",
+    "Nếu đã có quyền, cần kiểm tra cả IAM Deny và các giới hạn dịch vụ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "principal vs principalSet",
+      "differenceVi": "principal dùng cho subject riêng lẻ, principalSet dùng cho tập người dùng như một nhóm."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “successfully authenticates” và “403”, hãy xem xét sự khác biệt giữa xác thực qua provider và phân quyền bằng IAM.",
+    "eliminationKeywords": [
+      "OIDC tokens → loại A vì quá trình trao đổi đã thành công."
+    ],
+    "traps": [
+      "Đọc 403 như bằng chứng chắc chắn provider bị lỗi."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Nhân viên Azure AD → Gọi API được cấp quyền",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhân viên Azure AD",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Đổi token OIDC",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Kiểm tra IAM binding",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Gọi API được cấp quyền",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workforce Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workforce-identity-federation"
+    },
+    {
+      "title": "Principal identifiers",
+      "url": "https://cloud.google.com/iam/docs/principal-identifiers"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B đúng về nguyên nhân nhưng sai định dạng principal. URI của cá nhân là principal://iam.googleapis.com/locations/global/workforcePools/POOL_ID/subject/USER_ID."
+  }
+}

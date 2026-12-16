@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q05",
+  "subdomain": "1.4",
+  "difficulty": "hard",
+  "topic": "GKE security",
+  "questionTranslationVi": "Một công ty vận hành cụm GKE. Một nhóm chỉ cần quản lý Deployment trong namespace payments. Họ không được tạo hoặc sửa tài nguyên ở namespace khác hay có quyền quản trị toàn cụm. Nhóm dùng danh tính Google của mình, không dùng người dùng gốc của Kubernetes. Nên cấu hình quyền truy cập như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Giới hạn thao tác của nhóm trên đúng loại tài nguyên trong payments.",
+    "constraints": [
+      "Chỉ quản lý Deployment trong payments.",
+      "Các thành viên xác thực bằng tài khoản Google."
+    ],
+    "testedKnowledge": "Cách phối hợp IAM và Kubernetes RBAC trên GKE."
+  },
+  "keywords": [
+    {
+      "term": "payments",
+      "noteVi": "Chỉ quản lý Deployment trong payments."
+    },
+    {
+      "term": "Google identities",
+      "noteVi": "Các thành viên xác thực bằng tài khoản Google."
+    },
+    {
+      "term": "cluster-level admin access",
+      "noteVi": "Tránh vai trò quản trị toàn cụm."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Container Admin cấp quyền vượt ra ngoài payments. Cam kết tự hạn chế không tạo ra rào cản kỹ thuật.",
+      "whenToUse": "Dành cho quản trị viên chịu trách nhiệm toàn cụm. Kiểm soát chặt thời gian cấp quyền cao này."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Role và RoleBinding trong payments là hướng đúng của đáp án nguồn. Tuy nhiên roles/container.developer cấp ở project vẫn cho phép thao tác ngoài namespace này.",
+      "whenToUse": "Chỉ cấp quyền IAM cần thiết để lấy thông tin cụm như container.clusters.get. Trong RoleBinding dùng kind User với tên là email Google và kiểm tra quyền ở namespace khác."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cluster Viewer có thể hỗ trợ lấy thông tin cụm. Tuy nhiên namespace Kubernetes thông thường không phải nơi gắn roles/container.developer bằng IAM như mô tả.",
+      "whenToUse": "Dùng Cluster Viewer cho người cần xem thông tin cụm. Cấp thêm RBAC trong namespace nếu cần sửa Deployment."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Vai trò roles/container.namespaceAdmin nêu trong D không phải vai trò IAM chuẩn của GKE. Quản trị namespace cũng rộng hơn quản lý Deployment.",
+      "whenToUse": "Khi cần quản trị phần lớn tài nguyên trong một namespace, cân nhắc RoleBinding trỏ tới ClusterRole admin. Kiểm tra kỹ quyền được cấp."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Role định nghĩa thao tác trong một namespace.",
+    "RoleBinding gắn quyền cho chủ thể.",
+    "Quyền IAM rộng vẫn có hiệu lực khi RBAC không cho phép."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Role vs ClusterRole",
+      "differenceVi": "Role thuộc một namespace, ClusterRole có thể được tham chiếu từ nhiều RoleBinding."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “payments” và “Google identities”, hãy xem xét cách phối hợp IAM và Kubernetes RBAC trên GKE.",
+    "eliminationKeywords": [
+      "cluster-level admin access → loại A vì quyền quá rộng."
+    ],
+    "traps": [
+      "Cho rằng RoleBinding thu hẹp quyền IAM đã có."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Nhóm dùng tài khoản Google → Quản lý Deployment",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhóm dùng tài khoản Google",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "IAM lấy thông tin cụm",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "RoleBinding trong payments",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Quản lý Deployment",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "GKE security",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/role-based-access-control"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất nhưng cần bỏ roles/container.developer ở project. RoleBinding không thu hồi quyền IAM rộng hơn. Dùng quyền lấy thông tin cụm tối thiểu và subject kiểu User với email."
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q17",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "subdomain": "4.1",
+  "questionTranslationVi": "Một công ty đang chuyển cụm GKE từ GKE Standard sang GKE Autopilot. Cụm Standard hiện dùng một DaemonSet đặc quyền (Falco) để giám sát bảo mật khi chạy và ghi vào các đường dẫn trên hệ thống tệp của máy chủ. Kiến trúc sư bảo mật phải xác định liệu có thể chạy nguyên trạng Falco trên GKE Autopilot hay không và cần thay đổi những gì.",
+  "questionAnalysisVi": {
+    "problem": "Đánh giá quyền truy cập hệ điều hành của cảm biến bảo mật trước khi chuyển sang Autopilot.",
+    "constraints": [
+      "Autopilot hạn chế container đặc quyền trừ trường hợp ngoại lệ được hỗ trợ.",
+      "Ghi vào hệ thống tệp của node vượt quá quyền hostPath thông thường trên Autopilot."
+    ],
+    "testedKnowledge": "DaemonSet quyết định cách phân bố Pod trên node. Quyền truy cập kernel và host còn chịu các ràng buộc bảo mật của Autopilot."
+  },
+  "keywords": [
+    {
+      "term": "privileged DaemonSet",
+      "noteVi": "Autopilot hạn chế container đặc quyền trừ trường hợp ngoại lệ được hỗ trợ."
+    },
+    {
+      "term": "writes to host filesystem paths",
+      "noteVi": "Ghi vào hệ thống tệp của node vượt quá quyền hostPath thông thường trên Autopilot."
+    },
+    {
+      "term": "as-is",
+      "noteVi": "Cần kiểm tra manifest và quyền thực tế của cảm biến trước khi chuyển cụm."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Autopilot hạn chế container đặc quyền trừ trường hợp ngoại lệ được hỗ trợ.",
+    "Ghi vào hệ thống tệp của node vượt quá quyền hostPath thông thường trên Autopilot.",
+    "Cần kiểm tra manifest và quyền thực tế của cảm biến trước khi chuyển cụm."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "DaemonSet và đặc quyền host",
+      "differenceVi": "DaemonSet quyết định cách phân bố Pod trên node. Quyền truy cập kernel và host còn chịu các ràng buộc bảo mật của Autopilot."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Kiểm tra privileged, hostPID, hostNetwork và hostPath trong manifest.",
+    "eliminationKeywords": [
+      "writes to host → loại A vì hỗ trợ DaemonSet không đồng nghĩa cho phép ghi lên node."
+    ],
+    "traps": [
+      "Thành phần chuyển tiếp cảnh báo không thay thế cảm biến thu thập sự kiện."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đánh giá khả năng chuyển Falco",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhóm vận hành gửi manifest Falco",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Autopilot kiểm tra quyền host",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Từ chối cấu hình đặc quyền thông thường",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Chọn cảm biến được hỗ trợ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Autopilot security",
+      "url": "https://docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-security"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B đúng về việc không thể giữ nguyên DaemonSet đặc quyền thông thường. Falcosidekick chỉ chuyển tiếp sự kiện, còn đổi sang eBPF không tự bảo đảm tương thích với Autopilot."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Autopilot cho phép một số DaemonSet nhưng vẫn kiểm tra quyền của Pod. Cấu hình ghi vào hệ thống tệp host trong đề không thể chuyển nguyên trạng.",
+      "whenToUse": "Dùng DaemonSet không đặc quyền khi tác nhân chỉ cần các khả năng được hỗ trợ. Kiểm tra giới hạn tài nguyên và volume trước khi triển khai."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B nhận diện đúng trở ngại về đặc quyền và truy cập host. Tuy nhiên đổi driver sang eBPF chưa chắc đủ và Falcosidekick không tự phát hiện sự kiện.",
+      "whenToUse": "Đánh giá Container Threat Detection hoặc giải pháp đối tác được hỗ trợ theo từng yêu cầu phát hiện. Giữ workload cần quyền host trên Standard nếu chưa có giải pháp tương thích."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Đổi namespace không loại bỏ kiểm tra đặc quyền. Autopilot còn hạn chế việc triển khai của người dùng vào namespace do hệ thống quản lý.",
+      "whenToUse": "Dùng namespace riêng để phân quyền vận hành công cụ giám sát. Chỉ dùng thành phần hệ thống theo cơ chế mà GKE hỗ trợ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Vai trò quản trị GKE cho phép quản lý cụm trong phạm vi được cấp. Nó không tự tạo ngoại lệ cho kiểm soát bảo mật do Autopilot áp đặt.",
+      "whenToUse": "Cấp quyền quản trị khi cần cấu hình tính năng cụm. Kiểm tra cơ chế cho phép workload đối tác nếu triển khai phần mềm đặc quyền được hỗ trợ."
+    }
+  }
+}

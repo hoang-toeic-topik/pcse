@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q09",
+  "subdomain": "1.3",
+  "difficulty": "hard",
+  "topic": "SSO, SAML & Workforce Identity Federation",
+  "questionTranslationVi": "Một công ty dùng Cloud Identity liên kết qua SAML với Active Directory (AD) tại chỗ. Một nhân viên đổi mật khẩu AD. Nhóm bảo mật muốn biết việc đổi mật khẩu AD có làm mất hiệu lực ngay lập tức các phiên GCP và token OAuth hiện tại của nhân viên này hay không.",
+  "questionAnalysisVi": {
+    "problem": "Phân biệt tác động của đổi mật khẩu tại nguồn với thu hồi phiên Google.",
+    "constraints": [
+      "Thay đổi diễn ra tại AD nội bộ.",
+      "Các phiên GCP đã được thiết lập trước đó."
+    ],
+    "testedKnowledge": "Vòng đời phiên Google và token OAuth sau khi đăng nhập SAML."
+  },
+  "keywords": [
+    {
+      "term": "AD password",
+      "noteVi": "Thay đổi diễn ra tại AD nội bộ."
+    },
+    {
+      "term": "existing GCP sessions",
+      "noteVi": "Các phiên GCP đã được thiết lập trước đó."
+    },
+    {
+      "term": "OAuth tokens",
+      "noteVi": "Kiểm tra riêng access token và refresh token."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "SAML chuyển bằng chứng xác thực lúc đăng nhập. Đổi mật khẩu AD không gửi lệnh kết thúc mọi phiên Google theo thời gian thực.",
+      "whenToUse": "Dùng SAML để chuyển việc kiểm tra mật khẩu về IdP. Thêm quy trình thu hồi riêng nếu cần phản ứng tức thời."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B đúng ở điểm phiên và token có thể còn hiệu lực sau khi đổi mật khẩu AD. Tuy nhiên thu hồi OAuth đơn thuần chưa bảo đảm đăng xuất mọi phiên trình duyệt.",
+      "whenToUse": "Khi nghi lộ tài khoản, chủ động đăng xuất người dùng và thu hồi quyền ứng dụng OAuth. Kiểm tra cả phiên còn hoạt động bên IdP."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Đổi mật khẩu AD không mặc nhiên kích hoạt SCIM. Đồng bộ tài khoản và thu hồi phiên là hai hoạt động riêng.",
+      "whenToUse": "Dùng SCIM khi dịch vụ hỗ trợ cấp và ngừng cấp tài khoản tự động. Kiểm tra riêng cách dịch vụ xử lý phiên cũ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tư cách thành viên nhóm administrators không tự thay đổi giao thức SAML. Đề cũng không nêu chính sách riêng cho quản trị viên.",
+      "whenToUse": "Đặt thời gian phiên ngắn hơn cho nhóm đặc quyền nếu dịch vụ hỗ trợ. Buộc xác thực lại khi đến hạn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IdP kiểm tra mật khẩu mới khi yêu cầu đăng nhập lại.",
+    "Access token có thời hạn riêng.",
+    "Refresh token có thể cấp access token mới nếu vẫn hợp lệ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "SAML assertion vs OAuth token",
+      "differenceVi": "SAML assertion hỗ trợ đăng nhập, OAuth token cho phép ứng dụng truy cập API theo phạm vi được cấp."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “AD password” và “existing GCP sessions”, hãy xem xét vòng đời phiên Google và token OAuth sau khi đăng nhập SAML.",
+    "eliminationKeywords": [
+      "OAuth tokens → loại A vì SAML không tự thu hồi token."
+    ],
+    "traps": [
+      "Cho rằng mỗi lần làm mới token đều yêu cầu nhập mật khẩu."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Nhân viên đổi mật khẩu AD → Xác thực lại khi cần",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhân viên đổi mật khẩu AD",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Kiểm tra phiên Google",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Đăng xuất và thu hồi OAuth",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Xác thực lại khi cần",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Revoke access to a Google Cloud project",
+      "url": "https://cloud.google.com/docs/security/data-loss-prevention/revoking-user-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B trả lời đúng câu hỏi chính. Để kết thúc cả phiên trình duyệt, cần đăng xuất người dùng bên cạnh việc thu hồi token OAuth."
+  }
+}

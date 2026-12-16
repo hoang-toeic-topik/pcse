@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q15",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "subdomain": "2.2",
+  "questionTranslationVi": "Một công ty vận hành một cụm GKE chạy nhiều ứng dụng. Họ muốn triển khai Kubernetes Network Policies nhưng lo làm gián đoạn kết nối hiện có giữa các ứng dụng. Trước khi thực thi chính sách, họ muốn QUAN SÁT lưu lượng mạng giữa các Pod (Pod nguồn, Pod đích, cổng, giao thức) mà không cài tác nhân trên Pod. Tính năng nào của Google Cloud cho phép quan sát luồng mạng ở cấp Pod mà không cần tác nhân trên Pod?",
+  "questionAnalysisVi": {
+    "problem": "Lập danh sách kết nối cần giữ trước khi hạn chế lưu lượng giữa các Pod.",
+    "constraints": [
+      "Cần thu thập luồng bình thường trước khi đặt quy tắc từ chối.",
+      "Cần biết cả danh tính Pod và thông tin cổng, giao thức."
+    ],
+    "testedKnowledge": "VPC Flow Logs cung cấp dữ liệu luồng mạng có lấy mẫu. Dataplane V2 hỗ trợ quan sát luồng theo ngữ cảnh Kubernetes."
+  },
+  "keywords": [
+    {
+      "term": "Before enforcing",
+      "noteVi": "Cần thu thập luồng bình thường trước khi đặt quy tắc từ chối."
+    },
+    {
+      "term": "between pods",
+      "noteVi": "Cần biết cả danh tính Pod và thông tin cổng, giao thức."
+    },
+    {
+      "term": "without installing agents",
+      "noteVi": "Dataplane V2 dùng eBPF ở hạ tầng cụm mà không cần thêm sidecar vào ứng dụng."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Cần thu thập luồng bình thường trước khi đặt quy tắc từ chối.",
+    "Cần biết cả danh tính Pod và thông tin cổng, giao thức.",
+    "Dataplane V2 dùng eBPF ở hạ tầng cụm mà không cần thêm sidecar vào ứng dụng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VPC Flow Logs và Dataplane V2",
+      "differenceVi": "VPC Flow Logs cung cấp dữ liệu luồng mạng có lấy mẫu. Dataplane V2 hỗ trợ quan sát luồng theo ngữ cảnh Kubernetes."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Ưu tiên công cụ hiểu Pod và namespace khi thiết kế NetworkPolicy.",
+    "eliminationKeywords": [
+      "between pods → loại D vì cảnh báo xâm nhập không phải danh sách kết nối."
+    ],
+    "traps": [
+      "Nhật ký quyết định chính sách khác với quan sát mọi luồng trước khi có chính sách."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Khảo sát kết nối ứng dụng",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Pod nguồn",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Dataplane V2 quan sát bằng eBPF",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Hubble hiển thị luồng đến Pod đích",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Xác định kết nối cần cho phép",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Network policy logging",
+      "url": "https://docs.cloud.google.com/kubernetes-engine/docs/how-to/network-policy-logging"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B đúng về Dataplane V2 nhưng trộn Hubble với Network Policy Logging. Nhật ký chính sách dùng k8s_node và policy_action. Để quan sát trước khi áp chính sách, dùng khả năng quan sát luồng của Dataplane V2."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "VPC Flow Logs có thể bổ sung thông tin GKE nhưng dùng cơ chế lấy mẫu. A khẳng định quá mức khi nói ghi được toàn bộ luồng giữa Pod.",
+      "whenToUse": "Dùng khi phân tích xu hướng giao tiếp giữa các subnet. Kiểm tra metadata GKE nếu cần liên hệ lưu lượng với workload."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B chọn đúng nền tảng Dataplane V2 hỗ trợ quan sát bằng eBPF. Tuy nhiên Hubble phục vụ quan sát luồng, còn nhật ký chính sách dùng k8s_node và policy_action thay vì bộ lọc trong B.",
+      "whenToUse": "Dùng Hubble để xác định Pod nguồn, đích và cổng trước khi siết quyền. Sau đó bật ghi nhật ký chính sách để kiểm tra quyết định cho phép hoặc từ chối."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "DaemonSet có thể bắt gói trên node mà không sửa Pod ứng dụng. Tuy nhiên phải tự quản lý quyền bắt gói, lưu trữ và ánh xạ địa chỉ sang Pod.",
+      "whenToUse": "Dùng khi cần phân tích chi tiết gói tin trong một sự cố cụ thể. Giới hạn thời gian và phạm vi thu thập để bảo vệ dữ liệu."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud IDS phát hiện dấu hiệu đe dọa trong lưu lượng được sao chép. Nó không cung cấp đầy đủ danh sách luồng giữa Pod qua SCC như D mô tả.",
+      "whenToUse": "Dùng khi cần phát hiện hành vi đáng ngờ trên mạng VPC. Chọn nguồn Packet Mirroring theo phạm vi giám sát."
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q12",
+  "topic": "Identity-Aware Proxy (IAP)",
+  "difficulty": "hard",
+  "subdomain": "1.3",
+  "questionTranslationVi": "Một công ty đã bật IAP (Identity-Aware Proxy) của Google Cloud cho tất cả ứng dụng web nội bộ. CISO muốn xác minh IAP thực sự kiểm soát truy cập và các ứng dụng phía sau không thể được truy cập trực tiếp mà bỏ qua IAP. Một chuyên gia kiểm thử báo cáo rằng họ đã bỏ qua IAP bằng cách dùng JWT của service account để gọi trực tiếp URL dịch vụ Cloud Run phía sau. Đây có thực sự là trường hợp bỏ qua IAP không và cần xử lý thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Xác định nơi IAP được bật và đường truy cập nào nằm ngoài điểm kiểm soát đó.",
+    "constraints": [
+      "Ứng dụng nội bộ vẫn cần kiểm soát danh tính trên mọi đường truy cập.",
+      "URL trực tiếp có thể nằm ngoài phạm vi IAP nếu IAP chỉ bật trên bộ cân bằng tải."
+    ],
+    "testedKnowledge": "Ingress giới hạn nguồn lưu lượng. IAP xác minh danh tính và quyền truy cập của người gọi."
+  },
+  "keywords": [
+    {
+      "term": "internal web applications",
+      "noteVi": "Ứng dụng nội bộ vẫn cần kiểm soát danh tính trên mọi đường truy cập."
+    },
+    {
+      "term": "directly call",
+      "noteVi": "URL trực tiếp có thể nằm ngoài phạm vi IAP nếu IAP chỉ bật trên bộ cân bằng tải."
+    },
+    {
+      "term": "service account JWT",
+      "noteVi": "Cần phân biệt ID token hợp lệ cho Cloud Run với JWT bất kỳ của service account."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Ứng dụng nội bộ vẫn cần kiểm soát danh tính trên mọi đường truy cập.",
+    "URL trực tiếp có thể nằm ngoài phạm vi IAP nếu IAP chỉ bật trên bộ cân bằng tải.",
+    "Cần phân biệt ID token hợp lệ cho Cloud Run với JWT bất kỳ của service account."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Run ingress và IAP",
+      "differenceVi": "Ingress giới hạn nguồn lưu lượng. IAP xác minh danh tính và quyền truy cập của người gọi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Vẽ riêng đường qua bộ cân bằng tải và đường đến dịch vụ.",
+    "eliminationKeywords": [
+      "directly call → loại D vì yêu cầu có thể chưa đi qua IAP."
+    ],
+    "traps": [
+      "Lưu lượng nội bộ vẫn có thể được phép dù đã hạn chế ingress công khai."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm soát đường đến Cloud Run",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Người gọi",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Giới hạn ingress và kiểm tra IAP",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Run kiểm tra quyền gọi",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Chỉ nhận yêu cầu hợp lệ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Identity aware proxy cloud run",
+      "url": "https://docs.cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B giả định IAP chỉ đặt trên bộ cân bằng tải. Chế độ ingress nêu trong B vẫn cho phép nguồn nội bộ. Có thể bật IAP trực tiếp trên Cloud Run để bảo vệ cả URL dịch vụ."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "IAP có hỗ trợ service account. Không thể kết luận báo cáo sai chỉ vì người gọi là danh tính máy.",
+      "whenToUse": "Kiểm tra khả năng báo động nhầm khi nhật ký xác nhận yêu cầu đã qua IAP. Đối chiếu principal với chính sách truy cập."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B nhận diện đúng đường truy cập ngoài bộ cân bằng tải nếu IAP chỉ đặt tại đó. Cấu hình internal-and-cloud-load-balancing chặn nguồn ngoài gọi trực tiếp nhưng chưa chặn mọi nguồn nội bộ.",
+      "whenToUse": "Áp dụng khi dùng IAP ở bộ cân bằng tải và kiểm soát thêm quyền Invoker. Cân nhắc bật IAP trực tiếp trên dịch vụ nếu cần bảo vệ cả đường nội bộ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "C loại trừ mọi service account dù IAP hỗ trợ truy cập theo chương trình. Loại token và quyền được cấp mới quyết định kết quả.",
+      "whenToUse": "Khi cần cho dịch vụ gọi ứng dụng qua IAP, cấu hình đúng audience. Cấp quyền truy cập IAP cho danh tính cần dùng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Quyền quản trị IAP không phải điều kiện để gọi Cloud Run qua đường riêng. Cần xem cấu hình ingress và quyền gọi dịch vụ.",
+      "whenToUse": "Kiểm tra quyền quản trị IAP khi nghi chính sách bị sửa. Dùng nhật ký quản trị để xác định ai đã thay đổi cấu hình."
+    }
+  }
+}

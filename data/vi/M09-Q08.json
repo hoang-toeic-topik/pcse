@@ -1,0 +1,130 @@
+{
+  "id": "M09-Q08",
+  "subdomain": "1.2",
+  "difficulty": "hard",
+  "topic": "Service accounts & keys",
+  "questionTranslationVi": "Môi trường GCP của công ty yêu cầu cô lập danh tính workload. Mỗi workload riêng biệt (dịch vụ Cloud Run, Deployment GKE, Cloud Function) phải dùng một service account (SA) riêng và không SA nào được dùng chung giữa production và các môi trường khác. Kiểm toán viên phát hiện 3 dịch vụ Cloud Run ở production và 2 ở staging cùng dùng shared-sa@project.iam.gserviceaccount.com. Vì sao đây là rủi ro bảo mật và cần khắc phục thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cô lập quyền của năm dịch vụ và cải thiện khả năng truy vết.",
+    "constraints": [
+      "Mỗi dịch vụ phải có một SA riêng.",
+      "Phải tách production khỏi staging."
+    ],
+    "testedKnowledge": "Nguyên tắc cấp danh tính riêng theo workload và môi trường."
+  },
+  "keywords": [
+    {
+      "term": "each distinct workload",
+      "noteVi": "Mỗi dịch vụ phải có một SA riêng."
+    },
+    {
+      "term": "production and non-production",
+      "noteVi": "Phải tách production khỏi staging."
+    },
+    {
+      "term": "sharing the same SA",
+      "noteVi": "Cả năm dịch vụ đang có cùng danh tính khi gọi API."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Quyền đọc vẫn cho phép lộ dữ liệu production qua staging. Chính sách yêu cầu tách danh tính dù chỉ đọc.",
+      "whenToUse": "Dùng vai trò chỉ đọc cho từng SA chuyên truy vấn. Giới hạn phạm vi theo dữ liệu dịch vụ cần."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Một dịch vụ staging bị xâm phạm có thể dùng quyền production của shared-sa. Năm SA riêng giới hạn thiệt hại và giúp phân biệt nguồn gọi trong nhật ký.",
+      "whenToUse": "Tạo ba SA production và hai SA staging rồi gán quyền tối thiểu cho từng SA. Cập nhật dịch vụ, kiểm tra và thu hồi quyền cũ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Run lấy token cho SA gắn với dịch vụ mà không cần khóa JSON. Năm dịch vụ vẫn dùng chung quyền dù chưa tạo khóa nào.",
+      "whenToUse": "Tắt tạo khóa khi workload có thể dùng danh tính gắn trực tiếp. Kết hợp với SA riêng cho mỗi workload."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Đổi tên không tách quyền của năm dịch vụ. Xóa SA đang được sử dụng còn có thể làm gián đoạn hoạt động.",
+      "whenToUse": "Đặt tên thể hiện dịch vụ và môi trường khi tạo từng SA mới. Chỉ loại bỏ SA cũ sau khi chuyển hết phụ thuộc."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Run gọi API bằng danh tính thực thi.",
+    "Quyền dùng chung làm tăng phạm vi ảnh hưởng của sự cố.",
+    "Chỉ trường principalEmail có thể không đủ phân biệt các dịch vụ dùng chung SA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Service identity vs service account key",
+      "differenceVi": "Danh tính thực thi xác định quyền, khóa chỉ là một cách lấy thông tin xác thực."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “each distinct workload” và “production and non-production”, hãy xem xét nguyên tắc cấp danh tính riêng theo workload và môi trường.",
+    "eliminationKeywords": [
+      "sharing the same SA → loại C vì bỏ khóa không tách quyền."
+    ],
+    "traps": [
+      "Chỉ tạo hai SA theo môi trường và bỏ qua yêu cầu từng dịch vụ."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Nhóm vận hành → Truy vết theo SA",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhóm vận hành",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Tạo 5 SA riêng",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Gán quyền theo dịch vụ",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cập nhật Cloud Run",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Truy vết theo SA",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Service accounts & keys",
+      "url": "https://cloud.google.com/iam/docs/best-practices-service-accounts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

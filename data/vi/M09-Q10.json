@@ -1,0 +1,130 @@
+{
+  "id": "M09-Q10",
+  "subdomain": "1.2",
+  "difficulty": "hard",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "questionTranslationVi": "Một công ty triển khai chiến lược đa đám mây với workload trên AWS và GCP. Các hàm AWS Lambda cần đọc dữ liệu từ bucket Cloud Storage của GCP trong một quy trình xử lý dữ liệu. Nhóm bảo mật cấm thông tin xác thực dài hạn, tức không lưu khóa JSON của SA GCP trên AWS. AWS Lambda nên xác thực với Cloud Storage của GCP như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cho Lambda đọc object bằng danh tính AWS hiện có.",
+    "constraints": [
+      "Nguồn gọi là Lambda có execution role.",
+      "Chỉ cần đọc object trong bucket đích."
+    ],
+    "testedKnowledge": "Cách trao đổi bằng chứng danh tính AWS lấy thông tin xác thực Google ngắn hạn."
+  },
+  "keywords": [
+    {
+      "term": "AWS Lambda",
+      "noteVi": "Nguồn gọi là Lambda có execution role."
+    },
+    {
+      "term": "read from GCP Cloud Storage",
+      "noteVi": "Chỉ cần đọc object trong bucket đích."
+    },
+    {
+      "term": "prohibits long-lived credentials",
+      "noteVi": "Không lưu khóa JSON dài hạn tại AWS."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Secrets Manager bảo vệ nơi lưu khóa nhưng không thay đổi tuổi thọ khóa. Khóa SA vẫn tồn tại trên AWS trái với chính sách.",
+      "whenToUse": "Dùng kho bí mật cho ứng dụng cũ cần mật khẩu được phép lưu. Thiết lập luân phiên và giới hạn quyền đọc."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Workload Identity Federation dùng yêu cầu GetCallerIdentity đã ký làm bằng chứng cho Google STS. Lambda có thể mạo danh SA được phép đọc bucket mà không giữ khóa riêng.",
+      "whenToUse": "Giới hạn provider theo tài khoản và role AWS tin cậy. Cấp quyền mạo danh đúng SA và chỉ gán Storage Object Viewer trên bucket cần đọc."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Proxy thêm một dịch vụ phải vận hành. Phương án không giải quyết cách xác thực Lambda với proxy qua HTTPS.",
+      "whenToUse": "Dùng proxy khi cần lọc, tổng hợp hoặc loại bỏ trường nhạy cảm trước khi trả dữ liệu. Vẫn phải xác minh bên gọi."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Công khai bucket mở quyền cho cả người ngoài quy trình. Đây không phải cơ chế xác thực Lambda.",
+      "whenToUse": "Chỉ công khai nội dung được phê duyệt để phát hành rộng rãi. Tách riêng dữ liệu nội bộ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Execution role cung cấp thông tin xác thực AWS tạm thời.",
+    "Google STS xác minh yêu cầu AWS đã ký.",
+    "Có thể cấp quyền trực tiếp cho principal liên kết nếu dịch vụ hỗ trợ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "AWS STS vs Google STS",
+      "differenceVi": "AWS xác nhận danh tính role, Google STS trao đổi bằng chứng đó lấy token liên kết."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “AWS Lambda” và “read from GCP Cloud Storage”, hãy xem xét cách trao đổi bằng chứng danh tính AWS lấy thông tin xác thực Google ngắn hạn.",
+    "eliminationKeywords": [
+      "prohibits long-lived credentials → loại A dù khóa được mã hóa khi lưu."
+    ],
+    "traps": [
+      "Bỏ qua bước lấy token SA nếu chọn impersonation."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Lambda dùng execution role → Đọc object",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Lambda dùng execution role",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Ký GetCallerIdentity",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Google STS",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Mạo danh SA",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Đọc object",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workload Identity & Workload Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workload-identity-federation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q13",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "subdomain": "4.1",
+  "questionTranslationVi": "Một công ty dùng Terraform để quản lý IAM trên Google Cloud. Nhóm bảo mật phát hiện các tệp trạng thái Terraform lưu trong Cloud Storage chứa thông tin nhạy cảm gồm trạng thái chính sách IAM cũ, tham chiếu đến khóa service account và đôi khi cả giá trị bí mật từ đầu ra. Họ muốn bảo vệ toàn diện các tệp này. HAI biện pháp nào trực tiếp bảo vệ tệp trạng thái Terraform trên Google Cloud?",
+  "questionAnalysisVi": {
+    "problem": "Hạn chế đọc dữ liệu nhạy cảm trong state và phân biệt quyền đọc với quyền sử dụng khóa.",
+    "constraints": [
+      "State có thể lưu cả dữ liệu từng xuất hiện trong cấu hình cũ.",
+      "Cloud Storage kiểm tra quyền đọc đối tượng và dùng service agent để xử lý CMEK."
+    ],
+    "testedKnowledge": "CMEK cho phép quản lý khóa mã hóa khi lưu trữ. Uniform Bucket-Level Access loại bỏ ACL để quản lý quyền đọc bằng IAM."
+  },
+  "keywords": [
+    {
+      "term": "Terraform state files",
+      "noteVi": "State có thể lưu cả dữ liệu từng xuất hiện trong cấu hình cũ."
+    },
+    {
+      "term": "stored in GCS",
+      "noteVi": "Cloud Storage kiểm tra quyền đọc đối tượng và dùng service agent để xử lý CMEK."
+    },
+    {
+      "term": "secret values",
+      "noteVi": "Đánh dấu đầu ra là sensitive không tự xóa giá trị khỏi state."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "State có thể lưu cả dữ liệu từng xuất hiện trong cấu hình cũ.",
+    "Cloud Storage kiểm tra quyền đọc đối tượng và dùng service agent để xử lý CMEK.",
+    "Đánh dấu đầu ra là sensitive không tự xóa giá trị khỏi state."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CMEK và Uniform Bucket-Level Access",
+      "differenceVi": "CMEK cho phép quản lý khóa mã hóa khi lưu trữ. Uniform Bucket-Level Access loại bỏ ACL để quản lý quyền đọc bằng IAM."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định ai thực sự gọi Cloud KMS khi tải đối tượng.",
+    "eliminationKeywords": [
+      "secret values → C chỉ lưu thêm phiên bản có thể chứa bí mật."
+    ],
+    "traps": [
+      "Người đọc đối tượng dùng CMEK thường không cần quyền KMS trực tiếp."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Giới hạn đọc tệp trạng thái",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Pipeline Terraform",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "IAM và Uniform Bucket-Level Access",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Storage sử dụng CMEK",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Đọc state theo quyền đối tượng",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Customer managed keys",
+      "url": "https://docs.cloud.google.com/storage/docs/encryption/customer-managed-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": false,
+    "verificationStatus": "needs-review",
+    "noteVi": "B và D hợp lý hơn cho việc hạn chế và phát hiện truy cập trái phép. A nhầm CMEK với mã hóa phía ứng dụng vì Cloud Storage dùng service agent để giải mã thay người đọc. C cũng hữu ích cho khôi phục."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Nguồn chọn A vì CMEK cho phép quản lý khóa riêng. Tuy nhiên cấp quyền giải mã chỉ cho pipeline sẽ không hoạt động như mô tả vì Cloud Storage dùng service agent.",
+      "whenToUse": "Dùng CMEK để kiểm soát vòng đời khóa của bucket. Nếu cần người có quyền đọc chỉ thấy bản mã, phải mã hóa trước khi tải lên."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B loại bỏ đường truy cập qua ACL và thu hẹp nhóm đọc state. Cần kiểm tra thêm quyền kế thừa để tránh bỏ sót người dùng.",
+      "whenToUse": "Dùng bucket riêng với quyền tối thiểu cho quy trình triển khai. Cấp thêm quyền ghi và quản lý khóa trạng thái cần thiết cho pipeline."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Versioning giúp khôi phục trạng thái trước đó nhưng không ngăn đọc trái phép. Phiên bản cũ còn có thể lưu bí mật đã thay đổi.",
+      "whenToUse": "Bật khi cần khôi phục sau ghi đè nhầm. Quản lý thời hạn lưu các phiên bản cũ để giảm rủi ro."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Nguồn không chọn D vì cảnh báo không chặn yêu cầu đọc. Tuy nhiên đây là biện pháp phát hiện hữu ích hơn giả định sai về giải mã ở A.",
+      "whenToUse": "Bật Data Access logs và cảnh báo khi có người đọc ngoài danh sách được duyệt. Tính đến cả các trưởng nhóm được phép đọc để giảm báo động nhầm."
+    }
+  }
+}

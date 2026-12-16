@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q16",
+  "topic": "Certificate Authority Service & TLS",
+  "difficulty": "hard",
+  "subdomain": "2.1",
+  "questionTranslationVi": "Một công ty dùng Apigee X làm cổng API. Nhóm bảo mật muốn triển khai TLS hai chiều (mTLS) giữa bên sử dụng API (ứng dụng di động) và Apigee X, trong đó cả máy khách lẫn Apigee đều phải xuất trình chứng thư. Công ty quản lý chứng thư máy khách bằng PKI riêng. Cần cấu hình mTLS cho kết nối đi vào Apigee X như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Xác định điểm kết thúc phiên TLS từ thiết bị di động và nơi kiểm tra chuỗi chứng thư máy khách.",
+    "constraints": [
+      "Kết nối cần bảo vệ đi từ ứng dụng di động đến cổng API.",
+      "mTLS yêu cầu cả hai phía chứng minh danh tính bằng chứng thư."
+    ],
+    "testedKnowledge": "Đầu vào xác thực ứng dụng gọi API. Đầu ra xác thực kết nối riêng giữa Apigee và dịch vụ phía sau."
+  },
+  "keywords": [
+    {
+      "term": "mobile clients",
+      "noteVi": "Kết nối cần bảo vệ đi từ ứng dụng di động đến cổng API."
+    },
+    {
+      "term": "both the client and Apigee",
+      "noteVi": "mTLS yêu cầu cả hai phía chứng minh danh tính bằng chứng thư."
+    },
+    {
+      "term": "own PKI",
+      "noteVi": "Điểm kết thúc TLS phải tin cậy CA đã cấp chứng thư cho máy khách."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Kết nối cần bảo vệ đi từ ứng dụng di động đến cổng API.",
+    "mTLS yêu cầu cả hai phía chứng minh danh tính bằng chứng thư.",
+    "Điểm kết thúc TLS phải tin cậy CA đã cấp chứng thư cho máy khách."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "mTLS đầu vào và mTLS đầu ra",
+      "differenceVi": "Đầu vào xác thực ứng dụng gọi API. Đầu ra xác thực kết nối riêng giữa Apigee và dịch vụ phía sau."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm thành phần thực sự bắt tay TLS với máy khách.",
+    "eliminationKeywords": [
+      "inbound → loại D vì thay đổi kết nối từ Apigee đến backend."
+    ],
+    "traps": [
+      "Không mặc định mọi kiểu triển khai Apigee đều kết thúc TLS tại cùng một nơi."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xác minh chứng thư máy khách",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Ứng dụng di động",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Điểm kết thúc TLS kiểm tra CA",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Apigee nhận yêu cầu đã xác thực",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Áp dụng chính sách API",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Options configuring tls",
+      "url": "https://docs.cloud.google.com/apigee/docs/api-platform/system-administration/options-configuring-tls"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B mô tả đúng nguyên tắc mTLS nhưng không phải quy trình chung của Apigee X. Khi TLS kết thúc tại Application Load Balancer, cấu hình TrustConfig và ServerTlsPolicy tại đó. Không có lựa chọn mô tả đầy đủ cấu hình này."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor không phải điểm kết thúc TLS của kết nối này. Chỉ bật chính sách Cloud Armor không buộc thiết bị xuất trình chứng thư.",
+      "whenToUse": "Dùng Cloud Armor để lọc yêu cầu HTTP tại bộ cân bằng tải tương thích. Kết hợp mTLS ở lớp bắt tay TLS khi cần."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B nêu đúng việc yêu cầu chứng thư và kiểm tra CA nội bộ. Tuy nhiên cấu hình trên hostname như mô tả không áp dụng chung cho Apigee X khi bộ cân bằng tải kết thúc TLS.",
+      "whenToUse": "Với Application Load Balancer hỗ trợ mTLS, cấu hình TrustConfig và ServerTlsPolicy yêu cầu chứng thư hợp lệ. Chỉ chuyển tiếp yêu cầu sau khi xác minh thành công."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Quy tắc kiểm tra yêu cầu của Cloud Armor không thay thế bước xác minh chuỗi chứng thư trong bắt tay TLS. C thiếu cấu hình tin cậy CA của công ty.",
+      "whenToUse": "Dùng Cloud Armor để bổ sung giới hạn tốc độ gọi API. Thực hiện kiểm tra chứng thư tại điểm kết thúc TLS trước đó."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Phiên TLS đến backend độc lập với phiên từ thiết bị di động. Cấu hình phía sau không tự lan sang kết nối đầu vào.",
+      "whenToUse": "Dùng mTLS phía backend khi dịch vụ đích cần xác thực Apigee. Cấu hình riêng chứng thư để Apigee xuất trình cho dịch vụ đó."
+    }
+  }
+}

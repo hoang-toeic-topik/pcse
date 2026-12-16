@@ -1,0 +1,121 @@
+{
+  "id": "M09-Q14",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "subdomain": "5.1",
+  "questionTranslationVi": "Một tổ chức tài chính dùng Google Cloud và phải tuân thủ quy định sau. Mọi thao tác đặc quyền trên Google Cloud (thay đổi IAM, tạo hoặc xóa tài nguyên ở cấp dự án trở lên) phải do cá nhân có danh tính cụ thể thực hiện. Hồ sơ kiểm toán phải gắn được một cách không thể chối bỏ với cá nhân đó, thay vì chỉ gắn với service account dùng chung hoặc tự động. Khi rà soát hệ thống hiện tại, kiến trúc sư bảo mật thấy mọi thay đổi hạ tầng đều do service account của quy trình Terraform CI/CD thực hiện. Cần điều chỉnh kiến trúc thế nào để đáp ứng quy định?",
+  "questionAnalysisVi": {
+    "problem": "Phân biệt người phê duyệt thay đổi với principal thực hiện lệnh trên Google Cloud.",
+    "constraints": [
+      "Quy định yêu cầu nhận diện từng cá nhân thực hiện thao tác.",
+      "Chuỗi bằng chứng cần chống sửa đổi và liên kết đúng thay đổi đã triển khai."
+    ],
+    "testedKnowledge": "Git lưu người đề xuất và phê duyệt. Cloud Audit Logs ghi principal gọi API, có thể khác người phê duyệt."
+  },
+  "keywords": [
+    {
+      "term": "named individuals",
+      "noteVi": "Quy định yêu cầu nhận diện từng cá nhân thực hiện thao tác."
+    },
+    {
+      "term": "irrefutably linked",
+      "noteVi": "Chuỗi bằng chứng cần chống sửa đổi và liên kết đúng thay đổi đã triển khai."
+    },
+    {
+      "term": "pipeline SA",
+      "noteVi": "Khi pipeline gọi API bằng service account, nhật ký có thể chỉ ghi danh tính máy."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Quy định yêu cầu nhận diện từng cá nhân thực hiện thao tác.",
+    "Chuỗi bằng chứng cần chống sửa đổi và liên kết đúng thay đổi đã triển khai.",
+    "Khi pipeline gọi API bằng service account, nhật ký có thể chỉ ghi danh tính máy."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Git và Cloud Audit Logs",
+      "differenceVi": "Git lưu người đề xuất và phê duyệt. Cloud Audit Logs ghi principal gọi API, có thể khác người phê duyệt."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đọc kỹ quy định yêu cầu phê duyệt hay trực tiếp thực hiện.",
+    "eliminationKeywords": [
+      "named individuals → loại D vì nhãn chỉ là dữ liệu do người dùng khai báo."
+    ],
+    "traps": [
+      "Không thể mặc định lịch sử Git là bất biến hoặc được mọi cơ quan quản lý chấp nhận."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy vết thay đổi qua CI/CD",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Kỹ sư tạo pull request",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Cá nhân phê duyệt",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Pipeline áp dụng đúng bản đã duyệt",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Đối chiếu Git với Cloud Audit Logs",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Best practices service accounts",
+      "url": "https://docs.cloud.google.com/iam/docs/best-practices-service-accounts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": false,
+    "verificationStatus": "needs-review",
+    "noteVi": "Theo nghĩa đen của yêu cầu, C sát hơn vì cá nhân trực tiếp thực thi. B chỉ có thể được chấp nhận nếu cơ quan kiểm toán cho phép ủy quyền tự động và chuỗi bằng chứng được bảo vệ."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Khóa service account có thể bị sao chép hoặc dùng chung. Mã khóa không chứng minh cá nhân nào đã sử dụng nó.",
+      "whenToUse": "Dùng thông tin khóa để điều tra sự cố lộ khóa cũ. Liên kết với nhật ký đăng nhập riêng trước khi quy trách nhiệm."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Nguồn chọn B vì có thể nối người đề xuất và người duyệt với lần chạy pipeline. Tuy nhiên principal thực thi vẫn là service account nên chưa chắc đáp ứng yêu cầu cá nhân trực tiếp thao tác.",
+      "whenToUse": "Dùng khi kiểm toán cho phép tự động hóa có phê duyệt. Bảo vệ nhánh, lưu bằng chứng chống sửa đổi và gắn mã bản thay đổi với lần triển khai."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Nguồn bỏ qua C vì mất bước triển khai tự động. Tuy nhiên danh tính cá nhân trực tiếp gọi API phù hợp hơn với câu chữ của quy định.",
+      "whenToUse": "Dùng khi cơ quan quản lý yêu cầu từng người thực thi bằng tài khoản riêng. Kết hợp xác thực mạnh, phê duyệt và lưu nhật ký chống sửa đổi."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Nhãn user_id có thể bị thay đổi hoặc giả mạo. Nhiều thao tác IAM cũng không tạo tài nguyên mới để gắn nhãn.",
+      "whenToUse": "Dùng nhãn để tìm nhóm sở hữu hoặc phân bổ chi phí. Đối chiếu nhật ký xác thực khi cần chứng minh ai thực thi."
+    }
+  }
+}
