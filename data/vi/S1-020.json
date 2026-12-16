@@ -1,0 +1,125 @@
+{
+  "id": "S1-020",
+  "subdomain": "1.1",
+  "difficulty": "hard",
+  "topic": "SSO, SAML & Workforce Identity Federation",
+  "questionTranslationVi": "Một công ty dùng Workforce Identity Federation. Một nhà khoa học dữ liệu thuộc tổ chức đối tác (có Okta riêng) cần truy cập một dataset BigQuery. Sau khi hoàn tất cấu hình, người này xác thực qua Okta và truy cập BigQuery. Loại IAM principal nào đại diện cho người này trong nhật ký kiểm tra GCP?",
+  "questionAnalysisVi": {
+    "problem": "Nhận diện định danh của người trực tiếp gọi BigQuery.",
+    "constraints": [
+      "Danh tính thuộc workforce pool.",
+      "Người dùng xác thực bằng Okta của đối tác."
+    ],
+    "testedKnowledge": "Cấu trúc URI của một chủ thể trong workforce pool."
+  },
+  "keywords": [
+    {
+      "term": "Workforce Identity Federation",
+      "noteVi": "Danh tính thuộc workforce pool."
+    },
+    {
+      "term": "authenticates via Okta",
+      "noteVi": "Người dùng xác thực bằng Okta của đối tác."
+    },
+    {
+      "term": "audit logs",
+      "noteVi": "Tìm chủ thể thực hiện thao tác trong principalSubject."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tiền tố serviceAccount chỉ tài khoản dịch vụ. Đề mô tả người dùng liên kết trực tiếp truy cập dataset.",
+      "whenToUse": "Tìm service account khi tác vụ chạy dưới danh tính dịch vụ. Kiểm tra thêm chuỗi ủy quyền nếu có impersonation."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Địa chỉ dạng user biểu thị tài khoản Google. Việc xác thực qua workforce pool không tự tạo tài khoản Google cho nhà khoa học.",
+      "whenToUse": "Dùng user khi cấp quyền trực tiếp cho một tài khoản Google. Ví dụ là nhân viên có tài khoản Cloud Identity nội bộ."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "URI ở C chứa workforcePools và subject. Hai thành phần xác định pool cùng người dùng Okta đã được ánh xạ trong pool đó.",
+      "whenToUse": "Dùng URI này để đối chiếu người gọi với chính sách IAM cá nhân. Tra cứu giá trị subject theo cấu hình provider."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Nhóm có thể được cấp quyền đọc dataset. Nhật ký vẫn cần xác định cá nhân đã thực hiện thao tác.",
+      "whenToUse": "Gán quyền cho Google Group khi nhiều nhân viên nội bộ cùng cần một vai trò. Quản lý thành viên tập trung."
+    }
+  },
+  "coreKnowledgeVi": [
+    "principal:// chỉ một danh tính cụ thể.",
+    "google.subject định danh người dùng trong pool.",
+    "principalSet:// có thể chỉ một tập danh tính liên kết."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "principal vs principalSet",
+      "differenceVi": "Một subject dùng để truy vết cá nhân, một tập chủ thể giúp cấp quyền hàng loạt."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “Workforce Identity Federation” và “authenticates via Okta”, hãy xem xét cấu trúc URI của một chủ thể trong workforce pool.",
+    "eliminationKeywords": [
+      "audit logs → loại D vì nhóm không trực tiếp gọi API."
+    ],
+    "traps": [
+      "Đồng nhất email trong Okta với tài khoản Google."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Nhà khoa học dữ liệu → BigQuery ghi principalSubject",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhà khoa học dữ liệu",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Okta",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Ánh xạ google.subject",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "BigQuery ghi principalSubject",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workforce Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workforce-identity-federation"
+    },
+    {
+      "title": "Principal identifiers",
+      "url": "https://cloud.google.com/iam/docs/principal-identifiers"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

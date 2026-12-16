@@ -1,0 +1,121 @@
+{
+  "id": "S1-207",
+  "topic": "Super admin & account security (2SV, sessions)",
+  "difficulty": "hard",
+  "subdomain": "1.3",
+  "questionTranslationVi": "Biện pháp kiểm soát nào ngăn người dùng tạo token OAuth có phạm vi truy cập (scope) quá rộng?",
+  "questionAnalysisVi": {
+    "problem": "Giới hạn quyền người dùng có thể ủy quyền cho ứng dụng OAuth ngay khi cấp phép.",
+    "constraints": [
+      "Quản trị viên có thể giới hạn ứng dụng được người dùng trong tổ chức cấp quyền.",
+      "Access token cho phép ứng dụng gọi API trong phạm vi đã được cấp."
+    ],
+    "testedKnowledge": "App Access Control giới hạn quyền ứng dụng được người dùng ủy quyền. IAM kiểm tra quyền của principal đối với tài nguyên."
+  },
+  "keywords": [
+    {
+      "term": "users",
+      "noteVi": "Quản trị viên có thể giới hạn ứng dụng được người dùng trong tổ chức cấp quyền."
+    },
+    {
+      "term": "OAuth tokens",
+      "noteVi": "Access token cho phép ứng dụng gọi API trong phạm vi đã được cấp."
+    },
+    {
+      "term": "overly broad scopes",
+      "noteVi": "Cần kiểm soát cả danh tính ứng dụng lẫn các scope mà ứng dụng được phép truy cập."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Quản trị viên có thể giới hạn ứng dụng được người dùng trong tổ chức cấp quyền.",
+    "Access token cho phép ứng dụng gọi API trong phạm vi đã được cấp.",
+    "Cần kiểm soát cả danh tính ứng dụng lẫn các scope mà ứng dụng được phép truy cập."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "App Access Control và IAM",
+      "differenceVi": "App Access Control giới hạn quyền ứng dụng được người dùng ủy quyền. IAM kiểm tra quyền của principal đối với tài nguyên."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Phân biệt kiểm soát bước cấp phép với giám sát các lệnh gọi API sau đó.",
+    "eliminationKeywords": [
+      "prevents → loại D vì nhật ký chỉ ghi nhận hoạt động."
+    ],
+    "traps": [
+      "Đánh dấu Trusted có thể cho phép truy cập rộng hơn mức cần thiết."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm soát ủy quyền OAuth",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Người dùng chấp thuận ứng dụng",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Kiểm tra client ID và scope",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "App Access Control",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Chặn phạm vi chưa được duyệt",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Token types",
+      "url": "https://docs.cloud.google.com/docs/authentication/token-types"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "IAM Conditions kiểm tra điều kiện khi xét quyền tài nguyên. Chúng không kiểm soát danh sách OAuth scope mà người dùng có thể chấp thuận cho ứng dụng.",
+      "whenToUse": "Dùng IAM Conditions để giới hạn quyền truy cập tài nguyên theo thời gian. Ví dụ có thể đặt ngày hết hạn cho quyền của nhà thầu."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "App Access Control trong Admin Console cho phép giới hạn ứng dụng được truy cập dữ liệu Google. Quản trị viên có thể chỉ cho phép các scope đã duyệt đối với ứng dụng được cấu hình.",
+      "whenToUse": "Dùng khi cần kiểm soát ứng dụng bên thứ ba trong tổ chức. Chọn Specific Google data để giới hạn scope thay vì tin cậy toàn bộ ứng dụng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls kiểm tra yêu cầu truy cập dịch vụ thuộc vùng bảo vệ. Cơ chế này không thu hẹp scope tại bước người dùng cấp quyền OAuth.",
+      "whenToUse": "Dùng khi cần chặn luồng dữ liệu qua ranh giới dịch vụ. Ví dụ có thể hạn chế sao chép dữ liệu sang dự án bên ngoài."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Audit Logs ghi lại các thao tác được hỗ trợ sau khi có yêu cầu. Việc ghi nhật ký không ngăn cấp token có scope quá rộng.",
+      "whenToUse": "Dùng nhật ký để điều tra ứng dụng đã gọi API nào và với danh tính nào. Đối chiếu thêm nhật ký OAuth trong Admin Console khi cần kiểm tra việc cấp quyền."
+    }
+  }
+}

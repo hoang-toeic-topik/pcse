@@ -1,0 +1,121 @@
+{
+  "id": "S1-050",
+  "topic": "Cloud Storage security",
+  "difficulty": "hard",
+  "subdomain": "1.5",
+  "questionTranslationVi": "Một lập trình viên đã thêm allUsers vào chính sách IAM của một bucket Cloud Storage, khiến bucket có thể được truy cập công khai. Organization Admin muốn ngăn việc này tái diễn trong mọi trường hợp. Biện pháp kiểm soát nào hiệu quả nhất?",
+  "questionAnalysisVi": {
+    "problem": "Chặn việc công khai bucket ở cấp tổ chức ngay cả khi người thao tác có quyền sửa IAM.",
+    "constraints": [
+      "allUsers bao gồm cả người truy cập ẩn danh.",
+      "Có thể đặt chính sách ở Organization để các tài nguyên bên dưới kế thừa."
+    ],
+    "testedKnowledge": "IAM Deny giới hạn thao tác của principal. Public Access Prevention chặn quyền công khai qua IAM và ACL bất kể ai cấu hình."
+  },
+  "keywords": [
+    {
+      "term": "allUsers",
+      "noteVi": "allUsers bao gồm cả người truy cập ẩn danh."
+    },
+    {
+      "term": "Organization Admin",
+      "noteVi": "Có thể đặt chính sách ở Organization để các tài nguyên bên dưới kế thừa."
+    },
+    {
+      "term": "EVER",
+      "noteVi": "Public Access Prevention chặn cả allUsers và allAuthenticatedUsers khi được thực thi."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "allUsers bao gồm cả người truy cập ẩn danh.",
+    "Có thể đặt chính sách ở Organization để các tài nguyên bên dưới kế thừa.",
+    "Public Access Prevention chặn cả allUsers và allAuthenticatedUsers khi được thực thi."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM Deny và Public Access Prevention",
+      "differenceVi": "IAM Deny giới hạn thao tác của principal. Public Access Prevention chặn quyền công khai qua IAM và ACL bất kể ai cấu hình."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Nếu đề muốn cấm một trạng thái tài nguyên, tìm ràng buộc trực tiếp cho trạng thái đó.",
+    "eliminationKeywords": [
+      "EVER → loại A và B vì chỉ hạn chế nhóm lập trình viên."
+    ],
+    "traps": [
+      "Quyền công khai cũ có thể có hiệu lực trở lại nếu bỏ biện pháp bảo vệ."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ngăn công khai bucket",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Lập trình viên thêm allUsers",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Public Access Prevention",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Storage kiểm tra chính sách",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Từ chối cấp quyền công khai",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Public access prevention",
+      "url": "https://docs.cloud.google.com/storage/docs/public-access-prevention"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Giảm quyền của lập trình viên có thể ngăn người này sửa IAM. Người khác có quyền quản trị vẫn có thể công khai bucket.",
+      "whenToUse": "Dùng Storage Object Viewer khi nhóm chỉ cần đọc và liệt kê đối tượng. Cấp ở bucket cần thiết để giới hạn phạm vi."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Deny nhắm vào lập trình viên và một quyền sửa IAM. Cách này bỏ sót các principal khác và đường cấp quyền qua ACL.",
+      "whenToUse": "Dùng khi muốn dành việc sửa chính sách bucket cho nhóm vận hành. Rà soát cả quyền kế thừa để xác định phạm vi cần chặn."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Ràng buộc constraints/storage.publicAccessPrevention chặn cấp quyền công khai cho bucket chịu chính sách. Việc thực thi ở Organization giúp bảo vệ cả các dự án mới kế thừa chính sách.",
+      "whenToUse": "Dùng khi mọi bucket phải tránh truy cập công khai. Kiểm tra chính sách hiệu lực ở cấp dưới và hạn chế quyền tạo ngoại lệ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls giới hạn truy cập qua ranh giới dịch vụ. Cơ chế này không cấm thêm allUsers vào chính sách IAM của bucket.",
+      "whenToUse": "Dùng khi cần giảm nguy cơ đưa dữ liệu ra ngoài vùng bảo vệ. Kết hợp Public Access Prevention để chặn cấu hình công khai."
+    }
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "id": "S1-033",
+  "subdomain": "1.1",
+  "difficulty": "hard",
+  "topic": "Cloud Identity & Directory Sync",
+  "questionTranslationVi": "Cần thay đổi cấu hình nào để ngăn GCDS tạo liên kết vai trò Editor mặc định cho các tài khoản người dùng mới được đồng bộ?",
+  "questionAnalysisVi": {
+    "problem": "Kiểm tra giả định rằng việc đồng bộ thư mục tự cấp quyền Editor.",
+    "constraints": [
+      "GCDS thực hiện đồng bộ thư mục.",
+      "Đối tượng là tài khoản người dùng vừa đồng bộ."
+    ],
+    "testedKnowledge": "Ranh giới giữa quản lý danh tính và cấp vai trò trên tài nguyên."
+  },
+  "keywords": [
+    {
+      "term": "GCDS",
+      "noteVi": "GCDS thực hiện đồng bộ thư mục."
+    },
+    {
+      "term": "newly synced user accounts",
+      "noteVi": "Đối tượng là tài khoản người dùng vừa đồng bộ."
+    },
+    {
+      "term": "Editor role binding",
+      "noteVi": "Kiểm tra chính sách IAM trên tài nguyên và cấp cha."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A vẫn ngầm giả định có cơ chế tự cấp Editor cho người dùng mới. GCDS không có cơ chế như vậy để Organization Policy phải ngăn chặn.",
+      "whenToUse": "Dùng Organization Policy để đặt giới hạn cấu hình tài nguyên toàn tổ chức. Ví dụ là giới hạn các miền được phép nhận quyền."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "GCDS không cung cấp tùy chọn Automatic role assignment như mô tả. Do đó không thể tắt việc gán Editor tại đây.",
+      "whenToUse": "Nếu quy trình cấp tài khoản riêng có bước gán IAM, hãy sửa bước đó. Kiểm tra mã tự động hóa để tìm nơi ghi chính sách."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Constraint này nhắm đến default service account. Người dùng đồng bộ từ LDAP không thuộc loại tài khoản đó.",
+      "whenToUse": "Áp dụng khi cần chặn tự động cấp quyền cho default service account mới. Rà soát riêng các quyền đã tồn tại."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "D nhận ra tiền đề sai vì GCDS đồng bộ tài khoản và thành viên nhóm. Quyền Editor có thể đến từ IAM binding của nhóm đã có sẵn.",
+      "whenToUse": "Kiểm tra IAM khi người dùng mới bất ngờ có quyền Editor. Truy vết cả quyền kế thừa và các nhóm được đồng bộ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "GCDS quản lý đối tượng thư mục.",
+    "IAM binding liên kết vai trò với principal.",
+    "Thay đổi thành viên nhóm có thể làm thay đổi quyền thực tế mà không sửa IAM policy."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "GCDS vs IAM",
+      "differenceVi": "GCDS có thể đưa người dùng vào nhóm, còn IAM xác định nhóm đó có quyền gì."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “GCDS” và “newly synced user accounts”, hãy xem xét ranh giới giữa quản lý danh tính và cấp vai trò trên tài nguyên.",
+    "eliminationKeywords": [
+      "Editor role binding → loại B vì GCDS không ghi IAM binding."
+    ],
+    "traps": [
+      "Nhầm người dùng mới với default service account."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quản trị viên → Xác định nguồn quyền Editor",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Quản trị viên",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Đối chiếu nhóm từ GCDS",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Kiểm tra IAM binding",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Xác định nguồn quyền Editor",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "IAM overview",
+      "url": "https://cloud.google.com/iam/docs/overview"
+    },
+    {
+      "title": "Cloud Identity overview",
+      "url": "https://cloud.google.com/identity/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

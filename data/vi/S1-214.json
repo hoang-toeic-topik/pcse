@@ -1,0 +1,121 @@
+{
+  "id": "S1-214",
+  "subdomain": "1.3",
+  "topic": "Service account impersonation & short-lived credentials",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một ứng dụng sử dụng cơ chế mạo danh service account (SA). SA được mạo danh có một vai trò IAM cụ thể. Người thực hiện mạo danh chỉ có roles/iam.serviceAccountTokenCreator. Ứng dụng có thể làm gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định danh tính mà API dùng để xét quyền khi ứng dụng gửi token của SA.",
+    "constraints": [
+      "Người gọi chỉ có vai trò tạo token trên SA.",
+      "SA có vai trò riêng trên tài nguyên."
+    ],
+    "testedKnowledge": "IAM kiểm tra người gọi khi cấp token. Khi nhận token đó, dịch vụ đích kiểm tra quyền của SA."
+  },
+  "keywords": [
+    {
+      "term": "roles/iam.serviceAccountTokenCreator",
+      "noteVi": "Người gọi chỉ có vai trò tạo token trên SA."
+    },
+    {
+      "term": "specific IAM role",
+      "noteVi": "SA có vai trò riêng trên tài nguyên."
+    },
+    {
+      "term": "SA impersonation",
+      "noteVi": "Muốn biết ứng dụng làm được gì, hãy xét quyền của SA đích."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Ứng dụng gửi token của SA. Quyền cá nhân của người tạo token không chuyển sang token này.",
+      "whenToUse": "Xét quyền người dùng khi ứng dụng gửi trực tiếp user access token. Khi đó người dùng là chủ thể gọi API."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "API xét quyền của SA được mạo danh. Người tạo token không cần có cùng vai trò trên tài nguyên.",
+      "whenToUse": "Dùng mạo danh để ứng dụng nhận quyền ngắn hạn của SA. Giới hạn vai trò của SA theo nhiệm vụ ứng dụng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Không có phép hợp quyền giữa người gọi và SA. Token dùng cho yêu cầu đại diện cho một chủ thể.",
+      "whenToUse": "Cộng các quyền từ nhiều vai trò được cấp cho cùng một SA trên tài nguyên. Vẫn cần xét điều kiện và chính sách từ chối."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "IAM không yêu cầu hai bên có vai trò giống nhau. Quyền tạo token là điều kiện riêng với quyền truy cập đích.",
+      "whenToUse": "Dự đoán lỗi cấp token nếu người gọi thiếu iam.serviceAccounts.getAccessToken. Khi đó chưa có token để gọi API đích."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Người gọi cần quyền tạo thông tin xác thực của SA.",
+    "Token ngắn hạn đại diện cho SA khi gọi API.",
+    "Vai trò Token Creator không tự cấp quyền đọc tài nguyên đích."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Quyền tạo token và quyền sử dụng tài nguyên",
+      "differenceVi": "IAM kiểm tra người gọi khi cấp token. Khi nhận token đó, dịch vụ đích kiểm tra quyền của SA."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Muốn biết ứng dụng làm được gì, hãy xét quyền của SA đích.",
+    "eliminationKeywords": [
+      "impersonated SA → loại A và C vì chúng lấy thêm quyền của người gọi."
+    ],
+    "traps": [
+      "Nhật ký có thể ghi cả hai danh tính dù yêu cầu chỉ dùng quyền của SA."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Người gọi → Chỉ cho phép thao tác hợp lệ",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người gọi",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Tạo token cho SA",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "API kiểm tra vai trò của SA",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Chỉ cho phép thao tác hợp lệ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Service account impersonation",
+      "url": "https://cloud.google.com/iam/docs/service-account-impersonation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

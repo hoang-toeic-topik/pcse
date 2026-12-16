@@ -1,0 +1,130 @@
+{
+  "id": "S1-021",
+  "subdomain": "1.1",
+  "difficulty": "hard",
+  "topic": "Super admin & account security (2SV, sessions)",
+  "questionTranslationVi": "Bạn cần thu hồi quyền truy cập của một người dùng vào mọi tài nguyên Google Cloud ngay khi người đó nghỉ việc. Người dùng xác thực qua ADFS SSO. Cách nào NHANH NHẤT và TOÀN DIỆN NHẤT?",
+  "questionAnalysisVi": {
+    "problem": "Chặn cả đăng nhập mới lẫn truy cập qua thông tin xác thực đã cấp.",
+    "constraints": [
+      "Phải bao quát mọi tài nguyên Google Cloud.",
+      "Cần xử lý ngay lúc nhân viên nghỉ việc."
+    ],
+    "testedKnowledge": "Phạm vi thu hồi quyền tại AD, Cloud Identity và ứng dụng OAuth."
+  },
+  "keywords": [
+    {
+      "term": "all Google Cloud resources",
+      "noteVi": "Phải bao quát mọi tài nguyên Google Cloud."
+    },
+    {
+      "term": "immediately upon termination",
+      "noteVi": "Cần xử lý ngay lúc nhân viên nghỉ việc."
+    },
+    {
+      "term": "ADFS SSO",
+      "noteVi": "AD là nguồn xác thực của ADFS."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Gỡ từng IAM binding mất thời gian trên nhiều dự án. Người dùng vẫn có thể hưởng quyền thông qua nhóm.",
+      "whenToUse": "Dùng khi chuyển nhân viên sang dự án khác. Chỉ thu hồi các vai trò gắn với công việc cũ."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Khóa AD chặn lần xác thực tiếp theo qua ADFS. Phiên Google hiện có vẫn có thể hoạt động.",
+      "whenToUse": "Khóa AD ngay khi phát hiện lộ mật khẩu miền. Tiếp tục thu hồi phiên ở các dịch vụ liên kết."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "C kết hợp khóa AD, tạm ngưng Cloud Identity và thu hồi OAuth token. Đây là lựa chọn bao quát nhất đối với cả hai hệ thống danh tính và ứng dụng đã được ủy quyền.",
+      "whenToUse": "Áp dụng khi nhân viên rời tổ chức và cần cắt nhiều đường truy cập. Chủ động đăng xuất các phiên còn lại và kiểm tra nhật ký để xác nhận."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Xóa tài khoản có thể ảnh hưởng dữ liệu cần bàn giao. Thao tác này vẫn để nguồn AD hoạt động và có thể dẫn đến cấp lại tài khoản.",
+      "whenToUse": "Xóa sau khi hoàn tất lưu giữ và chuyển giao dữ liệu. Trước đó cần loại tài khoản khỏi luồng đồng bộ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "ADFS dựa vào tài khoản AD để xác thực.",
+    "Tạm ngưng tài khoản Google giúp giữ dữ liệu phục vụ bàn giao.",
+    "Cần rà soát quyền đã cấp cho ứng dụng OAuth."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Suspension vs deletion",
+      "differenceVi": "Tạm ngưng chặn sử dụng tài khoản trong khi vẫn giữ dữ liệu, còn xóa bắt đầu quy trình loại bỏ tài khoản."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi gặp cả “all Google Cloud resources” và “immediately upon termination”, hãy xem xét phạm vi thu hồi quyền tại AD, Cloud Identity và ứng dụng OAuth.",
+    "eliminationKeywords": [
+      "ADFS SSO → loại D vì chưa chặn nguồn AD."
+    ],
+    "traps": [
+      "Cho rằng một thao tác đơn lẻ bảo đảm mọi token mất hiệu lực tức thì."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Nhân viên nghỉ việc → Kiểm tra phiên còn lại",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhân viên nghỉ việc",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Khóa AD",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Tạm ngưng Cloud Identity",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Thu hồi OAuth token",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Kiểm tra phiên còn lại",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Revoke access to a Google Cloud project",
+      "url": "https://cloud.google.com/docs/security/data-loss-prevention/revoking-user-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

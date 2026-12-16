@@ -1,0 +1,121 @@
+{
+  "id": "S1-225",
+  "subdomain": "1.3",
+  "topic": "Service account impersonation & short-lived credentials",
+  "difficulty": "hard",
+  "questionTranslationVi": "Ứng dụng sử dụng cơ chế mạo danh service account (SA). SA được mạo danh có vai trò roles/bigquery.dataViewer. Ứng dụng có thể làm gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định danh tính mà API dùng để xét quyền khi ứng dụng gửi token của SA.",
+    "constraints": [
+      "SA có quyền xem dữ liệu trong phạm vi được cấp.",
+      "SA là chủ thể của token."
+    ],
+    "testedKnowledge": "IAM kiểm tra người gọi khi cấp token. Khi nhận token đó, dịch vụ đích kiểm tra quyền của SA."
+  },
+  "keywords": [
+    {
+      "term": "roles/bigquery.dataViewer",
+      "noteVi": "SA có quyền xem dữ liệu trong phạm vi được cấp."
+    },
+    {
+      "term": "impersonated SA",
+      "noteVi": "SA là chủ thể của token."
+    },
+    {
+      "term": "SA impersonation",
+      "noteVi": "Gặp cơ chế mạo danh, hãy tìm vai trò của SA trên dữ liệu."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Ứng dụng gửi token của SA. Quyền cá nhân của người tạo token không chuyển sang token này.",
+      "whenToUse": "Xét quyền người dùng khi ứng dụng gửi trực tiếp user access token. Khi đó người dùng là chủ thể gọi API."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "API xét quyền của SA được mạo danh. Data Viewer cho phép đọc bảng thuộc phạm vi được cấp, không cho sửa dữ liệu.",
+      "whenToUse": "Dùng mạo danh để ứng dụng nhận quyền ngắn hạn của SA. Nếu cần chạy truy vấn, kiểm tra riêng quyền tạo job trên dự án."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Không có phép hợp quyền giữa người gọi và SA. Token dùng cho yêu cầu đại diện cho một chủ thể.",
+      "whenToUse": "Cộng các quyền từ nhiều vai trò được cấp cho cùng một SA trên tài nguyên. Vẫn cần xét điều kiện và chính sách từ chối."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "IAM không yêu cầu hai bên có vai trò giống nhau. Quyền tạo token là điều kiện riêng với quyền truy cập đích.",
+      "whenToUse": "Dự đoán lỗi cấp token nếu người gọi thiếu iam.serviceAccounts.getAccessToken. Khi đó chưa có token để gọi API đích."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Người gọi cần quyền tạo thông tin xác thực của SA.",
+    "Token ngắn hạn đại diện cho SA khi gọi API.",
+    "BigQuery Data Viewer cho phép đọc dữ liệu nhưng không tự cấp bigquery.jobs.create để chạy truy vấn."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Quyền tạo token và quyền sử dụng tài nguyên",
+      "differenceVi": "IAM kiểm tra người gọi khi cấp token. Khi nhận token đó, dịch vụ đích kiểm tra quyền của SA."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Gặp cơ chế mạo danh, hãy tìm vai trò của SA trên dữ liệu.",
+    "eliminationKeywords": [
+      "impersonated SA → loại A và C vì chúng lấy thêm quyền của người gọi."
+    ],
+    "traps": [
+      "Nhật ký có thể ghi cả hai danh tính dù yêu cầu chỉ dùng quyền của SA."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Người gọi → Đọc dữ liệu trong phạm vi cấp",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người gọi",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Tạo token cho SA",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "BigQuery kiểm tra Data Viewer",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Đọc dữ liệu trong phạm vi cấp",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Service account impersonation",
+      "url": "https://cloud.google.com/iam/docs/service-account-impersonation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

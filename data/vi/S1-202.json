@@ -1,0 +1,121 @@
+{
+  "id": "S1-202",
+  "topic": "Service account impersonation & short-lived credentials",
+  "difficulty": "hard",
+  "subdomain": "1.3",
+  "questionTranslationVi": "Trong Google Cloud, kiểu cấp quyền Client Credentials của OAuth 2.0 được dùng vào mục đích gì?",
+  "questionAnalysisVi": {
+    "problem": "Phân biệt dịch vụ tự xác thực với ứng dụng hành động thay mặt người dùng.",
+    "constraints": [
+      "OAuth 2.0 định nghĩa nhiều kiểu cấp quyền cho các tình huống khác nhau.",
+      "Client Credentials dành cho confidential client hành động nhân danh chính nó."
+    ],
+    "testedKnowledge": "Hai luồng có thể phục vụ giao tiếp giữa các dịch vụ nhưng dùng grant_type khác nhau. Google service account không mặc nhiên dùng client_credentials."
+  },
+  "keywords": [
+    {
+      "term": "OAuth 2.0",
+      "noteVi": "OAuth 2.0 định nghĩa nhiều kiểu cấp quyền cho các tình huống khác nhau."
+    },
+    {
+      "term": "Client Credentials",
+      "noteVi": "Client Credentials dành cho confidential client hành động nhân danh chính nó."
+    },
+    {
+      "term": "GCP",
+      "noteVi": "Luồng service account của Google dùng JWT bearer khi đổi JWT đã ký lấy access token."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "OAuth 2.0 định nghĩa nhiều kiểu cấp quyền cho các tình huống khác nhau.",
+    "Client Credentials dành cho confidential client hành động nhân danh chính nó.",
+    "Luồng service account của Google dùng JWT bearer khi đổi JWT đã ký lấy access token."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Client Credentials và JWT bearer",
+      "differenceVi": "Hai luồng có thể phục vụ giao tiếp giữa các dịch vụ nhưng dùng grant_type khác nhau. Google service account không mặc nhiên dùng client_credentials."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định có người dùng ủy quyền hay dịch vụ tự đại diện.",
+    "eliminationKeywords": [
+      "Client Credentials → loại A vì không có người dùng cấp quyền."
+    ],
+    "traps": [
+      "Đừng suy từ mục tiêu machine-to-machine ra loại grant cụ thể của Google."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Dịch vụ tự đại diện",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Dịch vụ phía máy chủ",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Xác thực client",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Máy chủ OAuth hỗ trợ grant",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Token của dịch vụ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Service account creds",
+      "url": "https://docs.cloud.google.com/iam/docs/service-account-creds"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B đúng ở mức khái niệm OAuth. Cách hỏi dễ gây hiểu nhầm vì luồng đổi JWT đã ký của Google service account dùng JWT bearer, không phải client_credentials."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A cần sự ủy quyền của người dùng Google. Client Credentials không có bước người dùng chấp thuận.",
+      "whenToUse": "Dùng Authorization Code khi ứng dụng cần đọc lịch của người dùng. Người dùng đăng nhập và đồng ý cấp các scope cần thiết."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B đúng về mục đích của Client Credentials theo OAuth 2.0. Tuy nhiên không nên xem đây là grant mặc định của Google service account vì luồng dùng JWT đã ký thuộc loại JWT bearer.",
+      "whenToUse": "Dùng Client Credentials khi máy chủ OAuth hỗ trợ grant này và client giữ được bí mật. Trên Google Cloud nên ưu tiên danh tính gắn với workload và thông tin xác thực ngắn hạn."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "SAML assertion là bằng chứng do IdP phát hành. Đổi bằng chứng này lấy token là một luồng khác với việc client tự xác thực bằng thông tin của nó.",
+      "whenToUse": "Dùng liên kết danh tính qua SAML khi IdP doanh nghiệp phát hành assertion. Cấu hình provider để xác minh assertion trước khi đổi token."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Làm mới token đòi hỏi refresh token đã cấp trước đó. Client Credentials cho phép client tự yêu cầu token bằng thông tin xác thực của mình.",
+      "whenToUse": "Dùng refresh token khi ứng dụng cần tiếp tục truy cập theo ủy quyền trước đó. Bảo vệ token này để tránh lộ quyền truy cập dài hạn."
+    }
+  }
+}
