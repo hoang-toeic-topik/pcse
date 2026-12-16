@@ -1,0 +1,58 @@
+{
+  "id": "M05-Q22",
+  "subdomain": "1.3",
+  "topic": "Cloud SQL & database security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud SQL for PostgreSQL với xác thực IAM database được bật. Một developer báo rằng dù có role Cloud SQL Admin trong GCP, họ không thể kết nối tới cơ sở dữ liệu bằng xác thực IAM. Lỗi là: 'pg_hba.conf rejects connection.' Nguyên nhân khả dĩ nhất là gì?",
+  "questionAnalysisVi": {
+    "problem": "Chẩn đoán vì sao đăng nhập IAM vào Cloud SQL PostgreSQL bị từ chối dù có role quản trị.",
+    "constraints": ["Đã bật IAM database authentication", "Developer có Cloud SQL Admin", "Lỗi pg_hba.conf rejects connection"],
+    "testedKnowledge": "Hai lớp của IAM database authentication: quyền IAM (instanceUser) và database user IAM tương ứng."
+  },
+  "keywords": [
+    {"term": "IAM database authentication", "noteVi": "→ cần cả quyền IAM lẫn DB user"},
+    {"term": "Cloud SQL Admin role", "noteVi": "→ quyền quản trị instance, không tự tạo DB user"},
+    {"term": "pg_hba.conf rejects connection", "noteVi": "→ DB không có user khớp"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Nếu bị VPC Service Controls chặn, lỗi sẽ là vi phạm perimeter ở tầng API Google, không phải lỗi pg_hba.conf của PostgreSQL. Thông điệp lỗi cho thấy request đã tới database.", "whenToUse": "Nghi ngờ VPC-SC khi gọi Cloud SQL Admin API (ví dụ qua Auth Proxy lấy chứng chỉ) bị từ chối với lỗi 'Request is prohibited by organization's policy'."},
+    "B": {"isCorrect": true, "explanation": "IAM database authentication yêu cầu cả quyền IAM cloudsql.instances.login (roles/cloudsql.instanceUser) VÀ một database user kiểu IAM tương ứng với tài khoản được tạo trong instance. Cloud SQL Admin không tự tạo DB user; thiếu user thì PostgreSQL từ chối với lỗi pg_hba.conf.", "whenToUse": "Khi chuẩn bị cho người dùng/SA đăng nhập IAM: `gcloud sql users create EMAIL --type=cloud_iam_user`, cấp instanceUser, rồi GRANT quyền SQL cần thiết."},
+    "C": {"isCorrect": false, "explanation": "Cloud SQL Auth Proxy tiện cho xác thực IAM tự động nhưng không bắt buộc; có thể kết nối trực tiếp với OAuth token làm mật khẩu. Thiếu proxy cũng không gây lỗi pg_hba.conf.", "whenToUse": "Dùng Auth Proxy hoặc Cloud SQL Connector khi muốn tự động mã hoá TLS và tự động làm mới token IAM."},
+    "D": {"isCorrect": false, "explanation": "Sai: IAM database authentication hỗ trợ cả Cloud SQL for PostgreSQL và MySQL.", "whenToUse": "Không áp dụng; với SQL Server hiện dùng phương thức xác thực khác (ví dụ Active Directory)."}
+  },
+  "coreKnowledgeVi": [
+    "IAM DB auth cần **hai lớp**: quyền IAM `roles/cloudsql.instanceUser` và **database user loại IAM** trong instance.",
+    "Bật flag `cloudsql.iam_authentication` cho PostgreSQL.",
+    "DB user IAM vẫn cần GRANT quyền SQL trên bảng/schema.",
+    "Auth Proxy/Connector giúp tự động dùng token IAM, nhưng không bắt buộc."
+  ],
+  "confusingServicesVi": [
+    {"services": "roles/cloudsql.admin vs roles/cloudsql.instanceUser", "differenceVi": "admin quản trị instance qua API; instanceUser cho phép đăng nhập database bằng IAM."},
+    {"services": "roles/cloudsql.client vs roles/cloudsql.instanceUser", "differenceVi": "client cho phép kết nối qua Auth Proxy; instanceUser cho phép đăng nhập IAM vào DB."}
+  ],
+  "examTipVi": {
+    "recognize": "Có quyền IAM nhưng không đăng nhập được DB bằng IAM → thiếu database user IAM tương ứng.",
+    "eliminationKeywords": ["only works for MySQL → sai", "VPC-SC → lỗi khác"],
+    "traps": ["Nghĩ role admin bao gồm mọi quyền đăng nhập DB"]
+  },
+  "flowDiagram": {
+    "title": "Đăng nhập Cloud SQL bằng IAM",
+    "nodes": [
+      {"id": "n1", "label": "Developer (token IAM)", "kind": "actor"},
+      {"id": "n2", "label": "Kiểm tra quyền instanceUser", "kind": "control"},
+      {"id": "n3", "label": "Có DB user IAM khớp?", "kind": "decision"},
+      {"id": "n4", "label": "Đăng nhập thành công", "kind": "result"},
+      {"id": "n5", "label": "pg_hba.conf rejects", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "IAM authentication for Cloud SQL for PostgreSQL", "url": "https://cloud.google.com/sql/docs/postgres/iam-authentication"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

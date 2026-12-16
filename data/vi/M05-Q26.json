@@ -1,0 +1,134 @@
+{
+  "id": "M05-Q26",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai mã hoá end-to-end cho dữ liệu nhạy cảm đi qua kiến trúc của họ: Cloud Pub/Sub → Dataflow → BigQuery. Họ muốn dùng MỘT key Cloud KMS duy nhất cho cả ba dịch vụ. Đội bảo mật hỏi: những dịch vụ nào trong pipeline này hỗ trợ CMEK dùng Cloud KMS, và có giới hạn nào không?",
+  "questionAnalysisVi": {
+    "problem": "Xác định hỗ trợ CMEK của Pub/Sub, Dataflow, BigQuery và điều kiện để dùng chung một key.",
+    "constraints": [
+      "Một key KMS duy nhất",
+      "Ba dịch vụ trong pipeline"
+    ],
+    "testedKnowledge": "Hỗ trợ CMEK của từng dịch vụ và việc cấp quyền encrypter/decrypter cho service agent riêng của mỗi dịch vụ."
+  },
+  "keywords": [
+    {
+      "term": "SINGLE Cloud KMS key",
+      "noteVi": "→ được, nhưng phải cấp quyền cho từng service agent và đúng location"
+    },
+    {
+      "term": "support CMEK",
+      "noteVi": "→ cả ba đều hỗ trợ"
+    },
+    {
+      "term": "any limitations",
+      "noteVi": "→ cấu hình riêng cho mỗi dịch vụ"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Pub/Sub hỗ trợ CMEK cho topic và Dataflow hỗ trợ CMEK cho trạng thái pipeline, Persistent Disk worker và bucket tạm. Không chỉ BigQuery.",
+      "whenToUse": "Không áp dụng; luôn đối chiếu danh sách dịch vụ hỗ trợ CMEK của Cloud KMS."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cả ba dịch vụ đều hỗ trợ CMEK và có thể trỏ tới cùng resource name của một key, nhưng mỗi dịch vụ dùng service agent riêng (Pub/Sub, Dataflow/Compute Engine, BigQuery) nên phải cấp roles/cloudkms.cryptoKeyEncrypterDecrypter cho từng agent. Lưu ý thêm: key phải cùng location với tài nguyên (ví dụ dataset BigQuery, region job Dataflow); cụm 'key ARN' là thuật ngữ AWS, ở GCP là key resource name.",
+      "whenToUse": "Khi thiết kế pipeline dữ liệu có yêu cầu CMEK; cân nhắc dùng key riêng cho từng dịch vụ để giảm blast radius và dễ thu hồi."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Dataflow có thể dùng CMEK cho dữ liệu tạm và trạng thái pipeline (tham số --dataflowKmsKey). Chỉ một số metadata (như khoá group-by của shuffle) vẫn được Google mã hoá theo cách riêng.",
+      "whenToUse": "Không áp dụng; khi dùng Dataflow với CMEK cần chỉ định dataflowKmsKey và cấp quyền cho service agent Dataflow và Compute Engine."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai cả hai vế: Pub/Sub hỗ trợ CMEK, và BigQuery mã hoá bằng CMEK cả dữ liệu ghi qua streaming vào bảng có CMEK.",
+      "whenToUse": "Không áp dụng; cả Pub/Sub lẫn BigQuery streaming đều dùng được CMEK, chỉ cần cấp quyền KMS cho service agent tương ứng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Pub/Sub, Dataflow, BigQuery** đều hỗ trợ CMEK với Cloud KMS.",
+    "Mỗi dịch vụ dùng **service agent** riêng, cần `roles/cloudkms.cryptoKeyEncrypterDecrypter` trên key.",
+    "Key phải ở **location** tương thích với tài nguyên (region/multi-region).",
+    "Dùng chung một key tiện quản lý nhưng tăng blast radius khi vô hiệu hoá hoặc lộ key."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Service agent vs Service account của ứng dụng",
+      "differenceVi": "Service agent do Google quản lý, thay mặt dịch vụ mã hoá/giải mã; SA của ứng dụng là danh tính workload của bạn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Pipeline nhiều dịch vụ + CMEK → nhớ cấp quyền KMS cho service agent của TỪNG dịch vụ.",
+    "eliminationKeywords": [
+      "only BigQuery supports CMEK → sai",
+      "Pub/Sub does not → sai"
+    ],
+    "traps": [
+      "Quên rằng mỗi dịch vụ có service agent riêng",
+      "Quên ràng buộc location của key"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Một key KMS cho pipeline dữ liệu",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pub/Sub topic (CMEK)",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Dataflow job (CMEK)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "BigQuery dataset (CMEK)",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud KMS key dùng chung",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Dữ liệu mã hoá end-to-end",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n4",
+        "to": "n1",
+        "label": "agent Pub/Sub"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Customer-managed encryption keys",
+      "url": "https://cloud.google.com/kms/docs/cmek"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

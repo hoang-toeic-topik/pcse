@@ -1,0 +1,128 @@
+{
+  "id": "M05-Q25",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Bigtable để lưu dữ liệu cảm biến IoT. Đội bảo mật muốn triển khai CMEK cho tất cả các instance Bigtable trong tổ chức để đáp ứng yêu cầu kiểm toán. Cách đúng để bật CMEK cho một instance Cloud Bigtable là gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định cấp độ và thời điểm cấu hình CMEK cho Cloud Bigtable.",
+    "constraints": [
+      "Mọi instance Bigtable phải dùng CMEK",
+      "Phục vụ kiểm toán"
+    ],
+    "testedKnowledge": "CMEK của Bigtable được chỉ định theo từng cluster lúc tạo và không thể thay đổi sau đó."
+  },
+  "keywords": [
+    {
+      "term": "CMEK",
+      "noteVi": "→ customer-managed encryption key trong Cloud KMS"
+    },
+    {
+      "term": "Cloud Bigtable instance",
+      "noteVi": "→ instance gồm các cluster, key gắn theo cluster"
+    },
+    {
+      "term": "correct way to enable CMEK",
+      "noteVi": "→ phải cấu hình lúc tạo"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Với Bigtable, key Cloud KMS được chỉ định cho từng cluster khi tạo (key phải cùng region với cluster), và không thể đổi sang key khác hay chuyển từ Google-managed sang CMEK sau khi tạo. Vì vậy phải cấu hình đúng ngay lúc tạo.",
+      "whenToUse": "Khi lập kế hoạch Bigtable có CMEK: tạo key ở mỗi region có cluster, cấp quyền cho service agent Bigtable, rồi tạo instance/cluster với key đó."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "CMEK không phải một tuỳ chọn cấp instance có thể bật/đổi sau khi tạo; với Bigtable, cấu hình mã hoá cố định từ lúc tạo cluster.",
+      "whenToUse": "Một số dịch vụ khác cho phép cập nhật key mặc định sau khi tạo (ví dụ default key của dataset BigQuery hoặc bucket Cloud Storage cho object mới)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Không có thiết lập cấp project trong console API để áp CMEK cho mọi instance Bigtable mới. Muốn bắt buộc toàn tổ chức, dùng Org Policy constraints/gcp.restrictNonCmekServices.",
+      "whenToUse": "Với yêu cầu 'tất cả trong tổ chức', kết hợp Org Policy restrictNonCmekServices và restrictCmekCryptoKeyProjects, hoặc Cloud KMS Autokey."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Bigtable có hỗ trợ CMEK, key được chỉ định theo từng cluster khi tạo. Phát biểu 'chỉ dùng Google-managed encryption' đã lỗi thời.",
+      "whenToUse": "Không áp dụng; luôn kiểm tra danh sách dịch vụ hỗ trợ CMEK trong tài liệu Cloud KMS."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Bigtable CMEK: key được chỉ định **theo cluster**, cùng region với cluster, lúc tạo.",
+    "Không thể thay key hoặc bật CMEK cho cluster đã tạo; phải tạo mới và di chuyển dữ liệu.",
+    "Service agent Bigtable cần `roles/cloudkms.cryptoKeyEncrypterDecrypter` trên key.",
+    "Bắt buộc CMEK toàn tổ chức: Org Policy `constraints/gcp.restrictNonCmekServices`."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Bigtable instance vs cluster",
+      "differenceVi": "Instance là vùng chứa logic; cluster là tài nguyên vùng thực sự lưu dữ liệu, nên key KMS (theo vùng) gắn ở cluster."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "CMEK cho dịch vụ dữ liệu → hỏi cấp độ (cluster/instance) và có đổi được sau khi tạo không.",
+    "eliminationKeywords": [
+      "does not support CMEK → sai",
+      "project-level setting → không tồn tại"
+    ],
+    "traps": [
+      "Nghĩ có thể bật CMEK sau cho tài nguyên đã tồn tại"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tạo Bigtable cluster với CMEK",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Admin tạo instance",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Key KMS cùng region",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cluster Bigtable (CMEK)",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Dữ liệu mã hoá bằng CMEK",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "chọn key mỗi cluster"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Customer-managed encryption keys (CMEK) for Bigtable",
+      "url": "https://cloud.google.com/bigtable/docs/cmek"
+    },
+    {
+      "title": "Customer-managed encryption keys",
+      "url": "https://cloud.google.com/kms/docs/cmek"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

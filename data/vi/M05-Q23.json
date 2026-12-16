@@ -1,0 +1,57 @@
+{
+  "id": "M05-Q23",
+  "subdomain": "3.1",
+  "topic": "BigQuery security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty lưu thông tin nhận dạng cá nhân (PII) của khách hàng trong một bảng BigQuery. Họ muốn tạo một dashboard CÔNG KHAI bằng Google Looker Studio hiển thị thống kê tổng hợp mà KHÔNG làm lộ bất kỳ PII nào. Dashboard phải truy cập được mà không cần xác thực. Cách nào đạt được điều này AN TOÀN NHẤT?",
+  "questionAnalysisVi": {
+    "problem": "Công khai số liệu tổng hợp từ bảng chứa PII mà người xem không bao giờ chạm tới dữ liệu chi tiết.",
+    "constraints": ["Dashboard công khai, không cần xác thực", "Không lộ PII", "An toàn nhất"],
+    "testedKnowledge": "Authorized view chỉ trả về dữ liệu tổng hợp, service account với quyền tối thiểu, credential của chủ data source trong Looker Studio."
+  },
+  "keywords": [
+    {"term": "PUBLIC dashboard", "noteVi": "→ người xem không xác thực, không cấp quyền BigQuery cho allUsers"},
+    {"term": "aggregate statistics", "noteVi": "→ view chỉ trả số liệu tổng hợp"},
+    {"term": "MOST securely", "noteVi": "→ least privilege, không lộ bảng gốc"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Cấp allUsers dataViewer trên bảng PII cho phép bất kỳ ai trên internet truy vấn trực tiếp mọi hàng PII; việc dashboard chỉ hiển thị số tổng hợp không ngăn được truy vấn trực tiếp. Rủi ro nghiêm trọng nhất.", "whenToUse": "Chỉ chấp nhận với dataset thực sự công khai, không chứa dữ liệu nhạy cảm (ví dụ public dataset)."},
+    "B": {"isCorrect": true, "explanation": "Authorized view chỉ trả kết quả tổng hợp được uỷ quyền đọc bảng gốc, còn service account của dashboard chỉ có quyền trên view. Looker Studio dùng credential của chủ data source nên người xem công khai không cần quyền BigQuery và không thể truy vấn bảng PII.", "whenToUse": "Khi chia sẻ số liệu dẫn xuất từ dữ liệu nhạy cảm cho đối tượng rộng hoặc công khai mà vẫn giữ bảng gốc riêng tư."},
+    "C": {"isCorrect": false, "explanation": "Dynamic data masking áp dụng theo principal và policy tag; cấp allUsers dataViewer trên bảng vẫn mở các cột không che và lộ cấu trúc từng hàng, đi ngược least privilege. Không phải cách an toàn nhất.", "whenToUse": "Data masking phù hợp cho người dùng nội bộ đã xác thực cần phân tích nhưng không được thấy giá trị PII thật."},
+    "D": {"isCorrect": false, "explanation": "Xuất ra Google Sheet công khai hằng ngày tạo bản sao dữ liệu ngoài kiểm soát của BigQuery, phụ thuộc quy trình xuất và dễ lỡ đưa PII vào sheet. Kém an toàn và kém quản trị hơn authorized view.", "whenToUse": "Có thể dùng cho báo cáo nhỏ, không nhạy cảm khi không muốn phát sinh chi phí truy vấn BigQuery."}
+  },
+  "coreKnowledgeVi": [
+    "**Authorized view** cho phép view đọc bảng nguồn mà người dùng view không cần quyền trên bảng nguồn.",
+    "Looker Studio data source dùng **owner's credentials** (hoặc service account) để người xem không cần quyền.",
+    "Không bao giờ cấp `allUsers`/`allAuthenticatedUsers` trên dữ liệu nhạy cảm.",
+    "Có thể bổ sung ngưỡng tổng hợp tối thiểu để tránh suy ngược cá nhân."
+  ],
+  "confusingServicesVi": [
+    {"services": "Authorized view vs Dynamic data masking", "differenceVi": "Authorized view giới hạn dữ liệu nào được trả về; data masking che giá trị cột theo người dùng."}
+  ],
+  "examTipVi": {
+    "recognize": "Chia sẻ số liệu tổng hợp từ bảng nhạy cảm → authorized view + quyền tối thiểu.",
+    "eliminationKeywords": ["allUsers trên bảng PII → loại", "public Google Sheet → bản sao ngoài kiểm soát"],
+    "traps": ["Nghĩ dashboard chỉ hiển thị tổng hợp là đủ an toàn"]
+  },
+  "flowDiagram": {
+    "title": "Dashboard công khai từ dữ liệu PII",
+    "nodes": [
+      {"id": "n1", "label": "Người xem công khai", "kind": "actor"},
+      {"id": "n2", "label": "Looker Studio (cred SA)", "kind": "service"},
+      {"id": "n3", "label": "Authorized view tổng hợp", "kind": "control"},
+      {"id": "n4", "label": "Bảng PII (riêng tư)", "kind": "resource"},
+      {"id": "n5", "label": "Chỉ thấy số liệu tổng hợp", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "truy vấn view"},
+      {"from": "n3", "to": "n4", "label": "được uỷ quyền"},
+      {"from": "n3", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Authorized views", "url": "https://cloud.google.com/bigquery/docs/authorized-views"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

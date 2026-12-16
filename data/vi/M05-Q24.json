@@ -1,0 +1,59 @@
+{
+  "id": "M05-Q24",
+  "subdomain": "3.1",
+  "topic": "Cloud Storage security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng bucket Cloud Storage để lưu tài liệu nhạy cảm. Họ muốn triển khai Object Lifecycle Management để xoá tài liệu sau 7 năm. Tuy nhiên, họ cũng muốn đảm bảo không tài liệu nào có thể bị XOÁ TRƯỚC 7 năm bằng bất kỳ cách nào, kể cả lệnh 'gsutil rm' vô tình của admin. Ngoài ra, trong thời gian lưu giữ 7 năm, người dùng được uỷ quyền phải tải được tài liệu. Cấu hình nào đáp ứng mọi yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Lưu giữ bất biến 7 năm, tự động xoá sau đó, và vẫn cho phép tải về.",
+    "constraints": ["Không ai xoá được trước 7 năm, kể cả admin", "Tự động xoá sau 7 năm", "Người dùng được uỷ quyền vẫn tải được"],
+    "testedKnowledge": "Bucket Lock (retention policy bị khoá) kết hợp lifecycle rule và IAM objectViewer."
+  },
+  "keywords": [
+    {"term": "delete documents after 7 years", "noteVi": "→ lifecycle rule Delete theo age"},
+    {"term": "no document can be DELETED BEFORE 7 years by any means", "noteVi": "→ retention policy bị LOCK"},
+    {"term": "downloadable by authorized users", "noteVi": "→ roles/storage.objectViewer"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Lifecycle rule chỉ tự động xoá sau 7 năm, không ngăn ai xoá sớm hơn. Requester Pays chỉ chuyển chi phí truy cập sang người yêu cầu, không liên quan đến bảo vệ khỏi xoá.", "whenToUse": "Requester Pays phù hợp khi chia sẻ dữ liệu lớn và muốn người tải chịu chi phí egress/truy vấn."},
+    "B": {"isCorrect": true, "explanation": "Retention policy 7 năm khi đã LOCK không thể gỡ hay rút ngắn, nên không ai (kể cả admin, lifecycle) xoá hoặc ghi đè object trước khi đủ 7 năm. Lifecycle rule xoá object sau khi hết retention, và objectViewer cho phép tải về bình thường.", "whenToUse": "Yêu cầu lưu trữ WORM theo quy định (SEC 17a-4, lưu hồ sơ tài chính, y tế) kèm tự động dọn dẹp khi hết hạn."},
+    "C": {"isCorrect": false, "explanation": "Archive storage class chỉ có thời gian lưu tối thiểu 365 ngày để tính phí (xoá sớm vẫn được, chỉ bị tính phí), không ngăn xoá và không phải 7 năm.", "whenToUse": "Dùng Archive cho dữ liệu hiếm khi truy cập để giảm chi phí lưu trữ dài hạn."},
+    "D": {"isCorrect": false, "explanation": "Table expiration là tính năng của BigQuery, không áp dụng cho bucket Cloud Storage, và còn là cơ chế xoá chứ không phải chống xoá.", "whenToUse": "Dùng table/partition expiration trong BigQuery để tự động xoá dữ liệu cũ."}
+  },
+  "coreKnowledgeVi": [
+    "**Retention policy** ngăn xoá/ghi đè object trước khi đủ tuổi; khi **lock** thì không thể gỡ hoặc giảm.",
+    "Khoá retention là thao tác không thể đảo ngược; bucket chỉ bị xoá khi mọi object đã hết retention.",
+    "Lifecycle rule `Delete` với điều kiện `age` dọn dẹp sau khi hết retention.",
+    "Có thể dùng thêm object hold (event-based/temporary) cho trường hợp pháp lý."
+  ],
+  "confusingServicesVi": [
+    {"services": "Retention policy (Bucket Lock) vs Lifecycle rule", "differenceVi": "Retention NGĂN xoá trước hạn; lifecycle TỰ ĐỘNG xoá/chuyển lớp lưu trữ khi thoả điều kiện."},
+    {"services": "Bucket Lock vs Archive storage class", "differenceVi": "Bucket Lock là kiểm soát bất biến; Archive chỉ là lớp giá với thời gian tính phí tối thiểu."}
+  ],
+  "examTipVi": {
+    "recognize": "Không ai được xoá trước X năm, kể cả admin → retention policy + lock.",
+    "eliminationKeywords": ["Requester Pays → không liên quan", "Archive class → chỉ là tính phí", "BigQuery expiration → sai dịch vụ"],
+    "traps": ["Nghĩ lifecycle rule đủ để bảo vệ khỏi xoá sớm", "Quên phải LOCK retention policy"]
+  },
+  "flowDiagram": {
+    "title": "Xoá object trong bucket bị khoá",
+    "nodes": [
+      {"id": "n1", "label": "Admin chạy gsutil rm", "kind": "actor"},
+      {"id": "n2", "label": "Locked retention 7 năm", "kind": "control"},
+      {"id": "n3", "label": "Object đủ 7 năm?", "kind": "decision"},
+      {"id": "n4", "label": "Lifecycle xoá object", "kind": "result"},
+      {"id": "n5", "label": "Từ chối xoá", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Bucket Lock", "url": "https://cloud.google.com/storage/docs/bucket-lock"},
+    {"title": "Object Lifecycle Management", "url": "https://cloud.google.com/storage/docs/lifecycle"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}
