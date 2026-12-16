@@ -1,0 +1,62 @@
+{
+  "id": "M07-Q08",
+  "subdomain": "2.1",
+  "topic": "Identity-Aware Proxy (IAP)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud IAP để bảo vệ một ứng dụng web nội bộ chạy trên VM GCE phía sau Internal Load Balancer. Một nhân viên báo rằng họ có thể vượt qua IAP bằng cách truy cập trực tiếp địa chỉ IP nội bộ của VM từ một VM khác trong cùng VPC. Cần khắc phục việc bypass này như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Traffic có thể tới thẳng backend mà không đi qua IAP; cần đảm bảo chỉ traffic qua IAP mới tới được VM.",
+    "constraints": ["Ứng dụng sau Internal Load Balancer có IAP", "Bypass từ VM khác cùng VPC", "Cần chặn đường truy cập trực tiếp"],
+    "testedKnowledge": "Firewall rule hạn chế nguồn tới backend và xác minh header JWT của IAP."
+  },
+  "keywords": [
+    {"term": "bypass IAP", "noteVi": "→ backend chấp nhận traffic không qua IAP"},
+    {"term": "directly accessing the VM's internal IP address", "noteVi": "→ thiếu firewall hạn chế nguồn"},
+    {"term": "Internal Load Balancer", "noteVi": "→ traffic proxy tới từ proxy-only subnet"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "VPC Service Controls bảo vệ API Google, không kiểm soát traffic VM-to-VM trong VPC.", "whenToUse": "Dùng để chống rò rỉ dữ liệu từ dịch vụ managed như Cloud Storage, BigQuery."},
+    "B": {"isCorrect": true, "explanation": "Theo khoá đáp án, firewall chỉ cho phép ingress từ dải của IAP/proxy và gỡ rule allow-internal rộng, nên VM khác trong VPC không thể gọi thẳng backend. Lưu ý: 35.235.240.0/20 là dải của IAP TCP forwarding; với Internal Application Load Balancer, traffic tới backend xuất phát từ proxy-only subnet (và dải health check), nên rule nên cho phép các dải đó.", "whenToUse": "Luôn áp dụng khi đặt backend sau IAP: chỉ cho phép traffic từ load balancer/IAP và health check, chặn mọi nguồn khác."},
+    "C": {"isCorrect": false, "explanation": "Private Google Access chỉ cho VM không có IP ngoài gọi API Google, không ảnh hưởng tới traffic nội bộ tới VM.", "whenToUse": "Dùng khi VM private cần truy cập Cloud Storage, BigQuery API."},
+    "D": {"isCorrect": false, "explanation": "Xác minh header JWT là biện pháp phòng thủ chiều sâu được Google khuyến nghị, nhưng chỉ kiểm tra sự tồn tại header là chưa đủ (phải xác minh chữ ký và audience); đáp án khoá chọn biện pháp mạng.", "whenToUse": "Nên kết hợp với firewall: ứng dụng xác minh chữ ký `x-goog-iap-jwt-assertion` để chống bypass ngay cả khi cấu hình mạng sai."}
+  },
+  "coreKnowledgeVi": [
+    "IAP không tự tạo firewall; khách hàng phải chặn đường truy cập trực tiếp tới backend.",
+    "Dải `35.235.240.0/20` dùng cho IAP TCP forwarding; health check dùng `35.191.0.0/16` và `130.211.0.0/22`.",
+    "Internal Application Load Balancer dùng **proxy-only subnet** làm nguồn traffic tới backend.",
+    "Xác minh chữ ký header `x-goog-iap-jwt-assertion` là lớp bảo vệ thứ hai."
+  ],
+  "confusingServicesVi": [
+    {"services": "Firewall rule vs xác minh IAP JWT", "differenceVi": "Firewall chặn traffic ở lớp mạng; JWT xác minh ở lớp ứng dụng rằng request đã qua IAP."}
+  ],
+  "examTipVi": {
+    "recognize": "'Bypass IAP bằng IP trực tiếp' → firewall chỉ cho phép nguồn từ IAP/LB, gỡ allow-internal.",
+    "eliminationKeywords": ["VPC Service Controls → không kiểm soát VM-to-VM", "Private Google Access → không liên quan"],
+    "traps": ["Nhầm dải IAP TCP forwarding với nguồn traffic của load balancer"]
+  },
+  "flowDiagram": {
+    "title": "Chặn bypass IAP",
+    "nodes": [
+      {"id": "n1", "label": "Người dùng", "kind": "actor"},
+      {"id": "n2", "label": "ILB + IAP", "kind": "control"},
+      {"id": "n3", "label": "Firewall: chỉ nguồn proxy/IAP", "kind": "control"},
+      {"id": "n4", "label": "VM ứng dụng", "kind": "resource"},
+      {"id": "n5", "label": "VM khác gọi IP trực tiếp", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "cho phép"},
+      {"from": "n5", "to": "n3", "label": "bị chặn"}
+    ]
+  },
+  "references": [
+    {"title": "Identity-Aware Proxy overview", "url": "https://cloud.google.com/iap/docs/concepts-overview"},
+    {"title": "Securing your app with signed headers", "url": "https://cloud.google.com/iap/docs/signed-headers-howto"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B đúng về ý tưởng (firewall chặn đường trực tiếp) nhưng dải 35.235.240.0/20 là của IAP TCP forwarding; với Internal Application Load Balancer cần cho phép proxy-only subnet. Google cũng khuyến nghị xác minh chữ ký JWT (D) như phòng thủ chiều sâu."
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "M05-Q06",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Identity và có nhiều Google Group được dùng cho các IAM binding trên GCP. Một đợt rà soát bảo mật phát hiện một group ('all-engineers@company.com') là thành viên của 'dev-access@company.com', group này có roles/bigquery.dataViewer trên một dataset nhạy cảm. Một kỹ sư vừa nghỉ việc và đã bị xoá khỏi all-engineers@company.com. Kỹ sư đã nghỉ việc đó còn quyền truy cập BigQuery không?",
+  "questionAnalysisVi": {
+    "problem": "Xác định IAM có đánh giá nhóm lồng nhau (nested group) hay không, từ đó suy ra quyền của người đã bị xoá khỏi group con.",
+    "constraints": ["Quyền được cấp cho dev-access, all-engineers là thành viên của dev-access", "Người dùng chỉ bị xoá khỏi all-engineers"],
+    "testedKnowledge": "Cách IAM giải quyết thành viên Google Group lồng nhau một cách đệ quy."
+  },
+  "keywords": [
+    {"term": "is a member of", "noteVi": "→ nhóm lồng nhau (nested group)"},
+    {"term": "removed from all-engineers@company.com", "noteVi": "→ mất thành viên gián tiếp của dev-access"},
+    {"term": "still have BigQuery access", "noteVi": "→ hỏi về cơ chế đánh giá group của IAM"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Đáp án dựa trên giả định kỹ sư cũng là thành viên trực tiếp của dev-access, điều mà đề không nêu. Với thông tin đề cho, quyền chỉ đến từ thành viên gián tiếp qua all-engineers nên đã mất khi bị xoá.", "whenToUse": "Đúng trong tình huống người dùng là thành viên TRỰC TIẾP của dev-access; khi offboarding cần kiểm tra mọi group, tốt nhất là suspend/xoá tài khoản."},
+    "B": {"isCorrect": true, "explanation": "IAM hỗ trợ Google Group lồng nhau và giải quyết thành viên đệ quy. Quyền của kỹ sư đến từ chuỗi user → all-engineers → dev-access; khi bị xoá khỏi all-engineers, chuỗi này bị cắt nên không còn roles/bigquery.dataViewer (sau thời gian lan truyền ngắn).", "whenToUse": "Hiểu cơ chế này để thiết kế group phân cấp và quy trình offboarding: xoá khỏi group gốc sẽ thu hồi quyền ở mọi group chứa nó."},
+    "C": {"isCorrect": false, "explanation": "Sai về mặt kỹ thuật: IAM CÓ đánh giá nhóm lồng nhau. Nếu không, mọi binding cho dev-access sẽ không có tác dụng với thành viên của all-engineers ngay từ đầu.", "whenToUse": "Một số hệ thống bên ngoài (ví dụ ứng dụng SAML cũ) có thể không giải quyết nested group, nhưng điều đó không đúng với Google Cloud IAM."},
+    "D": {"isCorrect": false, "explanation": "Việc giải quyết nhóm lồng nhau cho IAM không phụ thuộc gói license Cloud Identity hay Workspace. Đây là chi tiết gây nhiễu.", "whenToUse": "License chỉ ảnh hưởng một số tính năng như security group nâng cao hoặc dynamic group, không ảnh hưởng cách IAM đánh giá thành viên."}
+  },
+  "coreKnowledgeVi": [
+    "IAM giải quyết **nested Google Groups** đệ quy: user có quyền của mọi group chứa họ trực tiếp hoặc gián tiếp.",
+    "Thay đổi thành viên group có thể mất một thời gian ngắn để lan truyền tới IAM.",
+    "Best practice: cấp role cho group thay vì user, và offboarding bằng cách suspend/xoá tài khoản Cloud Identity.",
+    "Policy Analyzer giúp truy vết quyền hiệu lực qua group lồng nhau."
+  ],
+  "confusingServicesVi": [
+    {"services": "Thành viên trực tiếp vs gián tiếp", "differenceVi": "Thành viên trực tiếp được thêm thẳng vào group; thành viên gián tiếp có được qua group con. IAM tính cả hai."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề mô tả group nằm trong group và hỏi quyền sau khi xoá thành viên → nhớ IAM resolve đệ quy.",
+    "eliminationKeywords": ["does NOT support nested → loại", "license tier → loại"],
+    "traps": ["Tự thêm giả định không có trong đề (thành viên trực tiếp)", "Nhầm với giới hạn của hệ thống bên thứ ba"]
+  },
+  "flowDiagram": {
+    "title": "Đánh giá quyền qua nhóm lồng nhau",
+    "nodes": [
+      {"id": "n1", "label": "Kỹ sư (đã bị xoá)", "kind": "actor"},
+      {"id": "n2", "label": "all-engineers", "kind": "resource"},
+      {"id": "n3", "label": "dev-access (dataViewer)", "kind": "control"},
+      {"id": "n4", "label": "Còn là thành viên?", "kind": "decision"},
+      {"id": "n5", "label": "Không truy cập được BigQuery", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "đã xoá"},
+      {"from": "n2", "to": "n3", "label": "nested"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "IAM overview", "url": "https://cloud.google.com/iam/docs/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

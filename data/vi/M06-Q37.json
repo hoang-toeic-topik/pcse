@@ -1,0 +1,59 @@
+{
+  "id": "M06-Q37",
+  "subdomain": "4.1",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai security-as-code bằng Policy Controller (OPA/Gatekeeper) để thực thi: 'Mọi GKE cluster phải bật binary authorization.' Điều này được triển khai như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Thực thi chính sách bắt buộc bật Binary Authorization bằng policy-as-code với Policy Controller.",
+    "constraints": ["Dùng Policy Controller (OPA/Gatekeeper)", "Áp cho mọi GKE cluster", "Thực thi (enforce), không chỉ phát hiện"],
+    "testedKnowledge": "ConstraintTemplate (Rego) và Constraint trong Policy Controller, thực thi tại admission."
+  },
+  "keywords": [
+    {"term": "security-as-code", "noteVi": "→ chính sách viết dưới dạng code"},
+    {"term": "Policy Controller (OPA/Gatekeeper)", "noteVi": "→ ConstraintTemplate + Constraint"},
+    {"term": "must have binary authorization enabled", "noteVi": "→ kiểm tra trường binaryAuthorization"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Cảnh báo Cloud Monitoring chỉ phát hiện sau khi sự việc xảy ra, không chặn và không phải policy-as-code bằng Policy Controller.", "whenToUse": "Dùng khi chỉ cần thông báo về vi phạm mà không cần chặn."},
+    "B": {"isCorrect": true, "explanation": "Viết ConstraintTemplate bằng Rego kiểm tra binaryAuthorization.evaluationMode là PROJECT_SINGLETON_POLICY_ENFORCE, rồi tạo Constraint áp cho tài nguyên cluster (ví dụ khi quản lý qua Config Connector). Policy Controller từ chối tạo/cập nhật vi phạm tại admission.", "whenToUse": "Khi tổ chức quản lý hạ tầng bằng Kubernetes Resource Model (Config Connector) và muốn chặn cấu hình sai trước khi áp dụng."},
+    "C": {"isCorrect": false, "explanation": "Không có constraint có sẵn tên 'container.binaryAuthorizationEnabled'; đây là tên bịa. (Thực tế có thể tạo custom Org Policy constraint cho container.googleapis.com/Cluster, nhưng đề yêu cầu dùng Policy Controller.)", "whenToUse": "Custom Organization Policy constraint là lựa chọn phù hợp khi muốn chặn qua mọi kênh API mà không phụ thuộc Config Connector."},
+    "D": {"isCorrect": false, "explanation": "SCC phát hiện cấu hình sai nhưng không có 'auto-remediation' gốc để bật Binary Authorization, và đây là phát hiện sau, không phải chặn khi tạo.", "whenToUse": "Dùng SCC để giám sát posture và kết hợp Cloud Functions tự xây để khắc phục."}
+  },
+  "coreKnowledgeVi": [
+    "**ConstraintTemplate** chứa logic Rego; **Constraint** áp template lên kind/namespace cụ thể.",
+    "Policy Controller thực thi tại **admission** và có chế độ **audit** cho tài nguyên hiện có.",
+    "Để kiểm tra tài nguyên GCP (như GKE cluster) bằng Policy Controller cần quản lý chúng qua **Config Connector**.",
+    "**Custom Org Policy constraint** (CEL) có thể bắt buộc thuộc tính của GKE cluster ở mọi kênh API."
+  ],
+  "confusingServicesVi": [
+    {"services": "Policy Controller vs Organization Policy", "differenceVi": "Policy Controller kiểm tra đối tượng Kubernetes tại admission; Org Policy kiểm tra lệnh gọi API Google Cloud tạo tài nguyên."},
+    {"services": "Binary Authorization vs Policy Controller", "differenceVi": "Binary Authorization kiểm soát image nào được deploy; Policy Controller kiểm soát cấu hình đối tượng."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc OPA/Gatekeeper, Rego, policy-as-code.",
+    "eliminationKeywords": ["Monitoring alert → chỉ phát hiện", "constraint name lạ → kiểm tra có tồn tại không"],
+    "traps": ["Chọn tên Org Policy constraint nghe hợp lý nhưng không tồn tại."]
+  },
+  "flowDiagram": {
+    "title": "Thực thi bằng Policy Controller",
+    "nodes": [
+      {"id": "n1", "label": "Kỹ sư áp manifest cluster", "kind": "actor"},
+      {"id": "n2", "label": "Policy Controller admission", "kind": "control"},
+      {"id": "n3", "label": "Binary Authorization bật?", "kind": "decision"},
+      {"id": "n4", "label": "Cluster được tạo", "kind": "result"},
+      {"id": "n5", "label": "Bị từ chối", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "Rego"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Policy Controller overview", "url": "https://cloud.google.com/kubernetes-engine/enterprise/policy-controller/docs/overview"},
+    {"title": "Binary Authorization overview", "url": "https://cloud.google.com/binary-authorization/docs/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "needs-review", "noteVi": "Policy Controller chỉ kiểm tra đối tượng Kubernetes; để áp lên GKE cluster cần quản lý cluster qua Config Connector. Cách phổ biến và trực tiếp hơn hiện nay là custom Organization Policy constraint cho container.googleapis.com/Cluster. B vẫn đúng trong khuôn khổ đề yêu cầu Policy Controller."}
+}

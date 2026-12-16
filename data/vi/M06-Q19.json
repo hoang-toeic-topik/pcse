@@ -1,0 +1,61 @@
+{
+  "id": "M06-Q19",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn ngăn các workload GKE gửi truy vấn DNS tới máy chủ DNS bên ngoài (ví dụ 8.8.8.8:53) — mọi truy vấn DNS phải đi qua CoreDNS của cluster và sau đó chỉ tới Cloud DNS. Cách tiếp cận nhiều lớp nào thực thi được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Ép toàn bộ DNS của pod đi qua CoreDNS → Cloud DNS và chặn truy vấn trực tiếp ra DNS bên ngoài.",
+    "constraints": ["Chặn DNS ra ngoài như 8.8.8.8:53", "DNS hợp lệ vẫn phải hoạt động qua CoreDNS và Cloud DNS", "Yêu cầu nhiều lớp (layered)"],
+    "testedKnowledge": "Kết hợp cấu hình CoreDNS, Kubernetes NetworkPolicy và VPC firewall egress để kiểm soát DNS egress."
+  },
+  "keywords": [
+    {"term": "external DNS servers", "noteVi": "→ cần chặn egress cổng 53 ra ngoài"},
+    {"term": "cluster CoreDNS", "noteVi": "→ pod chỉ được nói chuyện DNS với CoreDNS"},
+    {"term": "layered approach", "noteVi": "→ đáp án đúng kết hợp nhiều lớp kiểm soát"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "Ba lớp bổ trợ nhau: CoreDNS forward lên Cloud DNS (metadata resolver 169.254.169.254), NetworkPolicy chỉ cho pod gửi UDP/53 tới pod CoreDNS, và VPC firewall egress chặn cổng 53 tới mọi đích trừ resolver của Google. Pod không thể vượt qua để hỏi 8.8.8.8.", "whenToUse": "Khi cần đảm bảo DNS egress chỉ đi qua resolver được kiểm soát, ví dụ để chống DNS tunneling/exfiltration hoặc áp DNS policy và logging."},
+    "B": {"isCorrect": false, "explanation": "Cloud Armor chỉ bảo vệ lưu lượng INGRESS tới load balancer (HTTP/S, TCP/SSL proxy), không kiểm soát lưu lượng egress từ pod ra Internet trên cổng 53.", "whenToUse": "Dùng Cloud Armor khi cần WAF/chống DDoS cho ứng dụng public sau external Application Load Balancer."},
+    "C": {"isCorrect": false, "explanation": "Cloud NAT không có tính năng 'DNS forwarding disabled' để chặn DNS; NAT chỉ dịch địa chỉ cho kết nối ra ngoài và không lọc theo cổng hay giao thức.", "whenToUse": "Dùng Cloud NAT khi node/pod không có IP public nhưng cần truy cập Internet ra ngoài (ví dụ tải package)."},
+    "D": {"isCorrect": false, "explanation": "Chặn toàn bộ UDP là quá rộng và dễ phá vỡ ứng dụng; đồng thời chỉ có một lớp, không chặn ở tầng VPC và không đảm bảo CoreDNS forward lên Cloud DNS.", "whenToUse": "Phù hợp khi áp default-deny egress cho namespace cực kỳ nhạy cảm và chủ động whitelist từng luồng cần thiết."}
+  },
+  "coreKnowledgeVi": [
+    "**NetworkPolicy** kiểm soát lưu lượng pod-to-pod/pod-egress trong cluster (cần bật Dataplane V2 hoặc network policy enforcement).",
+    "**VPC firewall egress** là lớp chặn ở mức VPC, áp lên node và pod (VPC-native).",
+    "Resolver nội bộ của Google Cloud là 169.254.169.254 (metadata server), phục vụ Cloud DNS private zone và DNS policy.",
+    "Defense in depth: cấu hình đúng + chặn ở cluster + chặn ở mạng."
+  ],
+  "confusingServicesVi": [
+    {"services": "Cloud Armor vs VPC firewall", "differenceVi": "Cloud Armor lọc ingress tại load balancer; VPC firewall/Cloud NGFW lọc cả ingress và egress tại VM/node."},
+    {"services": "NetworkPolicy vs VPC firewall", "differenceVi": "NetworkPolicy hoạt động theo label/namespace trong cluster; VPC firewall dựa trên IP, tag, service account ở mức VPC."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu chặn egress từ pod và nhấn mạnh 'layered'.",
+    "eliminationKeywords": ["Cloud Armor → loại, không kiểm soát egress", "Cloud NAT → loại, không lọc giao thức"],
+    "traps": ["Chọn giải pháp một lớp quá rộng như chặn toàn bộ UDP."]
+  },
+  "flowDiagram": {
+    "title": "Kiểm soát DNS egress trong GKE",
+    "nodes": [
+      {"id": "n1", "label": "Pod ứng dụng", "kind": "actor"},
+      {"id": "n2", "label": "NetworkPolicy: chỉ tới CoreDNS", "kind": "control"},
+      {"id": "n3", "label": "CoreDNS", "kind": "service"},
+      {"id": "n4", "label": "Cloud DNS (169.254.169.254)", "kind": "service"},
+      {"id": "n5", "label": "Firewall chặn :53 ra ngoài", "kind": "control"},
+      {"id": "n6", "label": "8.8.8.8 bị chặn", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "UDP/53"},
+      {"from": "n2", "to": "n3", "label": "Cho phép"},
+      {"from": "n3", "to": "n4", "label": "Forward"},
+      {"from": "n1", "to": "n5", "label": "Thử hỏi trực tiếp"},
+      {"from": "n5", "to": "n6"}
+    ]
+  },
+  "references": [
+    {"title": "Network policies in GKE", "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy"},
+    {"title": "VPC firewall rules overview", "url": "https://cloud.google.com/firewall/docs/firewalls"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

@@ -1,0 +1,62 @@
+{
+  "id": "M07-Q07",
+  "subdomain": "1.3",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "hard",
+  "questionTranslationVi": "API proxy Apigee của một công ty nhận request từ các developer bên ngoài. Developer xác thực bằng API key do Apigee cấp. Các dịch vụ backend nằm trên GCP và yêu cầu xác thực IAM. Apigee proxy cần gọi một backend GCP (Cloud Run) thay mặt cho các request. Apigee proxy nên xác thực với backend Cloud Run như thế nào, và điều đó liên quan gì đến API key của developer?",
+  "questionAnalysisVi": {
+    "problem": "Thiết kế xác thực hai lớp: client → Apigee và Apigee → Cloud Run có IAM.",
+    "constraints": ["Developer dùng Apigee API key", "Cloud Run yêu cầu IAM", "Apigee gọi backend thay mặt request"],
+    "testedKnowledge": "Google authentication của Apigee (sinh ID token từ SA) và xác thực Cloud Run bằng roles/run.invoker."
+  },
+  "keywords": [
+    {"term": "API keys issued by Apigee", "noteVi": "→ chỉ có ý nghĩa ở lớp gateway"},
+    {"term": "require IAM authentication", "noteVi": "→ backend cần OIDC ID token của SA"},
+    {"term": "Cloud Run", "noteVi": "→ roles/run.invoker, xác thực ID token"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Cloud Run chỉ chấp nhận Google-signed ID token; API key của Apigee không phải credential IAM nên sẽ bị từ chối.", "whenToUse": "Không có tình huống đúng; API key chỉ được Apigee tự kiểm tra bằng VerifyAPIKey."},
+    "B": {"isCorrect": true, "explanation": "Apigee kiểm tra API key ở lớp gateway; độc lập với đó, Apigee dùng SA riêng để sinh OIDC ID token (Google authentication) và gửi kèm khi gọi Cloud Run. Cloud Run kiểm tra token qua IAM (roles/run.invoker). Hai lớp xác thực tách biệt.", "whenToUse": "Mô hình chuẩn khi API gateway gọi backend Cloud Run/Cloud Functions yêu cầu xác thực."},
+    "C": {"isCorrect": false, "explanation": "Cho phép unauthenticated làm backend lộ trực tiếp ra Internet, bất kỳ ai biết URL đều gọi được, bỏ qua Apigee.", "whenToUse": "Chỉ chấp nhận cho dịch vụ công khai thực sự, hoặc khi ingress bị giới hạn chặt và có kiểm soát khác."},
+    "D": {"isCorrect": false, "explanation": "VPC-SC không phải firewall theo IP cho Cloud Run và không thay thế xác thực IAM; dựa vào IP là yếu.", "whenToUse": "VPC-SC phù hợp để ngăn rò rỉ dữ liệu giữa perimeter, kết hợp với IAM chứ không thay IAM."}
+  },
+  "coreKnowledgeVi": [
+    "Cloud Run xác thực request bằng Google-signed ID token, audience là URL dịch vụ.",
+    "Caller cần **roles/run.invoker** trên dịch vụ Cloud Run.",
+    "Apigee Google authentication: cấu hình SA cho proxy deployment, `<Authentication><GoogleIDToken>` trong target endpoint.",
+    "Tách xác thực north-south (client) và east-west (service-to-service)."
+  ],
+  "confusingServicesVi": [
+    {"services": "API key vs OIDC ID token", "differenceVi": "API key định danh ứng dụng/project, không phải danh tính IAM; ID token mang danh tính SA được IAM kiểm tra."}
+  ],
+  "examTipVi": {
+    "recognize": "Gateway gọi backend có IAM → gateway dùng SA riêng sinh ID token, độc lập với credential của client.",
+    "eliminationKeywords": ["pass the API key through → sai", "unauthenticated invocations → không an toàn", "IP range → yếu"],
+    "traps": ["Nghĩ credential của client được chuyển tiếp tới backend"]
+  },
+  "flowDiagram": {
+    "title": "Apigee gọi Cloud Run",
+    "nodes": [
+      {"id": "n1", "label": "Developer bên ngoài", "kind": "actor"},
+      {"id": "n2", "label": "Apigee VerifyAPIKey", "kind": "control"},
+      {"id": "n3", "label": "Apigee SA sinh ID token", "kind": "service"},
+      {"id": "n4", "label": "Cloud Run IAM (run.invoker)", "kind": "control"},
+      {"id": "n5", "label": "Backend xử lý request", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "API key"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Bearer ID token"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Using Google authentication in Apigee", "url": "https://cloud.google.com/apigee/docs/api-platform/security/google-auth/overview"},
+    {"title": "Cloud Run authentication overview", "url": "https://cloud.google.com/run/docs/authenticating/overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

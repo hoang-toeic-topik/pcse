@@ -1,0 +1,156 @@
+{
+  "id": "M07-Q24",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty cần cung cấp cho Trung tâm điều hành an ninh (SOC) on-premises quyền truy cập VPC Flow Logs và Cloud Audit Logs của GCP gần như thời gian thực. SOC chạy một SIEM on-premises tiêu thụ dữ liệu từ Kafka. Công ty có Dedicated Interconnect kết nối on-premises với GCP. Kiến trúc được khuyến nghị để stream log GCP tới cụm Kafka on-premises qua Interconnect là gì?",
+  "questionAnalysisVi": {
+    "problem": "Đưa log GCP (flow logs, audit logs) gần thời gian thực tới Kafka on-prem qua đường Interconnect riêng.",
+    "constraints": [
+      "Gần thời gian thực",
+      "Đích là Kafka on-premises",
+      "Đi qua Dedicated Interconnect (riêng tư)",
+      "Bao phủ log nhiều project"
+    ],
+    "testedKnowledge": "Aggregated sink → Pub/Sub và mẫu bridge Pub/Sub→Kafka (Dataflow/Kafka Connect) qua kết nối riêng."
+  },
+  "keywords": [
+    {
+      "term": "near real-time",
+      "noteVi": "→ Pub/Sub thay vì batch qua GCS"
+    },
+    {
+      "term": "consumes from Kafka",
+      "noteVi": "→ cần bridge Pub/Sub sang Kafka"
+    },
+    {
+      "term": "Dedicated Interconnect",
+      "noteVi": "→ bridge chạy với IP riêng qua Interconnect"
+    },
+    {
+      "term": "Cloud Audit Logs",
+      "noteVi": "→ dùng aggregated sink cấp org"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: log sink chỉ hỗ trợ đích là Cloud Storage, BigQuery, Pub/Sub, Logging bucket hoặc project khác; không ghi trực tiếp vào Kafka.",
+      "whenToUse": "Không có kịch bản hợp lệ; nếu SIEM hỗ trợ Pub/Sub thì kéo trực tiếp từ Pub/Sub subscription."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: aggregated sink cấp org đưa log vào Pub/Sub gần thời gian thực; Dataflow hoặc Kafka Connect trong GCP đọc Pub/Sub và ghi vào Kafka on-prem bằng IP riêng qua Interconnect, đáp ứng cả độ trễ lẫn yêu cầu đường truyền riêng.",
+      "whenToUse": "Mẫu chuẩn để xuất log sang SIEM bên thứ ba (Splunk, Kafka...) từ Google Cloud."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: export qua GCS là theo lô (độ trễ hàng giờ với sink Cloud Storage), không đạt gần thời gian thực.",
+      "whenToUse": "Phù hợp cho lưu trữ dài hạn/compliance hoặc phân tích batch."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Ops Agent không gửi tới Kafka; hơn nữa Audit Logs và VPC Flow Logs được tạo bởi nền tảng, không phải agent trên VM.",
+      "whenToUse": "Agent chỉ hợp lý để thu log ứng dụng/OS từ VM vào Cloud Logging."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Aggregated sink ở cấp organization/folder với `includeChildren` thu log từ mọi project con.",
+    "Pub/Sub là đích phù hợp cho streaming log tới hệ thống bên ngoài.",
+    "Dataflow có template Pub/Sub→Kafka; Kafka Connect cũng có connector Pub/Sub.",
+    "Flow Logs và Audit Logs do Google sinh ra, không qua agent."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Pub/Sub sink vs Cloud Storage sink",
+      "differenceVi": "Pub/Sub stream gần real-time; Cloud Storage ghi theo lô, thích hợp lưu trữ."
+    },
+    {
+      "services": "Log sink vs Ops Agent",
+      "differenceVi": "Sink định tuyến log đã có trong Cloud Logging; agent thu log từ trong VM."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "SIEM bên ngoài + near real-time → sink sang Pub/Sub rồi bridge.",
+    "eliminationKeywords": [
+      "export directly to Kafka → loại",
+      "GCS every 5 minutes → loại vì không real-time"
+    ],
+    "traps": [
+      "Nghĩ log sink có thể đẩy vào đích tuỳ ý",
+      "Nhầm audit logs là do agent tạo ra"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Stream log GCP tới Kafka on-prem",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Audit Logs + VPC Flow Logs",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Aggregated log sink",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Pub/Sub topic",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Dataflow bridge (IP riêng)",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Dedicated Interconnect",
+        "kind": "control"
+      },
+      {
+        "id": "n6",
+        "label": "Kafka + SIEM on-prem",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Route logs to supported destinations",
+      "url": "https://cloud.google.com/logging/docs/export/configure_export_v2"
+    },
+    {
+      "title": "Aggregated sinks",
+      "url": "https://cloud.google.com/logging/docs/export/aggregated_sinks"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

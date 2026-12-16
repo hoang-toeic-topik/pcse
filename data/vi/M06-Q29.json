@@ -1,0 +1,58 @@
+{
+  "id": "M06-Q29",
+  "subdomain": "1.4",
+  "topic": "Cloud Storage security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Storage với Uniform Bucket-Level Access được bật. Một developer hỏi vì sao họ không còn dùng ACL để cấp quyền truy cập tạm thời vào một object cụ thể cho đối tác được nữa. Câu trả lời đúng và giải pháp thay thế phù hợp là gì?",
+  "questionAnalysisVi": {
+    "problem": "Giải thích tác động của Uniform Bucket-Level Access và chọn cách cấp quyền tạm thời theo từng object cho đối tác.",
+    "constraints": ["UBLA đang bật (không dùng ACL)", "Truy cập tạm thời", "Một object cụ thể", "Người nhận là đối tác bên ngoài"],
+    "testedKnowledge": "Uniform bucket-level access, Signed URL và IAM Conditions."
+  },
+  "keywords": [
+    {"term": "Uniform Bucket-Level Access", "noteVi": "→ ACL bị vô hiệu hoá, chỉ IAM"},
+    {"term": "temporary access", "noteVi": "→ có thời hạn, gợi ý Signed URL"},
+    {"term": "partner", "noteVi": "→ có thể không có tài khoản Google"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "IAM Condition theo tên object có thể giới hạn quyền, nhưng yêu cầu đối tác có danh tính Google và không tự hết hạn trừ khi thêm điều kiện thời gian; với UBLA cũng không phải 'vĩnh viễn' trong 90 ngày đầu. Signed URL đơn giản và phù hợp hơn.", "whenToUse": "Khi đối tác có danh tính Google và cần truy cập lâu dài vào một tập object theo prefix."},
+    "B": {"isCorrect": true, "explanation": "UBLA vô hiệu hoá mọi ACL ở bucket và object. Signed URL cấp quyền có thời hạn cho đúng một object, đối tác dùng mà không cần tài khoản Google Cloud, đáp ứng đủ yêu cầu tạm thời và cụ thể.", "whenToUse": "Chia sẻ tạm thời một object cho người ngoài, ví dụ cho phép tải xuống/tải lên trong vài giờ."},
+    "C": {"isCorrect": false, "explanation": "Tắt UBLA làm suy yếu mô hình quyền và chỉ được phép trong 90 ngày sau khi bật; sau khi bật lại, ACL không còn hiệu lực nên cách này không hoạt động.", "whenToUse": "Chỉ khi đang trong giai đoạn chuyển đổi và cần quay lui về ACL vì ứng dụng cũ phụ thuộc vào ACL."},
+    "D": {"isCorrect": false, "explanation": "Signed cookie của Cloud CDN dùng cho nội dung phục vụ qua CDN và load balancer, thích hợp cho nhiều object; triển khai CDN chỉ để chia sẻ một object là thừa.", "whenToUse": "Khi phân phối nội dung trả phí (video) qua Cloud CDN cho nhiều người dùng với quyền truy cập theo phiên."}
+  },
+  "coreKnowledgeVi": [
+    "**Uniform bucket-level access**: chỉ dùng IAM, ACL bị vô hiệu hoá; có thể tắt lại trong 90 ngày.",
+    "**Signed URL**: cấp quyền có thời hạn (tối đa 7 ngày với V4) cho một object, không cần tài khoản Google.",
+    "Org Policy `storage.uniformBucketLevelAccess` có thể bắt buộc UBLA.",
+    "IAM Conditions có thể giới hạn theo tên object và thời gian."
+  ],
+  "confusingServicesVi": [
+    {"services": "Signed URL vs Signed cookie (Cloud CDN)", "differenceVi": "Signed URL cho một tài nguyên; signed cookie cho nhiều tài nguyên qua CDN."}
+  ],
+  "examTipVi": {
+    "recognize": "Chia sẻ tạm thời, object cụ thể, người ngoài tổ chức.",
+    "eliminationKeywords": ["disable uniform access → làm yếu bảo mật", "Cloud CDN → thừa"],
+    "traps": ["Nghĩ có thể tắt/bật UBLA để giữ ACL."]
+  },
+  "flowDiagram": {
+    "title": "Chia sẻ object bằng Signed URL",
+    "nodes": [
+      {"id": "n1", "label": "Developer ký URL", "kind": "actor"},
+      {"id": "n2", "label": "Signed URL có hạn", "kind": "control"},
+      {"id": "n3", "label": "Đối tác truy cập", "kind": "actor"},
+      {"id": "n4", "label": "Còn hạn và chữ ký hợp lệ?", "kind": "decision"},
+      {"id": "n5", "label": "Tải object", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "Gửi link"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Có"}
+    ]
+  },
+  "references": [
+    {"title": "Uniform bucket-level access", "url": "https://cloud.google.com/storage/docs/uniform-bucket-level-access"},
+    {"title": "Signed URLs", "url": "https://cloud.google.com/storage/docs/access-control/signed-urls"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

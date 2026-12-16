@@ -1,0 +1,148 @@
+{
+  "id": "M07-Q41",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Armor với một security policy. Đội bảo mật muốn thử một WAF rule mới chặn request khớp mẫu SQL injection trước khi bật trong production. Họ muốn xem những request PRODUCTION nào ĐÁNG LẼ đã bị chặn mà không thực sự chặn chúng. Tính năng nào của Cloud Armor cho phép điều này?",
+  "questionAnalysisVi": {
+    "problem": "Thử nghiệm WAF rule mới trên traffic production mà không chặn thật.",
+    "constraints": [
+      "Đánh giá trên traffic production thật",
+      "Không chặn request",
+      "Xem request nào đáng lẽ bị chặn"
+    ],
+    "testedKnowledge": "Preview mode của Cloud Armor rule và logging."
+  },
+  "keywords": [
+    {
+      "term": "WOULD HAVE BEEN blocked",
+      "noteVi": "→ preview mode"
+    },
+    {
+      "term": "without actually blocking them",
+      "noteVi": "→ không enforce"
+    },
+    {
+      "term": "PRODUCTION requests",
+      "noteVi": "→ áp vào policy production"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Packet Mirroring không áp dụng cho Cloud Armor/LB toàn cục và đòi hỏi môi trường phức tạp; không đánh giá trên chính policy production.",
+      "whenToUse": "Packet Mirroring phù hợp cho IDS/phân tích mạng trên VM."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: áp rule deny cho backend thử nghiệm không thấy traffic production thật.",
+      "whenToUse": "Khi muốn kiểm thử rule với traffic tổng hợp trong staging."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: throttle vẫn chặn khi vượt ngưỡng và không cho kết quả 'đáng lẽ bị chặn' chính xác.",
+      "whenToUse": "Dùng throttle/rate-based ban cho giới hạn tốc độ chống abuse."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "Đúng: đặt rule ở preview mode trong policy production; Cloud Armor đánh giá rule với traffic thật và ghi vào log (trường preview) những request sẽ khớp mà không chặn, giúp phân tích false positive trước khi bật enforce.",
+      "whenToUse": "Cách chuẩn để triển khai an toàn mọi rule WAF mới."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Mọi rule Cloud Armor có thể đặt `--preview`.",
+    "Kết quả preview xuất hiện trong log request của load balancer (`previewSecurityPolicy`).",
+    "Cần bật logging trên backend service để xem log.",
+    "Kết hợp tinh chỉnh sensitivity level của preconfigured WAF rules để giảm false positive."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Preview mode vs throttle",
+      "differenceVi": "Preview chỉ ghi log; throttle thực sự giới hạn request."
+    },
+    {
+      "services": "Cloud Armor vs Packet Mirroring",
+      "differenceVi": "Cloud Armor là WAF L7 tại LB; Packet Mirroring sao chép gói tin VM."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Would have been blocked' + production → Cloud Armor preview mode.",
+    "eliminationKeywords": [
+      "staging/test backend → loại",
+      "throttle → loại"
+    ],
+    "traps": [
+      "Chọn staging vì nghĩ không an toàn khi thử ở production",
+      "Nhầm throttle là chế độ chỉ ghi log"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Thử WAF rule bằng preview mode",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Request production",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Armor rule (preview)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Khớp SQLi?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Ghi log preview, vẫn cho qua",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Backend",
+        "kind": "resource"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Armor security policy overview",
+      "url": "https://cloud.google.com/armor/docs/security-policy-overview"
+    },
+    {
+      "title": "Cloud Armor request logging",
+      "url": "https://cloud.google.com/armor/docs/request-logging"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

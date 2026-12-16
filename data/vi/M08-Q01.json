@@ -1,0 +1,152 @@
+{
+  "id": "M08-Q01",
+  "subdomain": "1.3",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Terraform Cloud (do HashiCorp host) để quản lý hạ tầng GCP bằng dynamic provider credentials qua OIDC. WIF pool được cấu hình với attribute condition: 'attribute.terraform_workspace_id==\"ws-abc123\"'. Một workspace mới 'ws-xyz789' được tạo cho một nhóm khác. Workspace 'ws-xyz789' có thể xác thực vào cùng WIF pool không và rủi ro là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần hiểu attribute condition của Workload Identity Federation có chặn được workspace khác dùng chung OIDC issuer hay không.",
+    "constraints": [
+      "Mọi workspace Terraform Cloud dùng chung một OIDC issuer",
+      "Attribute condition chỉ cho phép ws-abc123"
+    ],
+    "testedKnowledge": "Attribute mapping và attribute condition trong Workload Identity Federation với OIDC provider dùng chung."
+  },
+  "keywords": [
+    {
+      "term": "dynamic provider credentials via OIDC",
+      "noteVi": "→ token OIDC có claim workspace riêng"
+    },
+    {
+      "term": "attribute condition",
+      "noteVi": "→ lọc token trước khi đổi lấy credential"
+    },
+    {
+      "term": "ws-xyz789",
+      "noteVi": "→ claim khác → bị từ chối"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Đáp án tự mâu thuẫn: mở đầu nói 'Yes' (xác thực được) nhưng sau đó lại nói ws-xyz789 không xác thực được. Thực tế token của ws-xyz789 bị attribute condition từ chối.",
+      "whenToUse": "Nếu pool KHÔNG có attribute condition thì mọi workspace của mọi tổ chức trên app.terraform.io đều có thể đổi token, đó mới là trường hợp 'Yes'."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Terraform Cloud dùng chung một issuer (app.terraform.io) cho mọi workspace; việc ws-xyz789 bị từ chối là nhờ attribute condition chứ không phải issuer khác.",
+      "whenToUse": "Đúng với các nền tảng mà mỗi tenant có issuer riêng (ví dụ cluster Kubernetes tự host có issuer URL riêng)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Gói dịch vụ (plan) của Terraform Cloud không liên quan đến việc WIF chấp nhận token; WIF chỉ đánh giá issuer, chữ ký và attribute condition.",
+      "whenToUse": "Không có tình huống nào loại plan quyết định việc xác thực WIF."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "WIF tin issuer chung, nhưng attribute condition được đánh giá trên claim terraform_workspace_id của từng token; token của ws-xyz789 có giá trị khác nên bị từ chối. Đây là thiết kế đúng: ràng buộc chặt theo workspace (và nên thêm organization) cho mỗi nhóm.",
+      "whenToUse": "Dùng khi tích hợp nhà cung cấp CI/CD SaaS có issuer chung (Terraform Cloud, GitHub Actions): luôn đặt attribute condition theo org/repo/workspace."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Issuer dùng chung cho nhiều tenant → BẮT BUỘC có attribute condition.",
+    "Attribute condition là biểu thức CEL trên attribute đã map từ claim.",
+    "Nên ràng buộc cả organization và workspace để tránh tenant khác trùng tên.",
+    "Kết hợp với IAM binding principalSet trên attribute để giới hạn quyền."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Attribute condition vs IAM binding",
+      "differenceVi": "Attribute condition quyết định token có được đổi không; IAM binding quyết định principal được làm gì sau đó."
+    },
+    {
+      "services": "Workload Identity Federation vs SA key",
+      "differenceVi": "WIF dùng token ngắn hạn từ IdP bên ngoài; SA key là bí mật dài hạn dễ lộ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi WIF với nhà cung cấp SaaS → tìm đáp án nhấn mạnh attribute condition theo claim.",
+    "eliminationKeywords": [
+      "separate OIDC issuer → sai với Terraform Cloud",
+      "plan type → không liên quan"
+    ],
+    "traps": [
+      "Đáp án A tự mâu thuẫn dễ đọc lướt",
+      "Nghĩ mỗi workspace có issuer riêng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đổi token Terraform Cloud qua WIF",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Workspace Terraform Cloud",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "OIDC token (workspace_id)",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "WIF provider + attribute condition",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "workspace_id khớp?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Credential GCP ngắn hạn",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workload Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workload-identity-federation"
+    },
+    {
+      "title": "Best practices for Workload Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/best-practices-for-using-workload-identity-federation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

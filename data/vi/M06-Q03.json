@@ -1,0 +1,146 @@
+{
+  "id": "M06-Q03",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một đội bảo mật phát hiện rằng một service account key của GCP đã vô tình bị commit lên một repository GitHub công khai từ 6 giờ trước. Key vẫn chưa bị thu hồi. HAI hành động tức thì nào nên được thực hiện TRƯỚC TIÊN?",
+  "questionAnalysisVi": {
+    "problem": "Xử lý sự cố lộ SA key: chặn việc lạm dụng và đánh giá phạm vi ảnh hưởng.",
+    "constraints": [
+      "Key đã lộ công khai 6 giờ",
+      "Chưa thu hồi",
+      "Chọn HAI hành động đầu tiên"
+    ],
+    "testedKnowledge": "Quy trình ứng phó sự cố khi lộ service account key."
+  },
+  "keywords": [
+    {
+      "term": "public GitHub repository",
+      "noteVi": "→ coi như đã bị khai thác"
+    },
+    {
+      "term": "6 hours ago",
+      "noteVi": "→ cần điều tra 6 giờ log"
+    },
+    {
+      "term": "has not been revoked",
+      "noteVi": "→ ưu tiên vô hiệu hoá"
+    },
+    {
+      "term": "immediate actions",
+      "noteVi": "→ chặn + đánh giá"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: xoá key làm nó vô hiệu ngay, chặn mọi lạm dụng tiếp theo — ưu tiên số một khi key đã lộ công khai.",
+      "whenToUse": "Luôn là bước đầu tiên khi một credential dài hạn bị lộ; có thể tạm disable key/SA nếu cần giữ bằng chứng trước khi xoá."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: rà soát Cloud Audit Logs 6 giờ qua theo principal là SA (và key ID) để biết kẻ tấn công đã làm gì, phục vụ khoanh vùng và khắc phục.",
+      "whenToUse": "Bước điều tra bắt buộc trong mọi sự cố lộ credential để xác định blast radius, tài nguyên bị tạo/sửa và dữ liệu có thể bị rò rỉ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Tạo key mới không vô hiệu key cũ — key bị lộ vẫn dùng được; SA key do người dùng quản lý mặc định không tự hết hạn sau 90 ngày.",
+      "whenToUse": "Xoay key định kỳ là thực hành tốt khi key chưa bị lộ và bắt buộc phải dùng key; luôn xoá key cũ sau khi chuyển đổi."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Đổi display name không ảnh hưởng tới việc xác thực bằng key; kẻ tấn công vẫn dùng được key.",
+      "whenToUse": "Gắn nhãn/ghi chú tài nguyên có thể hữu ích để phối hợp nội bộ sau khi đã xử lý xong các bước kỹ thuật."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Lộ key = **xoá/disable key ngay**, sau đó điều tra.",
+    "Lọc audit log theo `protoPayload.authenticationInfo.principalEmail` và key ID trong `serviceAccountKeyName`.",
+    "SA key người dùng quản lý **không tự hết hạn** trừ khi đặt org policy iam.serviceAccountKeyExpiryHours.",
+    "Phòng ngừa: iam.disableServiceAccountKeyCreation, Workload Identity Federation, secret scanning."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Xoá key vs disable key",
+      "differenceVi": "Disable có thể bật lại và giữ bằng chứng; xoá là vĩnh viễn."
+    },
+    {
+      "services": "Rotate vs revoke",
+      "differenceVi": "Rotate tạo key mới; chỉ revoke/xoá mới vô hiệu key cũ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Sự cố lộ credential → chặn trước (revoke), rồi điều tra (audit logs).",
+    "eliminationKeywords": [
+      "create new key → không vô hiệu key cũ",
+      "display name → vô nghĩa"
+    ],
+    "traps": [
+      "Tin rằng SA key tự hết hạn sau 90 ngày",
+      "Điều tra trước khi thu hồi khiến kẻ tấn công tiếp tục khai thác"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ứng phó lộ service account key",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Key lộ trên GitHub",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Xoá key ngay",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Rà soát Cloud Audit Logs",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Xác định blast radius",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Khắc phục và phòng ngừa",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Best practices for managing service account keys",
+      "url": "https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys"
+    },
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

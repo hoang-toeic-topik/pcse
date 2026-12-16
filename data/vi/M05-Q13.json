@@ -1,0 +1,55 @@
+{
+  "id": "M05-Q13",
+  "subdomain": "4.1",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn đảm bảo rằng khi developer tạo một project GCP mới, một bộ cấu hình bảo mật chuẩn được áp dụng tự động: (1) Một tập API cụ thể bị tắt mặc định, (2) IAM binding mặc định cho developer bị giới hạn, (3) Một log sink tới SIEM trung tâm được tạo. Tính năng GCP nào tự động hoá việc khởi tạo project này?",
+  "questionAnalysisVi": {
+    "problem": "Tự động hoá việc tạo project mới kèm cấu hình bảo mật chuẩn (API, IAM, log sink).",
+    "constraints": ["Phải tự động, nhất quán", "Bao gồm API, IAM binding và log sink"],
+    "testedKnowledge": "Project Factory / Cloud Foundation Toolkit với Terraform chạy qua CI/CD."
+  },
+  "keywords": [
+    {"term": "automatically applied", "noteVi": "→ loại checklist thủ công"},
+    {"term": "log sink to the central SIEM", "noteVi": "→ module Terraform tạo sink"},
+    {"term": "project bootstrapping", "noteVi": "→ Project Factory"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Checklist tài liệu phụ thuộc vào con người tuân thủ, dễ bỏ sót bước và không tự động, vi phạm yêu cầu áp dụng tự động.", "whenToUse": "Chỉ phù hợp như tài liệu tham khảo khi tổ chức rất nhỏ và chưa có hạ tầng IaC."},
+    "B": {"isCorrect": true, "explanation": "Project Factory của Cloud Foundation Toolkit là module Terraform chuẩn của Google để tạo project với API được bật/tắt, IAM binding, Shared VPC, log sink... Chạy qua CI/CD giúp mọi project mới nhất quán và được review.", "whenToUse": "Khi xây landing zone hoặc cần tạo project hàng loạt theo chuẩn bảo mật; thường kết hợp với Org Policy để thực thi thêm."},
+    "C": {"isCorrect": false, "explanation": "Deployment Manager đã bị Google đưa vào lộ trình ngừng hỗ trợ, khuyến nghị chuyển sang Terraform/Infrastructure Manager; hơn nữa 'developer phải dùng' vẫn không thực thi được.", "whenToUse": "Chỉ còn gặp trong các môi trường cũ đã dùng Deployment Manager; triển khai mới nên dùng Terraform hoặc Infrastructure Manager."},
+    "D": {"isCorrect": false, "explanation": "Cloud Console không có tính năng 'Project Template' để áp cấu hình bảo mật cho project mới. Đây là tính năng bịa đặt.", "whenToUse": "Không có; để áp ràng buộc kế thừa cho project mới, hãy dùng Org Policy và IAM ở cấp folder."}
+  },
+  "coreKnowledgeVi": [
+    "**Project Factory** (Cloud Foundation Toolkit) tạo project chuẩn hoá bằng Terraform.",
+    "Kết hợp với **Org Policy** và cấu trúc folder để các ràng buộc được kế thừa tự động.",
+    "Log sink ở cấp org/folder (aggregated sink) cũng giúp thu log mọi project mới.",
+    "Deployment Manager đang ngừng hỗ trợ; dùng Terraform hoặc Infrastructure Manager."
+  ],
+  "confusingServicesVi": [
+    {"services": "Project Factory vs Org Policy", "differenceVi": "Project Factory TẠO cấu hình ban đầu cho project; Org Policy NGĂN cấu hình sai về sau trên toàn cây tài nguyên."}
+  ],
+  "examTipVi": {
+    "recognize": "Tự động tạo project chuẩn với nhiều cấu hình bảo mật → Project Factory/Terraform qua CI/CD.",
+    "eliminationKeywords": ["checklist → loại", "Project Template → không tồn tại", "Deployment Manager → lỗi thời"],
+    "traps": ["Tin tính năng Console bịa đặt"]
+  },
+  "flowDiagram": {
+    "title": "Tạo project qua Project Factory",
+    "nodes": [
+      {"id": "n1", "label": "Developer yêu cầu project", "kind": "actor"},
+      {"id": "n2", "label": "CI/CD chạy Project Factory", "kind": "service"},
+      {"id": "n3", "label": "API, IAM, log sink chuẩn", "kind": "control"},
+      {"id": "n4", "label": "Project mới an toàn", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "pull request"},
+      {"from": "n2", "to": "n3", "label": "terraform apply"},
+      {"from": "n3", "to": "n4"}
+    ]
+  },
+  "references": [
+    {"title": "Terraform on Google Cloud", "url": "https://cloud.google.com/docs/terraform"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

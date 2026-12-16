@@ -1,0 +1,138 @@
+{
+  "id": "M06-Q06",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty có 200 project GCP. Họ muốn bắt buộc mọi project phải có ít nhất một owner là thành viên domain doanh nghiệp (@company.com), ngăn việc project chỉ được sở hữu bởi các tài khoản Gmail cá nhân. Kiểm soát nào thực thi điều này?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn cấp quyền (bao gồm owner) cho tài khoản ngoài domain doanh nghiệp trên toàn bộ project.",
+    "constraints": [
+      "200 project – cần kiểm soát tập trung",
+      "Chặn tài khoản Gmail cá nhân"
+    ],
+    "testedKnowledge": "Domain Restricted Sharing (iam.allowedPolicyMemberDomains)."
+  },
+  "keywords": [
+    {
+      "term": "200 GCP projects",
+      "noteVi": "→ cần chính sách ở cấp org"
+    },
+    {
+      "term": "corporate domain",
+      "noteVi": "→ allowlist theo customer ID"
+    },
+    {
+      "term": "personal Gmail accounts",
+      "noteVi": "→ chặn domain ngoài"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Deny Policy chặn quyền (permission) theo principal, không có cách gọn để 'chặn mọi principal không thuộc domain' khi gán role; nó cũng không ngăn việc tạo binding cho Gmail.",
+      "whenToUse": "Dùng IAM Deny khi cần chặn chắc chắn một số permission nhạy cảm cho nhóm principal, bất kể allow policy."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Domain Restricted Sharing ở cấp org chỉ cho phép thành viên từ Cloud Identity customer ID của công ty trong IAM policy, nên không thể gán roles/owner cho Gmail trên cả 200 project.",
+      "whenToUse": "Kiểm soát nền tảng cho mọi tổ chức muốn ngăn chia sẻ tài nguyên ra ngoài domain; có thể thêm ngoại lệ ở project cụ thể."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Function phản ứng sau khi binding đã tồn tại (detective, có độ trễ) và phải tự xây/duy trì, kém hơn kiểm soát preventive có sẵn.",
+      "whenToUse": "Mẫu remediation tự động hữu ích cho các quy tắc không có org policy tương ứng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Advanced Protection Program tăng bảo vệ đăng nhập cho tài khoản rủi ro cao, không giới hạn ai có thể được gán quyền owner.",
+      "whenToUse": "Bật APP cho super admin và tài khoản đặc quyền cao để chống phishing chiếm tài khoản."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**iam.allowedPolicyMemberDomains** dùng Cloud Identity **customer ID**, không phải tên domain.",
+    "Áp ở cấp org kế thừa xuống mọi folder/project.",
+    "Chỉ áp dụng cho binding mới; binding cũ cần rà soát riêng.",
+    "Preventive (org policy) tốt hơn detective (function remediation)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Domain Restricted Sharing vs IAM Deny",
+      "differenceVi": "DRS chặn ai có thể xuất hiện trong policy; Deny chặn permission của principal."
+    },
+    {
+      "services": "Org Policy vs Advanced Protection",
+      "differenceVi": "Org Policy kiểm soát cấu hình tài nguyên; APP bảo vệ đăng nhập tài khoản."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Chặn chia sẻ ra ngoài domain / Gmail → iam.allowedPolicyMemberDomains.",
+    "eliminationKeywords": [
+      "Cloud Function remediation → detective",
+      "Advanced Protection → bảo vệ đăng nhập"
+    ],
+    "traps": [
+      "Nghĩ DRS dùng tên domain thay vì customer ID"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Domain Restricted Sharing",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Admin gán roles/owner",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Org Policy allowedPolicyMemberDomains",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Thuộc customer ID công ty?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Binding được tạo",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối (Gmail)",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Restricting identities by domain",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/restricting-domains"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

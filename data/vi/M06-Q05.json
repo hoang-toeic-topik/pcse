@@ -1,0 +1,141 @@
+{
+  "id": "M06-Q05",
+  "subdomain": "1.3",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một service Cloud Run của công ty gọi một service Cloud Run phía sau bằng xác thực service-to-service. Service phía trước dùng service account riêng (upstream-sa@project.iam.gserviceaccount.com). Để xác thực với service phía sau, upstream SA phải tạo một OIDC ID token cho URL của service phía sau. Upstream-sa cần quyền IAM nào TRÊN CHÍNH NÓ để tạo ID token?",
+  "questionAnalysisVi": {
+    "problem": "Xác định quyền cần thiết để upstream SA lấy ID token và gọi service Cloud Run phía sau.",
+    "constraints": [
+      "Xác thực service-to-service bằng OIDC ID token",
+      "Upstream dùng SA riêng",
+      "Hỏi quyền trên chính SA"
+    ],
+    "testedKnowledge": "Xác thực Cloud Run service-to-service, roles/run.invoker và generateIdToken."
+  },
+  "keywords": [
+    {
+      "term": "service-to-service authentication",
+      "noteVi": "→ ID token + run.invoker"
+    },
+    {
+      "term": "OIDC ID token",
+      "noteVi": "→ audience là URL downstream"
+    },
+    {
+      "term": "ON ITSELF",
+      "noteVi": "→ tokenCreator self-impersonation"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Theo khoá đáp án là sai vì chỉ có run.invoker và không giải quyết việc tạo token. Thực tế trên Cloud Run, metadata server cấp ID token cho SA đang chạy mà không cần thêm quyền, nên run.invoker trên downstream thường là đủ (xem answerCheck).",
+      "whenToUse": "Đây là cấu hình phổ biến nhất trong thực tế: gán roles/run.invoker cho upstream SA trên service downstream và lấy ID token từ metadata server."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đáp án theo nguồn: tokenCreator trên chính SA cho phép gọi IAM Credentials generateIdToken, cộng run.invoker để downstream chấp nhận. Lưu ý quyền tokenCreator chỉ thật sự cần khi gọi API generateIdToken thay vì dùng metadata server.",
+      "whenToUse": "Cần khi code không lấy token từ metadata server mà gọi IAM Credentials API (ví dụ impersonate SA, chạy ngoài Cloud Run, hoặc thư viện yêu cầu API này)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "roles/iam.serviceAccountUser cho phép gắn/dùng một SA khi triển khai tài nguyên, không liên quan tới việc tạo ID token hay quyền gọi service downstream.",
+      "whenToUse": "Cần serviceAccountUser khi người triển khai muốn deploy Cloud Run service chạy dưới một SA cụ thể."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Service downstream yêu cầu xác thực sẽ từ chối nếu caller không có roles/run.invoker; token cũng phải có audience đúng — không phải 'tự động cho mọi URL'.",
+      "whenToUse": "Chỉ đúng khi service downstream cho phép unauthenticated (allUsers có run.invoker), không phù hợp cho service nội bộ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Gọi Cloud Run có xác thực: caller cần **roles/run.invoker** trên service đích.",
+    "ID token phải có **audience** là URL của service đích.",
+    "Trên Cloud Run/GCE, ID token lấy từ **metadata server** cho chính SA đang chạy.",
+    "**roles/iam.serviceAccountTokenCreator** cần khi tạo token cho SA khác hoặc qua IAM Credentials API."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "serviceAccountTokenCreator vs serviceAccountUser",
+      "differenceVi": "TokenCreator: tạo token cho SA; User: gắn SA vào tài nguyên khi deploy."
+    },
+    {
+      "services": "ID token vs access token",
+      "differenceVi": "ID token (OIDC) để gọi Cloud Run/IAP; access token để gọi Google APIs."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi Cloud Run gọi Cloud Run → luôn cần run.invoker trên service đích; xét tiếp cách lấy ID token.",
+    "eliminationKeywords": [
+      "serviceAccountUser → dùng khi deploy",
+      "no permissions → sai"
+    ],
+    "traps": [
+      "Nhầm serviceAccountUser với tokenCreator",
+      "Quên audience của ID token"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xác thực service-to-service Cloud Run",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Upstream Cloud Run (upstream-sa)",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Lấy ID token (aud=URL)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Downstream kiểm tra run.invoker",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Request được chấp nhận",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "403 Forbidden",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "Bearer token"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Authenticating service-to-service",
+      "url": "https://cloud.google.com/run/docs/authenticating/service-to-service"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": false,
+    "verificationStatus": "needs-review",
+    "noteVi": "Theo tài liệu Cloud Run, service lấy ID token từ metadata server cho chính SA đang chạy mà không cần roles/iam.serviceAccountTokenCreator trên chính nó; chỉ cần roles/run.invoker trên service downstream. Vì vậy A sát thực tế hơn, B chỉ đúng khi gọi IAM Credentials generateIdToken."
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "id": "M07-Q32",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty phát hiện bucket Cloud Storage dùng cho file tạm của Dataflow đang có thể đọc công khai do IAM policy cấp bucket bị cấu hình sai. File tạm của Dataflow có thể chứa dữ liệu xử lý trung gian, bao gồm một phần bản ghi PII. THỨ TỰ đúng của các bước khắc phục là gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định thứ tự ứng phó sự cố cho bucket bị public chứa PII.",
+    "constraints": [
+      "Dừng lộ lọt ngay",
+      "Bảo toàn bằng chứng",
+      "Đánh giá phạm vi ảnh hưởng PII",
+      "Khắc phục nguyên nhân gốc"
+    ],
+    "testedKnowledge": "Quy trình ứng phó sự cố: contain → preserve → assess → remediate."
+  },
+  "keywords": [
+    {
+      "term": "publicly readable",
+      "noteVi": "→ ưu tiên gỡ allUsers ngay"
+    },
+    {
+      "term": "partial PII records",
+      "noteVi": "→ cần quét DLP để đánh giá"
+    },
+    {
+      "term": "correct ORDER",
+      "noteVi": "→ thứ tự ứng phó sự cố"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: xoá file trước làm mất bằng chứng và không thể đánh giá PII nào đã bị lộ; vẫn tiếp tục bị lộ trong lúc xoá.",
+      "whenToUse": "Xoá dữ liệu chỉ thích hợp sau khi đã điều tra và bảo toàn bằng chứng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: gỡ binding allUsers dừng lộ lọt ngay; bật versioning bảo toàn bằng chứng; dùng Sensitive Data Protection đánh giá PII; xem audit log/usage log xem có truy cập công khai không; cuối cùng dọn dẹp và sửa cấu hình gốc.",
+      "whenToUse": "Mọi sự cố lộ dữ liệu: contain → preserve → assess → remediate."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: xoá cả bucket phá huỷ bằng chứng và không đánh giá được ai đã truy cập dữ liệu.",
+      "whenToUse": "Chỉ khi dữ liệu không cần điều tra và cần loại bỏ ngay sau khi đã chụp bằng chứng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: khách hàng có toàn quyền sửa IAM policy của bucket do mình sở hữu, không cần Google Support.",
+      "whenToUse": "Liên hệ Support khi gặp sự cố nền tảng hoặc mất quyền truy cập tổ chức."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Ưu tiên số 1: containment – gỡ quyền công khai.",
+    "Bảo toàn bằng chứng trước khi xoá (versioning, snapshot, export log).",
+    "Data Access audit logs cho truy cập ẩn danh có thể không ghi đầy đủ; usage logs/request logs bổ sung.",
+    "Dùng Sensitive Data Protection để định lượng PII bị lộ phục vụ thông báo vi phạm."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Containment vs Eradication",
+      "differenceVi": "Containment dừng lộ lọt; eradication loại bỏ nguyên nhân."
+    },
+    {
+      "services": "Audit logs vs usage logs",
+      "differenceVi": "Audit log ghi API call có danh tính; usage log ghi request truy cập bucket."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi thứ tự ứng phó → bước đầu luôn là dừng lộ lọt, không xoá bằng chứng.",
+    "eliminationKeywords": [
+      "delete first → loại",
+      "contact support → loại"
+    ],
+    "traps": [
+      "Xoá dữ liệu trước khi điều tra",
+      "Nghĩ quyền do Dataflow đặt không sửa được"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ứng phó bucket bị public",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Phát hiện bucket public",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Gỡ allUsers",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Bật versioning",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Quét DLP đánh giá PII",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Xem audit log",
+        "kind": "service"
+      },
+      {
+        "id": "n6",
+        "label": "Dọn dẹp + sửa nguyên nhân",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Object Versioning",
+      "url": "https://cloud.google.com/storage/docs/object-versioning"
+    },
+    {
+      "title": "Sensitive Data Protection overview",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

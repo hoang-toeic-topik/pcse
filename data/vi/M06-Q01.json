@@ -1,0 +1,139 @@
+{
+  "id": "M06-Q01",
+  "subdomain": "1.3",
+  "topic": "SSO, SAML & Workforce Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang di chuyển từ on-premises lên GCP. PKI hiện tại của họ cấp chứng chỉ client X.509 cho toàn bộ nhân viên. Họ muốn các dịch vụ GCP xác thực nhân viên bằng chính các chứng chỉ này — mà không cần tài khoản Google hay cấp thêm thông tin xác thực. Tính năng GCP nào cho phép xác thực dựa trên chứng chỉ tới các API của GCP?",
+  "questionAnalysisVi": {
+    "problem": "Cho phép nhân viên dùng chứng chỉ X.509 sẵn có để truy cập GCP mà không tạo tài khoản Google.",
+    "constraints": [
+      "Dùng lại PKI hiện có",
+      "KHÔNG cần tài khoản Google",
+      "KHÔNG cấp thêm credential"
+    ],
+    "testedKnowledge": "Workforce Identity Federation với IdP bên ngoài (SAML/OIDC) thực hiện xác thực bằng chứng chỉ."
+  },
+  "keywords": [
+    {
+      "term": "existing certificates",
+      "noteVi": "→ IdP on-prem xác thực cert"
+    },
+    {
+      "term": "without requiring Google accounts",
+      "noteVi": "→ Workforce Identity Federation"
+    },
+    {
+      "term": "authenticate employees",
+      "noteVi": "→ danh tính workforce, không phải workload"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Identity yêu cầu tài khoản Google/Cloud Identity và không dùng chứng chỉ X.509 như yếu tố thứ hai theo cách này; vi phạm ràng buộc không cần tài khoản Google.",
+      "whenToUse": "Dùng Cloud Identity với 2SV (security key) khi chấp nhận tạo tài khoản quản lý cho nhân viên."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "CAS cấp chứng chỉ mới, thay thế PKI hiện có — đi ngược yêu cầu dùng lại chứng chỉ sẵn có và không tự cung cấp cơ chế xác thực tới API GCP.",
+      "whenToUse": "Dùng Certificate Authority Service khi cần xây dựng PKI managed mới, ví dụ cấp chứng chỉ cho thiết bị hoặc mTLS nội bộ."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng: IdP on-prem (AD FS, Okta...) xác thực nhân viên bằng chứng chỉ client, phát hành SAML assertion; Workforce Identity Federation đổi assertion thành token GCP, không cần tài khoản Google.",
+      "whenToUse": "Phù hợp khi doanh nghiệp đã có IdP/PKI và muốn federation không đồng bộ người dùng vào Cloud Identity."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud KMS quản lý khoá mã hoá/ký, không lưu chứng chỉ nhân viên làm credential đăng nhập và không xác thực người dùng tới API.",
+      "whenToUse": "Dùng Cloud KMS (asymmetric keys) khi cần ký số hoặc lưu khoá riêng cho ứng dụng ký dữ liệu."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Workforce Identity Federation** cho phép người dùng từ IdP ngoài (SAML 2.0/OIDC) truy cập GCP không cần tài khoản Google.",
+    "IdP chịu trách nhiệm phương thức xác thực (password, MFA, chứng chỉ); GCP tin assertion.",
+    "Attribute mapping và attribute condition kiểm soát ai được vào pool.",
+    "Workload Identity Federation dành cho workload, Workforce dành cho con người."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Workforce vs Workload Identity Federation",
+      "differenceVi": "Workforce: nhân viên/người dùng; Workload: ứng dụng, CI/CD, VM ngoài GCP."
+    },
+    {
+      "services": "CAS vs PKI hiện có",
+      "differenceVi": "CAS tạo CA mới do Google quản lý; không cần nếu đã có PKI và chỉ muốn federation."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói 'without Google accounts' + IdP/SAML/chứng chỉ sẵn có → Workforce Identity Federation.",
+    "eliminationKeywords": [
+      "issue new certificates → loại",
+      "Cloud KMS → không phải xác thực người dùng"
+    ],
+    "traps": [
+      "Nghĩ phải dùng CAS khi thấy chữ 'certificate'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xác thực chứng chỉ qua Workforce Identity Federation",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Nhân viên + chứng chỉ X.509",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IdP on-prem (cert auth)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "SAML assertion",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Workforce Identity pool",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Token truy cập GCP",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "mTLS"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "STS"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workforce Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workforce-identity-federation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "id": "M06-Q25",
+  "subdomain": "1.4",
+  "topic": "Access Context Manager & Context-Aware Access",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang xây dựng kiến trúc zero-trust cho workload trên GCP. Họ muốn xác minh không chỉ danh tính NGƯỜI DÙNG mà cả TRẠNG THÁI THIẾT BỊ (device posture) trước khi cho phép truy cập các ứng dụng nội bộ nhạy cảm qua IAP. BeyondCorp Enterprise / Context-Aware Access có thể đánh giá những tín hiệu trạng thái thiết bị nào cho người dùng desktop?",
+  "questionAnalysisVi": {
+    "problem": "Xác định các tín hiệu thiết bị mà Context-Aware Access có thể dùng cho thiết bị desktop khi truy cập ứng dụng qua IAP.",
+    "constraints": ["Người dùng desktop", "Ứng dụng tuỳ chỉnh được bảo vệ bởi IAP", "Kiểm tra cả user và device"],
+    "testedKnowledge": "Endpoint Verification, device attributes trong access level của Access Context Manager và tích hợp với IAP."
+  },
+  "keywords": [
+    {"term": "DEVICE POSTURE", "noteVi": "→ Endpoint Verification thu thập trạng thái thiết bị"},
+    {"term": "via IAP", "noteVi": "→ access level gắn vào IAP cho app tuỳ chỉnh"},
+    {"term": "desktop users", "noteVi": "→ loại đáp án nói chỉ hỗ trợ mobile"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Endpoint Verification hỗ trợ desktop (Chrome extension và helper cho Windows, macOS, Linux, ChromeOS), nên khẳng định chỉ đánh giá được iOS/Android là sai.", "whenToUse": "Không đúng; với mobile thì dữ liệu thiết bị đến từ Google endpoint management, còn desktop dùng Endpoint Verification."},
+    "B": {"isCorrect": true, "explanation": "Endpoint Verification thu thập phiên bản OS, khoá màn hình, mã hoá ổ đĩa, thiết bị thuộc công ty, chứng chỉ thiết bị... Các tín hiệu này đưa vào access level, rồi IAP áp access level đó để chặn thiết bị không tuân thủ.", "whenToUse": "Xây dựng zero-trust cho ứng dụng nội bộ, yêu cầu thiết bị đạt chuẩn bảo mật trước khi truy cập."},
+    "C": {"isCorrect": false, "explanation": "Ngoài IP và vị trí, access level còn hỗ trợ device policy (OS, encryption, screen lock, company-owned) mà không bắt buộc MDM bên thứ ba.", "whenToUse": "Tích hợp MDM bên thứ ba (qua partner integrations) khi tổ chức đã chuẩn hoá trên một giải pháp như Intune hoặc CrowdStrike."},
+    "D": {"isCorrect": false, "explanation": "Access level có device policy có thể gắn vào tài nguyên IAP (ứng dụng App Engine, Compute Engine, GKE, on-prem), không chỉ dành cho Google Workspace.", "whenToUse": "Context-Aware Access cho Workspace là trường hợp riêng; ở đây câu hỏi về app tuỳ chỉnh qua IAP."}
+  },
+  "coreKnowledgeVi": [
+    "**Endpoint Verification** thu thập thông tin thiết bị desktop và gửi lên quản lý thiết bị của Google.",
+    "**Access level** (Access Context Manager) có thể yêu cầu device policy: OS version tối thiểu, encryption, screen lock, company-owned, admin approved.",
+    "**IAP** dùng access level để quyết định truy cập theo ngữ cảnh cho app web và TCP forwarding.",
+    "BeyondCorp Enterprise nay được đổi tên thành **Chrome Enterprise Premium**."
+  ],
+  "confusingServicesVi": [
+    {"services": "IAP vs Access Context Manager", "differenceVi": "ACM định nghĩa điều kiện (access level); IAP là điểm thực thi trước ứng dụng sử dụng các điều kiện đó."}
+  ],
+  "examTipVi": {
+    "recognize": "Zero trust + device posture + IAP.",
+    "eliminationKeywords": ["only mobile → loại", "only Workspace apps → loại", "requires third-party MDM → loại"],
+    "traps": ["Nghĩ rằng cần MDM bên thứ ba mới có tín hiệu thiết bị."]
+  },
+  "flowDiagram": {
+    "title": "Truy cập theo ngữ cảnh qua IAP",
+    "nodes": [
+      {"id": "n1", "label": "Người dùng desktop", "kind": "actor"},
+      {"id": "n2", "label": "Endpoint Verification", "kind": "service"},
+      {"id": "n3", "label": "Access level (device policy)", "kind": "control"},
+      {"id": "n4", "label": "IAP: thiết bị đạt chuẩn?", "kind": "decision"},
+      {"id": "n5", "label": "Truy cập app nội bộ", "kind": "result"},
+      {"id": "n6", "label": "Bị từ chối", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "Tín hiệu thiết bị"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Có"},
+      {"from": "n4", "to": "n6", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Identity-Aware Proxy overview", "url": "https://cloud.google.com/iap/docs/concepts-overview"},
+    {"title": "Access Context Manager overview", "url": "https://cloud.google.com/access-context-manager/docs/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "outdated", "noteVi": "Đáp án B vẫn đúng về nội dung, nhưng tên BeyondCorp Enterprise đã được đổi thành Chrome Enterprise Premium; đề thi mới có thể dùng tên mới."}
+}

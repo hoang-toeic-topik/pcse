@@ -1,0 +1,134 @@
+{
+  "id": "M08-Q12",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một service account (reporting-sa@) có roles/bigquery.dataViewer ở cấp tổ chức, có thể đọc TẤT CẢ dataset BigQuery trong cả 150 project. Nhóm muốn thu hẹp lại chỉ còn những dataset mà SA thực sự truy vấn. Công cụ nào xác định các dataset BigQuery cụ thể mà SA đã truy cập trong 90 ngày qua?",
+  "questionAnalysisVi": {
+    "problem": "Cần biết chính xác dataset nào SA đã truy cập để thu hẹp quyền.",
+    "constraints": [
+      "Quyền hiện ở cấp tổ chức trên 150 project",
+      "Cần dữ liệu truy cập thực tế 90 ngày theo dataset"
+    ],
+    "testedKnowledge": "INFORMATION_SCHEMA.JOBS_BY_ORGANIZATION và trường referenced_tables của BigQuery."
+  },
+  "keywords": [
+    {
+      "term": "which specific BigQuery datasets",
+      "noteVi": "→ cần dữ liệu cấp tài nguyên, không chỉ permission"
+    },
+    {
+      "term": "last 90 days",
+      "noteVi": "→ dữ liệu job lịch sử"
+    },
+    {
+      "term": "roles/bigquery.dataViewer at the organization level",
+      "noteVi": "→ quyền quá rộng cần thu hẹp"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Asset Inventory cho biết SA CÓ quyền ở đâu (binding), không cho biết SA đã THỰC SỰ truy cập dataset nào.",
+      "whenToUse": "Dùng để kiểm kê binding hiện tại, hoặc Policy Analyzer để trả lời 'ai có quyền gì trên tài nguyên nào'."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Role Recommender đề xuất dựa trên PERMISSION đã dùng, không liệt kê từng dataset được truy cập; nó không chỉ ra dataset cụ thể như yêu cầu.",
+      "whenToUse": "Dùng khi muốn thay role rộng bằng role nhỏ hơn dựa trên tập permission thực dùng."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "JOBS_BY_ORGANIZATION ghi lại mọi job trong tổ chức kèm user_email và referenced_tables (project, dataset, table). Lọc theo SA và 180 ngày lưu giữ (đủ 90 ngày) cho danh sách chính xác dataset đã truy cập.",
+      "whenToUse": "Dùng để phân tích truy cập BigQuery theo dataset/table trước khi thu hẹp quyền xuống cấp dataset."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Monitoring không phải công cụ phù hợp để trích xuất danh sách dataset từ log; và Data Access log có thể không đầy đủ nếu thiếu cấu hình.",
+      "whenToUse": "Dùng log-based metric để cảnh báo khi có truy cập bất thường theo thời gian thực."
+    }
+  },
+  "coreKnowledgeVi": [
+    "INFORMATION_SCHEMA.JOBS_* lưu lịch sử job 180 ngày.",
+    "referenced_tables cho biết bảng/dataset được truy vấn.",
+    "Role Recommender dựa trên permission, Asset Inventory dựa trên binding.",
+    "Thu hẹp quyền xuống cấp dataset thay vì org."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "JOBS_BY_ORGANIZATION vs Role Recommender",
+      "differenceVi": "JOBS cho biết tài nguyên cụ thể đã truy cập; Recommender cho biết permission đã dùng."
+    },
+    {
+      "services": "Asset Inventory vs truy cập thực tế",
+      "differenceVi": "Asset Inventory = quyền được cấp; logs/JOBS = quyền được sử dụng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Tài nguyên cụ thể đã truy cập' trong BigQuery → INFORMATION_SCHEMA.JOBS.",
+    "eliminationKeywords": [
+      "Asset Inventory → chỉ binding",
+      "Recommender → chỉ permission"
+    ],
+    "traps": [
+      "Chọn Recommender vì nghe giống 'least privilege'",
+      "Nhầm quyền được cấp với quyền được dùng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Thu hẹp quyền BigQuery dựa trên dữ liệu",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "reporting-sa chạy job",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "INFORMATION_SCHEMA.JOBS_BY_ORGANIZATION",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Danh sách dataset đã truy cập",
+        "kind": "result"
+      },
+      {
+        "id": "n4",
+        "label": "Cấp dataViewer cấp dataset",
+        "kind": "control"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "Ghi job"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "Truy vấn 90 ngày"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "JOBS view",
+      "url": "https://cloud.google.com/bigquery/docs/information-schema-jobs"
+    },
+    {
+      "title": "Role recommendations",
+      "url": "https://cloud.google.com/policy-intelligence/docs/role-recommendations-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

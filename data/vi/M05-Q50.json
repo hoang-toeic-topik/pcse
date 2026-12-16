@@ -1,0 +1,148 @@
+{
+  "id": "M05-Q50",
+  "subdomain": "5.1",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chịu sự điều chỉnh của GDPR Điều 32, yêu cầu triển khai 'các biện pháp kỹ thuật và tổ chức phù hợp' để bảo mật việc xử lý dữ liệu cá nhân, bao gồm pseudonymisation, mã hoá và đảm bảo tính bảo mật, toàn vẹn, khả dụng và khả năng phục hồi liên tục. Kiến trúc GCP của họ lưu dữ liệu cá nhân EU trong Cloud SQL (PostgreSQL). Tổ hợp kiểm soát kỹ thuật GCP nào thể hiện tốt nhất việc tuân thủ GDPR Điều 32?",
+  "questionAnalysisVi": {
+    "problem": "Chọn tổ hợp kiểm soát ánh xạ đủ các yêu cầu của GDPR Điều 32 cho Cloud SQL.",
+    "constraints": [
+      "Pseudonymisation",
+      "Mã hoá",
+      "Confidentiality, integrity, availability, resilience"
+    ],
+    "testedKnowledge": "Ánh xạ yêu cầu tuân thủ sang kiểm soát GCP: Sensitive Data Protection, CMEK, Cloud SQL HA, Audit Logs, Bucket Lock."
+  },
+  "keywords": [
+    {
+      "term": "pseudonymisation",
+      "noteVi": "→ Sensitive Data Protection de-identification"
+    },
+    {
+      "term": "encryption",
+      "noteVi": "→ CMEK"
+    },
+    {
+      "term": "availability, and resilience",
+      "noteVi": "→ Cloud SQL HA"
+    },
+    {
+      "term": "integrity",
+      "noteVi": "→ audit log + WORM"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Mã hoá mặc định và HTTPS chỉ đáp ứng một phần (encryption); thiếu pseudonymisation, HA/resilience và giám sát truy cập.",
+      "whenToUse": "Đủ cho dữ liệu ít nhạy cảm khi không có yêu cầu pháp lý cụ thể ngoài mã hoá cơ bản."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: mỗi thành phần ánh xạ một yêu cầu — DLP pseudonymisation, CMEK (encryption), HA failover (availability/resilience), Data Access logs (confidentiality) và log trong bucket WORM (integrity). Đây là phương án bao phủ đầy đủ nhất.",
+      "whenToUse": "Mẫu tham khảo khi cần chứng minh tuân thủ GDPR/HIPAA: ánh xạ từng điều khoản sang một kiểm soát kỹ thuật cụ thể."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls và Cloud Armor hữu ích nhưng không cung cấp pseudonymisation, mã hoá do khách hàng kiểm soát hay khả năng phục hồi; Cloud Armor cũng không bảo vệ toàn vẹn dữ liệu trong DB.",
+      "whenToUse": "Dùng tổ hợp này khi trọng tâm là chống exfiltration qua API và bảo vệ ứng dụng web công khai."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Read replica đa vùng và Query Insights hỗ trợ khả dụng/giám sát hiệu năng, nhưng thiếu pseudonymisation và mã hoá; read replica cũng không phải cơ chế HA failover chính.",
+      "whenToUse": "Dùng cross-region read replica cho mở rộng đọc và DR; Query Insights để tối ưu truy vấn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "GDPR Art. 32 nêu rõ: pseudonymisation, encryption, CIA + resilience, khả năng khôi phục, kiểm tra định kỳ.",
+    "**Sensitive Data Protection** (trước đây Cloud DLP) hỗ trợ de-identification: tokenization, format-preserving encryption.",
+    "Cloud SQL **HA** dùng standby ở zone khác với failover tự động.",
+    "Log trong bucket có **Bucket Lock** chứng minh tính toàn vẹn audit."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Pseudonymisation vs anonymisation",
+      "differenceVi": "Pseudonymisation có thể đảo ngược với khoá; anonymisation không thể."
+    },
+    {
+      "services": "Cloud SQL HA vs read replica",
+      "differenceVi": "HA: failover tự động trong region; read replica: mở rộng đọc/DR, promote thủ công."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi liệt kê nhiều yêu cầu tuân thủ → chọn đáp án ánh xạ MỌI yêu cầu.",
+    "eliminationKeywords": [
+      "chỉ default encryption → thiếu",
+      "WAF → không liên quan pseudonymisation"
+    ],
+    "traps": [
+      "Chọn đáp án 'đúng một phần'",
+      "Nhầm read replica là HA"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ánh xạ GDPR Điều 32 cho Cloud SQL",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Dữ liệu cá nhân EU",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "SDP pseudonymisation",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud SQL + CMEK + HA",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Data Access logs",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Bucket WORM",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "lưu"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "sink"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Sensitive Data Protection de-identification",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data"
+    },
+    {
+      "title": "Cloud SQL high availability",
+      "url": "https://cloud.google.com/sql/docs/postgres/high-availability"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B vẫn đúng, nhưng Cloud DLP nay đã được đổi tên thành Sensitive Data Protection (DLP API vẫn tồn tại bên trong). Khi ôn thi hãy dùng tên mới."
+  }
+}

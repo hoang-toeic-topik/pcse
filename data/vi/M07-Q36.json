@@ -1,0 +1,143 @@
+{
+  "id": "M07-Q36",
+  "subdomain": "4.1",
+  "topic": "Image hardening, VM Manager & patching",
+  "difficulty": "hard",
+  "questionTranslationVi": "Tổ chức GCP của một công ty có 300 VM GCE trên 50 project. Đội bảo mật muốn đảm bảo TẤT CẢ VM đều chạy Ops Agent của Cloud Logging VÀ agent luôn được cập nhật. Họ muốn phát hiện VM thiếu agent hoặc chạy phiên bản cũ mà không cần SSH vào từng VM. Dịch vụ GCP nào cung cấp khả năng thấy trạng thái cài đặt và phiên bản agent ở quy mô lớn?",
+  "questionAnalysisVi": {
+    "problem": "Thu thập thông tin package (Ops Agent) và phiên bản trên toàn bộ VM mà không SSH.",
+    "constraints": [
+      "300 VM, 50 project",
+      "Không SSH",
+      "Phát hiện thiếu agent hoặc phiên bản cũ"
+    ],
+    "testedKnowledge": "VM Manager OS inventory và OS policies."
+  },
+  "keywords": [
+    {
+      "term": "without SSHing",
+      "noteVi": "→ cần agent inventory tự động"
+    },
+    {
+      "term": "installation status and version visibility",
+      "noteVi": "→ OS Inventory"
+    },
+    {
+      "term": "at scale",
+      "noteVi": "→ VM Manager"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: tự viết startup script gửi metric khó duy trì, không chạy lại định kỳ và không bao quát VM đã tồn tại.",
+      "whenToUse": "Custom metric phù hợp để theo dõi số liệu ứng dụng, không phải inventory package."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: VM Manager OS inventory thu danh sách package đã cài (gồm `google-cloud-ops-agent` và phiên bản) từ mọi VM chạy OS Config agent, truy vấn qua OS Config API/Cloud Asset Inventory; OS policies còn có thể tự cài/cập nhật agent.",
+      "whenToUse": "Khi cần quản lý inventory, patch, cấu hình OS cho đội VM lớn."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Security Health Analytics không có detector chuẩn kiểm tra Ops Agent và phiên bản.",
+      "whenToUse": "Dùng SHA để phát hiện cấu hình sai của tài nguyên (firewall mở, bucket public)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: thiếu log không chứng minh thiếu agent (có thể do VM tắt hoặc không có log), và không cho biết phiên bản.",
+      "whenToUse": "Phù hợp như cảnh báo heartbeat bổ sung."
+    }
+  },
+  "coreKnowledgeVi": [
+    "VM Manager gồm OS inventory, Patch management, OS policies.",
+    "OS Config agent cài sẵn trên nhiều image public.",
+    "Inventory có thể truy vấn qua Cloud Asset Inventory toàn tổ chức.",
+    "OS policies có thể đảm bảo Ops Agent được cài và cập nhật."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VM Manager vs Security Health Analytics",
+      "differenceVi": "VM Manager quản lý bên trong OS; SHA đánh giá cấu hình tài nguyên cloud."
+    },
+    {
+      "services": "OS inventory vs Cloud Monitoring",
+      "differenceVi": "Inventory liệt kê package; Monitoring đo số liệu vận hành."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Inventory package/phiên bản trên nhiều VM không SSH → VM Manager.",
+    "eliminationKeywords": [
+      "custom metric → loại",
+      "SHA → loại"
+    ],
+    "traps": [
+      "Nghĩ SCC biết package trong VM",
+      "Dựa vào log để suy ra agent"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Inventory Ops Agent bằng VM Manager",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "300 VM GCE",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "OS Config agent",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "VM Manager OS inventory",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Asset Inventory query",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Danh sách VM thiếu/cũ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "báo cáo package"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "VM Manager overview",
+      "url": "https://cloud.google.com/compute/docs/vm-manager"
+    },
+    {
+      "title": "OS inventory management",
+      "url": "https://cloud.google.com/compute/docs/instances/os-inventory-management"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "id": "M08-Q08",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty yêu cầu: service account production trên GCP KHÔNG BAO GIỜ được có user-managed key (file JSON key). Họ muốn một kiểm soát PHÒNG NGỪA chặn tạo key, một kiểm soát PHÁT HIỆN xác định các key đang tồn tại, và tự động xóa trong vòng 5 phút nếu một key bằng cách nào đó được tạo. Kết hợp nào đáp ứng cả ba?",
+  "questionAnalysisVi": {
+    "problem": "Cần bộ ba kiểm soát phòng ngừa, phát hiện và tự động khắc phục cho SA key trong production.",
+    "constraints": [
+      "Phòng ngừa tạo key",
+      "Phát hiện key đang tồn tại",
+      "Tự động xóa trong 5 phút"
+    ],
+    "testedKnowledge": "Org Policy iam.disableServiceAccountKeyCreation, Cloud Asset Inventory export và real-time feed."
+  },
+  "keywords": [
+    {
+      "term": "NEVER have user-managed keys",
+      "noteVi": "→ Org Policy chặn tạo key"
+    },
+    {
+      "term": "PREVENTIVE",
+      "noteVi": "→ Org Policy"
+    },
+    {
+      "term": "DETECTIVE",
+      "noteVi": "→ Cloud Asset Inventory"
+    },
+    {
+      "term": "automatic deletion within 5 minutes",
+      "noteVi": "→ real-time feed + Pub/Sub + Function"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Org Policy chặn tạo key tại API cho mọi project trong folder prod; Cloud Asset Inventory liệt kê các ServiceAccountKey đang tồn tại (kể cả key tạo trước khi bật policy); real-time feed đẩy sự kiện tạo key sang Pub/Sub để Cloud Function xóa ngay, đáp ứng mốc 5 phút.",
+      "whenToUse": "Mẫu chuẩn phòng ngừa-phát hiện-khắc phục cho cấu hình tài nguyên nhạy cảm."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Job chạy mỗi 5 phút xóa TẤT CẢ SA key là quá thô bạo và không phải phát hiện; 'key-existence metric' cũng không phải metric có sẵn.",
+      "whenToUse": "Deny policy cho iam.serviceAccountKeys.create có thể là lớp bổ sung, nhưng phần phát hiện/khắc phục cần cơ chế hướng sự kiện."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Gỡ role khỏi người dùng không chặn được principal khác có quyền; audit thủ công hàng tuần và ticket không đáp ứng 5 phút.",
+      "whenToUse": "Chỉ phù hợp làm biện pháp vệ sinh quyền bổ sung."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor bảo vệ load balancer của khách hàng, không thể chặn lời gọi tới Google API như IAM.",
+      "whenToUse": "SCC SHA phù hợp để phát hiện SA key, nhưng phần phòng ngừa phải là Org Policy."
+    }
+  },
+  "coreKnowledgeVi": [
+    "iam.disableServiceAccountKeyCreation (nay có thêm managed constraint iam.managed.disableServiceAccountKeyCreation).",
+    "Org Policy không xóa key đã tồn tại → cần phát hiện riêng.",
+    "Cloud Asset Inventory feed gửi thay đổi gần thời gian thực tới Pub/Sub.",
+    "Ưu tiên Workload Identity / impersonation thay cho key."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs IAM Deny",
+      "differenceVi": "Org Policy chặn hành động cho mọi principal trong phạm vi; Deny chặn theo principal và permission."
+    },
+    {
+      "services": "Asset export vs real-time feed",
+      "differenceVi": "Export là ảnh chụp định kỳ; feed thông báo từng thay đổi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi preventive/detective/reactive → map Org Policy / Asset Inventory hoặc SCC / feed + automation.",
+    "eliminationKeywords": [
+      "Cloud Armor → không bảo vệ Google API",
+      "manual weekly → quá chậm"
+    ],
+    "traps": [
+      "Nghĩ Org Policy xóa luôn key cũ",
+      "Chọn cron xóa tất cả key"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm soát SA key ba lớp",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người tạo key",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Org Policy chặn tạo key",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Asset Inventory feed",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Pub/Sub + Cloud Function",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Key bị xóa trong vài giây",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "Bị chặn"
+      },
+      {
+        "from": "n1",
+        "to": "n3",
+        "label": "Nếu lọt"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Restricting service account usage",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/restricting-service-accounts"
+    },
+    {
+      "title": "Monitoring asset changes",
+      "url": "https://cloud.google.com/asset-inventory/docs/monitoring-asset-changes"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

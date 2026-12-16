@@ -1,0 +1,58 @@
+{
+  "id": "M06-Q23",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một pentester báo cáo rằng WAF Cloud Armor của công ty có thể bị vượt qua bằng cách mã hoá payload ở các dạng chuẩn hoá Unicode (mã hoá '<script>' thành dạng tương đương sau chuẩn hoá Unicode). Cấu hình Cloud Armor nào ngăn được kiểu bypass này?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn kẻ tấn công né WAF bằng cách biến đổi encoding của payload.",
+    "constraints": ["Payload được mã hoá theo các dạng Unicode khác nhau", "Giải pháp phải nằm trong cấu hình Cloud Armor"],
+    "testedKnowledge": "Nguyên tắc chuẩn hoá (normalization) request trước khi đánh giá rule WAF, thay vì viết regex cho mọi biến thể."
+  },
+  "keywords": [
+    {"term": "bypassed", "noteVi": "→ vấn đề né tránh (evasion) rule WAF"},
+    {"term": "Unicode normalization forms", "noteVi": "→ cần chuẩn hoá trước khi so khớp"},
+    {"term": "prevents this bypass", "noteVi": "→ giải pháp tổng quát, không vá từng trường hợp"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "Theo đáp án nguồn, bật bước tiền xử lý chuẩn hoá request để mọi biến thể Unicode được đưa về một dạng chuẩn trước khi rule WAF đánh giá, nên payload mã hoá khác nhau vẫn bị phát hiện. Đây là cách xử lý tận gốc kiểu evasion này.", "whenToUse": "Khi pentest cho thấy WAF bị bypass bằng các biến thể encoding; chuẩn hoá đầu vào là phòng thủ tổng quát."},
+    "B": {"isCorrect": false, "explanation": "Viết regex cho mọi biến thể Unicode là không khả thi, dễ sót và khó bảo trì; kẻ tấn công luôn tìm được biến thể mới.", "whenToUse": "Custom rule phù hợp để chặn một chữ ký cụ thể, đã biết rõ (ví dụ một path hoặc header khai thác cụ thể)."},
+    "C": {"isCorrect": false, "explanation": "Paranoia level cao có thêm rule chống evasion nhưng tăng mạnh false positive và vẫn không đảm bảo bao phủ mọi dạng chuẩn hoá Unicode; đây là giải pháp gián tiếp.", "whenToUse": "Tăng sensitivity của preconfigured WAF rules khi ứng dụng có rủi ro cao và chấp nhận tinh chỉnh false positive."},
+    "D": {"isCorrect": false, "explanation": "JSON parsing giúp WAF phân tích đúng cấu trúc body JSON (tránh false positive), không thực hiện chuẩn hoá Unicode cho toàn bộ request.", "whenToUse": "Bật JSON parsing khi API nhận body application/json và preconfigured rules gây false positive do không hiểu cấu trúc JSON."}
+  },
+  "coreKnowledgeVi": [
+    "Phòng chống evasion: **chuẩn hoá/giải mã** đầu vào trước khi so khớp chữ ký.",
+    "Preconfigured WAF rules của Cloud Armor dựa trên **OWASP CRS**, có các mức sensitivity (paranoia level).",
+    "**JSON parsing** và custom rule language (CEL) là các tính năng cấu hình khác của security policy.",
+    "WAF chỉ là một lớp; vẫn cần mã hoá output/validation trong ứng dụng."
+  ],
+  "confusingServicesVi": [
+    {"services": "Normalization vs Paranoia level", "differenceVi": "Normalization đưa đầu vào về dạng chuẩn; paranoia level quyết định mức độ chặt của bộ rule, đánh đổi với false positive."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói WAF bị vượt qua bằng encoding/obfuscation.",
+    "eliminationKeywords": ["regex matching all possible encodings → không khả thi", "JSON parsing → mục đích khác"],
+    "traps": ["Chọn paranoia level 4 vì nghe 'mạnh nhất' mà bỏ qua false positive."]
+  },
+  "flowDiagram": {
+    "title": "Chuẩn hoá trước khi đánh giá WAF",
+    "nodes": [
+      {"id": "n1", "label": "Request payload Unicode", "kind": "threat"},
+      {"id": "n2", "label": "Bước chuẩn hoá request", "kind": "control"},
+      {"id": "n3", "label": "WAF rule khớp XSS?", "kind": "decision"},
+      {"id": "n4", "label": "Chặn (403)", "kind": "result"},
+      {"id": "n5", "label": "Chuyển tới backend", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "Dạng chuẩn"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Cloud Armor preconfigured WAF rules", "url": "https://cloud.google.com/armor/docs/waf-rules"},
+    {"title": "Cloud Armor overview", "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "needs-review", "noteVi": "Không chắc Cloud Armor có một tuỳ chọn tên 'Unicode normalization pre-processing' riêng trong security policy; các preconfigured WAF rules (OWASP CRS) vốn đã có transformation giải mã/chuẩn hoá. A vẫn đúng về nguyên tắc nhưng tên tính năng cần đối chiếu tài liệu."}
+}

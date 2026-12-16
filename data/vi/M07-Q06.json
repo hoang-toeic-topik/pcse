@@ -1,0 +1,62 @@
+{
+  "id": "M07-Q06",
+  "subdomain": "1.1",
+  "topic": "Cloud Identity & Directory Sync",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Google Workspace và GCP. Một quản trị viên Workspace muốn giới hạn những ứng dụng OAuth bên thứ ba nào được nhân viên cấp quyền truy cập dữ liệu Google Workspace và GCP. Gần đây một nhân viên đã cấp cho một ứng dụng bên thứ ba đáng ngờ quyền truy cập Google Drive và các GCP project của họ qua OAuth. Google Workspace xử lý vấn đề này ở cấp quản trị như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần kiểm soát tập trung việc nhân viên cấp quyền OAuth cho ứng dụng bên thứ ba.",
+    "constraints": ["Kiểm soát ở cấp admin", "Áp dụng cho cả dữ liệu Workspace và GCP", "Chặn ứng dụng chưa được phê duyệt"],
+    "testedKnowledge": "API access controls (third-party app access) trong Google Admin console."
+  },
+  "keywords": [
+    {"term": "third-party OAuth applications", "noteVi": "→ API controls trong Admin console"},
+    {"term": "at the admin level", "noteVi": "→ chính sách toàn tổ chức, không xử lý từng token"},
+    {"term": "suspicious third-party app", "noteVi": "→ chặn bằng allowlist ứng dụng tin cậy"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Advanced Protection Program hạn chế nhiều ứng dụng bên thứ ba và tăng cường bảo vệ tài khoản, nhưng không phải cơ chế allowlist ứng dụng OAuth cấp admin cho mọi người dùng như đề mô tả.", "whenToUse": "Phù hợp cho tài khoản rủi ro cao (super admin, lãnh đạo) cần bảo vệ mạnh chống phishing."},
+    "B": {"isCorrect": true, "explanation": "Trong Admin console > Security > API controls, admin quản lý quyền truy cập ứng dụng bên thứ ba: đánh dấu app Trusted/Limited/Blocked và hạn chế các dịch vụ Google (kể cả scope Google Cloud) mà app chưa được tin cậy có thể yêu cầu. App không được phép sẽ bị chặn khi người dùng cấp quyền.", "whenToUse": "Dùng khi muốn kiểm soát tập trung các app OAuth mà người dùng được phép cấp quyền."},
+    "C": {"isCorrect": false, "explanation": "Thu hồi token của một app chỉ xử lý sự việc đã xảy ra, không ngăn app khác; Cloud Audit Logs cũng không phải nơi thu hồi token OAuth.", "whenToUse": "Thu hồi token (qua Admin console hoặc Admin SDK) là bước ứng phó sự cố, sau đó cần chặn app bằng API controls."},
+    "D": {"isCorrect": false, "explanation": "VPC Service Controls bảo vệ API Google Cloud theo perimeter, không kiểm soát việc người dùng cấp quyền OAuth và không áp dụng cho Google Drive.", "whenToUse": "Dùng để ngăn rò rỉ dữ liệu từ dịch vụ như Cloud Storage, BigQuery ra ngoài perimeter."}
+  },
+  "coreKnowledgeVi": [
+    "Admin console > Security > Access and data control > **API controls** quản lý app bên thứ ba.",
+    "Trạng thái app: Trusted, Limited, Blocked; có thể hạn chế theo dịch vụ Google.",
+    "Có thể chặn ứng dụng chưa được cấu hình truy cập các dịch vụ nhạy cảm, bao gồm Google Cloud Platform.",
+    "Google Cloud session control và reauthentication bổ sung cho bảo vệ OAuth."
+  ],
+  "confusingServicesVi": [
+    {"services": "API controls vs VPC Service Controls", "differenceVi": "API controls kiểm soát app OAuth người dùng ủy quyền; VPC-SC kiểm soát luồng dữ liệu qua API GCP theo perimeter."},
+    {"services": "API controls vs Advanced Protection", "differenceVi": "API controls là chính sách app toàn tổ chức; Advanced Protection là gói bảo vệ tài khoản cho người dùng rủi ro cao."}
+  ],
+  "examTipVi": {
+    "recognize": "Ứng dụng OAuth bên thứ ba + kiểm soát cấp admin → API controls trong Admin console.",
+    "eliminationKeywords": ["VPC Service Controls → không kiểm soát OAuth consent", "revoke via Cloud Audit Logs → sai công cụ"],
+    "traps": ["Chọn APP vì nghe mạnh mẽ"]
+  },
+  "flowDiagram": {
+    "title": "Chặn app OAuth chưa phê duyệt",
+    "nodes": [
+      {"id": "n1", "label": "Nhân viên cấp quyền app", "kind": "actor"},
+      {"id": "n2", "label": "Admin console API controls", "kind": "control"},
+      {"id": "n3", "label": "App được tin cậy?", "kind": "decision"},
+      {"id": "n4", "label": "Truy cập được cấp", "kind": "result"},
+      {"id": "n5", "label": "Access blocked", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Control which third-party and internal apps access Google Workspace data", "url": "https://support.google.com/a/answer/7281227"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

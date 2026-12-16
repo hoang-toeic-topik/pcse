@@ -1,0 +1,143 @@
+{
+  "id": "M07-Q27",
+  "subdomain": "3.2",
+  "topic": "BigQuery security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai mã hoá cấp cột trong BigQuery cho các trường cực kỳ nhạy cảm (SSN, số tài khoản) vượt ra ngoài những gì Policy Tags cung cấp. Họ muốn dữ liệu được mã hoá NGAY TRONG ô của BigQuery – để ngay cả quản trị viên BigQuery có toàn quyền truy cập dataset cũng không đọc được giá trị plaintext. Cách tiếp cận nào đạt được mã hoá cột ở tầng ứng dụng này trong BigQuery?",
+  "questionAnalysisVi": {
+    "problem": "Mã hoá giá trị từng ô để admin BigQuery cũng không đọc được plaintext.",
+    "constraints": [
+      "Mã hoá ngay trong ô (cell)",
+      "Admin có toàn quyền dataset vẫn không đọc được",
+      "Vượt hơn Policy Tags"
+    ],
+    "testedKnowledge": "Hàm mã hoá AEAD của BigQuery với keyset bọc bởi Cloud KMS (column-level encryption)."
+  },
+  "keywords": [
+    {
+      "term": "encrypted IN the BigQuery cell",
+      "noteVi": "→ mã hoá giá trị, không phải lưu trữ"
+    },
+    {
+      "term": "BigQuery admin",
+      "noteVi": "→ quyền dataset không đủ để giải mã"
+    },
+    {
+      "term": "beyond what Policy Tags provide",
+      "noteVi": "→ Policy Tags chỉ kiểm soát truy cập"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: CMEK mã hoá lưu trữ at rest; người có quyền đọc bảng vẫn thấy plaintext khi truy vấn.",
+      "whenToUse": "Dùng CMEK khi cần kiểm soát khoá mã hoá at rest cho dataset/bảng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: AEAD.ENCRYPT lưu giá trị dưới dạng ciphertext BYTES; keyset được bọc bởi Cloud KMS (KEYS.KEYSET_CHAIN), nên chỉ ai có quyền dùng khoá KMS mới gọi AEAD.DECRYPT_STRING được – admin dataset chỉ thấy ciphertext.",
+      "whenToUse": "Khi cần tách quyền truy cập dữ liệu với quyền giải mã, hoặc crypto-deletion theo từng bản ghi."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Policy Tags là kiểm soát truy cập cấp cột (Fine-Grained Reader), không mã hoá giá trị trong ô.",
+      "whenToUse": "Dùng Policy Tags (kèm dynamic data masking) khi chỉ cần hạn chế ai được xem cột."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Authorized View không có tính năng tự động mã hoá AES; dữ liệu gốc trong bảng vẫn là plaintext đối với admin.",
+      "whenToUse": "Authorized View dùng để chia sẻ một tập con dữ liệu mà không cấp quyền bảng gốc."
+    }
+  },
+  "coreKnowledgeVi": [
+    "CMEK ≠ mã hoá cột: chỉ bảo vệ ở tầng lưu trữ.",
+    "AEAD functions: `KEYS.NEW_KEYSET`, `AEAD.ENCRYPT`, `AEAD.DECRYPT_STRING`/`DECRYPT_BYTES`.",
+    "Keyset nên được bọc bằng Cloud KMS (`KEYS.KEYSET_CHAIN`) để tách quyền.",
+    "Policy Tags + data masking kiểm soát hiển thị, không mã hoá."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "AEAD encryption vs Policy Tags",
+      "differenceVi": "AEAD mã hoá giá trị; Policy Tags giới hạn ai được đọc cột."
+    },
+    {
+      "services": "AEAD vs CMEK",
+      "differenceVi": "AEAD ở tầng giá trị/SQL; CMEK ở tầng lưu trữ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Even an admin cannot read' + 'in the cell' → AEAD encryption functions.",
+    "eliminationKeywords": [
+      "CMEK → loại",
+      "Policy Tags encrypts → loại vì sai bản chất"
+    ],
+    "traps": [
+      "Nghĩ CMEK che giấu dữ liệu với người có quyền đọc",
+      "Nghĩ Policy Tags mã hoá dữ liệu"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Mã hoá cột bằng AEAD",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pipeline nạp dữ liệu",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud KMS (bọc keyset)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "AEAD.ENCRYPT",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Bảng BigQuery (ciphertext)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Admin chỉ thấy BYTES",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "unwrap keyset"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Column-level encryption with Cloud KMS",
+      "url": "https://cloud.google.com/bigquery/docs/column-key-encrypt"
+    },
+    {
+      "title": "AEAD encryption concepts",
+      "url": "https://cloud.google.com/bigquery/docs/aead-encryption-concepts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

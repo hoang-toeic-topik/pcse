@@ -1,0 +1,135 @@
+{
+  "id": "M07-Q33",
+  "subdomain": "3.2",
+  "topic": "Cloud HSM, Cloud EKM & key import / CSEK",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn dùng Cloud KMS có Hardware Security Module (HSM) hỗ trợ cho các khoá nhạy cảm nhất. Họ có yêu cầu tuân thủ rằng các thao tác mật mã phải được thực hiện trên phần cứng được chứng nhận FIPS 140-2 Level 3 VÀ vật liệu khoá không bao giờ được xuất ra. Họ cũng cần dùng các khoá này làm CMEK cho BigQuery. Loại khoá và protection level nào của Cloud KMS đáp ứng mọi yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Chọn protection level Cloud KMS đáp ứng FIPS 140-2 Level 3, không xuất khoá, dùng được cho BigQuery CMEK.",
+    "constraints": [
+      "FIPS 140-2 Level 3 phần cứng",
+      "Khoá không thể xuất ra",
+      "Dùng làm CMEK cho BigQuery"
+    ],
+    "testedKnowledge": "Các protection level của Cloud KMS: SOFTWARE, HSM, EXTERNAL, EXTERNAL_VPC."
+  },
+  "keywords": [
+    {
+      "term": "FIPS 140-2 Level 3",
+      "noteVi": "→ Cloud HSM"
+    },
+    {
+      "term": "never be exportable",
+      "noteVi": "→ khoá sinh trong HSM"
+    },
+    {
+      "term": "BigQuery CMEK",
+      "noteVi": "→ khoá Cloud KMS HSM được hỗ trợ"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: khoá SOFTWARE chỉ đạt FIPS 140-2 Level 1, không đáp ứng yêu cầu Level 3 phần cứng.",
+      "whenToUse": "Phù hợp cho đa số CMEK thông thường, chi phí thấp, không có yêu cầu HSM."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: protection level HSM thực hiện thao tác trong cụm HSM FIPS 140-2 Level 3; khoá không bao giờ rời HSM; BigQuery hỗ trợ dùng khoá HSM làm CMEK. Đáp ứng cả ba yêu cầu.",
+      "whenToUse": "Khi quy định yêu cầu khoá bảo vệ bằng phần cứng chứng nhận nhưng vẫn muốn Google vận hành."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: khoá EXTERNAL nằm ở KMS bên ngoài; chứng nhận phần cứng phụ thuộc đối tác và đề không yêu cầu giữ khoá ngoài Google, thêm phụ thuộc mạng và độ trễ.",
+      "whenToUse": "Khi yêu cầu khoá phải nằm ngoài Google Cloud (giữ quyền kiểm soát tuyệt đối, Key Access Justifications)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: EXTERNAL_VPC là Cloud EKM qua VPC tới đối tác EKM được hỗ trợ, không phải HSM on-prem tuỳ ý qua Interconnect; không cần thiết so với yêu cầu của đề.",
+      "whenToUse": "Khi cần EKM nhưng không muốn traffic đi qua internet công cộng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "SOFTWARE: FIPS 140-2 Level 1; HSM: FIPS 140-2 Level 3 (Cloud HSM).",
+    "Khoá HSM tạo trong Cloud KMS không thể export.",
+    "Cloud EKM (EXTERNAL, EXTERNAL_VPC) giữ khoá tại đối tác bên ngoài.",
+    "Các dịch vụ CMEK-integrated hỗ trợ khoá HSM giống khoá software."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud HSM vs Cloud EKM",
+      "differenceVi": "HSM: khoá trong HSM do Google vận hành; EKM: khoá ở hệ thống bên ngoài do bạn/đối tác vận hành."
+    },
+    {
+      "services": "SOFTWARE vs HSM",
+      "differenceVi": "Khác ở mức chứng nhận FIPS và chi phí; API dùng như nhau."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Thấy 'FIPS 140-2 Level 3' → Cloud HSM (protection level HSM).",
+    "eliminationKeywords": [
+      "SOFTWARE → loại vì Level 1",
+      "EXTERNAL → loại vì vượt yêu cầu"
+    ],
+    "traps": [
+      "Chọn EKM vì nghĩ 'kiểm soát cao hơn là tốt hơn'",
+      "Nhầm EXTERNAL_VPC là HSM on-prem bất kỳ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "BigQuery CMEK với Cloud HSM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "BigQuery",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud KMS key (HSM)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "HSM FIPS 140-2 L3",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Dữ liệu được mã hoá",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "wrap/unwrap"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "thao tác trong HSM"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud HSM",
+      "url": "https://cloud.google.com/kms/docs/hsm"
+    },
+    {
+      "title": "Protection levels",
+      "url": "https://cloud.google.com/kms/docs/protection-levels"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đúng. Cloud HSM hiện còn được chứng nhận FIPS 140-3 Level 3 với phần cứng mới hơn."
+  }
+}

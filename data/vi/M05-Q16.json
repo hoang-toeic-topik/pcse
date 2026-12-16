@@ -1,0 +1,58 @@
+{
+  "id": "M05-Q16",
+  "subdomain": "2.2",
+  "topic": "Cloud NGFW / VPC firewall rules & policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai tư thế bảo mật mạng 'default deny' cho tất cả VPC trên GCP. Theo mặc định, VPC của GCP có rule 'implied allow all internal' và rule 'implied deny all external'. Công ty muốn đảm bảo rằng ngay cả traffic nội bộ trong VPC (RFC 1918) cũng tuân theo mô hình chỉ cho phép khi được khai báo rõ ràng. Cách tiếp cận đúng để triển khai điều này là gì?",
+  "questionAnalysisVi": {
+    "problem": "Chuyển traffic nội bộ VPC sang mô hình explicit allow (mặc định từ chối).",
+    "constraints": ["Áp dụng cho traffic nội bộ RFC 1918", "Chỉ luồng được phê duyệt mới được phép"],
+    "testedKnowledge": "Thứ tự ưu tiên firewall rule (số nhỏ = ưu tiên cao), implied rules và rule default-allow-internal."
+  },
+  "keywords": [
+    {"term": "default deny", "noteVi": "→ deny rộng ở ưu tiên thấp + allow cụ thể ở ưu tiên cao"},
+    {"term": "implied allow all internal", "noteVi": "→ tiền đề không chính xác, xem ghi chú"},
+    {"term": "explicit allow model", "noteVi": "→ chỉ allow các luồng đã phê duyệt"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Theo đáp án khoá: implied rule không thể xoá nên A sai. Tuy nhiên lưu ý: trên thực tế 'allow internal' không phải implied rule mà là rule default-allow-internal (priority 65534) được tạo sẵn trong mạng default và CÓ THỂ xoá; VPC custom mode không có rule này.", "whenToUse": "Nếu đang dùng mạng default, xoá default-allow-internal (và các default-allow-*) là cách hợp lệ để quay về implied deny ingress; tốt hơn nữa là dùng VPC custom mode."},
+    "B": {"isCorrect": true, "explanation": "Rule DENY ingress cho 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 ở priority 65530 được đánh giá trước rule allow-internal ở 65534, sau đó các rule ALLOW cụ thể ở priority cao hơn (số nhỏ hơn) mở các luồng được phê duyệt. Kết quả là mô hình explicit allow cho traffic nội bộ.", "whenToUse": "Khi không thể hoặc không muốn xoá rule allow sẵn có, hoặc muốn rule deny tường minh để dễ audit và log."},
+    "C": {"isCorrect": false, "explanation": "VPC Flow Logs chỉ ghi lại mẫu luồng mạng để giám sát, không chặn hay cho phép traffic nào. Không tạo ra default-deny.", "whenToUse": "Bật Flow Logs để phân tích luồng thực tế trước khi viết rule allow, và để điều tra sự cố."},
+    "D": {"isCorrect": false, "explanation": "Hierarchical firewall policy được đánh giá TRƯỚC rule VPC; một rule deny-all ở org không phải là 'priority thấp nhất' so với VPC mà sẽ chặn mọi thứ trừ khi dùng goto_next. Mô tả 'override all VPC-level rules' khiến cấu hình như đáp án sẽ chặn cả các luồng được allow ở VPC.", "whenToUse": "Hierarchical policy phù hợp để áp guardrail chung toàn tổ chức (ví dụ chặn dải IP xấu, luôn cho phép health check) và uỷ quyền phần còn lại bằng goto_next."}
+  },
+  "coreKnowledgeVi": [
+    "VPC có hai implied rule: **deny all ingress** và **allow all egress** (priority 65535).",
+    "Mạng **default** có sẵn rule `default-allow-internal` (priority 65534) có thể xoá; VPC custom không có.",
+    "Priority 0–65535, số nhỏ hơn = ưu tiên cao hơn; cùng priority thì deny thắng allow.",
+    "Thứ tự đánh giá: hierarchical policy → (global/regional network policy và VPC rules) → implied rules."
+  ],
+  "confusingServicesVi": [
+    {"services": "Implied rules vs Pre-populated rules", "differenceVi": "Implied rule (deny ingress, allow egress) không xoá được và không hiển thị; rule default-allow-* chỉ có ở mạng default và có thể xoá."},
+    {"services": "Hierarchical firewall policy vs VPC firewall rules", "differenceVi": "Hierarchical policy áp dụng từ org/folder và được đánh giá trước; dùng goto_next để chuyển quyết định xuống VPC."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi default deny cho traffic nội bộ → deny rộng priority thấp + allow cụ thể priority cao.",
+    "eliminationKeywords": ["Flow Logs → chỉ giám sát, loại", "override all VPC-level rules → chặn quá mức"],
+    "traps": ["Nhầm số priority lớn là ưu tiên cao", "Tin tiền đề 'implied allow internal' cho mọi VPC"]
+  },
+  "flowDiagram": {
+    "title": "Đánh giá firewall cho traffic nội bộ",
+    "nodes": [
+      {"id": "n1", "label": "VM A gửi tới VM B (RFC 1918)", "kind": "actor"},
+      {"id": "n2", "label": "Allow cụ thể (priority 1000)", "kind": "control"},
+      {"id": "n3", "label": "Luồng được phê duyệt?", "kind": "decision"},
+      {"id": "n4", "label": "Cho phép", "kind": "result"},
+      {"id": "n5", "label": "Deny RFC 1918 (65530)", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "VPC firewall rules", "url": "https://cloud.google.com/firewall/docs/firewalls"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "needs-review", "noteVi": "Đáp án B hoạt động được, nhưng tiền đề của đề sai: VPC chỉ có implied deny ingress và implied allow egress. 'Allow internal' là rule default-allow-internal (65534) chỉ có trong mạng default và có thể xoá, nên A cũng là cách hợp lệ với mạng default. Với VPC custom mode, ingress nội bộ vốn đã bị chặn mặc định."}
+}

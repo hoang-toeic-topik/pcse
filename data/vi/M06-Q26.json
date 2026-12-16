@@ -1,0 +1,60 @@
+{
+  "id": "M06-Q26",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một yêu cầu tuân thủ bắt buộc mọi câu truy vấn SQL chạy trên các bảng BigQuery chứa PII phải được ghi log kèm toàn văn câu truy vấn, người dùng và thời điểm — lưu giữ trong 3 năm. Thời gian lưu giữ tiêu chuẩn của Cloud Logging cho Data Access log là 30 ngày. Cấu hình nào đáp ứng điều này?",
+  "questionAnalysisVi": {
+    "problem": "Thu thập log truy vấn BigQuery đầy đủ và lưu giữ 3 năm, không thể bị sửa xoá.",
+    "constraints": ["Cần full query text, user, timestamp", "Lưu giữ 3 năm", "Mặc định chỉ lưu 30 ngày"],
+    "testedKnowledge": "BigQuery Data Access audit logs, log sink và Cloud Storage retention policy/Bucket Lock."
+  },
+  "keywords": [
+    {"term": "full query text", "noteVi": "→ có trong BigQuery Data Access audit log"},
+    {"term": "retained for 3 years", "noteVi": "→ cần sink tới nơi lưu trữ dài hạn"},
+    {"term": "30 days", "noteVi": "→ mặc định của bucket _Default, không đủ"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "Audit log Data Access của BigQuery chứa câu SQL, principalEmail và timestamp. Sink chuyển log sang bucket Cloud Storage có retention policy 3 năm được khoá (Bucket Lock) đảm bảo log tồn tại đủ lâu và không thể xoá sớm.", "whenToUse": "Yêu cầu lưu giữ log dài hạn, bất biến cho kiểm toán (SOX, PCI, HIPAA...)."},
+    "B": {"isCorrect": false, "explanation": "Lịch sử job của BigQuery (INFORMATION_SCHEMA.JOBS) chỉ giữ khoảng 180 ngày, không phải 3 năm, và không phải bản ghi kiểm toán bất biến.", "whenToUse": "Dùng lịch sử job để phân tích chi phí, hiệu năng truy vấn gần đây."},
+    "C": {"isCorrect": false, "explanation": "Route log sang BigQuery có thể lưu lâu, nhưng dataset không có cơ chế khoá retention bất biến và có thể bị xoá/sửa bởi người có quyền, nên không đảm bảo yêu cầu tuân thủ như Bucket Lock.", "whenToUse": "Sink tới BigQuery khi cần phân tích log bằng SQL; có thể kết hợp song song với sink lưu trữ bất biến."},
+    "D": {"isCorrect": false, "explanation": "Data lineage theo dõi luồng dữ liệu giữa các bảng, không ghi toàn văn câu truy vấn, người dùng cho mục đích kiểm toán và không có retention 3 năm.", "whenToUse": "Dùng lineage để hiểu nguồn gốc dữ liệu và đánh giá tác động khi thay đổi pipeline."}
+  },
+  "coreKnowledgeVi": [
+    "BigQuery ghi **Data Access audit log** cho truy vấn (BigQuery bật sẵn, không tính phí theo cách thông thường như các dịch vụ khác).",
+    "Bucket _Default giữ log 30 ngày (có thể tăng tới 3650 ngày); _Required giữ 400 ngày.",
+    "**Log sink** route log tới Cloud Storage, BigQuery, Pub/Sub hoặc log bucket khác.",
+    "**Bucket Lock** khoá retention policy, không ai (kể cả admin) xoá được object trước hạn."
+  ],
+  "confusingServicesVi": [
+    {"services": "Admin Activity vs Data Access log", "differenceVi": "Admin Activity ghi thay đổi cấu hình (luôn bật); Data Access ghi việc đọc/ghi dữ liệu như chạy truy vấn."},
+    {"services": "Sink tới GCS vs BigQuery", "differenceVi": "GCS + Bucket Lock cho lưu trữ bất biến rẻ; BigQuery cho phân tích nhưng không bất biến."}
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu lưu log nhiều năm cho kiểm toán.",
+    "eliminationKeywords": ["query history → giới hạn 180 ngày", "Lineage → không phải audit"],
+    "traps": ["Chọn BigQuery vì 'lưu vô thời hạn' mà quên yêu cầu bất biến."]
+  },
+  "flowDiagram": {
+    "title": "Lưu log truy vấn BigQuery 3 năm",
+    "nodes": [
+      {"id": "n1", "label": "Người dùng chạy SQL", "kind": "actor"},
+      {"id": "n2", "label": "BigQuery Data Access log", "kind": "service"},
+      {"id": "n3", "label": "Log sink", "kind": "control"},
+      {"id": "n4", "label": "GCS + Bucket Lock 3 năm", "kind": "resource"},
+      {"id": "n5", "label": "Bằng chứng kiểm toán", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Route"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "BigQuery audit logs", "url": "https://cloud.google.com/bigquery/docs/reference/auditlogs"},
+    {"title": "Routing and storage overview", "url": "https://cloud.google.com/logging/docs/routing/overview"},
+    {"title": "Bucket Lock", "url": "https://cloud.google.com/storage/docs/bucket-lock"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

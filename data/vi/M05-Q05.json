@@ -1,0 +1,56 @@
+{
+  "id": "M05-Q05",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có ứng dụng nguyên khối chạy trên VM Compute Engine với service account có roles/editor. Đội ứng dụng đang tách ứng dụng thành 10 microservice, mỗi microservice cần quyền với các dịch vụ GCP khác nhau. Nên thiết kế lại chiến lược service account cho các microservice như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Thay SA roles/editor dùng chung bằng mô hình danh tính phù hợp cho 10 microservice có nhu cầu quyền khác nhau.",
+    "constraints": ["Mỗi microservice cần quyền khác nhau", "Hiện tại đang dùng roles/editor quá rộng"],
+    "testedKnowledge": "Nguyên tắc least privilege và một service account cho mỗi workload, Workload Identity trên GKE."
+  },
+  "keywords": [
+    {"term": "roles/editor", "noteVi": "→ basic role quá rộng, cần thay thế"},
+    {"term": "each needing different GCP service permissions", "noteVi": "→ mỗi service một SA riêng"},
+    {"term": "service account strategy", "noteVi": "→ câu hỏi thiết kế danh tính workload"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Giữ roles/editor và chỉ 'nhắc' ứng dụng qua biến môi trường không phải là kiểm soát truy cập: nếu một microservice bị xâm nhập, kẻ tấn công vẫn có toàn quyền editor trên project.", "whenToUse": "Không có tình huống bảo mật nào phù hợp; cấu hình qua biến môi trường chỉ dùng để chọn endpoint hoặc tính năng, không thay thế IAM."},
+    "B": {"isCorrect": true, "explanation": "Một SA riêng cho mỗi microservice với đúng các role cần thiết giới hạn blast radius khi bị xâm nhập, giúp audit log phân biệt rõ service nào làm gì. Trên GKE, Workload Identity gắn Kubernetes service account với SA tương ứng mà không cần key.", "whenToUse": "Mô hình chuẩn cho mọi kiến trúc microservice trên Compute Engine, GKE, Cloud Run: mỗi workload một danh tính, quyền tối thiểu."},
+    "C": {"isCorrect": false, "explanation": "10 SA giống nhau đều có roles/editor không giảm quyền gì cả; mỗi microservice bị xâm nhập vẫn có toàn quyền editor. Tách danh tính mà không giảm quyền thì không đạt least privilege.", "whenToUse": "Tách SA chỉ có ý nghĩa khi mỗi SA được cấp quyền khác nhau; nhiều SA giống hệt nhau chỉ hữu ích để phân biệt trong audit log, không cải thiện bảo mật."},
+    "D": {"isCorrect": false, "explanation": "Chia thành hai nhóm read-only và read-write quá thô: service nào thuộc nhóm read-write sẽ có quyền ghi vào tài nguyên của các service khác. Không đáp ứng việc mỗi service cần quyền khác nhau.", "whenToUse": "Có thể tạm chấp nhận trong giai đoạn chuyển đổi khi số service rất ít và quyền thực sự giống nhau, nhưng không phải thiết kế mục tiêu."}
+  },
+  "coreKnowledgeVi": [
+    "Mỗi workload/microservice nên có **service account riêng** với predefined hoặc custom role tối thiểu.",
+    "Tránh basic role (`roles/owner`, `roles/editor`, `roles/viewer`) cho workload.",
+    "Trên GKE dùng **Workload Identity Federation for GKE** để gắn KSA với IAM, không cần key.",
+    "IAM Recommender giúp phát hiện và thu hẹp quyền dư thừa."
+  ],
+  "confusingServicesVi": [
+    {"services": "Basic roles vs Predefined roles", "differenceVi": "Basic role cấp quyền rộng trên toàn project; predefined role giới hạn theo từng dịch vụ và hành động."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói microservice, nhiều workload với nhu cầu quyền khác nhau → một SA cho mỗi service + least privilege.",
+    "eliminationKeywords": ["roles/editor → loại", "application-level enforcement → loại", "share among services → loại"],
+    "traps": ["Nghĩ nhiều SA giống nhau là đủ cô lập", "Chia quyền theo nhóm thô read/write"]
+  },
+  "flowDiagram": {
+    "title": "Một SA cho mỗi microservice",
+    "nodes": [
+      {"id": "n1", "label": "Microservice (pod)", "kind": "actor"},
+      {"id": "n2", "label": "Workload Identity (KSA→SA)", "kind": "control"},
+      {"id": "n3", "label": "SA riêng, role tối thiểu", "kind": "resource"},
+      {"id": "n4", "label": "Chỉ truy cập API cần thiết", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "impersonate"},
+      {"from": "n3", "to": "n4"}
+    ]
+  },
+  "references": [
+    {"title": "Best practices for using service accounts", "url": "https://cloud.google.com/iam/docs/best-practices-service-accounts"},
+    {"title": "Service accounts overview", "url": "https://cloud.google.com/iam/docs/service-account-overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

@@ -1,0 +1,57 @@
+{
+  "id": "M05-Q07",
+  "subdomain": "1.4",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tổ chức yêu cầu mọi việc cấp IAM role chứa quyền 'Admin' phải được HAI thành viên của đội bảo mật phê duyệt (dual-control). Tổ chức hiện dùng quy trình GitOps trong đó Terraform quản lý toàn bộ IAM qua pipeline CI/CD. Làm thế nào để thực thi kỹ thuật việc phê duyệt kép cho các lần cấp Admin role?",
+  "questionAnalysisVi": {
+    "problem": "Thực thi phê duyệt hai người cho thay đổi IAM nhạy cảm trong mô hình GitOps.",
+    "constraints": ["Phải được thực thi bằng kỹ thuật, không chỉ quy trình thủ công", "Toàn bộ IAM đi qua Terraform và CI/CD"],
+    "testedKnowledge": "Điểm kiểm soát trong GitOps (branch protection, required reviewers, policy check trong pipeline) và việc GCP không có Org Policy dual approval cho IAM."
+  },
+  "keywords": [
+    {"term": "approved by TWO members of the security team", "noteVi": "→ yêu cầu 2 approval bắt buộc"},
+    {"term": "GitOps workflow", "noteVi": "→ điểm kiểm soát là repo và pipeline"},
+    {"term": "technically enforced", "noteVi": "→ loại phương án email/thủ công"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "Trong GitOps, repo là điểm kiểm soát duy nhất: pipeline phân tích thay đổi IAM chứa role admin và branch protection yêu cầu hai reviewer từ đội bảo mật; pipeline bị chặn nếu chưa đủ hai approval. Kết hợp với việc chỉ SA của pipeline có quyền sửa IAM, phê duyệt kép được thực thi kỹ thuật.", "whenToUse": "Phù hợp khi mọi thay đổi hạ tầng đi qua IaC; có thể bổ sung policy-as-code (OPA, gcloud terraform vet) để phát hiện role nhạy cảm."},
+    "B": {"isCorrect": false, "explanation": "IAM Deny policy không có khái niệm 'override token' hay quy trình phê duyệt; nó chỉ chặn hoặc miễn trừ principal theo điều kiện. Không thể dùng nó để thực hiện phê duyệt hai người.", "whenToUse": "Deny policy phù hợp để chặn hoàn toàn một nhóm quyền cho đa số principal, ví dụ chỉ cho SA pipeline được setIamPolicy."},
+    "C": {"isCorrect": false, "explanation": "Phê duyệt qua email rồi apply thủ công không được thực thi bằng kỹ thuật: người apply có thể bỏ qua bước phê duyệt, và không có bằng chứng tin cậy trong pipeline.", "whenToUse": "Chỉ phù hợp như quy trình tạm thời trong tổ chức nhỏ chưa có CI/CD, kèm audit log để kiểm tra sau."},
+    "D": {"isCorrect": false, "explanation": "Không tồn tại Org Policy constraint 'iam.requireDualApproval'. Đây là đáp án bịa đặt nghe có vẻ hợp lý.", "whenToUse": "Nếu cần phê duyệt cho quyền truy cập tạm thời, Privileged Access Manager (PAM) hỗ trợ quy trình yêu cầu và phê duyệt cấp quyền just-in-time — nhưng đó không phải Org Policy."}
+  },
+  "coreKnowledgeVi": [
+    "Trong GitOps, **branch protection + required reviewers** là nơi thực thi phê duyệt nhiều người.",
+    "Pipeline có thể chạy policy-as-code để phát hiện binding nhạy cảm trước khi `terraform apply`.",
+    "Chỉ SA của pipeline có quyền sửa IAM, nếu không phê duyệt trong repo có thể bị bỏ qua.",
+    "Không có Org Policy dual approval cho IAM; với quyền tạm thời có thể dùng Privileged Access Manager."
+  ],
+  "confusingServicesVi": [
+    {"services": "Privileged Access Manager vs GitOps approval", "differenceVi": "PAM phê duyệt việc cấp quyền tạm thời theo yêu cầu; GitOps approval kiểm soát thay đổi cấu hình IAM lâu dài trong code."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc GitOps/Terraform và yêu cầu nhiều người phê duyệt → kiểm soát ở pull request và pipeline.",
+    "eliminationKeywords": ["email approvals / manually apply → loại", "constraint lạ như requireDualApproval → loại vì không tồn tại"],
+    "traps": ["Tin vào tên Org Policy bịa đặt", "Nghĩ Deny policy có cơ chế override"]
+  },
+  "flowDiagram": {
+    "title": "Phê duyệt kép cho Admin role",
+    "nodes": [
+      {"id": "n1", "label": "Engineer mở pull request", "kind": "actor"},
+      {"id": "n2", "label": "Script phát hiện role admin", "kind": "control"},
+      {"id": "n3", "label": "Đủ 2 approval bảo mật?", "kind": "decision"},
+      {"id": "n4", "label": "Pipeline terraform apply", "kind": "result"},
+      {"id": "n5", "label": "Pipeline bị chặn", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Terraform on Google Cloud", "url": "https://cloud.google.com/docs/terraform"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

@@ -1,0 +1,136 @@
+{
+  "id": "M07-Q45",
+  "subdomain": "5.1",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang chuẩn bị cho đợt audit PCI-DSS v4.0. QSA hỏi về Requirement 8.4.2: 'Xác thực đa yếu tố (MFA) được triển khai cho mọi truy cập vào môi trường dữ liệu chủ thẻ (CDE).' Công ty truy cập các tài nguyên CDE (Cloud SQL, các dataset BigQuery chứa CHD) qua GCP Console và gcloud CLI. Kiểm soát native nào của GCP đáp ứng Requirement 8.4.2 cho truy cập CDE?",
+  "questionAnalysisVi": {
+    "problem": "Cần chứng minh mọi truy cập của con người vào CDE qua Console/gcloud đều dùng MFA.",
+    "constraints": [
+      "Áp dụng cho truy cập qua GCP Console và gcloud CLI",
+      "Phải là MFA thật (hai yếu tố xác thực), không phải kiểm soát mạng hay mã hóa"
+    ],
+    "testedKnowledge": "Mapping PCI-DSS 8.4.2 sang 2-Step Verification của Cloud Identity/Google Workspace, ưu tiên security key chống phishing."
+  },
+  "keywords": [
+    {
+      "term": "Multi-factor authentication (MFA)",
+      "noteVi": "→ chỉ chấp nhận cơ chế xác thực hai yếu tố cho danh tính"
+    },
+    {
+      "term": "GCP Console and gcloud CLI",
+      "noteVi": "→ đăng nhập bằng Google account → 2SV của Cloud Identity"
+    },
+    {
+      "term": "Requirement 8.4.2",
+      "noteVi": "→ MFA cho mọi truy cập vào CDE"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Truy cập Console và gcloud đều dựa trên đăng nhập Google account, nên bắt buộc 2SV qua chính sách Cloud Identity (kèm security key FIDO2 cho tài khoản truy cập CDE) chính là MFA đúng nghĩa cho mọi truy cập vào CDE và có bằng chứng cấu hình trong Admin console.",
+      "whenToUse": "Phù hợp khi người dùng truy cập GCP bằng Cloud Identity; nếu dùng SSO với IdP bên ngoài thì MFA được bắt buộc tại IdP và cần thu thập bằng chứng từ IdP đó."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls với access level theo IP là kiểm soát ngữ cảnh mạng, không phải yếu tố xác thực của người dùng. Giả định VPN có yếu tố thứ hai không được VPC-SC kiểm chứng.",
+      "whenToUse": "VPC-SC phù hợp để chống rò rỉ dữ liệu khỏi CDE (Requirement về phân vùng mạng/bảo vệ dữ liệu), không phải để đáp ứng MFA."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Device compliance là tín hiệu ngữ cảnh cho truy cập (context-aware), không được PCI coi là yếu tố xác thực thứ hai; hơn nữa IAP không bảo vệ truy cập Console/gcloud tới Cloud SQL và BigQuery API.",
+      "whenToUse": "IAP + Context-Aware Access phù hợp để bảo vệ ứng dụng web hoặc SSH/RDP nội bộ, kết hợp với MFA chứ không thay thế MFA."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "CMEK là kiểm soát mã hóa dữ liệu khi lưu trữ (liên quan Requirement 3), hoàn toàn không phải xác thực người dùng.",
+      "whenToUse": "CMEK dùng khi cần kiểm soát khóa mã hóa CHD, xoay vòng hoặc thu hồi khóa theo yêu cầu bảo vệ dữ liệu lưu trữ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "MFA = ít nhất hai yếu tố thuộc loại khác nhau (biết, có, là).",
+    "2SV được bắt buộc qua Admin console của Cloud Identity/Workspace theo OU hoặc group.",
+    "Security key (FIDO2) chống phishing, mạnh hơn SMS/OTP.",
+    "Với SSO bên ngoài, MFA nằm ở IdP; Google có thể yêu cầu xác minh bổ sung.",
+    "Kiểm soát mạng, thiết bị, mã hóa không thay thế MFA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "2SV vs Context-Aware Access",
+      "differenceVi": "2SV là yếu tố xác thực; Context-Aware Access đánh giá ngữ cảnh (IP, thiết bị) sau khi đã xác thực."
+    },
+    {
+      "services": "2SV vs VPC Service Controls",
+      "differenceVi": "2SV xác thực người dùng; VPC-SC kiểm soát dữ liệu ra/vào perimeter của API."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi map yêu cầu MFA của framework → chọn 2SV/security key, loại mọi kiểm soát mạng/mã hóa.",
+    "eliminationKeywords": [
+      "IP range / VPN → không phải MFA",
+      "device compliance → ngữ cảnh, không phải yếu tố",
+      "CMEK → mã hóa"
+    ],
+    "traps": [
+      "Coi device posture là yếu tố thứ hai",
+      "Coi VPN là MFA mặc định"
+    ]
+  },
+  "flowDiagram": {
+    "title": "MFA cho truy cập CDE",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư truy cập CDE",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Đăng nhập Google account",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "2SV bắt buộc (security key)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud SQL / BigQuery (CDE)",
+        "kind": "resource"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "Console / gcloud"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Đạt MFA"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "PCI DSS compliance on Google Cloud",
+      "url": "https://cloud.google.com/security/compliance/pci-dss"
+    },
+    {
+      "title": "Deploy 2-Step Verification",
+      "url": "https://support.google.com/a/answer/9176657"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

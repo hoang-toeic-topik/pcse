@@ -1,0 +1,56 @@
+{
+  "id": "M05-Q08",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một kỹ sư bảo mật cần nhanh chóng kiểm tra xem một Google Group cụ thể (engineering-team@company.com) có IAM binding nào ở cấp project hoặc cao hơn trong tổ chức hay không. Cần một phương pháp nhanh và có khả năng mở rộng. Cách nào hiệu quả nhất?",
+  "questionAnalysisVi": {
+    "problem": "Tìm mọi IAM binding chứa một group trên toàn tổ chức.",
+    "constraints": ["Nhanh", "Mở rộng được cho toàn tổ chức", "Không gây gián đoạn"],
+    "testedKnowledge": "Cloud Asset Inventory: search-all-iam-policies với scope tổ chức."
+  },
+  "keywords": [
+    {"term": "has any IAM bindings", "noteVi": "→ tìm kiếm IAM policy"},
+    {"term": "fast, scalable method", "noteVi": "→ loại cách thủ công từng project"},
+    {"term": "project level or above in the organization", "noteVi": "→ scope = organizations/ORG_ID"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Kiểm tra thủ công từng trang IAM trong Console không nhanh và không mở rộng được với hàng trăm project, lại dễ bỏ sót binding ở folder hoặc organization.", "whenToUse": "Chấp nhận được khi chỉ cần kiểm tra một hai project cụ thể đã biết trước."},
+    "B": {"isCorrect": true, "explanation": "`gcloud asset search-all-iam-policies` với scope organization và query theo member tìm trong toàn bộ IAM policy đã được Cloud Asset Inventory index, trả về mọi tài nguyên có binding cho group chỉ trong một lệnh. Đáp ứng cả nhanh và mở rộng.", "whenToUse": "Mỗi khi cần trả lời 'principal X được gán ở đâu' trên phạm vi org/folder/project; để biết quyền hiệu lực (kể cả kế thừa, nested group) có thể dùng Policy Analyzer."},
+    "C": {"isCorrect": false, "explanation": "Liệt kê thành viên group không cho biết group được gán ở đâu; hơn nữa kiểm tra quyền của từng thành viên vừa chậm vừa lạc đề vì câu hỏi là về binding của chính group.", "whenToUse": "Groups API hữu ích khi cần biết ai nằm trong group, ví dụ khi rà soát thành viên định kỳ."},
+    "D": {"isCorrect": false, "explanation": "Xoá group để xem cái gì hỏng gây gián đoạn sản xuất và không thể hoàn tác dễ dàng. Hoàn toàn không phù hợp với một tác vụ kiểm tra.", "whenToUse": "Không bao giờ là phương pháp kiểm tra; chỉ xoá group khi đã xác nhận nó không còn được dùng."}
+  },
+  "coreKnowledgeVi": [
+    "**Cloud Asset Inventory** cung cấp `search-all-iam-policies` và `search-all-resources` theo scope org/folder/project.",
+    "Query dạng `policy:group:email` hoặc `policy.bindings.members:...` để lọc theo principal.",
+    "**Policy Analyzer** trả lời câu hỏi quyền hiệu lực: ai có quyền gì trên tài nguyên nào.",
+    "Cần quyền như `cloudasset.assets.searchAllIamPolicies` ở scope tương ứng."
+  ],
+  "confusingServicesVi": [
+    {"services": "search-all-iam-policies vs Policy Analyzer", "differenceVi": "search-all-iam-policies tìm binding trực tiếp chứa principal; Policy Analyzer phân tích quyền hiệu lực có tính kế thừa và mở rộng group."}
+  ],
+  "examTipVi": {
+    "recognize": "Cần tìm binding IAM trên toàn tổ chức nhanh chóng → Cloud Asset Inventory search.",
+    "eliminationKeywords": ["manually check each project → loại", "delete → loại vì phá hoại"],
+    "traps": ["Nhầm giữa liệt kê thành viên group và tìm nơi group được gán quyền"]
+  },
+  "flowDiagram": {
+    "title": "Tìm binding IAM của một group",
+    "nodes": [
+      {"id": "n1", "label": "Kỹ sư bảo mật", "kind": "actor"},
+      {"id": "n2", "label": "Cloud Asset Inventory search", "kind": "service"},
+      {"id": "n3", "label": "IAM policy của org/folder/project", "kind": "resource"},
+      {"id": "n4", "label": "Danh sách binding của group", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "gcloud asset"},
+      {"from": "n2", "to": "n3", "label": "quét index"},
+      {"from": "n3", "to": "n4"}
+    ]
+  },
+  "references": [
+    {"title": "Searching IAM policies", "url": "https://cloud.google.com/asset-inventory/docs/searching-iam-policies"},
+    {"title": "Cloud Asset Inventory overview", "url": "https://cloud.google.com/asset-inventory/docs/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

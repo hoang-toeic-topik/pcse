@@ -1,0 +1,143 @@
+{
+  "id": "M07-Q34",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Pub/Sub để stream sự kiện thời gian thực. Một đợt rà soát bảo mật phát hiện message của một subscription Pub/Sub chứa PII (địa chỉ email khách hàng trong thân message). Đội muốn tự động khử định danh PII trong message Pub/Sub TRƯỚC khi chúng được giao tới subscriber, mà không thay đổi code của publisher hay subscriber. Kiến trúc nào đạt được việc khử định danh message Pub/Sub một cách trong suốt?",
+  "questionAnalysisVi": {
+    "problem": "Khử định danh email trong message Pub/Sub trước khi tới subscriber, không sửa code hai phía.",
+    "constraints": [
+      "Khử định danh trước khi giao tới subscriber",
+      "Không sửa code publisher/subscriber",
+      "Thời gian thực"
+    ],
+    "testedKnowledge": "Mẫu Dataflow streaming + Sensitive Data Protection de-identification giữa hai topic."
+  },
+  "keywords": [
+    {
+      "term": "de-identify PII",
+      "noteVi": "→ Sensitive Data Protection"
+    },
+    {
+      "term": "BEFORE they are delivered to subscribers",
+      "noteVi": "→ cần bước xử lý trung gian"
+    },
+    {
+      "term": "without changing publisher or subscriber code",
+      "noteVi": "→ chỉ đổi cấu hình topic/subscription"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: filter chỉ giữ/bỏ message theo attribute, không xem thân message và bỏ message thì mất dữ liệu thay vì khử định danh.",
+      "whenToUse": "Dùng subscription filter khi subscriber chỉ cần một loại message theo attribute."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Dataflow đọc topic gốc, gọi Sensitive Data Protection để thay email bằng token/hash, rồi publish sang topic mới; subscriber chỉ cần trỏ sang subscription của topic mới, publisher giữ nguyên.",
+      "whenToUse": "Mẫu chuẩn để khử định danh dữ liệu streaming trên Google Cloud."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: CMEK mã hoá dữ liệu at rest; subscriber vẫn nhận plaintext đầy đủ nên PII vẫn bị lộ.",
+      "whenToUse": "Dùng CMEK cho Pub/Sub khi cần kiểm soát khoá mã hoá dữ liệu lưu trữ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor không đứng trước Pub/Sub API và không biến đổi payload.",
+      "whenToUse": "Dùng Cloud Armor cho ứng dụng web phía sau load balancer."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Sensitive Data Protection hỗ trợ de-identification: masking, tokenization (deterministic/FPE), hashing.",
+    "Dataflow có template/thư viện tích hợp DLP cho dữ liệu streaming.",
+    "Mẫu topic thô → pipeline → topic sạch giữ publisher/subscriber không đổi.",
+    "Hạn chế quyền IAM trên topic thô chỉ cho pipeline."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "DLP de-identification vs CMEK",
+      "differenceVi": "DLP biến đổi nội dung nhạy cảm; CMEK chỉ mã hoá lưu trữ."
+    },
+    {
+      "services": "Pub/Sub filter vs Dataflow transform",
+      "differenceVi": "Filter chọn message theo attribute; Dataflow biến đổi nội dung."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'De-identify' + streaming + không đổi code → Dataflow + Sensitive Data Protection, topic mới.",
+    "eliminationKeywords": [
+      "CMEK → loại",
+      "message filter → loại"
+    ],
+    "traps": [
+      "Nghĩ mã hoá at rest che PII khỏi người đọc",
+      "Nghĩ filter đọc được thân message"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Khử định danh message Pub/Sub",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Publisher",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Topic gốc (PII)",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Dataflow + SDP de-identify",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Topic đã khử định danh",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Subscriber",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "publish"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "De-identifying sensitive data",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data"
+    },
+    {
+      "title": "Sensitive Data Protection overview",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

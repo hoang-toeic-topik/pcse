@@ -1,0 +1,154 @@
+{
+  "id": "M07-Q38",
+  "subdomain": "4.2",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai chiến lược giám sát bảo mật toàn diện cho môi trường GCP. CISO yêu cầu phát hiện hai kịch bản đe doạ sau: (A) Một VM GCE bị nới lỏng firewall (thêm ingress từ 0.0.0.0/0) VÀ đang bị một IP bên ngoài dò quét trong vòng 1 giờ sau khi thay đổi rule. (B) Một service account không được dùng trong 90 ngày đột nhiên phát sinh API call. HAI khả năng nào của GCP phát hiện các kịch bản cụ thể này?",
+  "questionAnalysisVi": {
+    "problem": "Phát hiện sự kiện tương quan (thay đổi firewall + dò quét) và SA ngủ đông đột nhiên hoạt động.",
+    "constraints": [
+      "Tương quan hai nguồn sự kiện trong 1 giờ",
+      "Phát hiện SA không hoạt động 90 ngày bắt đầu dùng",
+      "Chọn HAI đáp án"
+    ],
+    "testedKnowledge": "Tương quan nhiều nguồn log bằng SIEM (Google SecOps YARA-L) và giám sát hoạt động service account."
+  },
+  "keywords": [
+    {
+      "term": "within 1 hour of the rule change",
+      "noteVi": "→ cần tương quan theo thời gian"
+    },
+    {
+      "term": "0.0.0.0/0",
+      "noteVi": "→ Admin Activity log về firewall"
+    },
+    {
+      "term": "not been used for 90 days",
+      "noteVi": "→ SA dormant"
+    },
+    {
+      "term": "Which TWO",
+      "noteVi": "→ chọn 2"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: Admin Activity log ghi thay đổi firewall, VPC Flow Logs ghi kết nối inbound; rule YARA-L trong Google SecOps (Chronicle) tương quan hai sự kiện theo tài nguyên trong cửa sổ 1 giờ.",
+      "whenToUse": "Khi phát hiện cần tương quan nhiều loại log, nhiều bước theo thời gian."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai theo đáp án: SHA OPEN_FIREWALL phát hiện rule mở nhưng không tương quan với hoạt động dò quét trong 1 giờ; Cloud IDS cũng không tự liên kết với thay đổi firewall.",
+      "whenToUse": "Đủ khi chỉ cần phát hiện cấu hình firewall quá rộng (posture), không cần tương quan."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: IAM Recommender chỉ gợi ý quyền dư/SA không dùng, không cảnh báo khi SA hoạt động trở lại – chính lựa chọn đã thừa nhận điều đó.",
+      "whenToUse": "Dùng để dọn dẹp quyền và SA không dùng (least privilege)."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "Đúng theo đáp án: dùng metric xác thực của service account trong Cloud Monitoring để cảnh báo khi SA dormant phát sinh hoạt động. Tuy nhiên absence condition của Cloud Monitoring không thể kéo dài 90 ngày; thực tế nên cảnh báo khi metric > 0 cho SA đã biết là dormant, hoặc dùng SCC/SecOps detection.",
+      "whenToUse": "Khi cần cảnh báo đơn giản cho một số SA cụ thể không được phép hoạt động."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Admin Activity audit log ghi `compute.firewalls.insert/patch`.",
+    "VPC Flow Logs ghi metadata kết nối, cần bật theo subnet.",
+    "Google SecOps (trước là Chronicle) dùng YARA-L cho detection đa sự kiện.",
+    "SCC Event Threat Detection có phát hiện 'dormant service account activity'.",
+    "Activity Analyzer/metric authn events cho biết lần dùng cuối của SA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "SHA vs SIEM correlation",
+      "differenceVi": "SHA đánh giá cấu hình tĩnh; SIEM tương quan sự kiện theo thời gian."
+    },
+    {
+      "services": "IAM Recommender vs alerting",
+      "differenceVi": "Recommender gợi ý thay đổi quyền; alerting báo hoạt động thời gian thực."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'AND within 1 hour' → cần tương quan (SIEM); 'dormant SA' → giám sát hoạt động SA.",
+    "eliminationKeywords": [
+      "IAM Recommender → loại vì không cảnh báo",
+      "OPEN_FIREWALL alone → loại vì không tương quan"
+    ],
+    "traps": [
+      "Tin rằng absence condition kéo dài 90 ngày",
+      "Nhầm posture finding với detection tương quan"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện tương quan và SA ngủ đông",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Thay đổi firewall (audit log)",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "VPC Flow Logs",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Google SecOps YARA-L",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Cảnh báo kịch bản A",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "SA dormant gọi API",
+        "kind": "threat"
+      },
+      {
+        "id": "n6",
+        "label": "Cloud Monitoring alert",
+        "kind": "control"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "tương quan 1h"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "authn events > 0"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "YARA-L 2.0 overview",
+      "url": "https://cloud.google.com/chronicle/docs/detection/yara-l-2-0-overview"
+    },
+    {
+      "title": "Event Threat Detection overview",
+      "url": "https://cloud.google.com/security-command-center/docs/concepts-event-threat-detection-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án D có điểm sai kỹ thuật: absence condition của Cloud Monitoring tối đa khoảng 23,5 giờ, không thể 90 ngày. SCC Event Threat Detection có detector 'dormant service account' phù hợp hơn. Chronicle nay là Google SecOps."
+  }
+}

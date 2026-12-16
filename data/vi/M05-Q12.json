@@ -1,0 +1,58 @@
+{
+  "id": "M05-Q12",
+  "subdomain": "4.1",
+  "topic": "Binary Authorization & software supply chain",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy workload trên GKE. Đội bảo mật muốn dùng 'Binary Authorization' của Google để đảm bảo chỉ những container image được build bởi pipeline CI/CD nội bộ và được đội bảo mật attest mới được triển khai. Công ty có yêu cầu kịch bản 'break-glass': trong tình huống khẩn cấp ở production, một kỹ sư on-call cụ thể phải có thể tạm thời bỏ qua Binary Authorization mà không vô hiệu hoá nó vĩnh viễn. Tính năng nào của Binary Authorization hỗ trợ quy trình break-glass?",
+  "questionAnalysisVi": {
+    "problem": "Cho phép triển khai khẩn cấp vượt qua Binary Authorization mà vẫn giữ nguyên policy và có audit trail.",
+    "constraints": ["Không vô hiệu hoá policy vĩnh viễn", "Chỉ dùng trong tình huống khẩn cấp", "Cần truy vết được"],
+    "testedKnowledge": "Cơ chế breakglass annotation của Binary Authorization và việc ghi audit log."
+  },
+  "keywords": [
+    {"term": "break-glass", "noteVi": "→ annotation break-glass có sẵn"},
+    {"term": "without permanently disabling it", "noteVi": "→ loại các đáp án sửa/xoá policy"},
+    {"term": "attested by their security team", "noteVi": "→ policy yêu cầu attestation"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Đổi sang policy 'allow all' là thay đổi policy cho TOÀN BỘ cluster/project, mọi image đều được phép trong thời gian đó và dễ quên đổi lại. Không phải bỏ qua có kiểm soát cho một pod.", "whenToUse": "Chỉ phù hợp trong môi trường dev/test khi muốn tạm tắt enforcement để thử nghiệm; với production nên dùng dry-run mode để đánh giá trước."},
+    "B": {"isCorrect": true, "explanation": "Thêm annotation alpha.image-policy.k8s.io/break-glass: \"true\" vào pod spec cho phép pod đó được triển khai dù image không đạt policy, policy giữ nguyên cho mọi pod khác, và mỗi sự kiện break-glass được ghi vào Cloud Audit Logs để đội bảo mật cảnh báo và rà soát.", "whenToUse": "Tình huống khẩn cấp cần triển khai bản sửa lỗi gấp; nên kết hợp alert trên log break-glass và giới hạn ai được tạo pod ở namespace production."},
+    "C": {"isCorrect": false, "explanation": "Xoá và tạo lại policy không có attestation thực chất là vô hiệu hoá bảo vệ cho toàn bộ hệ thống, vi phạm yêu cầu không tắt policy, đồng thời có rủi ro cấu hình sai khi khôi phục.", "whenToUse": "Không phù hợp với break-glass; chỉ sửa policy qua quy trình thay đổi chuẩn (IaC, review) khi yêu cầu bảo mật thay đổi lâu dài."},
+    "D": {"isCorrect": false, "explanation": "Cấp policyAdmin cho kỹ sư on-call là đặc quyền thường trực và cho phép tắt hẳn policy, đi ngược least privilege và yêu cầu không vô hiệu hoá vĩnh viễn.", "whenToUse": "roles/binaryauthorization.policyAdmin chỉ dành cho đội quản trị policy hoặc SA của pipeline IaC; nếu cần quyền tạm thời, có thể dùng Privileged Access Manager."}
+  },
+  "coreKnowledgeVi": [
+    "**Binary Authorization** thực thi policy lúc deploy: yêu cầu attestation từ attestor (ví dụ CI pipeline, đội bảo mật).",
+    "**Breakglass**: annotation `alpha.image-policy.k8s.io/break-glass: \"true\"` cho phép bỏ qua ở cấp pod.",
+    "Mọi sự kiện breakglass được ghi Cloud Audit Logs — cần tạo alert.",
+    "**Dry-run mode** cho phép đánh giá policy mà không chặn."
+  ],
+  "confusingServicesVi": [
+    {"services": "Breakglass vs Dry-run mode", "differenceVi": "Breakglass bỏ qua policy cho từng pod trong khẩn cấp; dry-run chỉ ghi log vi phạm cho toàn policy mà không chặn, dùng khi triển khai thử."}
+  ],
+  "examTipVi": {
+    "recognize": "Binary Authorization + khẩn cấp + không tắt policy → breakglass annotation.",
+    "eliminationKeywords": ["swap/delete policy → loại", "grant policyAdmin → loại (đặc quyền thường trực)"],
+    "traps": ["Nghĩ phải sửa policy mới bỏ qua được"]
+  },
+  "flowDiagram": {
+    "title": "Triển khai break-glass trên GKE",
+    "nodes": [
+      {"id": "n1", "label": "On-call deploy pod khẩn cấp", "kind": "actor"},
+      {"id": "n2", "label": "Binary Authorization", "kind": "control"},
+      {"id": "n3", "label": "Có annotation break-glass?", "kind": "decision"},
+      {"id": "n4", "label": "Pod chạy + ghi Audit Log", "kind": "result"},
+      {"id": "n5", "label": "Chặn nếu thiếu attestation", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Binary Authorization overview", "url": "https://cloud.google.com/binary-authorization/docs/overview"},
+    {"title": "Using breakglass", "url": "https://cloud.google.com/binary-authorization/docs/using-breakglass"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

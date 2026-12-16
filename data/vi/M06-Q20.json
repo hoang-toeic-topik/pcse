@@ -1,0 +1,58 @@
+{
+  "id": "M06-Q20",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Load Balancing với Backend Service trỏ tới các pod GKE. Đội bảo mật muốn bật mTLS đầu-cuối giữa load balancer và các pod GKE backend — pod phải xuất trình chứng chỉ VÀ xác minh chứng chỉ client của load balancer. Tính năng GCP nào cho phép backend mTLS?",
+  "questionAnalysisVi": {
+    "problem": "Chọn cơ chế để load balancer và backend xác thực lẫn nhau bằng chứng chỉ (mTLS phía backend).",
+    "constraints": ["mTLS giữa LB và backend, không phải giữa client và LB", "Backend phải xác minh chứng chỉ client của LB"],
+    "testedKnowledge": "Phân biệt TLS frontend (SSL policy), mTLS frontend (client TLS policy) và mTLS/authenticated TLS phía backend dùng Certificate Manager Trust Config."
+  },
+  "keywords": [
+    {"term": "end-to-end mTLS", "noteVi": "→ xác thực hai chiều bằng chứng chỉ"},
+    {"term": "between the load balancer and the backend GKE pods", "noteVi": "→ là chặng backend, loại SSL policy frontend"},
+    {"term": "verify the load balancer's client certificate", "noteVi": "→ LB phải có client certificate"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Như chính đáp án tự nói, SSL policy chỉ điều khiển phiên bản TLS và cipher suite ở chặng client → LB, không tạo chứng chỉ client cho LB khi kết nối tới backend.", "whenToUse": "Dùng SSL policy khi cần ép TLS 1.2+ hoặc profile cipher MODERN/RESTRICTED cho kết nối từ người dùng tới load balancer."},
+    "B": {"isCorrect": true, "explanation": "Cấu hình security settings của backend service (thuộc hệ Traffic Director, nay là Cloud Service Mesh, và tính năng backend mTLS của Application Load Balancer) để LB xuất trình client certificate, còn backend xác minh bằng CA trong Trust Config của Certificate Manager. Đây là cơ chế duy nhất trong các lựa chọn tạo mTLS chặng backend.", "whenToUse": "Khi yêu cầu zero-trust trong mạng nội bộ: backend chỉ chấp nhận kết nối từ proxy/LB có chứng chỉ hợp lệ."},
+    "C": {"isCorrect": false, "explanation": "Chứng chỉ self-signed trên Ingress chỉ là xác thực một chiều (server → LB); không có bước LB xuất trình chứng chỉ client nên không phải mutual authentication.", "whenToUse": "Phù hợp khi chỉ cần mã hoá chặng LB → backend (HTTPS tới backend) mà không yêu cầu backend xác thực LB."},
+    "D": {"isCorrect": false, "explanation": "Cloud Armor không có tính năng 'HTTPS inspection' terminate rồi re-originate TLS; nó là WAF/DDoS policy gắn vào backend service, không quản lý chứng chỉ backend.", "whenToUse": "Dùng Cloud Armor để lọc tấn công L7 (SQLi, XSS) và rate limiting trước khi traffic tới backend."}
+  },
+  "coreKnowledgeVi": [
+    "**SSL policy**: kiểm soát TLS version/cipher phía frontend.",
+    "**Frontend mTLS**: Server TLS policy + Trust Config để LB xác minh chứng chỉ của client.",
+    "**Backend mTLS/authenticated TLS**: LB xuất trình chứng chỉ client tới backend, backend xác minh bằng CA tin cậy.",
+    "**Certificate Manager Trust Config** lưu trust anchor (root CA) và intermediate CA."
+  ],
+  "confusingServicesVi": [
+    {"services": "Frontend mTLS vs Backend mTLS", "differenceVi": "Frontend: LB xác minh client. Backend: backend xác minh LB (và LB có thể xác minh backend)."}
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'between the load balancer and the backend' + 'client certificate'.",
+    "eliminationKeywords": ["SSL policies → chỉ frontend", "Cloud Armor → không quản lý TLS backend"],
+    "traps": ["Nhầm chứng chỉ server ở backend là đủ cho mutual TLS."]
+  },
+  "flowDiagram": {
+    "title": "mTLS chặng backend",
+    "nodes": [
+      {"id": "n1", "label": "Người dùng", "kind": "actor"},
+      {"id": "n2", "label": "Application Load Balancer", "kind": "service"},
+      {"id": "n3", "label": "Backend security settings", "kind": "control"},
+      {"id": "n4", "label": "Pod xác minh qua Trust Config", "kind": "decision"},
+      {"id": "n5", "label": "Kết nối mTLS thành công", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "HTTPS"},
+      {"from": "n2", "to": "n3", "label": "Client cert"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Hợp lệ"}
+    ]
+  },
+  "references": [
+    {"title": "Certificate Manager overview", "url": "https://cloud.google.com/certificate-manager/docs/overview"},
+    {"title": "Mutual TLS overview (Load Balancing)", "url": "https://cloud.google.com/load-balancing/docs/mtls"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "needs-review", "noteVi": "B vẫn là lựa chọn tốt nhất, nhưng cách diễn đạt đã cũ: Traffic Director nay là Cloud Service Mesh, và với Application Load Balancer, mTLS phía backend được cấu hình qua backend authenticated TLS/backend mTLS dùng Certificate Manager. Nên đối chiếu tài liệu mới nhất."}
+}

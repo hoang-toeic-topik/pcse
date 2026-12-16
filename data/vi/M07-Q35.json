@@ -1,0 +1,148 @@
+{
+  "id": "M07-Q35",
+  "subdomain": "3.2",
+  "topic": "Cloud Storage security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội bảo mật của một công ty đang đánh giá tính toàn vẹn object trên Cloud Storage. Họ muốn xác minh object lưu trong GCS không bị giả mạo hay hỏng kể từ khi được upload. Tính năng nào của GCS cung cấp xác minh toàn vẹn tự động, và nó dùng thuật toán gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định cơ chế kiểm tra toàn vẹn tự động của Cloud Storage và thuật toán.",
+    "constraints": [
+      "Xác minh không bị hỏng/thay đổi kể từ upload",
+      "Cơ chế tự động"
+    ],
+    "testedKnowledge": "Checksum CRC32C và MD5 của Cloud Storage."
+  },
+  "keywords": [
+    {
+      "term": "integrity verification",
+      "noteVi": "→ checksum"
+    },
+    {
+      "term": "tampered with or corrupted",
+      "noteVi": "→ so sánh hash"
+    },
+    {
+      "term": "what algorithm",
+      "noteVi": "→ CRC32C (và MD5)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: Cloud Storage tính CRC32C cho mọi object (MD5 cho object không composite); client library và gcloud tự kiểm tra checksum khi upload/download và báo lỗi nếu không khớp.",
+      "whenToUse": "Khi cần đảm bảo toàn vẹn dữ liệu end-to-end khi truyền/lưu trữ object."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: GCS không ký SHA-256 cho mỗi object và API không tự xác minh chữ ký khi download.",
+      "whenToUse": "Nếu cần chữ ký số chống giả mạo, ứng dụng tự ký bằng Cloud KMS asymmetric key."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: TLS chỉ bảo vệ trong lúc truyền, không chứng minh object lưu trữ không bị thay đổi kể từ upload.",
+      "whenToUse": "TLS luôn cần cho bảo mật in-transit, nhưng không thay thế checksum lưu trữ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: GCS có checksum tự động (CRC32C/MD5).",
+      "whenToUse": "Không có kịch bản tương ứng; chỉ khi cần thuật toán khác (SHA-256) thì tự thêm vào metadata."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Mọi object có `crc32c`; object không phải composite có thêm `md5Hash`.",
+    "Có thể gửi checksum khi upload để GCS từ chối nếu không khớp.",
+    "Client library/gcloud tự xác minh checksum.",
+    "Checksum phát hiện hỏng/thay đổi ngẫu nhiên; chống giả mạo có chủ đích cần chữ ký số hoặc Object Retention/Bucket Lock."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CRC32C vs MD5",
+      "differenceVi": "CRC32C có cho mọi object kể cả composite; MD5 không có cho composite object."
+    },
+    {
+      "services": "Checksum vs chữ ký số",
+      "differenceVi": "Checksum phát hiện thay đổi; chữ ký số chứng minh nguồn gốc."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Hỏi về toàn vẹn object GCS → CRC32C (và MD5).",
+    "eliminationKeywords": [
+      "SHA-256 signature → loại",
+      "TLS → loại vì chỉ in-transit"
+    ],
+    "traps": [
+      "Nhầm TLS với integrity at rest",
+      "Nghĩ GCS dùng SHA-256"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra toàn vẹn object",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client upload",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "GCS lưu CRC32C",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Client download",
+        "kind": "actor"
+      },
+      {
+        "id": "n4",
+        "label": "Checksum khớp?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Dữ liệu hợp lệ",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Báo lỗi",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Hashes and ETags",
+      "url": "https://cloud.google.com/storage/docs/hashes-etags"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

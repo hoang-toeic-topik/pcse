@@ -1,0 +1,155 @@
+{
+  "id": "M07-Q31",
+  "subdomain": "3.1",
+  "topic": "Secret Manager",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Secret Manager lưu thông tin đăng nhập cơ sở dữ liệu (username/password) cho Cloud SQL. Một ứng dụng chạy trên GKE truy cập các secret này. Đội bảo mật muốn đảm bảo: (1) ứng dụng chỉ truy cập được các secret có tên cụ thể, (2) việc truy cập secret được audit, (3) secret được tự động xoay vòng mỗi 90 ngày. Cấu hình nào đáp ứng cả ba yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Least privilege trên secret cụ thể, audit truy cập và tự động xoay vòng 90 ngày.",
+    "constraints": [
+      "Chỉ truy cập secret được chỉ định",
+      "Phải audit truy cập",
+      "Tự động rotation 90 ngày"
+    ],
+    "testedKnowledge": "IAM cấp resource của Secret Manager, Data Access audit logs và rotation schedule (Pub/Sub notification + Cloud Run/Functions)."
+  },
+  "keywords": [
+    {
+      "term": "specific named secrets",
+      "noteVi": "→ cấp quyền ở cấp secret"
+    },
+    {
+      "term": "audited",
+      "noteVi": "→ Data Access audit logs"
+    },
+    {
+      "term": "automatically rotated every 90 days",
+      "noteVi": "→ rotation schedule + function"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: cấp `roles/secretmanager.secretAccessor` trên từng secret cho SA dùng qua Workload Identity đảm bảo least privilege; Data Access logs ghi mọi `AccessSecretVersion`; rotation schedule của Secret Manager gửi thông báo Pub/Sub kích hoạt function tạo mật khẩu mới, cập nhật Cloud SQL và thêm version mới.",
+      "whenToUse": "Mẫu chuẩn cho quản lý credential database của workload trên GKE."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: `secretmanager.admin` ở cấp project vi phạm least privilege; Admin Activity log không ghi việc đọc secret; xoay vòng thủ công không đạt yêu cầu tự động.",
+      "whenToUse": "Không phù hợp cho workload; vai trò admin chỉ dành cho đội quản trị secret."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: GCS không phải nơi lưu secret chuyên dụng, quyền bucket khó giới hạn theo secret, không có versioning/rotation secret chuẩn.",
+      "whenToUse": "Chỉ hợp lý cho file cấu hình không nhạy cảm."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Kubernetes Secret mặc định chỉ base64 trong etcd, quản lý ngoài Secret Manager và rotation bằng CronJob không cập nhật Cloud SQL một cách an toàn.",
+      "whenToUse": "Dùng Kubernetes Secret (kèm application-layer secrets encryption) cho secret chỉ dùng nội bộ cluster."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Secret Manager hỗ trợ IAM ở cấp từng secret.",
+    "Truy cập secret là Data Access (DATA_READ), cần bật audit log.",
+    "Rotation schedule chỉ gửi thông báo tới Pub/Sub; logic xoay vòng do bạn viết.",
+    "GKE nên dùng Workload Identity Federation for GKE để truy cập Secret Manager."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Secret Manager vs Kubernetes Secrets",
+      "differenceVi": "Secret Manager là dịch vụ quản lý tập trung có IAM, audit, versioning; Kubernetes Secrets lưu trong etcd của cluster."
+    },
+    {
+      "services": "Admin Activity vs Data Access logs",
+      "differenceVi": "Admin Activity ghi thay đổi cấu hình (luôn bật); Data Access ghi việc đọc dữ liệu (phải bật)."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu least privilege + audit + rotation cho secret → Secret Manager với IAM cấp secret, Data Access logs, rotation schedule.",
+    "eliminationKeywords": [
+      "roles/secretmanager.admin → loại",
+      "manual rotation → loại"
+    ],
+    "traps": [
+      "Nghĩ Admin Activity log ghi việc đọc secret",
+      "Nghĩ Secret Manager tự đổi mật khẩu trong Cloud SQL"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Rotation credential với Secret Manager",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod GKE (Workload Identity)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAM secretAccessor cấp secret",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Secret Manager",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Data Access audit log",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Rotation schedule → Pub/Sub",
+        "kind": "service"
+      },
+      {
+        "id": "n6",
+        "label": "Function cập nhật Cloud SQL",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "access"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "ghi log"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "trigger"
+      },
+      {
+        "from": "n6",
+        "to": "n3",
+        "label": "thêm version"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Secret Manager rotation",
+      "url": "https://cloud.google.com/secret-manager/docs/secret-rotation"
+    },
+    {
+      "title": "Secret Manager access control",
+      "url": "https://cloud.google.com/secret-manager/docs/access-control"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đúng về bản chất; lưu ý thực tế dùng rotation schedule của Secret Manager (gửi Pub/Sub) thay vì Cloud Scheduler."
+  }
+}

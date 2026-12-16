@@ -1,0 +1,150 @@
+{
+  "id": "M08-Q13",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty cần quy trình truy cập khẩn cấp 'break-glass' cho production GCP. Khi có sự cố production, kỹ sư trực cần quyền admin tạm thời trong vòng 2 phút, kể cả khi người phê duyệt PAM thông thường không liên lạc được. Yêu cầu: (1) cấp quyền trong 2 phút, (2) không cần phê duyệt trước khi người phê duyệt không liên lạc được, (3) audit trail không thể chối bỏ, (4) tự hết hạn sau 4 giờ. HAI cách nào kết hợp lại triển khai được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cần thiết kế break-glass nhanh, có audit, tự hết hạn mà không phụ thuộc người phê duyệt thường.",
+    "constraints": [
+      "Cấp quyền trong 2 phút",
+      "Không cần phê duyệt trước",
+      "Audit không thể chối bỏ",
+      "Tự hết hạn sau 4 giờ"
+    ],
+    "testedKnowledge": "Privileged Access Manager (PAM): entitlement, approval workflow, thời lượng tối đa và audit log."
+  },
+  "keywords": [
+    {
+      "term": "break-glass",
+      "noteVi": "→ truy cập khẩn cấp có kiểm soát"
+    },
+    {
+      "term": "auto-expire after 4 hours",
+      "noteVi": "→ PAM max duration"
+    },
+    {
+      "term": "irrefutable audit trail",
+      "noteVi": "→ PAM ghi Cloud Audit Logs"
+    },
+    {
+      "term": "approver is unreachable",
+      "noteVi": "→ cần không-phê-duyệt hoặc mở rộng nhóm phê duyệt"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Entitlement PAM cho phép kỹ sư trực kích hoạt không cần người khác phê duyệt, chỉ cần justification; quyền được cấp gần như ngay lập tức, ghi audit log và tự thu hồi sau 4 giờ, đáp ứng cả bốn yêu cầu.",
+      "whenToUse": "Dùng cho entitlement break-glass dành riêng cho nhóm on-call nhỏ, kèm alert khi được kích hoạt và review sau sự cố."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "JSON key dài hạn trong két vật lý không tự hết hạn, dễ bị sao chép, và log két không chứng minh được ai làm gì trên GCP.",
+      "whenToUse": "Chỉ là phương án cuối cùng cho super admin Cloud Identity khi IdP sập, và vẫn nên dùng tài khoản người với security key thay vì SA key."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "SA roles/editor với key trong Secret Manager phải thu hồi thủ công (không tự hết hạn) và dùng chung danh tính SA làm mất tính không thể chối bỏ.",
+      "whenToUse": "Không khuyến nghị; nếu phải dùng SA, nên dùng impersonation ngắn hạn thay vì key."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "Mở rộng nhóm phê duyệt sang các kỹ sư trực ngang hàng luôn sẵn sàng giảm phụ thuộc vào một người phê duyệt, vẫn giữ nguyên tắc hai người, max 4 giờ và audit qua PAM.",
+      "whenToUse": "Phù hợp khi muốn giữ phê duyệt bởi người thứ hai nhưng đảm bảo luôn có người phê duyệt trong ca trực."
+    }
+  },
+  "coreKnowledgeVi": [
+    "PAM: entitlement định nghĩa role, phạm vi, thời lượng tối đa, người yêu cầu và người phê duyệt.",
+    "Entitlement có thể cấu hình không cần phê duyệt (chỉ cần justification).",
+    "Grant tự hết hạn; mọi hoạt động ghi Cloud Audit Logs.",
+    "Tránh SA key dài hạn cho break-glass."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PAM vs IAM Conditions theo thời gian",
+      "differenceVi": "PAM có quy trình yêu cầu/phê duyệt/audit; IAM Condition chỉ giới hạn thời gian của binding cố định."
+    },
+    {
+      "services": "Không cần phê duyệt vs peer approval",
+      "differenceVi": "Không cần phê duyệt nhanh nhất; peer approval giữ nguyên tắc bốn mắt."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Break-glass + auto-expire + audit → PAM; loại mọi đáp án SA key.",
+    "eliminationKeywords": [
+      "JSON key → loại",
+      "manually revoke → không tự hết hạn"
+    ],
+    "traps": [
+      "Chọn key trong két vì nghe giống 'break-glass' truyền thống",
+      "Quên yêu cầu tự hết hạn"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Break-glass qua PAM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư on-call",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "PAM entitlement",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cần phê duyệt?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Peer on-call phê duyệt",
+        "kind": "actor"
+      },
+      {
+        "id": "n5",
+        "label": "Quyền admin 4 giờ + audit",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "Yêu cầu + justification"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Privileged Access Manager overview",
+      "url": "https://cloud.google.com/iam/docs/pam-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án key A,D hợp lý, nhưng thuật ngữ 'self-approval' không chính xác: PAM không cho người yêu cầu tự phê duyệt yêu cầu của mình; thay vào đó entitlement được cấu hình không cần phê duyệt (chỉ cần justification). Bản chất của A vẫn được PAM hỗ trợ theo cách này."
+  }
+}

@@ -1,0 +1,141 @@
+{
+  "id": "M05-Q48",
+  "subdomain": "4.2",
+  "topic": "Network logs (VPC Flow Logs, Firewall logs, Packet Mirroring, Cloud IDS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội bảo mật của một công ty muốn xác minh rằng một VM Compute Engine cụ thể có thể giao tiếp với một instance Cloud SQL qua private IP. Kết nối có vẻ đang thất bại, và đội muốn xác định chính xác ở đâu trên đường đi mạng lưu lượng đang bị chặn (firewall rules, routing, v.v.). Công cụ GCP nào cung cấp phân tích kết nối này?",
+  "questionAnalysisVi": {
+    "problem": "Cần chẩn đoán chính xác thành phần cấu hình mạng nào chặn kết nối VM → Cloud SQL private IP.",
+    "constraints": [
+      "Xác định CHÍNH XÁC điểm bị chặn",
+      "Xét cả firewall, routing, peering"
+    ],
+    "testedKnowledge": "Network Intelligence Center Connectivity Tests so với Flow Logs, Packet Mirroring, Cloud IDS."
+  },
+  "keywords": [
+    {
+      "term": "identify exactly where in the network path",
+      "noteVi": "→ cần phân tích cấu hình từng hop"
+    },
+    {
+      "term": "firewall rules, routing",
+      "noteVi": "→ Connectivity Tests đánh giá các thành phần này"
+    },
+    {
+      "term": "private IP",
+      "noteVi": "→ có private services access/peering"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "VPC Flow Logs chỉ ghi lại các luồng mẫu đã xảy ra; chúng không cho biết rule firewall hay route nào gây chặn, và lưu lượng bị drop có thể không xuất hiện rõ ràng.",
+      "whenToUse": "Dùng VPC Flow Logs khi cần phân tích lưu lượng thực tế, forensics, tối ưu chi phí hoặc phát hiện bất thường theo thời gian."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Connectivity Tests mô phỏng đường đi gói tin dựa trên cấu hình (route, firewall, peering, PSC...) và chỉ ra chính xác bước nào allow/drop, đúng với yêu cầu xác định điểm bị chặn.",
+      "whenToUse": "Công cụ đầu tiên nên dùng khi xử lý sự cố 'không kết nối được' hoặc xác minh thay đổi cấu hình mạng trước/sau khi triển khai."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud IDS phát hiện mối đe doạ dựa trên signature trong lưu lượng được mirror; nó không phải công cụ chặn và không chẩn đoán cấu hình route/firewall.",
+      "whenToUse": "Dùng Cloud IDS khi cần phát hiện xâm nhập, malware, exploit trong lưu lượng east-west/north-south."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Packet Mirroring sao chép gói tin thực tế để phân tích sâu, nhưng không giải thích rule hay route nào chặn; phân tích thủ công tốn công và không đi theo hop cấu hình.",
+      "whenToUse": "Dùng Packet Mirroring khi cần payload đầy đủ cho NDR/IDS bên thứ ba hoặc troubleshoot ở mức giao thức ứng dụng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Connectivity Tests** phân tích dựa trên cấu hình (static analysis), có thể kèm live data plane analysis.",
+    "Kết quả chỉ rõ trace từng bước: firewall rule, route, peering, trạng thái đích.",
+    "Flow Logs/Packet Mirroring quan sát lưu lượng thật; Connectivity Tests giải thích vì sao.",
+    "Network Intelligence Center còn có Network Topology, Firewall Insights, Performance Dashboard."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Connectivity Tests vs VPC Flow Logs",
+      "differenceVi": "Connectivity Tests chẩn đoán cấu hình; Flow Logs ghi nhận metadata luồng đã xảy ra."
+    },
+    {
+      "services": "Packet Mirroring vs Cloud IDS",
+      "differenceVi": "Packet Mirroring chỉ sao chép gói; Cloud IDS dùng mirror để phát hiện mối đe doạ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi 'why can't A reach B' / 'where is traffic blocked' → Connectivity Tests.",
+    "eliminationKeywords": [
+      "Flow Logs → quan sát, không chẩn đoán",
+      "Cloud IDS → phát hiện đe doạ",
+      "Packet Mirroring → payload"
+    ],
+    "traps": [
+      "Chọn Flow Logs vì quen thuộc",
+      "Nghĩ Cloud IDS chặn lưu lượng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chẩn đoán kết nối với Connectivity Tests",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư bảo mật",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Connectivity Tests",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Route & firewall OK?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Báo cáo bước bị drop",
+        "kind": "threat"
+      },
+      {
+        "id": "n5",
+        "label": "Kết nối đến Cloud SQL",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "nguồn/đích/port 5432"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Không"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Connectivity Tests overview",
+      "url": "https://cloud.google.com/network-intelligence-center/docs/connectivity-tests/concepts/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

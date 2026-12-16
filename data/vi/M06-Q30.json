@@ -1,0 +1,59 @@
+{
+  "id": "M06-Q30",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty xử lý dữ liệu nhạy cảm trong các Vertex AI Training job. Dữ liệu huấn luyện nằm trong Cloud Storage. Đội bảo mật lo ngại các VM của Vertex AI Training có thể truy cập Internet không kiểm soát, cho phép rò rỉ dữ liệu. Nên cấu hình Vertex AI Training job thế nào để ngăn egress ra Internet?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn VM huấn luyện của Vertex AI truy cập Internet trong khi vẫn đọc được dữ liệu từ Cloud Storage.",
+    "constraints": ["Không có egress Internet", "Vẫn phải truy cập Cloud Storage và Vertex AI API"],
+    "testedKnowledge": "Chạy Vertex AI Training trong VPC của khách hàng (VPC peering/PSC-I), không có IP public, firewall egress và Private Google Access."
+  },
+  "keywords": [
+    {"term": "uncontrolled internet access", "noteVi": "→ cần chặn egress mạng"},
+    {"term": "data exfiltration", "noteVi": "→ kiểm soát mạng, không chỉ mã hoá"},
+    {"term": "prevent internet egress", "noteVi": "→ không IP public + firewall deny"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Job huấn luyện phải giải mã dữ liệu để dùng, nên dữ liệu đã giải mã trong VM vẫn có thể bị gửi ra Internet; CMEK không kiểm soát egress.", "whenToUse": "Dùng CMEK khi yêu cầu kiểm soát khoá mã hoá at-rest và khả năng vô hiệu hoá khoá."},
+    "B": {"isCorrect": true, "explanation": "Chạy job trong VPC do khách hàng quản lý, worker không có IP public, firewall egress deny-all và Private Google Access để tới Cloud Storage/Vertex AI qua mạng riêng của Google. Không có đường ra Internet nên ngăn được exfiltration qua mạng.", "whenToUse": "Workload ML xử lý dữ liệu nhạy cảm cần cô lập mạng; nên kết hợp thêm VPC Service Controls."},
+    "C": {"isCorrect": false, "explanation": "Vertex AI không có tuỳ chọn 'Secure Mode' tự tắt Internet cho training job; đây là tính năng bịa.", "whenToUse": "Không có; hãy kiểm tra tên tính năng trong tài liệu chính thức."},
+    "D": {"isCorrect": false, "explanation": "Cloud Armor lọc lưu lượng ingress tới load balancer, không thể chặn egress từ VM huấn luyện.", "whenToUse": "Dùng Cloud Armor để bảo vệ endpoint public sau load balancer khỏi tấn công L7."}
+  },
+  "coreKnowledgeVi": [
+    "Vertex AI có thể chạy training trong **VPC của khách hàng** qua VPC Network Peering hoặc **Private Service Connect interface**.",
+    "Không IP public + firewall egress deny + **Private Google Access** = không có Internet nhưng vẫn gọi Google API.",
+    "**VPC Service Controls** chống exfiltration ở mức API (ví dụ copy sang bucket ngoài).",
+    "CMEK bảo vệ at-rest, không kiểm soát luồng dữ liệu."
+  ],
+  "confusingServicesVi": [
+    {"services": "CMEK vs Network isolation", "differenceVi": "CMEK kiểm soát khoá; cô lập mạng kiểm soát dữ liệu đi đâu."},
+    {"services": "Private Google Access vs Cloud NAT", "differenceVi": "PGA chỉ tới Google API; Cloud NAT mở đường ra Internet."}
+  ],
+  "examTipVi": {
+    "recognize": "Workload được quản lý (Vertex AI, Dataflow...) + lo ngại exfiltration qua Internet.",
+    "eliminationKeywords": ["Encrypt → không chặn egress", "Cloud Armor → chỉ ingress"],
+    "traps": ["Chọn tính năng nghe hợp lý nhưng không tồn tại như 'Secure Mode'."]
+  },
+  "flowDiagram": {
+    "title": "Training job không có Internet",
+    "nodes": [
+      {"id": "n1", "label": "Vertex AI Training worker", "kind": "service"},
+      {"id": "n2", "label": "VPC khách hàng, không IP public", "kind": "control"},
+      {"id": "n3", "label": "Đích là Google API?", "kind": "decision"},
+      {"id": "n4", "label": "Cloud Storage qua PGA", "kind": "result"},
+      {"id": "n5", "label": "Internet bị firewall chặn", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Private Google Access", "url": "https://cloud.google.com/vpc/docs/private-google-access"},
+    {"title": "Vertex AI VPC Service Controls", "url": "https://cloud.google.com/vertex-ai/docs/general/vpc-service-controls"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

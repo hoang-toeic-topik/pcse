@@ -1,0 +1,156 @@
+{
+  "id": "M07-Q46",
+  "subdomain": "5.1",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang chuẩn bị báo cáo SOC 2 Type II bao phủ Security Trust Service Criteria (TSC). Kiểm toán viên hỏi về CC6.6: 'Các biện pháp bảo mật truy cập logic để bảo vệ trước các mối đe dọa từ nguồn bên ngoài ranh giới hệ thống.' Công ty công khai một public API qua Global HTTPS Load Balancer. Những kiểm soát GCP nào map với CC6.6 và nên được đưa vào gói bằng chứng SOC 2?",
+  "questionAnalysisVi": {
+    "problem": "Cần xác định tập kiểm soát GCP chứng minh bảo vệ ranh giới hệ thống trước mối đe dọa bên ngoài cho một public API.",
+    "constraints": [
+      "API công khai qua Global HTTPS Load Balancer",
+      "Bằng chứng phải bao phủ toàn bộ biện pháp truy cập logic tại ranh giới, không chỉ một công cụ",
+      "Khách hàng chịu trách nhiệm cấu hình của mình theo shared responsibility"
+    ],
+    "testedKnowledge": "Mapping SOC 2 CC6.6 sang nhiều lớp kiểm soát: WAF, TLS, IAP, firewall/VPC-SC và audit log."
+  },
+  "keywords": [
+    {
+      "term": "CC6.6",
+      "noteVi": "→ bảo vệ trước mối đe dọa từ bên ngoài ranh giới"
+    },
+    {
+      "term": "outside its system boundaries",
+      "noteVi": "→ kiểm soát perimeter/edge"
+    },
+    {
+      "term": "Global HTTPS Load Balancer",
+      "noteVi": "→ Cloud Armor, SSL policy gắn vào LB"
+    },
+    {
+      "term": "evidence package",
+      "noteVi": "→ cần nhiều kiểm soát bổ trợ nhau"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "CC6.6 không chỉ là WAF; nó bao gồm mã hóa đường truyền, kiểm soát truy cập endpoint quản trị, firewall và giám sát. Chỉ nộp bằng chứng Cloud Armor là thiếu.",
+      "whenToUse": "Chỉ cần bằng chứng Cloud Armor khi auditor hỏi riêng về một kiểm soát cụ thể như chống DDoS/WAF."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đáp án liệt kê phòng thủ nhiều lớp tại ranh giới: Cloud Armor (WAF, DDoS, geo), SSL policy (TLS 1.2+), IAP cho endpoint không công khai, Cloud Audit Logs để giám sát và firewall/VPC-SC giới hạn truy cập. Đây đúng là bộ bằng chứng thể hiện kiểm soát truy cập logic chống mối đe dọa bên ngoài.",
+      "whenToUse": "Dùng khi xây gói bằng chứng cho tiêu chí về ranh giới; kết hợp với báo cáo SOC 2 của Google cho phần hạ tầng do Google chịu trách nhiệm."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Theo shared responsibility, Google bảo vệ hạ tầng nhưng cấu hình WAF, TLS, IAM, firewall của workload là trách nhiệm khách hàng; không thể thừa hưởng toàn bộ.",
+      "whenToUse": "Báo cáo SOC 2 của Google được dùng làm bằng chứng cho các kiểm soát vật lý và hạ tầng (carved-out/inherited), không phải cho cấu hình của khách hàng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "SOC 2 áp dụng cho hệ thống của tổ chức bất kể chạy on-prem hay cloud; workload cloud không được miễn.",
+      "whenToUse": "Không có tình huống nào workload cloud được miễn CC6.6; chỉ phạm vi kiểm soát được chia giữa khách hàng và nhà cung cấp."
+    }
+  },
+  "coreKnowledgeVi": [
+    "CC6.6 yêu cầu kiểm soát tại ranh giới hệ thống chống mối đe dọa bên ngoài.",
+    "Bằng chứng nên nhiều lớp: WAF/DDoS, TLS, zero-trust cho admin, firewall/VPC-SC, logging.",
+    "Shared responsibility: khách hàng chịu trách nhiệm cấu hình workload.",
+    "Báo cáo SOC 2 của Google hỗ trợ phần hạ tầng nhưng không thay thế kiểm soát của khách hàng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Armor vs SSL policy",
+      "differenceVi": "Cloud Armor lọc request độc hại; SSL policy quy định phiên bản TLS và cipher cho kết nối."
+    },
+    {
+      "services": "IAP vs Cloud Armor",
+      "differenceVi": "IAP xác thực danh tính người dùng; Cloud Armor lọc theo đặc điểm request/IP."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi mapping framework với đáp án dài, liệt kê nhiều kiểm soát → thường là đáp án đúng; các đáp án 'only', 'exempt', 'inherit all' là bẫy.",
+    "eliminationKeywords": [
+      "Only → loại",
+      "exempt / inherit all → sai shared responsibility"
+    ],
+    "traps": [
+      "Nghĩ toàn bộ kiểm soát được kế thừa từ Google",
+      "Thu hẹp tiêu chí về một công cụ duy nhất"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phòng thủ nhiều lớp tại ranh giới public API",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client bên ngoài",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Armor (WAF, DDoS)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "HTTPS LB + SSL policy",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Firewall / VPC-SC",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Public API backend",
+        "kind": "resource"
+      },
+      {
+        "id": "n6",
+        "label": "Cloud Audit Logs (bằng chứng)",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "Ghi log"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "SOC 2 compliance",
+      "url": "https://cloud.google.com/security/compliance/soc-2"
+    },
+    {
+      "title": "Cloud Armor overview",
+      "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

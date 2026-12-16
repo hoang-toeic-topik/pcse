@@ -1,0 +1,62 @@
+{
+  "id": "M07-Q04",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty đã bật Org Policy constraint 'compute.vmExternalIpAccess' để ngăn VM GCE có địa chỉ IP ngoài. Một developer báo rằng VM hiện có của họ bị mất IP ngoài sau khi chính sách được áp dụng. Developer cần IP ngoài cho một VM cụ thể để thử nghiệm. Cách đúng để cho phép riêng VM này trong khi vẫn giữ hạn chế ở cấp organization là gì?",
+  "questionAnalysisVi": {
+    "problem": "Tạo ngoại lệ cho đúng một VM được có IP ngoài mà không nới lỏng chính sách cấp org.",
+    "constraints": ["Giữ hạn chế ở cấp organization", "Chỉ cho phép một VM cụ thể", "Cách làm đúng chuẩn Org Policy"],
+    "testedKnowledge": "List constraint compute.vmExternalIpAccess với allowedValues là URI của VM và override ở cấp project."
+  },
+  "keywords": [
+    {"term": "compute.vmExternalIpAccess", "noteVi": "→ list constraint, allowedValues là URI instance"},
+    {"term": "specific VM", "noteVi": "→ ngoại lệ hẹp nhất có thể"},
+    {"term": "keeping the org-level restriction in place", "noteVi": "→ không tắt chính sách ở org"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "compute.vmExternalIpAccess nhận allowedValues dạng projects/PROJECT/zones/ZONE/instances/VM_NAME. Override ở cấp project chỉ cho phép VM đó, chính sách org vẫn giữ nguyên với mọi nơi khác.", "whenToUse": "Dùng khi cần ngoại lệ có kiểm soát cho một số VM cụ thể, ví dụ bastion hoặc VM thử nghiệm."},
+    "B": {"isCorrect": false, "explanation": "Org Policy áp lên tài nguyên bất kể vai trò IAM của người gọi; roles/compute.networkAdmin không vượt qua được Org Policy.", "whenToUse": "Cấp networkAdmin khi người dùng cần quản lý VPC, firewall, nhưng không liên quan ngoại lệ Org Policy."},
+    "C": {"isCorrect": false, "explanation": "Tắt chính sách ở cấp org, dù tạm thời, mở lỗ hổng cho toàn tổ chức và trái yêu cầu giữ hạn chế.", "whenToUse": "Không nên làm trong production; nếu cần thử chính sách, dùng dry-run."},
+    "D": {"isCorrect": false, "explanation": "Firewall rule cho IP nội bộ không mang lại khả năng truy cập từ Internet; không có IP ngoài thì traffic Internet không tới được VM.", "whenToUse": "Muốn truy cập VM không có IP ngoài thì dùng IAP TCP forwarding, Cloud NAT (egress) hoặc load balancer."}
+  },
+  "coreKnowledgeVi": [
+    "`constraints/compute.vmExternalIpAccess` là list constraint; giá trị là URI đầy đủ của VM.",
+    "Org Policy kế thừa xuống dưới và có thể override ở folder/project nếu policy cha cho phép.",
+    "Org Policy không hồi tố: VM đang có IP ngoài thường không bị gỡ IP khi chính sách được áp, chỉ thao tác mới bị chặn.",
+    "IAM không thể vượt qua Org Policy."
+  ],
+  "confusingServicesVi": [
+    {"services": "Org Policy vs IAM", "differenceVi": "Org Policy giới hạn cấu hình tài nguyên cho mọi người; IAM quyết định ai được thao tác."}
+  ],
+  "examTipVi": {
+    "recognize": "Cần ngoại lệ cho một tài nguyên trong khi giữ chính sách org → override ở cấp thấp nhất với allowedValues.",
+    "eliminationKeywords": ["admin-level roles bypass → sai", "temporarily disable at org → sai", "simulates external IP → sai"],
+    "traps": ["Nghĩ role admin vượt Org Policy"]
+  },
+  "flowDiagram": {
+    "title": "Ngoại lệ IP ngoài cho một VM",
+    "nodes": [
+      {"id": "n1", "label": "Org: deny all external IP", "kind": "control"},
+      {"id": "n2", "label": "Project override allowedValues", "kind": "control"},
+      {"id": "n3", "label": "VM nằm trong danh sách?", "kind": "decision"},
+      {"id": "n4", "label": "VM test có IP ngoài", "kind": "result"},
+      {"id": "n5", "label": "VM khác bị chặn", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "kế thừa"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Organization policy constraints", "url": "https://cloud.google.com/resource-manager/docs/organization-policy/org-policy-constraints"},
+    {"title": "Reserving a static external IP address", "url": "https://cloud.google.com/compute/docs/ip-addresses/reserve-static-external-ip-address"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án A đúng. Lưu ý chi tiết trong đề: Org Policy không hồi tố nên VM đang có IP ngoài thường không tự mất IP khi chính sách được áp."
+  }
+}

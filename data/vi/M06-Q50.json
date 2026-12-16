@@ -1,0 +1,63 @@
+{
+  "id": "M06-Q50",
+  "subdomain": "5.1",
+  "topic": "Cloud Storage security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty lưu audit log trong một Cloud Storage bucket có retention policy 7 năm đã bị KHOÁ (locked). CFO hỏi: nếu một lệnh bảo toàn pháp lý yêu cầu giữ dữ liệu lâu hơn 7 năm, có thể kéo dài retention period của bucket đã khoá không?",
+  "questionAnalysisVi": {
+    "problem": "Xác định có thể tăng thời hạn retention của một retention policy đã khoá hay không.",
+    "constraints": ["Retention policy đã locked", "Cần giữ lâu hơn 7 năm", "Không được mất dữ liệu"],
+    "testedKnowledge": "Hành vi của Bucket Lock: chỉ được tăng retention period, không được giảm hay gỡ bỏ."
+  },
+  "keywords": [
+    {"term": "LOCKED retention policy", "noteVi": "→ Bucket Lock: chỉ có thể TĂNG thời hạn"},
+    {"term": "legal preservation order", "noteVi": "→ cần giữ lâu hơn, cũng có thể dùng object hold"},
+    {"term": "can the locked bucket's retention period be extended", "noteVi": "→ câu trả lời là có"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "Với Bucket Lock, retention period có thể được TĂNG nhưng không bao giờ giảm hay gỡ bỏ. Tăng từ 7 lên 10 năm đáp ứng lệnh bảo toàn mà không phải sao chép dữ liệu.", "whenToUse": "Dùng khi yêu cầu lưu giữ mới dài hơn cho toàn bộ bucket; nếu chỉ một số object cần giữ thì có thể dùng event-based/temporary hold."},
+    "B": {"isCorrect": false, "explanation": "Locked policy không hoàn toàn bất biến: thời hạn vẫn được tăng. Hơn nữa dữ liệu không tự động bị xoá sau 7 năm trừ khi có lifecycle rule.", "whenToUse": "Đúng một phần nếu hỏi về việc GIẢM hoặc GỠ retention policy đã khoá — điều đó không thể."},
+    "C": {"isCorrect": false, "explanation": "Không ai, kể cả Google, có thể vượt qua locked retention policy; đó là bản chất WORM của Bucket Lock.", "whenToUse": "Không có tình huống đúng."},
+    "D": {"isCorrect": false, "explanation": "Không cần xoá và tạo lại bucket; thậm chí bucket có object còn trong thời hạn retention không thể bị xoá.", "whenToUse": "Chỉ cần di chuyển dữ liệu nếu muốn đổi thuộc tính không thể thay đổi của bucket, ví dụ location."}
+  },
+  "coreKnowledgeVi": [
+    "**Bucket Lock**: khoá retention policy là vĩnh viễn; chỉ có thể tăng thời hạn.",
+    "Không thể xoá bucket đã khoá cho tới khi mọi object hết hạn retention.",
+    "**Object hold** (event-based, temporary) giữ từng object không bị xoá, phù hợp litigation hold.",
+    "Bucket Lock đáp ứng yêu cầu WORM như SEC 17a-4, FINRA."
+  ],
+  "confusingServicesVi": [
+    {"services": "Retention policy vs Object hold", "differenceVi": "Retention policy áp thời hạn tối thiểu cho mọi object trong bucket; object hold giữ từng object cụ thể không thời hạn cho tới khi gỡ hold."},
+    {"services": "Bucket Lock vs Object Retention Lock", "differenceVi": "Bucket Lock cấu hình ở cấp bucket; Object Retention Lock cấu hình retention riêng cho từng object."}
+  ],
+  "examTipVi": {
+    "recognize": "Locked retention policy + muốn đổi thời hạn → chỉ được tăng.",
+    "eliminationKeywords": ["completely immutable → sai", "Google can override → sai", "delete the bucket and recreate → không cần"],
+    "traps": ["Nghĩ 'locked' nghĩa là không đổi được gì"]
+  },
+  "flowDiagram": {
+    "title": "Tăng retention trên bucket đã khoá",
+    "nodes": [
+      {"id": "n1", "label": "Legal preservation order", "kind": "actor"},
+      {"id": "n2", "label": "Bucket locked 7 năm", "kind": "resource"},
+      {"id": "n3", "label": "Tăng hay giảm?", "kind": "decision"},
+      {"id": "n4", "label": "Retention 10 năm", "kind": "result"},
+      {"id": "n5", "label": "Bị từ chối", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Tăng"},
+      {"from": "n3", "to": "n5", "label": "Giảm/gỡ"}
+    ]
+  },
+  "references": [
+    {"title": "Bucket Lock", "url": "https://cloud.google.com/storage/docs/bucket-lock"},
+    {"title": "Object holds", "url": "https://cloud.google.com/storage/docs/object-holds"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

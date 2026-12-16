@@ -1,0 +1,58 @@
+{
+  "id": "M06-Q32",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn đảm bảo dữ liệu nhạy cảm trong Cloud Spanner được token hoá trước khi lưu — thay các giá trị PII (SSN, số thẻ tín dụng) bằng token giữ định dạng, chỉ các dịch vụ được uỷ quyền mới giải token được. Mẫu kiến trúc nào triển khai đúng điều này?",
+  "questionAnalysisVi": {
+    "problem": "Token hoá PII trước khi ghi vào Spanner và cho phép giải token có kiểm soát.",
+    "constraints": ["Token hoá TRƯỚC khi lưu", "Token giữ định dạng/khả nghịch", "Chỉ dịch vụ được uỷ quyền mới giải token"],
+    "testedKnowledge": "De-identification bằng Sensitive Data Protection (CryptoDeterministicConfig/FPE) với khoá Cloud KMS và re-identify."
+  },
+  "keywords": [
+    {"term": "tokenized before being stored", "noteVi": "→ xử lý ở tầng ứng dụng trước khi ghi"},
+    {"term": "format-preserving tokens", "noteVi": "→ FPE hoặc deterministic encryption của DLP"},
+    {"term": "de-tokenizable only by authorized services", "noteVi": "→ khoá KMS kiểm soát re-identify"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "PII thô vẫn được lưu trong Spanner, vi phạm yêu cầu token hoá trước khi lưu; mã hoá chỉ khi hiển thị không bảo vệ dữ liệu at-rest.", "whenToUse": "Mã hoá/masking tầng hiển thị khi chỉ cần ẩn dữ liệu trên UI cho một số người dùng."},
+    "B": {"isCorrect": true, "explanation": "Ứng dụng gọi Sensitive Data Protection (CryptoDeterministicConfig hoặc FPE, khoá bọc bởi Cloud KMS) trước khi ghi, nên Spanner chỉ chứa token. Dịch vụ có quyền dùng khoá KMS mới re-identify được.", "whenToUse": "Khi cần lưu dữ liệu đã token hoá nhưng vẫn join/tra cứu được và giải token có kiểm soát."},
+    "C": {"isCorrect": false, "explanation": "Cloud Spanner không có tính năng 'PII masking' tự token hoá khi ghi; đây là tính năng không tồn tại.", "whenToUse": "Không có; token hoá phải làm ở tầng ứng dụng hoặc pipeline."},
+    "D": {"isCorrect": false, "explanation": "Tạo một secret cho mỗi bản ghi là không khả thi về quy mô và chi phí; Secret Manager dành cho bí mật cấu hình, không phải kho token hoá dữ liệu.", "whenToUse": "Dùng Secret Manager cho API key, mật khẩu DB, chứng chỉ của ứng dụng."}
+  },
+  "coreKnowledgeVi": [
+    "**CryptoDeterministicConfig** (AES-SIV) và **CryptoReplaceFfxFpeConfig** (FPE) là phép biến đổi khả nghịch.",
+    "Khoá được **wrap bằng Cloud KMS**; quyền dùng khoá KMS kiểm soát ai token hoá/giải token.",
+    "Deterministic → cùng input cho cùng token, vẫn join được.",
+    "Token hoá trước khi lưu giảm phạm vi tuân thủ (ví dụ PCI DSS)."
+  ],
+  "confusingServicesVi": [
+    {"services": "Tokenization vs Encryption at rest", "differenceVi": "Token hoá thay giá trị ngay trong dữ liệu; mã hoá at-rest vẫn trả plaintext cho người có quyền truy vấn."}
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá tokenization, format-preserving, re-identify.",
+    "eliminationKeywords": ["built-in PII masking → không tồn tại", "Secret Manager per record → không khả thi"],
+    "traps": ["Chọn mã hoá tầng hiển thị trong khi dữ liệu thô vẫn lưu trong DB."]
+  },
+  "flowDiagram": {
+    "title": "Token hoá PII trước khi ghi Spanner",
+    "nodes": [
+      {"id": "n1", "label": "Ứng dụng nhận PII", "kind": "actor"},
+      {"id": "n2", "label": "SDP de-identify (KMS key)", "kind": "control"},
+      {"id": "n3", "label": "Cloud Spanner chỉ chứa token", "kind": "resource"},
+      {"id": "n4", "label": "Dịch vụ được uỷ quyền", "kind": "actor"},
+      {"id": "n5", "label": "Re-identify ra PII", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "Ghi token"},
+      {"from": "n3", "to": "n4", "label": "Đọc token"},
+      {"from": "n4", "to": "n5", "label": "Có quyền KMS"}
+    ]
+  },
+  "references": [
+    {"title": "Pseudonymization", "url": "https://cloud.google.com/sensitive-data-protection/docs/pseudonymization"},
+    {"title": "De-identifying sensitive data", "url": "https://cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

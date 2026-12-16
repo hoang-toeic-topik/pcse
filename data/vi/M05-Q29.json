@@ -1,0 +1,144 @@
+{
+  "id": "M05-Q29",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Spanner làm cơ sở dữ liệu toàn cầu. Đội bảo mật muốn triển khai audit logging đầy đủ cho mọi truy cập dữ liệu — mọi thao tác đọc, ghi và thay đổi schema — với log được lưu giữ 2 năm trong một kho chống giả mạo (tamper-proof). Cấu hình nào đáp ứng điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cần ghi log mọi đọc/ghi/thay đổi schema trên Spanner và lưu 2 năm không thể sửa xoá.",
+    "constraints": [
+      "Ghi nhận mọi read, write và schema change",
+      "Lưu giữ 2 năm",
+      "Kho lưu tamper-proof"
+    ],
+    "testedKnowledge": "Các loại Cloud Audit Logs (Admin Activity, Data Access), log sink và Bucket Lock."
+  },
+  "keywords": [
+    {
+      "term": "every read, write, and schema change",
+      "noteVi": "→ cần Data Access logs + Admin Activity"
+    },
+    {
+      "term": "retained for 2 years",
+      "noteVi": "→ log sink tới kho dài hạn"
+    },
+    {
+      "term": "tamper-proof store",
+      "noteVi": "→ retention policy bị khoá (Bucket Lock)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Spanner không có 'built-in query logging' lưu log 2 năm bên trong Spanner; audit được xử lý qua Cloud Audit Logs. Lưu log trong chính database cũng không phải kho tamper-proof.",
+      "whenToUse": "Nếu chỉ cần phân tích hiệu năng truy vấn, dùng Query insights/query statistics của Spanner thay vì audit."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: bật Data Access logs (DATA_READ, DATA_WRITE, ADMIN_READ) ghi đọc/ghi; thay đổi schema được ghi bởi Admin Activity logs (luôn bật). Sink tới bucket Cloud Storage có retention policy 2 năm được khoá (Bucket Lock) khiến log không thể xoá/sửa trước hạn.",
+      "whenToUse": "Mẫu chuẩn cho yêu cầu audit dài hạn, chống giả mạo: bật Data Access logs và route qua sink tới bucket WORM (hoặc log bucket có locked retention)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Change Streams chỉ ghi lại thay đổi dữ liệu (write), không ghi các thao tác đọc hay danh tính người truy cập, và BigQuery dataset thường không phải kho tamper-proof.",
+      "whenToUse": "Dùng Change Streams khi cần đồng bộ CDC từ Spanner sang hệ thống khác (BigQuery, Pub/Sub) cho analytics hoặc replication."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Data Catalog/Dataplex lineage theo dõi luồng dữ liệu giữa các hệ thống, không ghi nhận từng sự kiện truy cập của người dùng và không có cơ chế lưu tamper-proof 2 năm.",
+      "whenToUse": "Dùng data lineage khi cần biết dữ liệu được sinh ra từ đâu và chảy tới đâu để phục vụ governance hoặc phân tích tác động."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Admin Activity** logs luôn bật, miễn phí, ghi thay đổi cấu hình/schema.",
+    "**Data Access** logs (ADMIN_READ, DATA_READ, DATA_WRITE) mặc định tắt (trừ BigQuery), phải bật qua audit config.",
+    "Lưu dài hạn: log sink tới Cloud Storage/BigQuery/log bucket.",
+    "**Bucket Lock** (retention policy bị khoá) tạo kho WORM chống xoá kể cả bởi admin."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Audit Logs vs Change Streams",
+      "differenceVi": "Audit Logs ghi ai làm gì; Change Streams ghi dữ liệu nào thay đổi."
+    },
+    {
+      "services": "Retention policy vs Bucket Lock",
+      "differenceVi": "Retention policy chưa khoá có thể gỡ; khi khoá thì không thể giảm/xoá."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'audit every read/write' + 'tamper-proof' + 'retain N years' → Data Access logs + sink + Bucket Lock.",
+    "eliminationKeywords": [
+      "built-in logging trong DB → loại",
+      "Change Streams → chỉ có write",
+      "lineage → không phải audit"
+    ],
+    "traps": [
+      "Quên rằng Data Access logs phải bật thủ công",
+      "Nghĩ thay đổi schema cần bật thêm – thực ra Admin Activity luôn bật"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Audit log Spanner lưu trữ chống giả mạo",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng/ứng dụng",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Spanner",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Audit Logs (Data Access)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Log sink",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Bucket có Bucket Lock 2 năm",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "read/write/DDL"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    },
+    {
+      "title": "Bucket Lock",
+      "url": "https://cloud.google.com/storage/docs/bucket-lock"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

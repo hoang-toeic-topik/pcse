@@ -1,0 +1,154 @@
+{
+  "id": "M07-Q44",
+  "subdomain": "4.1",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Terraform để quản lý hạ tầng GCP. Họ muốn triển khai một cổng kiểm soát bảo mật (security gate) trong pipeline CI/CD, tự động kiểm tra Terraform plan để phát hiện vi phạm chính sách bảo mật TRƯỚC KHI chạy 'terraform apply'. Cổng này phải làm pipeline thất bại nếu bất kỳ thay đổi dự kiến nào vi phạm các chính sách như 'không có public IP trên VM' hoặc 'không có firewall rule quá rộng'. Công cụ nào triển khai cổng kiểm soát trước khi apply này một cách native trong GCP?",
+  "questionAnalysisVi": {
+    "problem": "Cần một công cụ phân tích Terraform plan theo bộ chính sách bảo mật và trả mã lỗi để chặn pipeline trước khi apply.",
+    "constraints": [
+      "Kiểm tra phải diễn ra TRƯỚC terraform apply",
+      "Phải làm pipeline fail khi vi phạm",
+      "Công cụ native của GCP"
+    ],
+    "testedKnowledge": "Policy validation cho IaC bằng `gcloud beta terraform vet` và Policy Library (constraint templates)."
+  },
+  "keywords": [
+    {
+      "term": "BEFORE 'terraform apply' is run",
+      "noteVi": "→ cần kiểm tra plan, loại các công cụ quét tài nguyên đã triển khai"
+    },
+    {
+      "term": "fail the pipeline",
+      "noteVi": "→ công cụ phải trả exit code khác 0 khi vi phạm"
+    },
+    {
+      "term": "natively in GCP",
+      "noteVi": "→ gcloud terraform vet"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "`terraform validate` chỉ kiểm tra cú pháp và tính nhất quán của cấu hình, không đánh giá chính sách bảo mật như public IP hay firewall quá rộng.",
+      "whenToUse": "Dùng làm bước đầu trong CI để bắt lỗi cú pháp, tham chiếu biến sai trước khi chạy plan và policy check."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "`gcloud beta terraform vet` nhận plan đã chuyển sang JSON và đánh giá với các constraint trong Policy Library; khi có vi phạm lệnh trả exit code khác 0 nên pipeline dừng TRƯỚC apply. Đây đúng là cổng kiểm soát pre-apply native của GCP.",
+      "whenToUse": "Phù hợp khi muốn shift-left: chặn cấu hình sai ngay trong pull request/CI, bổ sung cho Org Policy (chặn tại runtime) và SCC (phát hiện sau triển khai)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "`-detailed-exitcode` trả 2 khi plan CÓ thay đổi, không liên quan đến vi phạm chính sách. Dùng nó làm security gate sẽ chặn mọi thay đổi hợp lệ.",
+      "whenToUse": "Dùng để phát hiện drift hoặc biết có thay đổi cần apply hay không trong các job tự động."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Security Health Analytics quét tài nguyên ĐÃ triển khai, không đọc Terraform state và không thể chặn apply. Đây là kiểm soát phát hiện, không phải cổng pre-apply.",
+      "whenToUse": "Dùng SHA để phát hiện misconfiguration sau triển khai, kể cả thay đổi ngoài Terraform (ClickOps)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`terraform plan -out` → `terraform show -json` → `gcloud beta terraform vet` là chuỗi chuẩn.",
+    "Policy Library dùng constraint templates (định dạng OPA/Rego, tương thích Config Validator).",
+    "Phân tầng: kiểm tra pre-apply (terraform vet), preventive runtime (Org Policy), detective (SCC/SHA).",
+    "`terraform validate` chỉ kiểm tra cú pháp."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "terraform vet vs Org Policy",
+      "differenceVi": "terraform vet chặn trong CI trước khi gọi API; Org Policy chặn tại thời điểm API tạo/sửa tài nguyên."
+    },
+    {
+      "services": "terraform vet vs Security Health Analytics",
+      "differenceVi": "vet phân tích plan chưa triển khai; SHA quét tài nguyên đã tồn tại."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khóa 'Terraform plan' + 'before apply' + 'policy violations' → gcloud terraform vet.",
+    "eliminationKeywords": [
+      "terraform validate → chỉ cú pháp",
+      "detailed-exitcode → chỉ báo có thay đổi",
+      "SHA → sau triển khai"
+    ],
+    "traps": [
+      "Nhầm exit code 2 của detailed-exitcode là vi phạm",
+      "Nghĩ SCC có thể chặn deployment"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Security gate trong CI/CD Terraform",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Dev mở pull request",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "terraform plan → JSON",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "gcloud terraform vet + Policy Library",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Vi phạm?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "terraform apply",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Pipeline fail",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Validate Terraform plans with gcloud terraform vet",
+      "url": "https://cloud.google.com/docs/terraform/policy-validation"
+    },
+    {
+      "title": "Terraform on Google Cloud",
+      "url": "https://cloud.google.com/docs/terraform"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

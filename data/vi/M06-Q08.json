@@ -1,0 +1,152 @@
+{
+  "id": "M06-Q08",
+  "subdomain": "1.4",
+  "topic": "IAM Conditions & Deny policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn bảo vệ tổ chức GCP của mình trước tấn công 'confused deputy', trong đó một tích hợp SaaS bên thứ ba được cấp quyền truy cập tài nguyên của công ty. Kẻ xấu có thể lừa SaaS truy cập tài nguyên của một công ty khác bằng chính các quyền đã được cấp. HAI biện pháp phòng thủ nào giải quyết cụ thể vấn đề confused deputy?",
+  "questionAnalysisVi": {
+    "problem": "Đảm bảo quyền cấp cho SaaS chỉ được dùng thay mặt đúng tổ chức của mình, bởi đúng danh tính.",
+    "constraints": [
+      "Bên thứ ba SaaS được cấp quyền",
+      "Chống confused deputy",
+      "Chọn HAI biện pháp"
+    ],
+    "testedKnowledge": "Giới hạn chặt principal được cấp quyền (SA cụ thể, principal WIF gắn với org) để chống confused deputy."
+  },
+  "keywords": [
+    {
+      "term": "confused deputy",
+      "noteVi": "→ ràng buộc danh tính + ngữ cảnh khách hàng"
+    },
+    {
+      "term": "third-party SaaS integration",
+      "noteVi": "→ principal bên ngoài"
+    },
+    {
+      "term": "same granted permissions",
+      "noteVi": "→ cần scoping principal"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng theo khoá: giới hạn binding vào một SA cụ thể của vendor thay vì cả project/nhóm, giảm khả năng danh tính khác của vendor dùng quyền. Lưu ý thuộc tính điều kiện được nêu không phải thuộc tính IAM Conditions chuẩn; thực tế nên gán role trực tiếp cho đúng email SA dành riêng cho bạn.",
+      "whenToUse": "Khi vendor cấp một SA riêng cho từng khách hàng, gán role trực tiếp cho SA đó là cách giảm confused deputy đơn giản nhất."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Giới hạn theo resource.name chỉ thu hẹp tài nguyên nào bị truy cập, không xác minh SaaS đang hành động thay mặt ai; deputy vẫn có thể bị lừa dùng quyền trên chính các tài nguyên đó.",
+      "whenToUse": "Dùng resource.name conditions để áp dụng least privilege theo tiền tố tài nguyên (ví dụ chỉ bucket có tên bắt đầu bằng 'prod-')."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng: token WIF với audience/thuộc tính gắn định danh tổ chức bạn và cấp quyền cho principalSet theo thuộc tính đó, nên token phát hành cho khách hàng khác không thể dùng binding của bạn — đúng bản chất chống confused deputy.",
+      "whenToUse": "Phù hợp khi tích hợp SaaS/đa tenant dùng Workload Identity Federation; tương tự khái niệm external ID trong các cloud khác."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls giới hạn truy cập API theo perimeter/ngữ cảnh mạng, không phân biệt SaaS đang hành động thay mặt khách hàng nào; SaaS hợp lệ vẫn có thể bị lừa.",
+      "whenToUse": "Dùng VPC-SC để chống data exfiltration và giới hạn truy cập từ ngoài perimeter, kể cả với credential bị đánh cắp."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Confused deputy**: dịch vụ có quyền hợp lệ bị lừa hành động cho bên khác.",
+    "Phòng chống: ràng buộc principal cụ thể và ngữ cảnh khách hàng (audience, attribute).",
+    "WIF dùng **attribute mapping** và **attribute condition** để lọc token.",
+    "principalSet://.../attribute.X/VALUE cấp quyền cho nhóm danh tính theo thuộc tính."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Giới hạn principal vs giới hạn resource",
+      "differenceVi": "Principal scoping trả lời 'ai thay mặt ai'; resource scoping trả lời 'truy cập cái gì'."
+    },
+    {
+      "services": "VPC-SC vs IAM",
+      "differenceVi": "VPC-SC kiểm soát ngữ cảnh/perimeter; IAM kiểm soát danh tính và quyền."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Confused deputy' → tìm đáp án ràng buộc danh tính và tenant/org cụ thể.",
+    "eliminationKeywords": [
+      "resource.name → không xác thực tenant",
+      "VPC-SC → ngữ cảnh mạng"
+    ],
+    "traps": [
+      "Chọn resource conditions vì nghĩ least privilege là đủ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chống confused deputy với WIF",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SaaS vendor",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Token aud = org của bạn",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "WIF attribute condition",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Khớp org ID?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Truy cập tài nguyên",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Từ chối tenant khác",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workload Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workload-identity-federation"
+    },
+    {
+      "title": "IAM Conditions overview",
+      "url": "https://cloud.google.com/iam/docs/conditions-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án A&C phù hợp tinh thần câu hỏi, nhưng 'request.auth.claims.google.serviceAccounts' không phải thuộc tính IAM Conditions được tài liệu hoá; trong thực tế việc giới hạn SA cụ thể được thực hiện bằng cách gán role trực tiếp cho đúng email SA. Câu hỏi có tính học thuật hơn là cấu hình chính xác."
+  }
+}

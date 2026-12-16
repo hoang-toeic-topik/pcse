@@ -1,0 +1,143 @@
+{
+  "id": "M07-Q28",
+  "subdomain": "5.1",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty nhận được trát toà yêu cầu bảo toàn và cung cấp tất cả email và tin nhắn Slack do ba nhân viên cụ thể gửi trong 2 năm qua. Công ty dùng Google Workspace cho email. Tuy nhiên, dữ liệu GCP (BigQuery, Cloud SQL) không nằm trong phạm vi. Tính năng GCP/Workspace nào hỗ trợ legal hold và eDiscovery cho dữ liệu Workspace?",
+  "questionAnalysisVi": {
+    "problem": "Cần legal hold và eDiscovery cho email Workspace của ba nhân viên.",
+    "constraints": [
+      "Bảo toàn dữ liệu (legal hold) cho người dùng cụ thể",
+      "Tìm kiếm và xuất dữ liệu phục vụ pháp lý",
+      "Chỉ dữ liệu Workspace, không phải GCP"
+    ],
+    "testedKnowledge": "Google Vault cho retention, legal hold, eDiscovery trong Google Workspace."
+  },
+  "keywords": [
+    {
+      "term": "legal subpoena",
+      "noteVi": "→ yêu cầu pháp lý, cần legal hold"
+    },
+    {
+      "term": "preserve and produce",
+      "noteVi": "→ giữ lại và xuất dữ liệu"
+    },
+    {
+      "term": "eDiscovery",
+      "noteVi": "→ Google Vault"
+    },
+    {
+      "term": "Google Workspace",
+      "noteVi": "→ sản phẩm của Workspace, không phải GCP"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: audit log Workspace chỉ ghi metadata sự kiện, không chứa nội dung email, và không có chức năng legal hold.",
+      "whenToUse": "Xuất audit log Workspace sang Cloud Logging/BigQuery để điều tra hoạt động đăng nhập, chia sẻ file."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Google Vault cho phép đặt legal hold trên tài khoản ba nhân viên (giữ dữ liệu bất kể chính sách xoá), tìm kiếm nội dung Gmail/Drive/Chat/Meet và xuất (MBOX/PST) để nộp cho toà. Lưu ý Slack không thuộc phạm vi Vault – cần công cụ export/eDiscovery của Slack.",
+      "whenToUse": "Mọi yêu cầu lưu giữ/eDiscovery cho dữ liệu Google Workspace."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Workspace BigQuery export chủ yếu là log và báo cáo sử dụng, không phải nội dung email đầy đủ và không có legal hold.",
+      "whenToUse": "Dùng BigQuery export để phân tích log/hoạt động Workspace quy mô lớn."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Sensitive Data Protection (DLP) phát hiện dữ liệu nhạy cảm, không bảo toàn hay xuất email theo yêu cầu pháp lý.",
+      "whenToUse": "Dùng DLP khi cần phát hiện/che dữ liệu nhạy cảm trong kho dữ liệu GCP."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Google Vault: retention rules, legal holds, search, export cho dữ liệu Workspace.",
+    "Legal hold giữ dữ liệu kể cả khi người dùng xoá hoặc retention hết hạn.",
+    "Vault không bao phủ ứng dụng bên thứ ba như Slack.",
+    "Audit log chứa metadata, không phải nội dung."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Google Vault vs Cloud Logging",
+      "differenceVi": "Vault lưu giữ và tìm nội dung Workspace; Cloud Logging lưu log sự kiện."
+    },
+    {
+      "services": "Vault vs Sensitive Data Protection",
+      "differenceVi": "Vault phục vụ pháp lý; SDP phát hiện và che dữ liệu nhạy cảm."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Legal hold / eDiscovery / subpoena cho Workspace → Google Vault.",
+    "eliminationKeywords": [
+      "Cloud Logging → loại vì không có nội dung",
+      "DLP → loại vì không phải legal hold"
+    ],
+    "traps": [
+      "Chọn công cụ GCP cho dữ liệu Workspace",
+      "Nghĩ Vault bao gồm Slack"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Legal hold với Google Vault",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Bộ phận pháp lý",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Google Vault",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Legal hold 3 tài khoản",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Tìm kiếm Gmail/Chat/Drive",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Xuất dữ liệu cho toà",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "export"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Google Vault help",
+      "url": "https://support.google.com/vault/answer/2462365"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Google Vault là đáp án đúng cho phần Workspace. Lưu ý: Slack không được Vault hỗ trợ, cần công cụ eDiscovery riêng của Slack."
+  }
+}

@@ -1,0 +1,169 @@
+{
+  "id": "M05-Q27",
+  "subdomain": "4.1",
+  "topic": "Cloud Storage security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Storage để lưu các tệp do người dùng tải lên. Họ muốn quét mọi tệp mới tải lên để phát hiện malware TRƯỚC KHI tệp được cung cấp cho những người dùng khác tải xuống. Các tệp phải được cách ly (quarantine) nếu phát hiện malware. Cách tiếp cận GCP-native nào hiện thực hoá quy trình quét này?",
+  "questionAnalysisVi": {
+    "problem": "Cần một quy trình tự động quét malware cho từng object mới trong Cloud Storage và chỉ phát hành tệp sạch, cách ly tệp nhiễm.",
+    "constraints": [
+      "Quét TRƯỚC KHI tệp được người khác tải xuống",
+      "Tệp nhiễm phải được chuyển vào khu cách ly",
+      "Dùng dịch vụ GCP (event-driven)"
+    ],
+    "testedKnowledge": "Kiến trúc event-driven với Cloud Storage notifications/Eventarc + Cloud Functions/Cloud Run và mô hình bucket landing/quarantine/clean."
+  },
+  "keywords": [
+    {
+      "term": "scan every newly uploaded file",
+      "noteVi": "→ cần trigger theo sự kiện object được tạo"
+    },
+    {
+      "term": "BEFORE the file is available",
+      "noteVi": "→ tệp phải nằm ở bucket tạm, chưa public"
+    },
+    {
+      "term": "quarantined",
+      "noteVi": "→ cần bucket cách ly riêng"
+    },
+    {
+      "term": "GCP-native approach",
+      "noteVi": "→ dùng Eventarc/Pub/Sub + Cloud Functions"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Storage không có tuỳ chọn 'object scanning' tích hợp trong cấu hình bucket để quét malware. Đáp án này mô tả một tính năng không tồn tại nên không đáp ứng yêu cầu quét trước khi phát hành.",
+      "whenToUse": "Nếu một nhà cung cấp lưu trữ thực sự có sẵn tính năng quét malware tích hợp ở cấp bucket thì bật nó sẽ là cách đơn giản nhất; trên GCP hiện phải tự xây dựng pipeline."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: upload vào bucket landing không public, sự kiện object.finalize kích hoạt Cloud Function tải tệp, gọi engine quét (ClamAV, VirusTotal hoặc API bên thứ ba) rồi chuyển tệp sang bucket 'clean' hoặc 'quarantine'. Đáp ứng cả yêu cầu quét trước khi phát hành và cách ly.",
+      "whenToUse": "Đây là mẫu kiến trúc chuẩn khi cần xử lý tự động từng object mới trong Cloud Storage. Phù hợp nhất khi cần quét malware, phân loại hoặc kiểm tra nội dung trước khi cho phép truy cập."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Web Security Scanner quét ứng dụng web (App Engine, GKE, Compute Engine) tìm lỗ hổng như XSS, mixed content; nó không quét nội dung tệp trong Cloud Storage để tìm malware.",
+      "whenToUse": "Dùng Web Security Scanner khi cần phát hiện lỗ hổng OWASP trong ứng dụng web công khai, ví dụ kiểm tra XSS hay thư viện lỗi thời trước khi phát hành."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor là WAF/chống DDoS ở tầng load balancer, lọc request theo rule L7; nó không có tính năng phát hiện malware trong nội dung tệp tải lên và không thể cách ly object.",
+      "whenToUse": "Dùng Cloud Armor khi cần chặn tấn công web (SQLi, XSS), giới hạn tốc độ hoặc chặn theo địa lý/IP trước ứng dụng sau External Application Load Balancer."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Storage phát sinh sự kiện **object finalize** có thể gửi qua Pub/Sub notifications hoặc **Eventarc**.",
+    "Mẫu 3 bucket: **landing** (riêng tư) → **clean** (cho phép tải) / **quarantine** (khoá chặt).",
+    "Engine quét chạy trong Cloud Functions/Cloud Run (vd ClamAV) hoặc gọi API bên thứ ba.",
+    "Người dùng cuối chỉ có quyền đọc bucket clean, không bao giờ đọc bucket landing."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Web Security Scanner vs quét malware",
+      "differenceVi": "Web Security Scanner quét lỗ hổng ứng dụng web; quét malware tệp phải tự xây pipeline."
+    },
+    {
+      "services": "Cloud Armor vs pipeline quét tệp",
+      "differenceVi": "Cloud Armor lọc request HTTP; không kiểm tra nội dung tệp đã lưu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về 'scan uploaded files' + 'quarantine' trong Cloud Storage → đáp án là pipeline event-driven.",
+    "eliminationKeywords": [
+      "built-in scanner trong bucket → loại (không tồn tại)",
+      "Web Security Scanner → loại (quét web app)",
+      "Cloud Armor → loại (WAF)"
+    ],
+    "traps": [
+      "Tưởng Cloud Storage có sẵn tính năng quét malware",
+      "Nhầm Web Security Scanner là công cụ quét tệp"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Pipeline quét malware cho Cloud Storage",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng tải tệp",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Bucket landing (riêng tư)",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Eventarc / Pub/Sub",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Function quét",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Có malware?",
+        "kind": "decision"
+      },
+      {
+        "id": "n6",
+        "label": "Bucket quarantine",
+        "kind": "threat"
+      },
+      {
+        "id": "n7",
+        "label": "Bucket clean",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "upload"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "object.finalize"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "Có"
+      },
+      {
+        "from": "n5",
+        "to": "n7",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Pub/Sub notifications for Cloud Storage",
+      "url": "https://cloud.google.com/storage/docs/pubsub-notifications"
+    },
+    {
+      "title": "Eventarc overview",
+      "url": "https://cloud.google.com/eventarc/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

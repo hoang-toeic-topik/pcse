@@ -1,0 +1,60 @@
+{
+  "id": "M07-Q05",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Service account pipeline dữ liệu của một công ty (pipeline-sa@project.iam.gserviceaccount.com) cần gọi BigQuery API. Nhóm bảo mật muốn dùng credential ngắn hạn và tránh mọi SA key dài hạn. Pipeline chạy trên một VM GCE trong CÙNG project với SA. Pipeline nên xác thực với BigQuery như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Chọn cách xác thực không dùng key cho workload chạy trên GCE.",
+    "constraints": ["Credential ngắn hạn", "Không dùng SA key dài hạn", "Workload chạy trên GCE cùng project"],
+    "testedKnowledge": "Gắn SA vào VM và metadata server cấp access token ngắn hạn."
+  },
+  "keywords": [
+    {"term": "short-lived credentials", "noteVi": "→ token 1 giờ từ metadata server"},
+    {"term": "avoid any long-lived SA keys", "noteVi": "→ loại mọi đáp án tạo JSON key"},
+    {"term": "runs on a GCE VM", "noteVi": "→ workload trong GCP: gắn SA, không cần WIF"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Tạo JSON key là credential dài hạn, vi phạm trực tiếp yêu cầu; lưu trong Secret Manager không làm key trở nên ngắn hạn.", "whenToUse": "Chỉ khi workload ngoài GCP không hỗ trợ Workload Identity Federation, và phải có rotation nghiêm ngặt."},
+    "B": {"isCorrect": true, "explanation": "Gắn pipeline-sa vào VM; metadata server cấp OAuth 2.0 access token khoảng 1 giờ, tự làm mới, thư viện client lấy qua ADC. Không có key nào tồn tại, đúng yêu cầu.", "whenToUse": "Mặc định cho mọi workload chạy trên Compute Engine, GKE (Workload Identity), Cloud Run, Cloud Functions."},
+    "C": {"isCorrect": false, "explanation": "`gcloud auth activate-service-account` cần file key, nên vẫn dựa vào SA key dài hạn.", "whenToUse": "Dùng trên máy ngoài GCP khi buộc phải dùng key (không khuyến nghị)."},
+    "D": {"isCorrect": false, "explanation": "Workload Identity Federation dành cho workload BÊN NGOÀI Google Cloud; VM GCE đã có SA gắn sẵn nên WIF là thừa.", "whenToUse": "Dùng cho workload trên AWS, Azure, on-premises, GitHub Actions cần truy cập GCP không dùng key."}
+  },
+  "coreKnowledgeVi": [
+    "Metadata server: `http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token`.",
+    "Application Default Credentials (ADC) tự lấy token từ metadata server.",
+    "Người gắn SA vào VM cần quyền `iam.serviceAccounts.actAs`.",
+    "Nên tắt tạo key bằng `constraints/iam.disableServiceAccountKeyCreation`."
+  ],
+  "confusingServicesVi": [
+    {"services": "Attached SA vs Workload Identity Federation", "differenceVi": "Attached SA dùng cho workload trong GCP; WIF dùng cho workload ngoài GCP."}
+  ],
+  "examTipVi": {
+    "recognize": "Workload chạy trong GCP + không dùng key → gắn SA vào tài nguyên.",
+    "eliminationKeywords": ["JSON key → loại", "activate-service-account → cần key", "Workload Identity pool cho VM GCE → thừa"],
+    "traps": ["Nghĩ Secret Manager biến key thành an toàn"]
+  },
+  "flowDiagram": {
+    "title": "Xác thực không key trên GCE",
+    "nodes": [
+      {"id": "n1", "label": "Pipeline trên VM", "kind": "actor"},
+      {"id": "n2", "label": "Metadata server", "kind": "service"},
+      {"id": "n3", "label": "Token 1h của pipeline-sa", "kind": "control"},
+      {"id": "n4", "label": "BigQuery API", "kind": "resource"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "ADC"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Bearer token"}
+    ]
+  },
+  "references": [
+    {"title": "Service accounts for Compute Engine", "url": "https://cloud.google.com/compute/docs/access/service-accounts"},
+    {"title": "How Application Default Credentials works", "url": "https://cloud.google.com/docs/authentication/application-default-credentials"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

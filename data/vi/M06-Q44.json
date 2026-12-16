@@ -1,0 +1,60 @@
+{
+  "id": "M06-Q44",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Build cho CI/CD. Nhóm bảo mật muốn đảm bảo quyền của các service account Cloud Build được kiểm toán, và mọi SA có quyền thừa (không được dùng trong 90 ngày qua) đều được đánh dấu để gỡ bỏ. Công cụ nào cung cấp phân tích mức độ sử dụng quyền theo từng SA?",
+  "questionAnalysisVi": {
+    "problem": "Cần một công cụ tự động phân tích quyền nào của từng SA đã/không được dùng trong 90 ngày và đề xuất gỡ bỏ.",
+    "constraints": ["Phân tích theo TỪNG SA", "Dựa trên mức sử dụng thực tế trong 90 ngày", "Đánh dấu quyền thừa để gỡ"],
+    "testedKnowledge": "IAM Recommender (role recommendations) thuộc Policy Intelligence và cơ chế least privilege."
+  },
+  "keywords": [
+    {"term": "not used in the last 90 days", "noteVi": "→ cửa sổ 90 ngày là đặc trưng của IAM role recommendations"},
+    {"term": "per-SA permission usage analysis", "noteVi": "→ cần phân tích mức sử dụng quyền, không chỉ liệt kê binding"},
+    {"term": "excessive permissions", "noteVi": "→ least privilege, đề xuất role nhỏ hơn"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Xem Cloud Audit Logs thủ công có thể ra dữ liệu nhưng không tự động so sánh quyền được cấp với quyền đã dùng, không ánh xạ permission → role, và không mở rộng được cho nhiều SA.", "whenToUse": "Phù hợp khi điều tra một sự cố cụ thể, cần xem chi tiết SA đã gọi API nào vào lúc nào."},
+    "B": {"isCorrect": true, "explanation": "IAM Recommender so sánh permission được cấp với permission thực sự được dùng trong 90 ngày cho từng principal, gồm SA Cloud Build, rồi đề xuất gỡ role hoặc thay bằng role hẹp hơn. Đúng yêu cầu phân tích theo SA và đánh dấu quyền thừa.", "whenToUse": "Dùng khi muốn thu hẹp quyền dựa trên dữ liệu sử dụng thực tế, định kỳ rà soát least privilege cho user và SA."},
+    "C": {"isCorrect": false, "explanation": "Security Health Analytics chỉ phát hiện cấu hình rủi ro như SA có role nguyên thuỷ (roles/editor), không phân tích quyền nào đã được dùng trong 90 ngày.", "whenToUse": "Phù hợp khi muốn có finding liên tục về cấu hình sai, ví dụ SA mặc định có role Editor hoặc SA có quyền admin."},
+    "D": {"isCorrect": false, "explanation": "Cloud Asset Inventory chỉ cho biết binding hiện tại; đếm 'hơn 5 role' là tiêu chí tuỳ tiện và không phản ánh quyền có được dùng hay không.", "whenToUse": "Phù hợp khi cần kiểm kê, xuất toàn bộ IAM policy ra BigQuery để báo cáo hoặc tìm ai đang có role cụ thể."}
+  },
+  "coreKnowledgeVi": [
+    "IAM role recommendations dùng **90 ngày** dữ liệu sử dụng quyền để đề xuất gỡ hoặc thay role.",
+    "Recommender thuộc bộ **Policy Intelligence**, cùng với Policy Analyzer, Policy Troubleshooter, Policy Simulator.",
+    "Có thể truy vấn đề xuất qua `gcloud recommender recommendations list` với recommender `google.iam.policy.Recommender`.",
+    "Policy Simulator giúp xem trước tác động trước khi áp dụng đề xuất."
+  ],
+  "confusingServicesVi": [
+    {"services": "IAM Recommender vs Security Health Analytics", "differenceVi": "Recommender dựa trên MỨC SỬ DỤNG quyền; SHA dựa trên CẤU HÌNH tĩnh (role rộng, key cũ)."},
+    {"services": "IAM Recommender vs Cloud Asset Inventory", "differenceVi": "Asset Inventory cho biết AI ĐƯỢC CẤP gì; Recommender cho biết quyền nào THỰC SỰ được dùng."}
+  ],
+  "examTipVi": {
+    "recognize": "Thấy cụm 'unused permissions', '90 days', 'right-size roles' → IAM Recommender.",
+    "eliminationKeywords": ["manually → loại", "more than 5 roles → tiêu chí tuỳ tiện", "SHA → chỉ cấu hình"],
+    "traps": ["Nhầm SHA với phân tích sử dụng quyền", "Chọn Audit Logs vì có dữ liệu nhưng thiếu tự động hoá"]
+  },
+  "flowDiagram": {
+    "title": "Rà soát quyền SA Cloud Build",
+    "nodes": [
+      {"id": "n1", "label": "Cloud Build SA", "kind": "actor"},
+      {"id": "n2", "label": "Dữ liệu sử dụng quyền 90 ngày", "kind": "resource"},
+      {"id": "n3", "label": "IAM Recommender", "kind": "control"},
+      {"id": "n4", "label": "Đề xuất gỡ/thu hẹp role", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "gọi API"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"}
+    ]
+  },
+  "references": [
+    {"title": "Role recommendations", "url": "https://cloud.google.com/policy-intelligence/docs/role-recommendations-overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

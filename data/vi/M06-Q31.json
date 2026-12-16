@@ -1,0 +1,58 @@
+{
+  "id": "M06-Q31",
+  "subdomain": "3.2",
+  "topic": "Key rotation, destruction & lifecycle",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty cần triển khai xoay vòng khoá (key rotation) cho các khoá CMEK của Cloud KMS dùng để mã hoá các dataset BigQuery. HAI phát biểu nào về việc xoay vòng khoá CMEK trong Cloud KMS là đúng?",
+  "questionAnalysisVi": {
+    "problem": "Hiểu đúng điều gì xảy ra với dữ liệu cũ và các key version khi xoay vòng khoá trong Cloud KMS.",
+    "constraints": ["Chọn đúng HAI phát biểu", "Bối cảnh CMEK cho BigQuery"],
+    "testedKnowledge": "Primary key version, việc xoay khoá không mã hoá lại dữ liệu cũ, và các version cũ vẫn dùng để giải mã."
+  },
+  "keywords": [
+    {"term": "key rotation", "noteVi": "→ tạo version mới làm primary"},
+    {"term": "Cloud KMS CMEK keys", "noteVi": "→ version cũ vẫn giải mã được nếu chưa destroy"},
+    {"term": "TWO statements", "noteVi": "→ chọn 2 đáp án"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "Xoay khoá chỉ tạo version primary mới cho các thao tác mã hoá sau đó; dữ liệu BigQuery đã mã hoá không tự được mã hoá lại và vẫn gắn với version cũ cho tới khi được ghi lại/mã hoá lại.", "whenToUse": "Ghi nhớ khi thiết kế chính sách xoay khoá: muốn dữ liệu cũ dùng version mới phải chủ động mã hoá lại."},
+    "B": {"isCorrect": false, "explanation": "Cloud KMS không biết và không chạm vào dữ liệu ở các dịch vụ khác; nó không tự mã hoá lại dữ liệu khi xoay khoá.", "whenToUse": "Không đúng; muốn mã hoá lại phải dùng cơ chế của từng dịch vụ (ví dụ rewrite object trong Cloud Storage)."},
+    "C": {"isCorrect": true, "explanation": "Rotation period tự động tạo version mới theo lịch; mã hoá mới dùng primary, còn giải mã dùng đúng version đã mã hoá dữ liệu. Mọi version chưa bị destroy hoặc disable vẫn giải mã được.", "whenToUse": "Đặt rotation period tự động (ví dụ 90 ngày) để đáp ứng chuẩn tuân thủ mà không làm gián đoạn truy cập dữ liệu cũ."},
+    "D": {"isCorrect": false, "explanation": "Version không còn là primary vẫn ở trạng thái enabled và vẫn giải mã được; chỉ khi bị disable hoặc destroy mới không dùng được.", "whenToUse": "Đúng chỉ khi version đã bị disable hoặc destroy, trường hợp crypto-shredding có chủ đích."}
+  },
+  "coreKnowledgeVi": [
+    "Xoay khoá = tạo **key version** mới và đặt làm **primary**.",
+    "Version cũ vẫn **enabled** để giải mã; dữ liệu cũ không tự mã hoá lại.",
+    "Destroy version → dữ liệu mã hoá bằng version đó mất vĩnh viễn (sau thời gian scheduled destruction, mặc định 30 ngày).",
+    "Xoay khoá giới hạn lượng dữ liệu được bảo vệ bởi một version, không thay thế việc thu hồi quyền."
+  ],
+  "confusingServicesVi": [
+    {"services": "Disable vs Destroy key version", "differenceVi": "Disable có thể bật lại; destroy là không thể đảo ngược sau thời gian chờ."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về hệ quả của key rotation với dữ liệu đã mã hoá.",
+    "eliminationKeywords": ["automatically re-encrypts → sai", "cannot be used to decrypt → sai"],
+    "traps": ["Nhầm 'không còn primary' với 'bị vô hiệu hoá'."]
+  },
+  "flowDiagram": {
+    "title": "Xoay vòng khoá Cloud KMS",
+    "nodes": [
+      {"id": "n1", "label": "Lịch rotation", "kind": "control"},
+      {"id": "n2", "label": "Version mới làm primary", "kind": "resource"},
+      {"id": "n3", "label": "Dữ liệu mới mã hoá bằng v2", "kind": "result"},
+      {"id": "n4", "label": "Dữ liệu cũ vẫn dùng v1", "kind": "resource"},
+      {"id": "n5", "label": "Giải mã bằng v1 (enabled)", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n1", "to": "n4", "label": "Không mã hoá lại"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Key rotation", "url": "https://cloud.google.com/kms/docs/key-rotation"},
+    {"title": "Customer-managed Cloud KMS keys for BigQuery", "url": "https://cloud.google.com/bigquery/docs/customer-managed-encryption"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

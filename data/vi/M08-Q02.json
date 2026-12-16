@@ -1,0 +1,145 @@
+{
+  "id": "M08-Q02",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Tổ chức GCP của một công ty dùng resource hierarchy theo folder: Org → Folder BU → Folder môi trường (prod/dev/staging) → Projects. Một yêu cầu tuân thủ mới quy định: mọi service account tạo trong project prod phải theo quy ước đặt tên 'svc-[application]-[purpose]@'. Không có Org Policy constraint native nào cho việc đặt tên SA. Làm thế nào để thực thi điều này theo cách PHÒNG NGỪA ở quy mô lớn?",
+  "questionAnalysisVi": {
+    "problem": "Cần chặn từ đầu việc tạo service account sai quy ước tên trong mọi project prod.",
+    "constraints": [
+      "Phải là kiểm soát PHÒNG NGỪA, không phải phát hiện rồi xóa",
+      "Áp dụng ở quy mô lớn theo folder prod",
+      "Không có predefined constraint"
+    ],
+    "testedKnowledge": "Custom Organization Policy constraints với CEL áp dụng tại folder."
+  },
+  "keywords": [
+    {
+      "term": "PREVENTIVELY",
+      "noteVi": "→ loại giải pháp phản ứng sau khi tạo"
+    },
+    {
+      "term": "no native GCP Org Policy constraint",
+      "noteVi": "→ gợi ý custom constraint"
+    },
+    {
+      "term": "at scale",
+      "noteVi": "→ áp dụng ở folder và kế thừa"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Deny policy chặn hết việc tạo SA rồi dựa vào quy trình phê duyệt thủ công: không kiểm tra tên và gây cản trở vận hành, không phải thực thi quy ước đặt tên.",
+      "whenToUse": "Phù hợp khi muốn tập trung hóa hoàn toàn việc tạo SA qua một pipeline/nhóm nền tảng duy nhất."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Không thể bắt buộc mọi lời gọi API của Google đi qua một proxy tự xây; người dùng vẫn gọi iam.googleapis.com trực tiếp nên không phải kiểm soát phòng ngừa tin cậy.",
+      "whenToUse": "Chỉ phù hợp khi mọi việc tạo tài nguyên được ép đi qua một cổng nội bộ (self-service portal) và người dùng không có quyền IAM trực tiếp."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Custom Organization Policy constraint đánh giá thuộc tính tài nguyên bằng CEL tại thời điểm tạo và từ chối nếu không khớp; gắn ở folder prod thì kế thừa xuống mọi project. Đây là kiểm soát phòng ngừa, có quy mô theo đúng câu hỏi.",
+      "whenToUse": "Dùng khi cần ràng buộc cấu hình mà predefined constraint không có, với loại tài nguyên được custom constraint hỗ trợ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Xóa SA sau khi tạo là kiểm soát phản ứng (reactive), không phải phòng ngừa; trong khoảng thời gian đó SA vẫn tồn tại và có thể bị dùng.",
+      "whenToUse": "Phù hợp làm lớp phát hiện/khắc phục bổ sung khi tài nguyên chưa được custom constraint hỗ trợ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Custom constraint viết bằng CEL trên resource.*, enforce khi CREATE/UPDATE.",
+    "Gắn policy ở folder để kế thừa cho mọi project con.",
+    "Có dry-run để thử trước khi enforce.",
+    "Custom constraint chỉ hỗ trợ một danh sách dịch vụ/loại tài nguyên nhất định; cần kiểm tra trong tài liệu."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Custom Org Policy vs IAM Deny",
+      "differenceVi": "Org Policy kiểm tra CẤU HÌNH tài nguyên; Deny policy chặn QUYỀN theo principal."
+    },
+    {
+      "services": "Preventive vs reactive",
+      "differenceVi": "Preventive chặn trước khi tạo; reactive phát hiện rồi khắc phục sau."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khóa 'preventive' + 'no native constraint' → custom Organization Policy constraint.",
+    "eliminationKeywords": [
+      "Cloud Function deletes → reactive",
+      "API proxy → không bắt buộc được"
+    ],
+    "traps": [
+      "Chọn giải pháp tự động hóa xóa vì trông 'nhanh'",
+      "Quên kiểm tra loại tài nguyên có được custom constraint hỗ trợ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn tạo SA sai tên",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Dev tạo service account",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Custom constraint ở folder prod",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Tên khớp regex?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "SA được tạo",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "API call"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Creating and managing custom constraints",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/creating-managing-custom-constraints"
+    },
+    {
+      "title": "Organization Policy Service overview",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Hướng đi custom constraint là đúng nhất trong các lựa chọn, nhưng custom constraint chỉ hỗ trợ một số loại tài nguyên; cần kiểm tra danh sách dịch vụ hỗ trợ xem iam.googleapis.com/ServiceAccount và trường tên SA có được hỗ trợ hay không. Nếu không, thực tế phải dùng pipeline tập trung hoặc giải pháp phát hiện/khắc phục."
+  }
+}

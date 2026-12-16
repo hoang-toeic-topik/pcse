@@ -1,0 +1,143 @@
+{
+  "id": "M08-Q16",
+  "subdomain": "2.2",
+  "topic": "VPC design, Shared VPC & VPC peering",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy ứng dụng toàn cầu với các cluster GKE ở 5 region, mỗi region có VPC riêng. Dịch vụ trong một cluster cần gọi dịch vụ ở cluster khác bằng IP private, với traffic nằm trên mạng private của Google mà không đi qua internet công cộng. Topology mạng nào cho phép giao tiếp private giữa các cluster trên 5 VPC khu vực?",
+  "questionAnalysisVi": {
+    "problem": "Cần kết nối private full mesh giữa 5 VPC trên mạng nội bộ Google.",
+    "constraints": [
+      "Mỗi region có VPC riêng",
+      "Dùng IP private",
+      "Không đi qua internet công cộng"
+    ],
+    "testedKnowledge": "VPC Network Peering (non-transitive, full mesh) và so sánh với VPN, Interconnect, Shared VPC."
+  },
+  "keywords": [
+    {
+      "term": "private IPs",
+      "noteVi": "→ peering/Shared VPC"
+    },
+    {
+      "term": "without traversing the public internet",
+      "noteVi": "→ loại Cloud VPN qua internet"
+    },
+    {
+      "term": "5 regional VPCs",
+      "noteVi": "→ giữ VPC riêng, nối bằng peering"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "VPC peering kết nối các VPC qua mạng nội bộ Google bằng IP private; vì peering không bắc cầu, cần full mesh 5×4/2 = 10 kết nối. Firewall rule kiểm soát traffic giữa các peer.",
+      "whenToUse": "Phù hợp với số VPC nhỏ, dải IP không chồng lấn; với số lượng lớn nên cân nhắc Network Connectivity Center (VPC spokes)."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Đáp án tự thừa nhận tunnel IPsec đi qua internet công cộng, vi phạm yêu cầu; VPN giữa các VPC GCP cũng không cần thiết.",
+      "whenToUse": "Dùng Cloud VPN khi kết nối on-premises/cloud khác qua internet có mã hóa, hoặc khi cần định tuyến bắc cầu bằng HA VPN."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Shared VPC đòi hỏi chuyển sang một VPC duy nhất, thay đổi kiến trúc 'mỗi region một VPC' mà đề bài đưa ra; câu hỏi là kết nối các VPC hiện có.",
+      "whenToUse": "Là lựa chọn tốt khi thiết kế mới với quản trị mạng tập trung: một VPC global trải nhiều region."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Interconnect dùng để kết nối on-premises với GCP, không phải giữa các VPC trong GCP.",
+      "whenToUse": "Dùng khi cần băng thông lớn, ổn định giữa trung tâm dữ liệu và Google Cloud."
+    }
+  },
+  "coreKnowledgeVi": [
+    "VPC peering: IP private, mạng nội bộ Google, không bắc cầu (non-transitive).",
+    "Full mesh n VPC cần n(n-1)/2 peering; dải IP không được chồng lấn.",
+    "VPC GCP là global, một VPC có thể trải nhiều region.",
+    "Network Connectivity Center hỗ trợ kết nối VPC dạng hub-and-spoke."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VPC peering vs Shared VPC",
+      "differenceVi": "Peering nối các VPC độc lập; Shared VPC chia sẻ một VPC cho nhiều project."
+    },
+    {
+      "services": "Cloud VPN vs Interconnect",
+      "differenceVi": "VPN mã hóa qua internet; Interconnect là đường vật lý riêng tới on-prem."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Giữa các VPC GCP' + 'không qua internet' → peering (hoặc NCC); 'on-prem' → VPN/Interconnect.",
+    "eliminationKeywords": [
+      "traverse public internet → loại",
+      "Interconnect → on-prem"
+    ],
+    "traps": [
+      "Quên peering không bắc cầu",
+      "Nhầm Interconnect dùng được giữa VPC"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Full mesh VPC peering",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "GKE cluster region 1",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "VPC peering (full mesh 10)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Firewall rules",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "GKE cluster region 2..5",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Traffic private trên mạng Google",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "IP private"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "VPC Network Peering",
+      "url": "https://cloud.google.com/vpc/docs/vpc-peering"
+    },
+    {
+      "title": "Network Connectivity Center overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/network-connectivity-center/concepts/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

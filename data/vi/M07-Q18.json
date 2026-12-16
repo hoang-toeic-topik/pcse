@@ -1,0 +1,160 @@
+{
+  "id": "M07-Q18",
+  "subdomain": "2.1",
+  "topic": "Cloud DNS security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud DNS response policy zones (RPZ) để chặn việc phân giải DNS của các tên miền độc hại đã biết. Họ có danh sách 5.000 tên miền độc hại từ nguồn threat intelligence, được cập nhật hằng ngày. RPZ phải trả về NXDOMAIN cho bất kỳ tên miền nào trong danh sách này. Cách đúng để triển khai và tự động hoá việc này trong Cloud DNS là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần chặn phân giải DNS của 5.000 tên miền độc hại (trả NXDOMAIN) và cập nhật danh sách tự động mỗi ngày.",
+    "constraints": [
+      "Phải trả về NXDOMAIN",
+      "Danh sách thay đổi hằng ngày → cần tự động hoá qua API",
+      "Thực hiện trong Cloud DNS"
+    ],
+    "testedKnowledge": "Cloud DNS response policy, response policy rule với hành vi NXDOMAIN (behavior bypass/local data) và tự động hoá qua Cloud DNS API."
+  },
+  "keywords": [
+    {
+      "term": "response policy zones",
+      "noteVi": "→ tính năng chuyên dụng: Cloud DNS response policy"
+    },
+    {
+      "term": "NXDOMAIN",
+      "noteVi": "→ dùng rule chặn, không cần bản ghi A"
+    },
+    {
+      "term": "updated daily",
+      "noteVi": "→ cần tự động hoá bằng API/gcloud"
+    },
+    {
+      "term": "5,000 malicious domains",
+      "noteVi": "→ loại phương án tạo 5.000 zone"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tạo 5.000 private zone là cách lách, khó quản lý, vướng quota số zone và không phải mục đích thiết kế; việc cập nhật hằng ngày sẽ rất cồng kềnh so với rule trong response policy.",
+      "whenToUse": "Chỉ hợp lý khi cần override một vài tên miền nội bộ bằng private zone (split-horizon), không phải để chặn hàng nghìn tên miền độc hại."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Response policy gắn vào VPC sẽ chặn truy vấn DNS từ VM trong mạng đó; mỗi rule cho một tên miền với hành vi trả NXDOMAIN. Cloud DNS API/`gcloud dns response-policies rules` cho phép script đồng bộ danh sách hằng ngày, đáp ứng cả yêu cầu NXDOMAIN lẫn tự động hoá.",
+      "whenToUse": "Đây là cách chuẩn để chặn DNS dựa trên threat intelligence ở cấp VPC trên Google Cloud, có thể cập nhật linh hoạt bằng API."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor bảo vệ backend phía sau load balancer khỏi traffic ĐẾN, không can thiệp DNS cũng không kiểm soát traffic đi ra từ VM tới tên miền độc hại.",
+      "whenToUse": "Dùng Cloud Armor khi muốn chặn request độc hại từ internet tới ứng dụng web phía sau External Application Load Balancer."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Firewall egress dựa trên IP; tên miền độc hại đổi IP liên tục và không trả NXDOMAIN, nên không đáp ứng yêu cầu chặn ở tầng DNS.",
+      "whenToUse": "Phù hợp khi đã có danh sách IP/CIDR cố định cần chặn (hoặc dùng Cloud NGFW FQDN/threat intelligence objects)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Response policy** của Cloud DNS gắn vào một hoặc nhiều VPC và ghi đè kết quả phân giải cho truy vấn từ VPC đó.",
+    "Mỗi **response policy rule** áp cho một tên DNS (hỗ trợ wildcard) và có thể trả local data hoặc chặn (NXDOMAIN).",
+    "Có thể quản lý rule bằng `gcloud dns response-policies rules create/update/delete` hoặc Cloud DNS API → dễ tự động hoá với Cloud Scheduler + Cloud Run/Functions.",
+    "DNS filtering là lớp phòng thủ bổ sung, kết hợp với firewall egress và Secure Web Proxy."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Response policy vs private zone",
+      "differenceVi": "Response policy ghi đè/chặn tên cụ thể cho cả VPC, dùng cho chặn hàng loạt; private zone là vùng DNS chứa bản ghi nội bộ."
+    },
+    {
+      "services": "Cloud DNS RPZ vs Cloud Armor",
+      "differenceVi": "RPZ chặn phân giải tên miền của traffic đi ra; Cloud Armor lọc traffic HTTP(S) đi vào load balancer."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc đến chặn tên miền ở tầng DNS, trả NXDOMAIN và danh sách thay đổi thường xuyên → response policy + API.",
+    "eliminationKeywords": [
+      "Cloud Armor → loại vì chỉ bảo vệ traffic vào",
+      "firewall theo IP → loại vì không phải tầng DNS",
+      "5.000 private zone → loại vì không mở rộng được"
+    ],
+    "traps": [
+      "Nhầm private zone rỗng với cơ chế chặn DNS",
+      "Nghĩ firewall egress có thể chặn theo tên miền dựa trên IP tĩnh"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn tên miền độc hại bằng response policy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM trong VPC",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud DNS response policy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Tên miền trong blocklist?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Trả NXDOMAIN",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Phân giải bình thường",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Job đồng bộ feed hằng ngày",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "truy vấn DNS"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n6",
+        "to": "n2",
+        "label": "API cập nhật rule"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Manage response policy rules",
+      "url": "https://cloud.google.com/dns/docs/zones/manage-response-policies"
+    },
+    {
+      "title": "Cloud DNS overview",
+      "url": "https://cloud.google.com/dns/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

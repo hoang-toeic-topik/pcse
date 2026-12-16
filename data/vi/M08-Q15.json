@@ -1,0 +1,154 @@
+{
+  "id": "M08-Q15",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Cluster GKE của một công ty xử lý giao dịch tài chính. Nhóm bảo mật muốn ngăn TẤT CẢ container đặc quyền trên toàn cluster (securityContext.privileged: true) và đảm bảo điều này được thực thi kể cả khi developer cố ghi đè bằng annotation của deployment. Cơ chế Kubernetes nào thực thi điều này ở tầng admission của cluster?",
+  "questionAnalysisVi": {
+    "problem": "Cần chặn container privileged ngay tại admission, không thể bị bỏ qua bằng annotation.",
+    "constraints": [
+      "Toàn cluster",
+      "Không bị ghi đè bởi annotation",
+      "Ở tầng admission"
+    ],
+    "testedKnowledge": "Pod Security Admission với Pod Security Standards (baseline/restricted)."
+  },
+  "keywords": [
+    {
+      "term": "privileged containers",
+      "noteVi": "→ bị cấm bởi baseline và restricted"
+    },
+    {
+      "term": "admission level",
+      "noteVi": "→ admission controller"
+    },
+    {
+      "term": "deployment annotations",
+      "noteVi": "→ không ảnh hưởng tới PSA enforce"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "NetworkPolicy kiểm soát luồng mạng giữa pod, không ngăn tạo container privileged.",
+      "whenToUse": "Dùng để giới hạn traffic giữa namespace/pod (micro-segmentation)."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "PSA ở chế độ enforce với profile restricted từ chối yêu cầu tạo/cập nhật pod vi phạm (bao gồm privileged) ngay tại admission, trước khi pod được lên lịch; annotation của deployment không vượt qua được.",
+      "whenToUse": "Dùng khi cần guardrail tích hợp sẵn của Kubernetes; với chính sách tùy biến hơn, dùng Policy Controller (Gatekeeper)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "DaemonSet kết thúc container SAU khi chạy là phản ứng; container privileged đã kịp chạy và có thể thoát ra node.",
+      "whenToUse": "Agent runtime phù hợp cho phát hiện mối đe dọa lúc chạy, như GKE Threat Detection."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "ResourceQuota giới hạn tài nguyên (CPU, bộ nhớ, số object), không có khái niệm đếm 'privileged pods'.",
+      "whenToUse": "Dùng để giới hạn tiêu thụ tài nguyên theo namespace."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Pod Security Standards: privileged, baseline, restricted.",
+    "Chế độ PSA: enforce, audit, warn; gắn bằng label namespace.",
+    "baseline đã cấm privileged; restricted chặt hơn (non-root, drop capabilities).",
+    "Policy Controller cho phép chính sách tùy biến và áp dụng đồng bộ toàn fleet."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PSA vs Policy Controller",
+      "differenceVi": "PSA tích hợp sẵn với profile cố định; Policy Controller cho phép constraint tùy biến."
+    },
+    {
+      "services": "Admission vs runtime",
+      "differenceVi": "Admission chặn trước khi tạo; runtime phát hiện sau khi chạy."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Chặn tại admission' cấu hình pod → PSA hoặc Policy Controller.",
+    "eliminationKeywords": [
+      "NetworkPolicy → mạng",
+      "ResourceQuota → tài nguyên",
+      "DaemonSet → phản ứng"
+    ],
+    "traps": [
+      "Chọn giải pháp runtime cho yêu cầu phòng ngừa",
+      "Nhầm NetworkPolicy với chính sách bảo mật pod"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn pod privileged tại admission",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer apply Deployment",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Kubernetes API server",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "PSA restricted (enforce)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Có privileged?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Pod được tạo",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Apply predefined Pod-level security policies using PodSecurity",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/podsecurityadmission"
+    },
+    {
+      "title": "Harden your cluster's security",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/hardening-your-cluster"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

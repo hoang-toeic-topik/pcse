@@ -1,0 +1,65 @@
+{
+  "id": "M07-Q01",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Môi trường GCP của một công ty có 50 Cloud Functions triển khai trên 20 project. Mỗi Cloud Function hiện dùng service account App Engine mặc định của project (PROJECT_ID@appspot.gserviceaccount.com), vốn có roles/editor. Một cuộc kiểm toán bảo mật yêu cầu mỗi function phải dùng một service account riêng chỉ có đúng quyền cần thiết. Nhóm muốn thực thi điều này về sau — các Cloud Function mới không được phép dùng SA App Engine mặc định. Org Policy constraint nào ngăn việc dùng SA mặc định cho Cloud Functions?",
+  "questionAnalysisVi": {
+    "problem": "Cần cơ chế ngăn các Cloud Function mới triển khai với SA App Engine mặc định có roles/editor.",
+    "constraints": ["Áp dụng cho 20 project", "Function mới không được dùng SA mặc định", "Mỗi function dùng SA riêng, least privilege"],
+    "testedKnowledge": "Giới hạn của Org Policy có sẵn đối với runtime SA của Cloud Functions và các biện pháp bổ trợ (CI/CD, IAM)."
+  },
+  "keywords": [
+    {"term": "default App Engine service account", "noteVi": "→ SA mặc định có roles/editor, rủi ro lớn"},
+    {"term": "dedicated service account", "noteVi": "→ least privilege theo từng function"},
+    {"term": "Which Org Policy constraint", "noteVi": "→ câu hỏi bẫy: không có constraint dựng sẵn đúng mục đích"},
+    {"term": "enforce this going forward", "noteVi": "→ cần kiểm soát mang tính phòng ngừa"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "iam.disableServiceAccountCreation chặn tạo SA mới, đi ngược mục tiêu tạo SA riêng cho từng function, và không hề ngăn dùng SA mặc định.", "whenToUse": "Phù hợp khi muốn quản lý SA tập trung, chỉ một nhóm/pipeline được tạo SA ở project được miễn trừ."},
+    "B": {"isCorrect": false, "explanation": "cloudfunctions.allowedIngressSettings chỉ giới hạn nguồn traffic vào function (all, internal-only...), không liên quan tới runtime SA.", "whenToUse": "Dùng khi muốn bắt buộc function chỉ nhận traffic nội bộ hoặc qua load balancer."},
+    "C": {"isCorrect": false, "explanation": "iam.automaticIamGrantsForDefaultServiceAccounts chỉ ngăn SA mặc định được tự cấp roles/editor khi tạo; nó không cấm triển khai function dùng SA đó. Tự đáp án này cũng thừa nhận cần biện pháp khác.", "whenToUse": "Nên bật ở mọi organization để SA mặc định mới không còn roles/editor; là một phần của secure-by-default."},
+    "D": {"isCorrect": true, "explanation": "Theo khoá đáp án, không có Org Policy dựng sẵn cấm function dùng SA App Engine mặc định, nên cần kiểm tra trong CI/CD từ chối cấu hình dùng PROJECT_ID@appspot.gserviceaccount.com, kết hợp hạn chế IAM. Lưu ý: ngày nay Cloud Run functions hỗ trợ custom Org Policy constraint có thể kiểm tra trường service account, và vế 'IAM Deny chặn SA mặc định gọi Cloud Functions API' trong đáp án không thực sự chặn việc dùng SA làm runtime.", "whenToUse": "Phù hợp khi muốn chặn cấu hình sai ngay từ pipeline (shift-left) trên nhiều project; nên bổ sung custom constraint và gỡ quyền iam.serviceAccounts.actAs trên SA mặc định."}
+  },
+  "coreKnowledgeVi": [
+    "SA mặc định (App Engine, Compute Engine) trước đây được tự cấp **roles/editor** — rủi ro lớn.",
+    "Bật `constraints/iam.automaticIamGrantsForDefaultServiceAccounts` để ngăn tự cấp roles/editor.",
+    "Người triển khai cần quyền `iam.serviceAccounts.actAs` (roles/iam.serviceAccountUser) trên SA runtime; gỡ quyền này trên SA mặc định để ngăn dùng nó.",
+    "Custom Org Policy constraint (CEL) có thể kiểm tra thuộc tính tài nguyên ở các dịch vụ được hỗ trợ.",
+    "Cloud Functions thế hệ 2 nay là Cloud Run functions, mặc định dùng Compute Engine default SA."
+  ],
+  "confusingServicesVi": [
+    {"services": "automaticIamGrantsForDefaultServiceAccounts vs chặn dùng SA mặc định", "differenceVi": "Constraint này chỉ bỏ roles/editor tự động; không cấm workload dùng SA mặc định."},
+    {"services": "Org Policy vs IAM", "differenceVi": "Org Policy giới hạn cấu hình tài nguyên; IAM (actAs) giới hạn ai được gắn SA nào cho workload."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi hỏi 'Org Policy nào' nhưng có đáp án nói 'không có constraint như vậy' → cân nhắc kỹ đáp án đó.",
+    "eliminationKeywords": ["allowedIngressSettings → chỉ về traffic", "disableServiceAccountCreation → ngược mục tiêu"],
+    "traps": ["Chọn C vì nghe liên quan SA mặc định", "Quên rằng custom constraint đã mở rộng khả năng Org Policy"]
+  },
+  "flowDiagram": {
+    "title": "Chặn function dùng SA mặc định",
+    "nodes": [
+      {"id": "n1", "label": "Developer deploy function", "kind": "actor"},
+      {"id": "n2", "label": "CI/CD validation", "kind": "control"},
+      {"id": "n3", "label": "SA mặc định?", "kind": "decision"},
+      {"id": "n4", "label": "Từ chối triển khai", "kind": "threat"},
+      {"id": "n5", "label": "Deploy với SA riêng", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Service account best practices", "url": "https://cloud.google.com/iam/docs/best-practices-service-accounts"},
+    {"title": "Creating and managing custom constraints", "url": "https://cloud.google.com/resource-manager/docs/organization-policy/creating-managing-custom-constraints"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "D là lựa chọn tốt nhất trong bốn đáp án, nhưng lập luận đã cũ: Cloud Run functions (và Cloud Run) hiện hỗ trợ custom Org Policy constraint có thể kiểm tra service account được dùng, và cách chuẩn hơn là gỡ quyền iam.serviceAccounts.actAs trên SA mặc định. Vế IAM Deny trong D cũng không chính xác."
+  }
+}

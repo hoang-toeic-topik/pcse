@@ -1,0 +1,140 @@
+{
+  "id": "M07-Q37",
+  "subdomain": "4.1",
+  "topic": "Vulnerability scanning & Artifact Registry",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội bảo mật của một công ty muốn triển khai quét lỗ hổng tự động cho TẤT CẢ container image trong các repository Artifact Registry, bao gồm cả image đã push từ nhiều tuần trước, không chỉ image mới. Họ cũng muốn nhận cảnh báo khi một image đã quét trước đó có CVE nghiêm trọng MỚI được phát hiện (quét hồi tố). Tính năng nào của Artifact Registry cung cấp điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cần quét liên tục để phát hiện CVE mới trên image đã lưu và cảnh báo.",
+    "constraints": [
+      "Bao gồm image cũ",
+      "Phát hiện CVE mới trên image đã quét",
+      "Cần cảnh báo"
+    ],
+    "testedKnowledge": "Artifact Analysis: automatic scanning với continuous analysis, On-Demand Scanning, Pub/Sub notification."
+  },
+  "keywords": [
+    {
+      "term": "previously-scanned image",
+      "noteVi": "→ continuous analysis"
+    },
+    {
+      "term": "NEW critical CVE",
+      "noteVi": "→ cập nhật dữ liệu lỗ hổng liên tục"
+    },
+    {
+      "term": "receive alerts",
+      "noteVi": "→ Pub/Sub notifications"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: quét khi push không tự cập nhật nếu chỉ là quét một lần; đề cần phát hiện CVE mới trên image cũ.",
+      "whenToUse": "Đủ khi chỉ cần quét image mới lúc push."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng theo đáp án: automatic scanning của Artifact Analysis liên tục cập nhật kết quả lỗ hổng khi có dữ liệu CVE mới cho image đã quét, và publish occurrence qua Pub/Sub để cảnh báo. Lưu ý: On-Demand Scanning là tính năng khác (quét thủ công/local), không phải tên gọi khác của continuous scanning.",
+      "whenToUse": "Khi cần giám sát lỗ hổng liên tục cho image đang dùng trong Artifact Registry."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Web Security Scanner quét ứng dụng web (XSS, mixed content), không quét image container.",
+      "whenToUse": "Dùng Web Security Scanner cho ứng dụng App Engine/GKE/Compute public."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: tự vận hành Trivy được nhưng không phải tính năng Artifact Registry, tốn công duy trì.",
+      "whenToUse": "Khi cần scanner bên thứ ba hoặc registry ngoài Google."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Artifact Analysis quét image khi push và liên tục cập nhật dữ liệu lỗ hổng.",
+    "Continuous analysis chỉ áp cho image được push/pull trong 30 ngày gần nhất.",
+    "On-Demand Scanning API dùng để quét image local hoặc trong CI.",
+    "Kết quả là occurrence, có thể nhận qua Pub/Sub topic `container-analysis-occurrences-v1`."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Automatic scanning vs On-Demand Scanning",
+      "differenceVi": "Automatic: tự quét image trong registry và cập nhật liên tục; On-Demand: quét thủ công khi gọi API."
+    },
+    {
+      "services": "Artifact Analysis vs Web Security Scanner",
+      "differenceVi": "Một quét package trong image; một quét lỗ hổng ứng dụng web đang chạy."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Image cũ + CVE mới + cảnh báo → continuous analysis của Artifact Analysis + Pub/Sub.",
+    "eliminationKeywords": [
+      "Web Security Scanner → loại",
+      "on-push only → loại"
+    ],
+    "traps": [
+      "Nhầm On-Demand Scanning với continuous scanning",
+      "Quên giới hạn 30 ngày của continuous analysis"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quét lỗ hổng liên tục",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Image trong Artifact Registry",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Artifact Analysis",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Feed CVE mới",
+        "kind": "threat"
+      },
+      {
+        "id": "n4",
+        "label": "Occurrence lỗ hổng",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Pub/Sub → cảnh báo",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "quét"
+      },
+      {
+        "from": "n3",
+        "to": "n2",
+        "label": "cập nhật"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Artifact Analysis container scanning",
+      "url": "https://cloud.google.com/artifact-analysis/docs/container-scanning-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án B gộp sai 'continuous scanning' với 'On-demand scanning' (hai tính năng khác nhau). Continuous analysis chỉ áp cho image được push/pull trong 30 ngày gần nhất, nên image không dùng lâu sẽ không được cập nhật. B vẫn là lựa chọn gần đúng nhất."
+  }
+}

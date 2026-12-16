@@ -1,0 +1,156 @@
+{
+  "id": "M07-Q26",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng AlloyDB for PostgreSQL làm cơ sở dữ liệu giao dịch chính cho dữ liệu tài chính. Đội bảo mật hỏi: AlloyDB có hỗ trợ CMEK không, và nếu có thì khoá được áp dụng ở mức chi tiết nào? Họ cũng muốn hiểu điều gì xảy ra nếu khoá CMEK bị disable trong Cloud KMS khi cơ sở dữ liệu đang chạy.",
+  "questionAnalysisVi": {
+    "problem": "Xác định AlloyDB có hỗ trợ CMEK không, phạm vi áp khoá, và hậu quả khi disable khoá.",
+    "constraints": [
+      "Dữ liệu tài chính nhạy cảm",
+      "Cần biết granularity của CMEK",
+      "Cần biết hành vi khi khoá bị disable"
+    ],
+    "testedKnowledge": "CMEK cho AlloyDB ở cấp cluster, envelope encryption và hậu quả khi khoá KMS không còn khả dụng."
+  },
+  "keywords": [
+    {
+      "term": "CMEK",
+      "noteVi": "→ khoá do khách hàng quản lý trong Cloud KMS"
+    },
+    {
+      "term": "granularity",
+      "noteVi": "→ cấp cluster"
+    },
+    {
+      "term": "CMEK key is disabled",
+      "noteVi": "→ dữ liệu trở nên không truy cập được"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: AlloyDB hỗ trợ CMEK; Google-managed key chỉ là mặc định.",
+      "whenToUse": "Đúng với các dịch vụ chưa hỗ trợ CMEK; luôn kiểm tra danh sách CMEK-integrated services."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: CMEK được chọn khi tạo cluster và mã hoá dữ liệu cluster (cùng backup nếu cấu hình); khi khoá bị disable, AlloyDB không unwrap được DEK nên cluster trở nên không truy cập được, và bật lại khoá sẽ khôi phục.",
+      "whenToUse": "Khi cần kiểm soát khoá và khả năng 'crypto-shred'/thu hồi truy cập cho dữ liệu tài chính trong AlloyDB."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: AlloyDB không hỗ trợ CMEK theo từng bảng; khoá áp cho cả cluster.",
+      "whenToUse": "Mã hoá theo cột/bảng cần làm ở tầng ứng dụng (ví dụ pgcrypto hoặc Tink)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: không có cơ chế cache DEK 24 giờ cho phép tiếp tục đọc; disable khoá làm cluster mất truy cập dữ liệu.",
+      "whenToUse": "Không có kịch bản tương ứng với AlloyDB; một số hệ thống khác có cache khoá ngắn hạn nhưng không phải hành vi được mô tả."
+    }
+  },
+  "coreKnowledgeVi": [
+    "AlloyDB hỗ trợ CMEK ở cấp cluster, chỉ định lúc tạo cluster.",
+    "Backup có thể dùng CMEK riêng.",
+    "CMEK dùng envelope encryption: KEK trong Cloud KMS bọc DEK.",
+    "Disable/destroy khoá → dữ liệu không truy cập được; destroy là không thể đảo ngược sau thời gian chờ.",
+    "Service agent của AlloyDB cần `roles/cloudkms.cryptoKeyEncrypterDecrypter` trên khoá."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CMEK vs Google-managed encryption",
+      "differenceVi": "Cả hai đều mã hoá at rest; CMEK cho khách hàng quyền kiểm soát vòng đời khoá."
+    },
+    {
+      "services": "CMEK cấp cluster vs mã hoá cột ở ứng dụng",
+      "differenceVi": "CMEK bảo vệ lưu trữ; mã hoá ứng dụng bảo vệ giá trị trước cả DBA."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'granularity của CMEK' cho database managed → thường là cấp instance/cluster.",
+    "eliminationKeywords": [
+      "table level → loại",
+      "cache 24h → loại"
+    ],
+    "traps": [
+      "Nghĩ disable khoá không ảnh hưởng dữ liệu đã ghi",
+      "Nghĩ CMEK có thể chọn theo bảng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "AlloyDB với CMEK",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Ứng dụng tài chính",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "AlloyDB cluster",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud KMS key (CMEK)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Key enabled?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Đọc/ghi bình thường",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Cluster không truy cập được",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "query"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "unwrap DEK"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "AlloyDB CMEK",
+      "url": "https://cloud.google.com/alloydb/docs/cmek"
+    },
+    {
+      "title": "Cloud KMS CMEK overview",
+      "url": "https://cloud.google.com/kms/docs/cmek"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

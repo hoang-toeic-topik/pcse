@@ -1,0 +1,141 @@
+{
+  "id": "M05-Q49",
+  "subdomain": "4.2",
+  "topic": "Network logs (VPC Flow Logs, Firewall logs, Packet Mirroring, Cloud IDS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai Network Detection and Response (NDR) cho môi trường GCP. Họ cần thu thập payload gói tin thực tế của lưu lượng đến/đi từ các VM cụ thể để thiết bị NDR bên thứ ba chạy trong GCP kiểm tra sâu. Tính năng GCP nào cho phép điều này mà không cần cài agent trên các VM được giám sát?",
+  "questionAnalysisVi": {
+    "problem": "Cần sao chép toàn bộ gói tin của VM tới appliance NDR mà không cài agent.",
+    "constraints": [
+      "Cần payload đầy đủ, không chỉ metadata",
+      "Không cài agent trên VM",
+      "Appliance NDR bên thứ ba"
+    ],
+    "testedKnowledge": "Packet Mirroring và cách nó gửi traffic tới collector qua Internal Load Balancer."
+  },
+  "keywords": [
+    {
+      "term": "actual packet payloads",
+      "noteVi": "→ Flow Logs không đủ"
+    },
+    {
+      "term": "third-party NDR appliance",
+      "noteVi": "→ cần collector riêng"
+    },
+    {
+      "term": "without requiring agents",
+      "noteVi": "→ tính năng phía hạ tầng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "VPC Flow Logs chỉ ghi metadata (IP, port, byte, packet) dạng mẫu, không chứa payload nên không phục vụ deep packet inspection.",
+      "whenToUse": "Dùng Flow Logs khi chỉ cần metadata luồng cho giám sát, forensics cơ bản hoặc phân tích chi phí."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Cloud IDS là dịch vụ IDS do Google quản lý (công nghệ Palo Alto Networks); nó không chuyển payload tới appliance NDR bên thứ ba mà công ty tự chạy.",
+      "whenToUse": "Chọn Cloud IDS khi muốn phát hiện xâm nhập dạng managed, không muốn tự vận hành appliance."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng: Packet Mirroring sao chép gói tin (header + payload) từ instance/subnet/tag chỉ định tới Internal Load Balancer phía trước collector NDR, hoàn toàn không cần agent trên VM.",
+      "whenToUse": "Phù hợp cho NDR/IDS bên thứ ba, forensics mạng và troubleshooting cần nội dung gói tin đầy đủ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "GKE Dataplane V2 dùng eBPF cho network policy và logging trong GKE; nó không áp dụng cho VM Compute Engine và không mirror payload tới appliance NDR.",
+      "whenToUse": "Dùng Dataplane V2 khi cần network policy hiệu năng cao và network policy logging cho cluster GKE."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Packet Mirroring** sao chép đầy đủ gói tin, chọn nguồn theo instance, subnet hoặc network tag.",
+    "Đích là **Internal passthrough Network Load Balancer** trỏ tới collector.",
+    "Có thể lọc theo giao thức, CIDR, hướng (ingress/egress).",
+    "Cloud IDS dựa trên Packet Mirroring nhưng là dịch vụ managed."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Packet Mirroring vs VPC Flow Logs",
+      "differenceVi": "Mirroring: payload đầy đủ; Flow Logs: metadata dạng mẫu."
+    },
+    {
+      "services": "Packet Mirroring vs Cloud IDS",
+      "differenceVi": "Mirroring gửi tới collector của bạn; Cloud IDS là endpoint do Google quản lý."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói 'full packet', 'payload', 'third-party IDS/NDR', 'agentless' → Packet Mirroring.",
+    "eliminationKeywords": [
+      "metadata → Flow Logs loại",
+      "GKE-only → loại",
+      "managed IDS signatures → Cloud IDS"
+    ],
+    "traps": [
+      "Nghĩ Flow Logs có payload",
+      "Chọn Cloud IDS dù đề yêu cầu appliance bên thứ ba"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Packet Mirroring tới appliance NDR",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM được giám sát",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Packet Mirroring policy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Internal Load Balancer",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Appliance NDR",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Phát hiện mối đe doạ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "bản sao gói"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "DPI"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Packet Mirroring overview",
+      "url": "https://cloud.google.com/vpc/docs/packet-mirroring"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

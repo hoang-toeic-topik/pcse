@@ -1,0 +1,158 @@
+{
+  "id": "M07-Q20",
+  "subdomain": "2.1",
+  "topic": "Cloud NAT",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có GKE cluster, trong đó một batch job quan trọng cần tải bộ dữ liệu 50 GB từ một SFTP server bên ngoài (203.0.113.10) mỗi ngày một lần. Mọi truy cập internet đi ra khác từ cluster phải bị chặn. Các node của cluster không có IP public và dùng Cloud NAT để đi ra internet. Làm thế nào để giới hạn Cloud NAT chỉ cho phép kết nối tới IP của SFTP server cụ thể?",
+  "questionAnalysisVi": {
+    "problem": "Chỉ cho phép egress tới một IP SFTP duy nhất, chặn mọi egress internet khác từ cluster dùng Cloud NAT.",
+    "constraints": [
+      "Chỉ cho phép tới 203.0.113.10 (SFTP, TCP 22)",
+      "Chặn toàn bộ egress internet khác",
+      "Node không có IP public, đi ra qua Cloud NAT"
+    ],
+    "testedKnowledge": "Phân biệt vai trò Cloud NAT (dịch địa chỉ) và firewall egress (lọc theo đích)."
+  },
+  "keywords": [
+    {
+      "term": "Cloud NAT",
+      "noteVi": "→ chỉ dịch địa chỉ, không lọc đích"
+    },
+    {
+      "term": "All other outbound internet access",
+      "noteVi": "→ cần deny-all egress"
+    },
+    {
+      "term": "203.0.113.10",
+      "noteVi": "→ allow egress tới /32 cụ thể"
+    },
+    {
+      "term": "no external IPs",
+      "noteVi": "→ đi ra qua NAT, vẫn chịu firewall"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: phân bổ IP NAT chỉ giúp phía SFTP allowlist IP nguồn, không chặn được cluster truy cập các đích internet khác.",
+      "whenToUse": "Hữu ích khi đối tác yêu cầu allowlist IP nguồn cố định (static NAT IP) – thường kết hợp với firewall egress."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Cloud NAT không lọc theo đích. Firewall egress được đánh giá trước NAT: rule ALLOW TCP 22 tới 203.0.113.10/32 ưu tiên cao và rule DENY 0.0.0.0/0 ưu tiên thấp hơn sẽ chỉ để traffic SFTP đi qua NAT.",
+      "whenToUse": "Bất cứ khi nào cần giới hạn đích egress theo IP/port cho VM hoặc node GKE, dùng VPC firewall rules/Cloud NGFW policy."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud NAT không có khái niệm custom route quảng bá; route là thuộc tính của VPC, và xoá default route sẽ phá vỡ NAT nếu cấu hình không cẩn thận – không phải cách lọc đích chuẩn.",
+      "whenToUse": "Custom static route hợp lý khi điều hướng traffic qua appliance (NVA) hoặc VPN, không phải để lọc đích qua NAT."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Secure Web Proxy chủ yếu xử lý HTTP(S); SFTP (SSH) không phải traffic web và URL filter `sftp://` không phù hợp.",
+      "whenToUse": "Dùng Secure Web Proxy khi cần lọc egress HTTP/HTTPS theo URL/FQDN cho workload."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud NAT chỉ thực hiện SNAT cho instance không có IP public, không có chức năng lọc theo đích.",
+    "Firewall egress được áp dụng trước khi traffic tới Cloud NAT.",
+    "Mẫu chuẩn: allow cụ thể (priority cao, số nhỏ) + deny all egress (priority thấp).",
+    "Có thể dùng network tag/service account target để chỉ node pool chạy job được phép."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud NAT vs VPC firewall",
+      "differenceVi": "NAT dịch địa chỉ; firewall quyết định traffic nào được phép."
+    },
+    {
+      "services": "Firewall egress vs Secure Web Proxy",
+      "differenceVi": "Firewall lọc L3/L4 theo IP/port; SWP lọc L7 cho HTTP(S) theo URL."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'giới hạn Cloud NAT tới đích X' → đáp án là firewall egress, vì NAT không lọc.",
+    "eliminationKeywords": [
+      "NAT IP allocation → loại vì chỉ liên quan IP nguồn",
+      "Secure Web Proxy → loại vì không phải HTTP(S)"
+    ],
+    "traps": [
+      "Nghĩ Cloud NAT có tính năng allowlist đích",
+      "Quên rule deny-all egress"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Egress có kiểm soát qua firewall + Cloud NAT",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod batch job trên GKE",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Firewall egress",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Đích = 203.0.113.10:22?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud NAT",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "SFTP server",
+        "kind": "resource"
+      },
+      {
+        "id": "n6",
+        "label": "Bị chặn (deny all)",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "SNAT"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud NAT overview",
+      "url": "https://cloud.google.com/nat/docs/overview"
+    },
+    {
+      "title": "VPC firewall rules",
+      "url": "https://cloud.google.com/firewall/docs/firewalls"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

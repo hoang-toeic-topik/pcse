@@ -1,0 +1,148 @@
+{
+  "id": "M08-Q11",
+  "subdomain": "1.4",
+  "topic": "Identity-Aware Proxy (IAP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng IAP để bảo vệ một công cụ nội bộ. Yêu cầu: truy cập '/admin' CHỈ được cho phép với người dùng trong 'admins@company.com' VÀ chỉ từ thiết bị do công ty quản lý (Endpoint Verification). Nhân viên thường được truy cập '/' nhưng không được vào '/admin'. IAP không hỗ trợ chính sách truy cập theo đường dẫn trong một backend service duy nhất. Kiến trúc nào đạt được việc phân biệt chính sách theo đường dẫn?",
+  "questionAnalysisVi": {
+    "problem": "Cần áp chính sách IAP khác nhau cho '/admin' và '/' trên cùng một ứng dụng.",
+    "constraints": [
+      "IAP không phân quyền theo path trong một backend service",
+      "/admin cần nhóm admin + thiết bị được quản lý",
+      "Nhân viên thường chỉ vào '/'"
+    ],
+    "testedKnowledge": "IAP áp dụng ở cấp backend service, kết hợp URL map của load balancer và access level."
+  },
+  "keywords": [
+    {
+      "term": "path-based access policies",
+      "noteVi": "→ IAP không hỗ trợ trong một backend"
+    },
+    {
+      "term": "corporate-managed devices (Endpoint Verification)",
+      "noteVi": "→ access level của Access Context Manager"
+    },
+    {
+      "term": "single backend service",
+      "noteVi": "→ tách thành hai backend"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Vì IAP phân quyền theo backend service, tách hai backend service và dùng URL map định tuyến '/admin/*' sang backend B (nhóm admin + access level thiết bị) và '/*' sang backend A (mọi nhân viên) cho phép áp chính sách khác nhau theo đường dẫn.",
+      "whenToUse": "Mẫu chuẩn khi cần chính sách truy cập khác nhau cho các phần của cùng một ứng dụng sau IAP."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Đẩy kiểm soát vào code ứng dụng làm mất lợi ích kiểm soát tập trung của IAP và khó thực thi điều kiện thiết bị; đề muốn kiến trúc ở tầng IAP.",
+      "whenToUse": "Hợp lý khi phân quyền chi tiết theo nghiệp vụ trong ứng dụng (ví dụ quyền trên từng bản ghi), dùng header danh tính IAP."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Đề đã nói IAP không hỗ trợ policy theo path trong một backend; IAM Conditions của IAP không đánh giá URL path theo cách đáp án mô tả.",
+      "whenToUse": "Không áp dụng; IAM Conditions trên IAP dùng cho access level, thời gian, hoặc thuộc tính khác của request được hỗ trợ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor lọc theo thuộc tính request/IP, không dựa trên danh tính Google đã xác thực của người dùng.",
+      "whenToUse": "Dùng Cloud Armor để chặn IP/địa lý hoặc tấn công web trước IAP."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAP áp chính sách ở cấp backend service/resource.",
+    "URL map của load balancer định tuyến path tới backend khác nhau.",
+    "Access level (Endpoint Verification) gắn qua IAM Conditions trên IAP.",
+    "IAP truyền header danh tính cho ứng dụng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAP vs Cloud Armor",
+      "differenceVi": "IAP dựa trên danh tính và ngữ cảnh; Cloud Armor dựa trên IP/thuộc tính request."
+    },
+    {
+      "services": "IAP vs authorization trong app",
+      "differenceVi": "IAP kiểm soát truy cập tầng edge; app kiểm soát quyền nghiệp vụ chi tiết."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu chính sách khác nhau theo path sau IAP → tách backend + URL map.",
+    "eliminationKeywords": [
+      "Cloud Armor theo danh tính → sai",
+      "IAP URL-pattern conditions → đề đã loại"
+    ],
+    "traps": [
+      "Chọn đáp án mâu thuẫn với giả thiết của đề",
+      "Nghĩ Cloud Armor biết danh tính Google"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phân tách chính sách theo path",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "LB URL map",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Backend B /admin: IAP admin+device",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Backend A /: IAP mọi nhân viên",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Ứng dụng nội bộ",
+        "kind": "resource"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "/admin/*"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "/*"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Identity-Aware Proxy overview",
+      "url": "https://cloud.google.com/iap/docs/concepts-overview"
+    },
+    {
+      "title": "URL maps overview",
+      "url": "https://cloud.google.com/load-balancing/docs/url-map-concepts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

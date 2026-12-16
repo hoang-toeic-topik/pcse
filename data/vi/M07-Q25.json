@@ -1,0 +1,145 @@
+{
+  "id": "M07-Q25",
+  "subdomain": "4.2",
+  "topic": "Network logs (VPC Flow Logs, Firewall logs, Packet Mirroring, Cloud IDS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn dùng Cloud IDS (Intrusion Detection System) để giám sát mối đe doạ trong VPC GCP. Họ hiểu rằng Cloud IDS dùng Packet Mirroring để sao chép traffic tới IDS engine. Một kỹ sư mạng hỏi: Cloud IDS có ảnh hưởng tới hiệu năng ứng dụng không, và nó kiểm tra loại traffic nào?",
+  "questionAnalysisVi": {
+    "problem": "Giải thích cách Cloud IDS hoạt động (out-of-band) và phạm vi traffic nó kiểm tra.",
+    "constraints": [
+      "Quan tâm ảnh hưởng hiệu năng",
+      "Cần biết loại traffic được kiểm tra"
+    ],
+    "testedKnowledge": "Kiến trúc Cloud IDS: Packet Mirroring out-of-band, chỉ phát hiện, engine Palo Alto Networks."
+  },
+  "keywords": [
+    {
+      "term": "Packet Mirroring",
+      "noteVi": "→ sao chép gói tin, không nằm inline"
+    },
+    {
+      "term": "impact application performance",
+      "noteVi": "→ out-of-band nên không thêm độ trễ"
+    },
+    {
+      "term": "what traffic does it inspect",
+      "noteVi": "→ traffic được mirror, gồm cả east-west"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud IDS không inline; nó nhận bản sao gói tin qua Packet Mirroring, traffic gốc không đi qua IDS.",
+      "whenToUse": "Nếu cần chặn inline (IPS), dùng Cloud NGFW Enterprise với intrusion prevention."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Packet Mirroring sao chép gói tin tới endpoint Cloud IDS out-of-band nên traffic gốc không bị trễ; IDS phân tích bản sao để phát hiện malware, C2, khai thác lỗ hổng bằng công nghệ Palo Alto Networks, với traffic từ VM/subnet/tag được chọn.",
+      "whenToUse": "Khi cần phát hiện xâm nhập mạng có tính tuân thủ (ví dụ PCI) mà không ảnh hưởng đường đi dữ liệu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud IDS kiểm tra toàn bộ traffic được mirror theo chính sách (có thể lọc), không lấy mẫu ngẫu nhiên 1% như VPC Flow Logs.",
+      "whenToUse": "Lấy mẫu là đặc điểm của VPC Flow Logs, phù hợp phân tích luồng, không phải IDS."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud IDS kiểm tra cả traffic east-west trong VPC lẫn north-south, miễn là được mirror.",
+      "whenToUse": "Không có kịch bản tương ứng; muốn chỉ giám sát traffic internet thì giới hạn bộ lọc Packet Mirroring."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud IDS = detection only, không chặn traffic.",
+    "Dựa trên Packet Mirroring tới internal load balancer của IDS endpoint.",
+    "Phát hiện dựa trên threat signatures của Palo Alto Networks.",
+    "Kết quả threat được ghi vào Cloud Logging và có thể đưa vào SCC/SIEM.",
+    "Muốn chặn inline → Cloud NGFW Enterprise (IPS)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud IDS vs Cloud NGFW Enterprise",
+      "differenceVi": "IDS phát hiện out-of-band; NGFW Enterprise chặn inline."
+    },
+    {
+      "services": "Cloud IDS vs VPC Flow Logs",
+      "differenceVi": "IDS kiểm tra nội dung gói; Flow Logs chỉ ghi metadata luồng có lấy mẫu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Hỏi về hiệu năng của IDS dùng Packet Mirroring → out-of-band, không thêm latency.",
+    "eliminationKeywords": [
+      "inline → loại",
+      "samples 1% → loại vì nhầm với Flow Logs",
+      "only inbound → loại"
+    ],
+    "traps": [
+      "Nhầm IDS với IPS",
+      "Nhầm cơ chế sampling của Flow Logs"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cloud IDS out-of-band",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM ứng dụng",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Traffic gốc tới đích",
+        "kind": "result"
+      },
+      {
+        "id": "n3",
+        "label": "Packet Mirroring",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud IDS endpoint",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Threat log / cảnh báo",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "không trễ"
+      },
+      {
+        "from": "n1",
+        "to": "n3",
+        "label": "bản sao"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud IDS overview",
+      "url": "https://cloud.google.com/intrusion-detection-system/docs/overview"
+    },
+    {
+      "title": "Packet Mirroring",
+      "url": "https://cloud.google.com/vpc/docs/packet-mirroring"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

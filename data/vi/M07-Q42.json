@@ -1,0 +1,153 @@
+{
+  "id": "M07-Q42",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "medium",
+  "questionTranslationVi": "Đội bảo mật của một công ty muốn phát hiện khi bất kỳ VM GCE nào trong tổ chức được truy cập qua OS Login từ một tài khoản KHÔNG nằm trong danh sách username quản trị được phê duyệt. OS Login liên kết quyền SSH với tài khoản Google. Làm thế nào để triển khai việc phát hiện này bằng Cloud Logging?",
+  "questionAnalysisVi": {
+    "problem": "Cảnh báo khi đăng nhập OS Login bằng tài khoản không thuộc danh sách phê duyệt.",
+    "constraints": [
+      "Áp cho toàn tổ chức",
+      "Dùng Cloud Logging",
+      "Phân biệt tài khoản được phê duyệt"
+    ],
+    "testedKnowledge": "OS Login audit logs và log-based alert lọc theo principalEmail."
+  },
+  "keywords": [
+    {
+      "term": "OS Login",
+      "noteVi": "→ có audit log riêng"
+    },
+    {
+      "term": "NOT in their approved list",
+      "noteVi": "→ lọc theo principalEmail"
+    },
+    {
+      "term": "Cloud Logging",
+      "noteVi": "→ log-based metric/alert"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: VPC Flow Logs chỉ có IP/port, không biết tài khoản Google nào đăng nhập.",
+      "whenToUse": "Hữu ích để phát hiện SSH từ dải IP lạ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng theo đáp án: sự kiện OS Login được ghi trong Cloud Audit Logs kèm danh tính; tạo log-based alert lọc sự kiện đăng nhập có principalEmail không thuộc danh sách phê duyệt. Lưu ý thực tế log nằm ở dịch vụ `oslogin.googleapis.com` (cần bật audit log) và nên lọc trực tiếp trong điều kiện alert thay vì dùng exclusion.",
+      "whenToUse": "Khi cần cảnh báo truy cập SSH dựa trên danh tính người dùng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: serial port output không ghi lại đăng nhập một cách tin cậy và bật serial port còn mở thêm bề mặt tấn công.",
+      "whenToUse": "Serial console dùng để khắc phục sự cố VM không khởi động."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Security Health Analytics kiểm tra cấu hình, không có detector đăng nhập OS Login từ tài khoản ngoài danh sách.",
+      "whenToUse": "Dùng SHA để phát hiện cấu hình như OS Login bị tắt (OS_LOGIN_DISABLED)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "OS Login quản lý SSH qua IAM (`roles/compute.osLogin`, `roles/compute.osAdminLogin`).",
+    "OS Login audit logs ghi các sự kiện đăng nhập/kiểm tra chính sách (cần bật Data Access logs).",
+    "Log-based alert có thể lọc theo `protoPayload.authenticationInfo.principalEmail`.",
+    "Log exclusion làm log không được lưu – không dùng để lọc cảnh báo."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Audit logs vs VPC Flow Logs",
+      "differenceVi": "Audit log có danh tính; Flow Logs chỉ có thông tin mạng."
+    },
+    {
+      "services": "Log exclusion vs alert filter",
+      "differenceVi": "Exclusion bỏ log khỏi lưu trữ; filter chỉ chọn log để cảnh báo."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Phát hiện theo danh tính người truy cập → Cloud Audit Logs + log-based alert.",
+    "eliminationKeywords": [
+      "VPC Flow Logs → loại vì không có danh tính",
+      "SHA → loại"
+    ],
+    "traps": [
+      "Dùng exclusion làm bộ lọc cảnh báo",
+      "Nghĩ SHA phát hiện hành vi đăng nhập"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cảnh báo OS Login trái phép",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng SSH qua OS Login",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "OS Login audit log",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Log-based alert",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "principalEmail được duyệt?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Bỏ qua",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Gửi cảnh báo",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "OS Login audit logging",
+      "url": "https://cloud.google.com/compute/docs/oslogin/audit-logging"
+    },
+    {
+      "title": "Log-based alerts",
+      "url": "https://cloud.google.com/logging/docs/alerting/log-based-alerts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Tên methodName trong đáp án B không chính xác: OS Login ghi audit log dưới dịch vụ oslogin.googleapis.com và cần bật Data Access logs. Dùng log exclusion để 'lọc' tài khoản hợp lệ là sai (exclusion bỏ log); nên lọc trong điều kiện alert. Ý chính của B vẫn là lựa chọn tốt nhất."
+  }
+}

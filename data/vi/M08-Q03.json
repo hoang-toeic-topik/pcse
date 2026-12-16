@@ -1,0 +1,144 @@
+{
+  "id": "M08-Q03",
+  "subdomain": "1.4",
+  "topic": "Cloud Storage security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một project GCP có một bucket Cloud Storage được ba ứng dụng sử dụng. App A cần đọc/ghi các object có prefix 'app-a/', App B cần đọc/ghi 'app-b/', còn App C cần chỉ đọc TẤT CẢ object. Mỗi ứng dụng chạy bằng service account riêng. Cấu hình IAM nào đạt quyền tối thiểu mà không cần tạo các bucket riêng?",
+  "questionAnalysisVi": {
+    "problem": "Cần phân quyền theo prefix trong cùng một bucket cho ba service account.",
+    "constraints": [
+      "Không tạo bucket riêng",
+      "Least privilege theo prefix",
+      "App C chỉ đọc toàn bộ"
+    ],
+    "testedKnowledge": "IAM Conditions với resource.name.startsWith trên Cloud Storage và các role objectUser/objectViewer."
+  },
+  "keywords": [
+    {
+      "term": "prefix 'app-a/'",
+      "noteVi": "→ cần IAM Condition theo resource.name"
+    },
+    {
+      "term": "minimal-privilege",
+      "noteVi": "→ loại objectAdmin cho tất cả"
+    },
+    {
+      "term": "without creating separate buckets",
+      "noteVi": "→ không dùng bucket riêng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "objectAdmin trên toàn bucket cho cả ba SA cho phép mọi app đọc/ghi/xóa dữ liệu của nhau, vi phạm least privilege.",
+      "whenToUse": "Chỉ hợp lý khi một SA quản trị/đồng bộ cần toàn quyền trên mọi object."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "IAM Condition `resource.name.startsWith('projects/_/buckets/BUCKET/objects/app-a/')` giới hạn binding objectUser chỉ trên prefix tương ứng; App C nhận objectViewer không điều kiện để đọc toàn bộ. Đáp ứng least privilege trong một bucket.",
+      "whenToUse": "Dùng khi nhiều workload chia sẻ một bucket theo prefix; yêu cầu bucket bật uniform bucket-level access. Một số thao tác như list object cần cân nhắc thêm vì điều kiện resource.name áp dụng cho object."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "ACL theo từng object khó quản lý, dễ sai và không tương thích với uniform bucket-level access (best practice hiện nay).",
+      "whenToUse": "Chỉ dùng ACL khi bucket ở chế độ fine-grained và thật sự cần quyền khác nhau trên từng object riêng lẻ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Storage không có 'sub-bucket'; folder chỉ là prefix trong namespace phẳng và không thể gán IAM cấp bucket cho prefix.",
+      "whenToUse": "Nếu bucket dùng hierarchical namespace và managed folders, có thể gán IAM cho managed folder, nhưng đó không phải 'sub-bucket'."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM Condition trên Cloud Storage dùng resource.name dạng projects/_/buckets/B/objects/PREFIX.",
+    "Cần uniform bucket-level access để dùng IAM Conditions.",
+    "roles/storage.objectUser = đọc/ghi/xóa object; objectViewer = chỉ đọc.",
+    "Managed folders là lựa chọn mới để phân quyền theo thư mục."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM Conditions vs ACL",
+      "differenceVi": "IAM Conditions áp dụng theo quy tắc tập trung; ACL gán trên từng object."
+    },
+    {
+      "services": "objectUser vs objectAdmin",
+      "differenceVi": "objectUser đọc/ghi object; objectAdmin thêm quyền quản lý IAM/ACL của object."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Phân quyền theo prefix trong một bucket → IAM Condition startsWith (hoặc managed folders).",
+    "eliminationKeywords": [
+      "objectAdmin cho tất cả → quá rộng",
+      "sub-buckets → không tồn tại"
+    ],
+    "traps": [
+      "Nghĩ folder là đối tượng IAM thật",
+      "Quên yêu cầu uniform bucket-level access"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phân quyền theo prefix",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "App A / App B / App C SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAM binding + Condition",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Prefix khớp?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Truy cập object được phép",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "IAM Conditions overview",
+      "url": "https://cloud.google.com/iam/docs/conditions-overview"
+    },
+    {
+      "title": "Cloud Storage IAM roles",
+      "url": "https://cloud.google.com/storage/docs/access-control/iam-roles"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "id": "M07-Q21",
+  "subdomain": "1.5",
+  "topic": "Cloud Storage security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Môi trường production GCP của một công ty có một lỗ hổng nghiêm trọng: một bucket Cloud Storage vô tình có 'allUsers: roles/storage.legacyObjectReader', khiến mọi object có thể đọc công khai. Đội bảo mật muốn ngăn điều này KHÔNG BAO GIỜ xảy ra nữa bằng một biện pháp kỹ thuật chặn ở tầng API. Biện pháp nào ngăn ACL công khai trên các bucket Cloud Storage?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn vĩnh viễn việc cấp quyền công khai (allUsers/allAuthenticatedUsers) cho bucket, chặn ngay tại API.",
+    "constraints": [
+      "Phải là biện pháp phòng ngừa (preventive), không phải phát hiện sau",
+      "Chặn ở tầng API",
+      "Áp dụng cho toàn tổ chức"
+    ],
+    "testedKnowledge": "Organization Policy constraint `storage.publicAccessPrevention` và public access prevention của Cloud Storage."
+  },
+  "keywords": [
+    {
+      "term": "prevent this from EVER happening again",
+      "noteVi": "→ cần control phòng ngừa, áp ở cấp org"
+    },
+    {
+      "term": "blocks it at the API level",
+      "noteVi": "→ loại giải pháp phản ứng sau (Cloud Function)"
+    },
+    {
+      "term": "allUsers",
+      "noteVi": "→ quyền công khai"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Uniform bucket-level access chỉ tắt ACL, nhưng vẫn có thể cấp `allUsers` qua IAM policy của bucket – chính là trường hợp trong đề.",
+      "whenToUse": "Dùng UBLA để đơn giản hoá quản lý quyền (chỉ IAM) và có thể enforce bằng constraint `storage.uniformBucketLevelAccess`."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: enforce `constraints/storage.publicAccessPrevention` ở cấp organization khiến Cloud Storage từ chối mọi request cấp quyền cho allUsers/allAuthenticatedUsers qua IAM lẫn ACL, đúng là kiểm soát phòng ngừa tại API.",
+      "whenToUse": "Khi cần đảm bảo không bucket nào trong tổ chức/folder có thể public, kể cả do lỗi cấu hình."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Function là biện pháp khắc phục sau sự cố; vẫn có khoảng thời gian dữ liệu bị lộ, không phải chặn ở API.",
+      "whenToUse": "Phù hợp như lớp tự động khắc phục bổ sung cho những cấu hình không có constraint phòng ngừa tương ứng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor bảo vệ backend sau load balancer, không đứng trước Cloud Storage API công khai.",
+      "whenToUse": "Dùng Cloud Armor với backend bucket sau External Application LB để lọc request web."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Public access prevention có thể đặt ở từng bucket hoặc enforce qua Org Policy `storage.publicAccessPrevention`.",
+    "Khi enforced, các binding allUsers/allAuthenticatedUsers bị từ chối và quyền công khai hiện có cũng bị vô hiệu.",
+    "UBLA tắt ACL nhưng KHÔNG ngăn IAM công khai.",
+    "Org Policy là preventive control; Cloud Functions/SCC là detective/corrective."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Public access prevention vs Uniform bucket-level access",
+      "differenceVi": "PAP chặn mọi quyền công khai; UBLA chỉ chuyển sang dùng IAM thay cho ACL."
+    },
+    {
+      "services": "Org Policy vs IAM",
+      "differenceVi": "Org Policy giới hạn cấu hình được phép; IAM xác định ai có quyền."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có 'never again', 'at the API level', 'public bucket' → Org Policy publicAccessPrevention.",
+    "eliminationKeywords": [
+      "Cloud Function remediation → loại vì là phản ứng sau",
+      "UBLA → loại vì IAM vẫn có thể public"
+    ],
+    "traps": [
+      "Nhầm UBLA với chặn truy cập công khai",
+      "Chọn giải pháp tự động khắc phục thay vì phòng ngừa"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn quyền công khai bằng Org Policy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng set IAM allUsers",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Storage API",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Org Policy publicAccessPrevention",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Request bị từ chối",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "setIamPolicy"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "kiểm tra"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "enforced"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Public access prevention",
+      "url": "https://cloud.google.com/storage/docs/public-access-prevention"
+    },
+    {
+      "title": "Organization policy constraints",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/org-policy-constraints"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

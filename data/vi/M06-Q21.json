@@ -1,0 +1,60 @@
+{
+  "id": "M06-Q21",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Global HTTPS Load Balancer của một công ty đang bị tấn công DDoS dạng volumetric: 10 triệu request mỗi giây từ hàng nghìn IP khác nhau ở hàng chục quốc gia. Các backend đang bị quá tải dù load balancer vẫn chịu được lưu lượng. Khả năng nào của Cloud Armor giúp giảm thiểu NHANH NHẤT mà không chặn diện rộng lưu lượng hợp lệ?",
+  "questionAnalysisVi": {
+    "problem": "Giảm thiểu tấn công DDoS lớp 7 phân tán rộng một cách nhanh và chính xác.",
+    "constraints": ["Hàng nghìn IP, hàng chục quốc gia", "Phải NHANH NHẤT", "Không chặn diện rộng người dùng hợp lệ"],
+    "testedKnowledge": "Cloud Armor Adaptive Protection (phát hiện bằng ML và đề xuất/tự triển khai rule) so với chặn IP, geo-block, rate limit."
+  },
+  "keywords": [
+    {"term": "thousands of different IPs", "noteVi": "→ chặn từng IP là không khả thi"},
+    {"term": "FASTEST mitigation", "noteVi": "→ cần tự động hoá"},
+    {"term": "without broadly blocking legitimate traffic", "noteVi": "→ loại geo-block và rate limit thô"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Hàng nghìn IP thay đổi liên tục, chặn thủ công từng IP theo log quá chậm và không theo kịp, vi phạm yêu cầu NHANH NHẤT.", "whenToUse": "Phù hợp khi tấn công đến từ một số ít IP cố định đã xác định rõ."},
+    "B": {"isCorrect": true, "explanation": "Adaptive Protection dùng ML học baseline, phát hiện chữ ký tấn công (header, User-Agent, path...) và sinh rule gợi ý, có thể auto-deploy. Rule nhắm đúng đặc trưng của lưu lượng tấn công nên giữ được người dùng hợp lệ.", "whenToUse": "DDoS lớp 7 phân tán, khó mô tả thủ công, cần phản ứng nhanh và chính xác."},
+    "C": {"isCorrect": false, "explanation": "Geo-block chặn toàn bộ người dùng hợp lệ ở các quốc gia bị chặn (vi phạm 'không chặn diện rộng'), và tấn công vẫn có thể đến từ quốc gia được phép.", "whenToUse": "Khi doanh nghiệp chỉ phục vụ một số quốc gia và có yêu cầu pháp lý chặn khu vực khác."},
+    "D": {"isCorrect": false, "explanation": "Với hàng nghìn IP, mỗi IP chỉ cần dưới 100 rps vẫn tạo hàng triệu rps tổng; đồng thời ngưỡng cứng có thể chặn người dùng hợp lệ sau NAT doanh nghiệp.", "whenToUse": "Rate limiting phù hợp chống brute force hoặc abuse từ một số ít client gửi quá nhiều request."}
+  },
+  "coreKnowledgeVi": [
+    "**Adaptive Protection** phát hiện bất thường L7 bằng ML, đưa ra rule gợi ý kèm mức độ tin cậy; có thể bật **auto-deploy**.",
+    "DDoS L3/L4 được hạ tầng Google tự hấp thụ; L7 cần Cloud Armor policy.",
+    "**Cloud Armor Enterprise** (trước là Managed Protection Plus) bổ sung DDoS response support và bảo vệ chi phí.",
+    "Rate limiting (throttle / rate-based ban) theo IP, header, region..."
+  ],
+  "confusingServicesVi": [
+    {"services": "Adaptive Protection vs Rate limiting", "differenceVi": "Adaptive Protection tự tìm chữ ký tấn công; rate limiting chỉ đếm request theo khoá cố định."}
+  ],
+  "examTipVi": {
+    "recognize": "DDoS L7 phân tán + yêu cầu nhanh + không ảnh hưởng người dùng hợp lệ.",
+    "eliminationKeywords": ["block each IP individually → quá chậm", "geo-block → chặn diện rộng"],
+    "traps": ["Nghĩ rate limit theo IP xử lý được tấn công phân tán từ hàng nghìn IP."]
+  },
+  "flowDiagram": {
+    "title": "Adaptive Protection giảm thiểu DDoS L7",
+    "nodes": [
+      {"id": "n1", "label": "Botnet hàng nghìn IP", "kind": "threat"},
+      {"id": "n2", "label": "Global HTTPS LB", "kind": "service"},
+      {"id": "n3", "label": "Adaptive Protection (ML)", "kind": "control"},
+      {"id": "n4", "label": "Khớp chữ ký tấn công?", "kind": "decision"},
+      {"id": "n5", "label": "Chặn request tấn công", "kind": "result"},
+      {"id": "n6", "label": "Backend nhận traffic hợp lệ", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Rule tự sinh"},
+      {"from": "n4", "to": "n5", "label": "Có"},
+      {"from": "n4", "to": "n6", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Adaptive Protection overview", "url": "https://cloud.google.com/armor/docs/adaptive-protection-overview"},
+    {"title": "Cloud Armor overview", "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

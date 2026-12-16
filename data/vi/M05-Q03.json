@@ -1,0 +1,58 @@
+{
+  "id": "M05-Q03",
+  "subdomain": "1.3",
+  "topic": "Super admin & account security (2SV, sessions)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Chính sách bảo mật của một công ty yêu cầu tất cả tài khoản người dùng GCP phải bắt buộc sử dụng MFA chống phishing. 2FA thông thường qua SMS hoặc TOTP (mã dựa trên thời gian từ các ứng dụng như Google Authenticator) không còn đủ do các vụ tấn công SIM swap và phishing gần đây. Phương thức MFA nào của Cloud Identity/Google Workspace có khả năng chống phishing?",
+  "questionAnalysisVi": {
+    "problem": "Chọn phương thức 2SV có khả năng chống phishing thực sự để bắt buộc cho mọi tài khoản.",
+    "constraints": ["Phải chống được phishing (trang giả mạo chuyển tiếp mã)", "SMS và TOTP đã bị loại vì SIM swap và phishing"],
+    "testedKnowledge": "Sự khác biệt giữa các phương thức 2-Step Verification và cơ chế ràng buộc domain của FIDO2/WebAuthn."
+  },
+  "keywords": [
+    {"term": "phishing-resistant MFA", "noteVi": "→ chỉ security key FIDO2/passkey đạt yêu cầu"},
+    {"term": "SIM swap", "noteVi": "→ loại SMS"},
+    {"term": "TOTP", "noteVi": "→ mã có thể bị trang phishing chuyển tiếp, loại"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Mã SMS dễ bị đánh cắp qua SIM swap (đề đã nêu rõ) và người dùng có thể nhập mã vào trang phishing, kẻ tấn công chuyển tiếp ngay lập tức. Không phải phương thức chống phishing.", "whenToUse": "Chỉ chấp nhận được như phương thức tạm thời hoặc dự phòng với tài khoản rủi ro thấp khi chưa thể triển khai phương thức mạnh hơn."},
+    "B": {"isCorrect": false, "explanation": "TOTP không phụ thuộc mạng di động nhưng mã 6 số vẫn có thể bị người dùng nhập vào trang giả và bị chuyển tiếp theo thời gian thực (adversary-in-the-middle). Đề đã nói TOTP không đủ.", "whenToUse": "Phù hợp khi cần nâng cấp từ SMS cho người dùng thông thường mà chưa có ngân sách cấp security key, hoặc làm phương thức dự phòng."},
+    "C": {"isCorrect": true, "explanation": "Security key FIDO2/WebAuthn dùng mật mã khóa công khai, khóa riêng không rời thiết bị và chữ ký được ràng buộc với origin (domain) thật. Trang phishing có domain khác nên không lấy được assertion hợp lệ, đáp ứng đúng yêu cầu chống phishing.", "whenToUse": "Lựa chọn tốt nhất cho super admin, quản trị viên GCP và mọi người dùng rủi ro cao; trong Admin console có thể bắt buộc 'Only security key' cho 2SV."},
+    "D": {"isCorrect": false, "explanation": "Google prompt tiện lợi và tốt hơn SMS, nhưng người dùng vẫn có thể bấm chấp nhận khi đang đăng nhập trên trang phishing chuyển tiếp phiên, hoặc bị tấn công MFA fatigue. Đề hỏi tính chống phishing, không hỏi sự tiện lợi.", "whenToUse": "Phù hợp làm phương thức mặc định cho người dùng phổ thông khi ưu tiên trải nghiệm, nhưng không đáp ứng tiêu chuẩn phishing-resistant."}
+  },
+  "coreKnowledgeVi": [
+    "Chỉ **FIDO2/WebAuthn security key** (và passkey) được coi là MFA chống phishing vì ràng buộc với domain (relying party).",
+    "Admin console cho phép bắt buộc 2SV và giới hạn phương thức thành **Only security key**.",
+    "SMS dễ bị SIM swap; TOTP và push vẫn có thể bị phishing chuyển tiếp hoặc MFA fatigue.",
+    "Tài khoản super admin nên luôn dùng security key và không dùng cho công việc hằng ngày."
+  ],
+  "confusingServicesVi": [
+    {"services": "Security key (FIDO2) vs Google prompt", "differenceVi": "Security key xác minh domain bằng mật mã nên không thể dùng trên trang giả; Google prompt phụ thuộc vào việc người dùng tự nhận biết phiên đăng nhập có hợp lệ."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề có cụm 'phishing-resistant' hoặc nhắc SIM swap, phishing → đáp án là security key FIDO2/WebAuthn (Titan Key, YubiKey).",
+    "eliminationKeywords": ["SMS → loại (SIM swap)", "TOTP / Authenticator → loại (bị chuyển tiếp)", "most convenient → câu mồi, đề hỏi bảo mật"],
+    "traps": ["Nghĩ Google prompt là chống phishing vì gắn với thiết bị tin cậy", "Chọn theo tiêu chí tiện lợi thay vì yêu cầu của đề"]
+  },
+  "flowDiagram": {
+    "title": "Security key chặn trang phishing",
+    "nodes": [
+      {"id": "n1", "label": "Người dùng đăng nhập", "kind": "actor"},
+      {"id": "n2", "label": "Security key FIDO2", "kind": "control"},
+      {"id": "n3", "label": "Domain khớp accounts.google.com?", "kind": "decision"},
+      {"id": "n4", "label": "Đăng nhập thành công", "kind": "result"},
+      {"id": "n5", "label": "Trang phishing không nhận được chữ ký", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "kiểm tra origin"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Deploy 2-Step Verification", "url": "https://support.google.com/a/answer/9176657"},
+    {"title": "Protect your business with 2-Step Verification", "url": "https://support.google.com/a/answer/175197"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

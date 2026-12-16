@@ -1,0 +1,143 @@
+{
+  "id": "M08-Q07",
+  "subdomain": "1.2",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một cluster GKE dùng Workload Identity. Một pod gặp lỗi 'permission denied' khi gọi Cloud Storage API, dù Kubernetes Service Account (KSA) của pod đã được annotate đúng email Google Service Account (GSA), và GSA có roles/storage.objectViewer trên bucket. Bước cấu hình nào nhiều khả năng bị thiếu?",
+  "questionAnalysisVi": {
+    "problem": "Cần tìm bước còn thiếu khiến KSA không mạo danh được GSA.",
+    "constraints": [
+      "KSA đã annotate đúng",
+      "GSA đã có quyền trên bucket"
+    ],
+    "testedKnowledge": "Hai bước liên kết KSA và GSA trong GKE Workload Identity: annotation và IAM binding workloadIdentityUser trên GSA."
+  },
+  "keywords": [
+    {
+      "term": "Workload Identity",
+      "noteVi": "→ cần binding roles/iam.workloadIdentityUser"
+    },
+    {
+      "term": "annotated with the correct Google Service Account",
+      "noteVi": "→ bước 1 đã xong"
+    },
+    {
+      "term": "roles/storage.objectViewer",
+      "noteVi": "→ quyền dữ liệu đã đủ"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Đảo ngược chiều binding: role phải được cấp CHO principal KSA trên tài nguyên GSA, không phải cấp cho GSA trên KSA (KSA không phải tài nguyên IAM).",
+      "whenToUse": "Không có tình huống đúng; cách diễn đạt đúng luôn là KSA principal có workloadIdentityUser trên GSA."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Ngoài annotation, GSA phải có IAM policy cho principal `serviceAccount:PROJECT.svc.id.goog[NAMESPACE/KSA]` với roles/iam.workloadIdentityUser. Thiếu binding này, GKE metadata server không đổi được token GSA nên pod bị từ chối.",
+      "whenToUse": "Đây là bước thường bị quên khi cấu hình Workload Identity theo mô hình mạo danh GSA."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Annotation dùng email GSA (chứa project ID), không yêu cầu project number.",
+      "whenToUse": "Không có; project number chỉ xuất hiện trong một số định dạng principal của Workload Identity Federation."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Node pool cần GKE metadata server, nhưng đề bài cho thấy Workload Identity đã hoạt động đến mức tìm GSA; nguyên nhân phổ biến nhất là thiếu binding IAM.",
+      "whenToUse": "Kiểm tra node pool khi pod nhận credential của node SA thay vì GSA (metadata server chưa bật trên node pool cũ)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Bước 1: annotation iam.gke.io/gcp-service-account trên KSA.",
+    "Bước 2: GSA cấp roles/iam.workloadIdentityUser cho PROJECT.svc.id.goog[NS/KSA].",
+    "Node pool phải dùng GKE_METADATA mode.",
+    "GKE hiện cũng cho phép cấp quyền trực tiếp cho principal KSA (Workload Identity Federation for GKE) không cần GSA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "workloadIdentityUser vs serviceAccountTokenCreator",
+      "differenceVi": "workloadIdentityUser cho KSA mạo danh GSA qua Workload Identity; tokenCreator cho tạo token chung."
+    },
+    {
+      "services": "Annotation vs IAM binding",
+      "differenceVi": "Annotation cho biết KSA muốn dùng GSA nào; binding cho phép việc đó."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Workload Identity lỗi dù annotation đúng → thiếu binding workloadIdentityUser trên GSA.",
+    "eliminationKeywords": [
+      "binding ngược chiều → loại",
+      "project number → sai"
+    ],
+    "traps": [
+      "Nhầm chiều của binding",
+      "Nghĩ annotation là đủ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Pod mạo danh GSA",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod với KSA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "GKE metadata server",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "workloadIdentityUser trên GSA?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Token GSA → Cloud Storage",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Permission denied",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Use Workload Identity Federation for GKE",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity"
+    },
+    {
+      "title": "About Workload Identity Federation for GKE",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/workload-identity"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,139 @@
+{
+  "id": "M06-Q04",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng GCP và muốn triển khai mẫu 'truy cập giới hạn thời gian': một nhà thầu cần quyền nâng cao (roles/bigquery.admin) trong đúng 4 giờ để thực hiện migration, sau đó quyền phải tự động bị gỡ bỏ. Tính năng GCP nào cung cấp quyền IAM giới hạn thời gian gốc (native) với khả năng yêu cầu theo nhu cầu (on-demand)?",
+  "questionAnalysisVi": {
+    "problem": "Cấp quyền tạm thời 4 giờ theo yêu cầu, tự động thu hồi.",
+    "constraints": [
+      "Đúng 4 giờ",
+      "Tự động gỡ quyền",
+      "Yêu cầu on-demand"
+    ],
+    "testedKnowledge": "Privileged Access Manager (PAM) với entitlement, phê duyệt và tự thu hồi."
+  },
+  "keywords": [
+    {
+      "term": "exactly 4 hours",
+      "noteVi": "→ thời lượng tối đa của entitlement"
+    },
+    {
+      "term": "automatically be removed",
+      "noteVi": "→ không thao tác thủ công"
+    },
+    {
+      "term": "on-demand requesting",
+      "noteVi": "→ PAM, không phải lịch cố định"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cấp và thu hồi thủ công dễ quên, không tự động và không có luồng yêu cầu/phê duyệt — vi phạm yêu cầu tự động gỡ quyền.",
+      "whenToUse": "Chỉ chấp nhận trong môi trường rất nhỏ không có PAM; vẫn nên ghi lại thay đổi qua audit log."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "IAM Conditions với request.time cho cửa sổ thời gian cố định định trước, không hỗ trợ yêu cầu on-demand hay phê duyệt; nếu migration dời lịch phải sửa policy.",
+      "whenToUse": "Dùng IAM Conditions theo thời gian khi đã biết chính xác lịch truy cập, ví dụ quyền hết hạn vào cuối dự án."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng: PAM entitlement định nghĩa role, thời lượng tối đa 4 giờ và người phê duyệt; nhà thầu yêu cầu khi cần, PAM cấp và tự thu hồi, mọi bước được ghi log.",
+      "whenToUse": "Lựa chọn chuẩn cho just-in-time access và loại bỏ quyền thường trực (standing privilege)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tạo/xoá tài khoản tạm không giới hạn quyền theo thời gian, rủi ro và phức tạp; tài khoản cũng không tự động có thời hạn 4 giờ.",
+      "whenToUse": "Tạo tài khoản riêng cho nhà thầu là hợp lý cho truy cập lâu dài có quản lý vòng đời, không phải cho quyền tạm thời."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**PAM**: entitlement = role + phạm vi + thời lượng tối đa + người phê duyệt.",
+    "Grant được cấp just-in-time và tự thu hồi khi hết hạn.",
+    "Mọi yêu cầu, phê duyệt, cấp, thu hồi được ghi vào audit log.",
+    "IAM Conditions request.time phù hợp lịch cố định, không phải on-demand."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PAM vs IAM Conditions (thời gian)",
+      "differenceVi": "PAM: on-demand + phê duyệt; Conditions: cửa sổ cố định viết sẵn."
+    },
+    {
+      "services": "PAM vs break-glass",
+      "differenceVi": "Break-glass là quyền khẩn cấp có sẵn; PAM loại bỏ quyền thường trực."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Just-in-time', 'temporary elevated', 'on-demand', 'auto revoke' → Privileged Access Manager.",
+    "eliminationKeywords": [
+      "manual revoke → loại",
+      "pre-scheduled window → không on-demand"
+    ],
+    "traps": [
+      "Chọn IAM Conditions vì thấy yếu tố thời gian"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy cập JIT với PAM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Nhà thầu",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "PAM entitlement (4 giờ)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Người phê duyệt",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Grant roles/bigquery.admin",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Tự thu hồi sau 4 giờ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "yêu cầu"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "duyệt"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Privileged Access Manager overview",
+      "url": "https://cloud.google.com/iam/docs/pam-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

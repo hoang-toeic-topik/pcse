@@ -1,0 +1,143 @@
+{
+  "id": "M05-Q30",
+  "subdomain": "3.2",
+  "topic": "Confidential Computing",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn dùng Confidential Computing cho một workload suy luận (inference) machine learning quan trọng. Mô hình ML xử lý dữ liệu tài chính nhạy cảm và đội bảo mật lo ngại về mối đe doạ nội gián từ đội vận hành hạ tầng của Google truy cập dữ liệu trong khi đang được xử lý. Lựa chọn GCP nào giải quyết việc mã hoá dữ liệu khi đang sử dụng (encryption in use)?",
+  "questionAnalysisVi": {
+    "problem": "Cần bảo vệ dữ liệu trong bộ nhớ khi đang xử lý, kể cả trước người vận hành hạ tầng Google.",
+    "constraints": [
+      "Bảo vệ dữ liệu ĐANG xử lý (in use)",
+      "Chống insider của hạ tầng Google"
+    ],
+    "testedKnowledge": "Confidential VM và công nghệ mã hoá bộ nhớ (AMD SEV/SEV-SNP, Intel TDX)."
+  },
+  "keywords": [
+    {
+      "term": "encryption in use",
+      "noteVi": "→ Confidential Computing"
+    },
+    {
+      "term": "insider threats from Google's infrastructure team",
+      "noteVi": "→ cần cách ly khỏi hypervisor"
+    },
+    {
+      "term": "while it's being processed",
+      "noteVi": "→ không phải at-rest hay in-transit"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "CMEK chỉ mã hoá persistent disk at-rest; khi VM chạy, dữ liệu trong RAM vẫn ở dạng plaintext, nên không giải quyết encryption in use.",
+      "whenToUse": "Dùng CMEK cho persistent disk khi yêu cầu là kiểm soát khoá mã hoá at-rest (xoay khoá, thu hồi khoá)."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Confidential VM dùng AMD SEV mã hoá bộ nhớ VM bằng khoá do bộ xử lý sinh và quản lý; hypervisor và nhân viên Google không đọc được plaintext trong RAM, đáp ứng encryption in use.",
+      "whenToUse": "Phù hợp khi cần bảo vệ dữ liệu nhạy cảm trong lúc xử lý trên Compute Engine/GKE mà hầu như không phải sửa ứng dụng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls chống rò rỉ dữ liệu qua API của Google ra ngoài perimeter; nó không ngăn hạ tầng Google truy cập bộ nhớ VM và không mã hoá dữ liệu khi đang xử lý.",
+      "whenToUse": "Dùng VPC Service Controls khi cần chống data exfiltration, ví dụ ngăn copy dữ liệu BigQuery/Cloud Storage sang project ngoài perimeter."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Không có 'secure prediction endpoints' với cam kết như mô tả; endpoint Vertex AI tiêu chuẩn không mã hoá bộ nhớ khi suy luận. Đây là lời hứa chính sách, không phải kiểm soát kỹ thuật encryption in use.",
+      "whenToUse": "Dùng Vertex AI endpoints với CMEK, VPC-SC và Private Service Connect khi cần bảo mật phục vụ mô hình, nhưng không yêu cầu mã hoá bộ nhớ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Ba trạng thái dữ liệu: at-rest (CMEK), in-transit (TLS), **in-use** (Confidential Computing).",
+    "Confidential VM hỗ trợ **AMD SEV, SEV-SNP** và **Intel TDX**; khoá bộ nhớ do CPU quản lý.",
+    "Có Confidential GKE Nodes và Confidential Space cho chia sẻ dữ liệu nhiều bên.",
+    "Có thể dùng attestation để xác minh VM chạy trong môi trường confidential."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Confidential VM vs Shielded VM",
+      "differenceVi": "Shielded VM bảo vệ tính toàn vẹn khởi động (Secure Boot, vTPM); Confidential VM mã hoá bộ nhớ."
+    },
+    {
+      "services": "Confidential Computing vs CMEK",
+      "differenceVi": "CMEK bảo vệ dữ liệu lưu trữ; Confidential Computing bảo vệ dữ liệu đang xử lý."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói 'data in use', 'memory', 'while processing', 'insider from cloud provider' → Confidential VM.",
+    "eliminationKeywords": [
+      "CMEK → at-rest",
+      "VPC Service Controls → exfiltration",
+      "Google guarantees → không phải kiểm soát kỹ thuật"
+    ],
+    "traps": [
+      "Nhầm Shielded VM với Confidential VM",
+      "Nghĩ VPC-SC ngăn được Google truy cập"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Bảo vệ dữ liệu khi xử lý bằng Confidential VM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Dữ liệu tài chính",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Confidential VM (AMD SEV)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "RAM mã hoá bằng khoá CPU",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Hypervisor/insider",
+        "kind": "threat"
+      },
+      {
+        "id": "n5",
+        "label": "Inference an toàn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n4",
+        "to": "n3",
+        "label": "không đọc được"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Confidential VM overview",
+      "url": "https://cloud.google.com/confidential-computing/confidential-vm/docs/confidential-vm-overview"
+    },
+    {
+      "title": "Confidential Computing",
+      "url": "https://cloud.google.com/confidential-computing"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

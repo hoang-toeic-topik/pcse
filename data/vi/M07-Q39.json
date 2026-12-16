@@ -1,0 +1,130 @@
+{
+  "id": "M07-Q39",
+  "subdomain": "4.1",
+  "topic": "Secret Manager",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Build cho CI/CD. Một kỹ sư bảo mật nhận thấy log Cloud Build chứa mật khẩu cơ sở dữ liệu ở dạng plaintext vì một developer dùng 'echo $DB_PASSWORD' trong một build step. Công ty lưu secret trong Secret Manager. Cần cấu hình Cloud Build thế nào để dùng secret từ Secret Manager MÀ KHÔNG làm lộ chúng trong log build?",
+  "questionAnalysisVi": {
+    "problem": "Dùng secret trong Cloud Build mà không lộ giá trị ra log.",
+    "constraints": [
+      "Secret lưu trong Secret Manager",
+      "Không lộ trong build log"
+    ],
+    "testedKnowledge": "Tích hợp `availableSecrets` + `secretEnv` của Cloud Build với Secret Manager."
+  },
+  "keywords": [
+    {
+      "term": "Cloud Build logs contain plaintext",
+      "noteVi": "→ vấn đề lộ secret trong log"
+    },
+    {
+      "term": "Secret Manager",
+      "noteVi": "→ tích hợp gốc availableSecrets"
+    },
+    {
+      "term": "WITHOUT exposing them in build logs",
+      "noteVi": "→ dùng secretEnv"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: substitution variable không phải cơ chế cho secret và không được tự động che trong log; giá trị còn nằm trong lịch sử build.",
+      "whenToUse": "Substitution dùng cho tham số không nhạy cảm như tên môi trường, tag image."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: khai báo secret trong `availableSecrets.secretManager` và gán qua `secretEnv` cho step; Cloud Build lấy giá trị lúc chạy, không ghi vào cấu hình, và giá trị secret được che trong log.",
+      "whenToUse": "Cách khuyến nghị để dùng mọi secret (API key, mật khẩu) trong pipeline Cloud Build."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: gọi `gcloud secrets versions access` trong step vẫn in giá trị nếu echo, không có cơ chế che log.",
+      "whenToUse": "Dùng trong script cục bộ hoặc khi cần đọc secret có điều kiện, kèm cẩn trọng không in ra."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: lưu mật khẩu trong GCS bỏ qua Secret Manager và vẫn có thể bị in ra log.",
+      "whenToUse": "Không khuyến nghị cho secret; GCS dành cho artifact build."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`availableSecrets` khai báo secret version từ Secret Manager.",
+    "`secretEnv` gán secret thành biến môi trường cho step (dùng `$$VAR` trong script).",
+    "Service account của Cloud Build cần `roles/secretmanager.secretAccessor`.",
+    "Vẫn nên tránh in secret ra stdout dù có che log."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "secretEnv vs substitutions",
+      "differenceVi": "secretEnv dành cho secret, lấy từ Secret Manager; substitutions cho tham số thường."
+    },
+    {
+      "services": "Secret Manager vs Cloud Storage",
+      "differenceVi": "Secret Manager có IAM theo secret, versioning, audit; GCS không chuyên cho secret."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Cloud Build + secret + log → availableSecrets/secretEnv.",
+    "eliminationKeywords": [
+      "substitutions → loại",
+      "gsutil cat → loại"
+    ],
+    "traps": [
+      "Nghĩ substitution được tự động che",
+      "Đọc secret bằng gcloud trong step là an toàn"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cloud Build dùng Secret Manager",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "cloudbuild.yaml availableSecrets",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Secret Manager",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Build step (secretEnv)",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Log build đã che giá trị",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "tham chiếu version"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "inject lúc chạy"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Use secrets from Secret Manager",
+      "url": "https://cloud.google.com/build/docs/securing-builds/use-secrets"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

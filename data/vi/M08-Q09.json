@@ -1,0 +1,152 @@
+{
+  "id": "M08-Q09",
+  "subdomain": "3.2",
+  "topic": "Certificate Authority Service & TLS",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Certificate Authority Service (CAS) để cấp chứng chỉ TLS nội bộ cho các microservice trên GKE. Họ muốn CHỈ các pod dùng GKE Workload Identity được yêu cầu chứng chỉ từ một CA pool cụ thể, và không thực thể nào khác (kể cả admin là con người) được cấp chứng chỉ từ pool đó. Cấu hình IAM nào thực thi điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cần đảm bảo chỉ GSA của workload được cấp chứng chỉ từ CA pool, kể cả admin cũng bị chặn.",
+    "constraints": [
+      "Chỉ GSA Workload Identity được yêu cầu chứng chỉ",
+      "Admin con người cũng không được cấp"
+    ],
+    "testedKnowledge": "IAM trên CA pool (roles/privateca.certificateRequester) kết hợp IAM Deny policy với ngoại lệ principal."
+  },
+  "keywords": [
+    {
+      "term": "ONLY GKE Workload Identity pods",
+      "noteVi": "→ cấp role chỉ cho GSA đó"
+    },
+    {
+      "term": "including human admins",
+      "noteVi": "→ cần Deny policy vì admin có role rộng"
+    },
+    {
+      "term": "specific CA pool",
+      "noteVi": "→ gán IAM ở cấp CA pool"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cấp certificateRequester cho mọi người trong tổ chức là ngược với yêu cầu chỉ workload được cấp.",
+      "whenToUse": "Phù hợp với CA pool dùng chung cho người dùng nội bộ (ví dụ chứng chỉ client cho nhân viên) có template ràng buộc."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cấp certificateRequester chỉ cho GSA trên CA pool đạt least privilege; Deny policy chặn privateca.certificates.create cho mọi principal trừ GSA (exceptionPrincipals) để admin có role rộng như privateca.admin cũng không cấp được, vì Deny được đánh giá trước allow.",
+      "whenToUse": "Dùng khi cần chặn cả người có quyền cao; cần kiểm tra permission có nằm trong danh sách được IAM Deny hỗ trợ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Certificate template giới hạn NỘI DUNG chứng chỉ (SAN), không giới hạn AI được yêu cầu; đáp án tự thừa nhận admin vẫn cấp được, vi phạm yêu cầu.",
+      "whenToUse": "Dùng template để ràng buộc SAN/usage cho các requester đã được phép."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC-SC giới hạn nguồn truy cập API theo perimeter, không phân biệt workload với admin bên trong perimeter.",
+      "whenToUse": "Dùng VPC-SC để chống truy cập CAS từ ngoài ranh giới mạng/tổ chức."
+    }
+  },
+  "coreKnowledgeVi": [
+    "roles/privateca.certificateRequester cho phép tạo chứng chỉ trong CA pool.",
+    "IAM Deny được đánh giá trước allow, hỗ trợ exceptionPrincipals.",
+    "Certificate template và issuance policy ràng buộc nội dung chứng chỉ.",
+    "Chỉ một số permission được IAM Deny hỗ trợ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM Deny vs certificate template",
+      "differenceVi": "Deny chặn ai được thực hiện; template ràng buộc chứng chỉ trông như thế nào."
+    },
+    {
+      "services": "certificateRequester vs certificateManager",
+      "differenceVi": "Requester chỉ tạo chứng chỉ; manager thêm quyền quản lý/thu hồi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Kể cả admin' → nghĩ đến IAM Deny policy.",
+    "eliminationKeywords": [
+      "all users → loại",
+      "template → chỉ nội dung"
+    ],
+    "traps": [
+      "Nghĩ chỉ cần không cấp role là đủ khi admin đã có role rộng",
+      "Nhầm template với kiểm soát danh tính"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Hạn chế cấp chứng chỉ CAS",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod GKE (GSA)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Admin con người",
+        "kind": "actor"
+      },
+      {
+        "id": "n3",
+        "label": "IAM Deny (trừ GSA)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "CA pool",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Chứng chỉ được cấp",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Bị chặn",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "GSA"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "label": "Admin"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Certificate Authority Service overview",
+      "url": "https://cloud.google.com/certificate-authority-service/docs/ca-service-overview"
+    },
+    {
+      "title": "Deny policies",
+      "url": "https://cloud.google.com/iam/docs/deny-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Thiết kế đúng về nguyên tắc, nhưng IAM Deny chỉ hỗ trợ một danh sách permission giới hạn; cần kiểm tra privateca.certificates.create có được hỗ trợ hay không. Nếu không, phải dựa vào việc không cấp role rộng cho admin và tách CA pool vào project riêng."
+  }
+}

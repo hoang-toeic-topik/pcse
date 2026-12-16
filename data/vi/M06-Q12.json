@@ -1,0 +1,143 @@
+{
+  "id": "M06-Q12",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Composer (Apache Airflow) để điều phối pipeline dữ liệu. Một DAG cần đọc từ Cloud Storage và ghi vào BigQuery. Một đợt rà soát bảo mật phát hiện service account của môi trường Composer có roles/editor trên project. Tập role TỐI THIỂU cần thiết theo nguyên tắc least privilege là gì?",
+  "questionAnalysisVi": {
+    "problem": "Thay roles/editor bằng các role hẹp nhất cho đọc GCS và ghi BigQuery.",
+    "constraints": [
+      "Đọc Cloud Storage",
+      "Ghi BigQuery",
+      "Least privilege"
+    ],
+    "testedKnowledge": "Chọn predefined role phù hợp và gán ở cấp tài nguyên hẹp nhất."
+  },
+  "keywords": [
+    {
+      "term": "roles/editor",
+      "noteVi": "→ quá rộng, cần thay"
+    },
+    {
+      "term": "MINIMUM set of roles",
+      "noteVi": "→ role hẹp, cấp tài nguyên"
+    },
+    {
+      "term": "least privilege",
+      "noteVi": "→ bucket/dataset cụ thể"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng theo khoá: objectViewer trên bucket cụ thể cho phép đọc object; dataEditor trên dataset cụ thể cho phép ghi bảng. Cả hai gán ở cấp tài nguyên hẹp nhất. Lưu ý chạy load/query job thường cần thêm roles/bigquery.jobUser ở cấp project.",
+      "whenToUse": "Mẫu chuẩn khi một workload chỉ đọc một bucket và ghi một dataset: gán role tối thiểu tại đúng tài nguyên."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "storage.admin và bigquery.admin ở cấp project cho toàn quyền quản trị mọi bucket/dataset — vượt xa nhu cầu đọc/ghi.",
+      "whenToUse": "Chỉ dùng cho tài khoản quản trị nền tảng dữ liệu cần quản lý toàn bộ bucket và dataset."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "roles/viewer cho đọc metadata của hầu hết dịch vụ trong project — rộng hơn mức cần và còn không đảm bảo quyền đọc nội dung object như mong muốn.",
+      "whenToUse": "roles/viewer phù hợp cho người dùng cần quan sát cấu hình tổng thể project, không phải cho SA workload."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "objectViewer cấp project cho đọc mọi bucket; bigquery.user không cấp quyền ghi vào bảng của dataset hiện có, nên vừa thừa vừa thiếu.",
+      "whenToUse": "bigquery.user phù hợp khi người dùng cần chạy job và tạo dataset riêng của mình."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Least privilege: role **hẹp nhất** tại **tài nguyên hẹp nhất**.",
+    "roles/storage.objectViewer: đọc object; roles/bigquery.dataEditor: sửa dữ liệu bảng trong dataset.",
+    "Chạy job BigQuery cần **bigquery.jobs.create** (roles/bigquery.jobUser) ở project.",
+    "Tránh basic roles (owner/editor/viewer) cho service account."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "bigquery.dataEditor vs bigquery.user",
+      "differenceVi": "dataEditor: đọc/ghi dữ liệu dataset; user: chạy job, tạo dataset."
+    },
+    {
+      "services": "objectViewer vs storage.admin",
+      "differenceVi": "objectViewer chỉ đọc object; admin toàn quyền bucket và object."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi least privilege → chọn role hẹp ở cấp tài nguyên, loại project-level và admin.",
+    "eliminationKeywords": [
+      "admin roles → loại",
+      "project-level → rộng"
+    ],
+    "traps": [
+      "Quên rằng BigQuery còn cần jobUser để chạy job"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quyền tối thiểu cho DAG Composer",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Composer SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "objectViewer trên bucket",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "GCS bucket nguồn",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "dataEditor trên dataset",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "BigQuery dataset đích",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "đọc"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "ghi"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "BigQuery IAM roles and permissions",
+      "url": "https://cloud.google.com/bigquery/docs/access-control"
+    },
+    {
+      "title": "IAM roles for Cloud Storage",
+      "url": "https://cloud.google.com/storage/docs/access-control/iam-roles"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "A là lựa chọn tốt nhất trong các phương án, nhưng để thực sự ghi vào BigQuery qua load job hoặc query job, SA thường cần thêm roles/bigquery.jobUser (bigquery.jobs.create) ở cấp project. Vậy 'tối thiểu' theo đáp án là chưa đủ trong thực tế."
+  }
+}

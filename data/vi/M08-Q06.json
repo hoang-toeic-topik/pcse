@@ -1,0 +1,145 @@
+{
+  "id": "M08-Q06",
+  "subdomain": "2.1",
+  "topic": "VPC Service Controls",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một perimeter VPC-SC được cấu hình bao quanh một project BigQuery. Một DAG Cloud Composer chạy trong một project KHÁC nằm NGOÀI perimeter cố gắng chạy các BigQuery job bên trong perimeter và nhận lỗi 'access denied by VPC Service Controls' dù SA của Composer đã có các IAM role cần thiết trên project BigQuery. Cần cấp quyền truy cập xuyên perimeter như thế nào mà không gỡ bỏ bảo vệ của VPC-SC?",
+  "questionAnalysisVi": {
+    "problem": "Cần cho một SA bên ngoài perimeter truy cập BigQuery bên trong mà vẫn giữ perimeter.",
+    "constraints": [
+      "Composer nằm ngoài perimeter",
+      "Không được gỡ bảo vệ VPC-SC",
+      "IAM đã đúng"
+    ],
+    "testedKnowledge": "Ingress rules của VPC Service Controls."
+  },
+  "keywords": [
+    {
+      "term": "OUTSIDE the perimeter",
+      "noteVi": "→ cần ingress rule"
+    },
+    {
+      "term": "without removing VPC-SC protections",
+      "noteVi": "→ loại gỡ perimeter"
+    },
+    {
+      "term": "access denied by VPC Service Controls",
+      "noteVi": "→ lỗi do perimeter, không phải IAM"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Đưa project Composer vào perimeter mở rộng phạm vi bảo vệ và có thể ảnh hưởng các dịch vụ khác mà Composer dùng; đề bài muốn cấp truy cập cho project bên ngoài, không phải tái cấu trúc perimeter.",
+      "whenToUse": "Phù hợp khi Composer thực sự thuộc cùng ranh giới dữ liệu và mọi dịch vụ nó dùng đều được hỗ trợ trong perimeter."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Ingress rule chỉ định FROM (identity là SA Composer, nguồn là project Composer) và TO (bigquery.googleapis.com, method, project đích), cho phép đúng luồng cần thiết mà perimeter vẫn bảo vệ mọi truy cập khác.",
+      "whenToUse": "Dùng khi một workload cụ thể bên ngoài cần truy cập tài nguyên trong perimeter theo cách được kiểm soát chặt."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Gỡ VPC-SC làm mất lớp chống rò rỉ dữ liệu, vi phạm yêu cầu giữ bảo vệ.",
+      "whenToUse": "Không nên; chỉ khi tổ chức quyết định không cần chống exfiltration cho dữ liệu đó."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "accesscontextmanager.policyAdmin là quyền quản trị chính sách, không 'bypass' perimeter; cấp quyền này cho SA workload là leo thang đặc quyền nguy hiểm.",
+      "whenToUse": "Chỉ cấp cho nhóm quản trị bảo mật chịu trách nhiệm quản lý perimeter."
+    }
+  },
+  "coreKnowledgeVi": [
+    "VPC-SC đánh giá độc lập với IAM: IAM đúng vẫn có thể bị chặn.",
+    "Ingress rule: from (identity, sources) + to (services, methods, resources).",
+    "Egress rule cho chiều từ trong ra ngoài.",
+    "Dùng dry-run mode để thử rule trước khi enforce."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Ingress rule vs perimeter bridge",
+      "differenceVi": "Ingress rule cho truy cập có điều kiện chi tiết từ bên ngoài; bridge nối hai perimeter để chia sẻ tự do."
+    },
+    {
+      "services": "VPC-SC vs IAM",
+      "differenceVi": "IAM quyết định ai được làm gì; VPC-SC quyết định dữ liệu đi qua ranh giới nào."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Ngoài perimeter' + 'không gỡ bảo vệ' → ingress rule; 'trong ra ngoài' → egress rule.",
+    "eliminationKeywords": [
+      "Remove VPC-SC → loại",
+      "policyAdmin bypass → sai"
+    ],
+    "traps": [
+      "Nghĩ IAM đủ để vượt VPC-SC",
+      "Đưa mọi thứ vào perimeter"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ingress rule cho Composer",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Composer SA (ngoài perimeter)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "VPC-SC ingress rule",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Identity + method khớp?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "BigQuery trong perimeter",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Bị chặn",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "bigquery API"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Ingress and egress rules",
+      "url": "https://cloud.google.com/vpc-service-controls/docs/ingress-egress-rules"
+    },
+    {
+      "title": "VPC Service Controls overview",
+      "url": "https://cloud.google.com/vpc-service-controls/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

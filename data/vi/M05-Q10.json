@@ -1,0 +1,59 @@
+{
+  "id": "M05-Q10",
+  "subdomain": "2.1",
+  "topic": "Access Context Manager & Context-Aware Access",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty phát hiện dịch vụ Cloud Run của họ (chạy ở us-central1) nhận request từ các vị trí địa lý bất thường. Điều tra cho thấy IAP (Identity-Aware Proxy) bảo vệ dịch vụ không kiểm tra request có đến từ dải IP của công ty hay không — chỉ kiểm tra người dùng đã xác thực. Đội bảo mật muốn thêm giới hạn theo dải IP bên cạnh việc xác minh danh tính. Biện pháp nào bổ sung giới hạn dựa trên mạng cho các tài nguyên được IAP bảo vệ?",
+  "questionAnalysisVi": {
+    "problem": "Bổ sung điều kiện IP nguồn vào chính sách truy cập của IAP, để yêu cầu cả danh tính hợp lệ lẫn IP công ty.",
+    "constraints": ["Giữ xác minh danh tính của IAP", "Thêm giới hạn IP công ty", "Tài nguyên là Cloud Run được IAP bảo vệ"],
+    "testedKnowledge": "Context-aware access: access level của Access Context Manager gắn vào IAP qua IAM Conditions."
+  },
+  "keywords": [
+    {"term": "in addition to identity verification", "noteVi": "→ kết hợp danh tính + ngữ cảnh"},
+    {"term": "corporate IP ranges", "noteVi": "→ access level với ipSubnetworks"},
+    {"term": "IAP-protected resources", "noteVi": "→ access level áp vào IAP"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "VPC Service Controls bảo vệ việc gọi Google API quản trị/dữ liệu (ví dụ run.googleapis.com), không kiểm soát request người dùng tới URL ứng dụng qua IAP. Không giải quyết đúng luồng truy cập trong đề.", "whenToUse": "Dùng VPC-SC khi cần chống rò rỉ dữ liệu qua Google API, ví dụ chặn sao chép dữ liệu BigQuery hay Cloud Storage ra ngoài perimeter."},
+    "B": {"isCorrect": true, "explanation": "Access level trong Access Context Manager với điều kiện ipSubnetworks là dải IP công ty, gắn vào IAP (qua IAM Condition trên role IAP-secured Web App User), khiến IAP chỉ cho phép khi người dùng có danh tính hợp lệ VÀ đến từ IP công ty. Đây là đúng mô hình context-aware access.", "whenToUse": "Khi cần zero-trust access cho ứng dụng: kết hợp danh tính với ngữ cảnh như IP, trạng thái thiết bị, vị trí địa lý."},
+    "C": {"isCorrect": false, "explanation": "Cloud Armor có thể chặn IP ở load balancer và cũng là một lớp hữu ích, nhưng nó tách rời chính sách IAP; đề hỏi cách bổ sung giới hạn mạng vào chính tài nguyên được IAP bảo vệ theo mô hình context-aware. Đáp án khoá chọn ACM.", "whenToUse": "Phù hợp khi cần chặn IP, geo, hoặc tấn công L7/DDoS ở edge trước khi tới IAP, đặc biệt cho ứng dụng public không dùng IAP."},
+    "D": {"isCorrect": false, "explanation": "Ingress Internal chỉ cho phép traffic từ VPC hoặc các nguồn nội bộ, sẽ chặn người dùng truy cập từ mạng công ty qua internet và làm IAP qua external load balancer không còn hoạt động như thiết kế.", "whenToUse": "Phù hợp khi Cloud Run chỉ phục vụ các service nội bộ trong VPC hoặc qua internal load balancer, không cần truy cập từ internet."}
+  },
+  "coreKnowledgeVi": [
+    "**Access Context Manager** định nghĩa access level theo IP, thiết bị, vùng địa lý, danh tính.",
+    "IAP dùng access level thông qua **IAM Conditions** trên role `roles/iap.httpsResourceAccessor`.",
+    "Kết quả: người dùng phải thoả CẢ danh tính và ngữ cảnh — mô hình zero trust (BeyondCorp).",
+    "Cloud Armor là lớp edge bổ sung, VPC-SC bảo vệ Google API."
+  ],
+  "confusingServicesVi": [
+    {"services": "Access Context Manager + IAP vs Cloud Armor", "differenceVi": "ACM + IAP kiểm soát truy cập dựa trên danh tính + ngữ cảnh; Cloud Armor lọc traffic ở load balancer theo IP, geo, chữ ký tấn công mà không quan tâm danh tính."},
+    {"services": "IAP vs VPC Service Controls", "differenceVi": "IAP bảo vệ truy cập ứng dụng web/TCP của người dùng; VPC-SC bảo vệ Google API khỏi rò rỉ dữ liệu."}
+  ],
+  "examTipVi": {
+    "recognize": "IAP + thêm điều kiện IP/thiết bị → access level của Access Context Manager.",
+    "eliminationKeywords": ["VPC Service Controls → cho Google API, không phải ứng dụng", "Internal ingress → chặn cả người dùng hợp lệ"],
+    "traps": ["Chọn Cloud Armor vì nó cũng chặn IP được — đề nhấn mạnh tích hợp với IAP"]
+  },
+  "flowDiagram": {
+    "title": "IAP với access level theo IP",
+    "nodes": [
+      {"id": "n1", "label": "Người dùng", "kind": "actor"},
+      {"id": "n2", "label": "IAP xác minh danh tính", "kind": "control"},
+      {"id": "n3", "label": "IP thuộc access level?", "kind": "decision"},
+      {"id": "n4", "label": "Truy cập Cloud Run", "kind": "result"},
+      {"id": "n5", "label": "Bị từ chối 403", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "HTTPS"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Access Context Manager overview", "url": "https://cloud.google.com/access-context-manager/docs/overview"},
+    {"title": "Identity-Aware Proxy overview", "url": "https://cloud.google.com/iap/docs/concepts-overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

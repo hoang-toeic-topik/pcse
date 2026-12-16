@@ -1,0 +1,144 @@
+{
+  "id": "M08-Q14",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Developer portal nội bộ của một công ty chạy trên GKE cần gọi Vertex AI Gemini API để cung cấp gợi ý code bằng AI. Yêu cầu: (1) chỉ các pod của developer portal được gọi Vertex AI, (2) theo dõi mức sử dụng theo từng người dùng (không phải theo SA), (3) không có API key trong biến môi trường của pod. Kiến trúc nào đáp ứng cả ba?",
+  "questionAnalysisVi": {
+    "problem": "Cần cho pod portal gọi Vertex AI không dùng API key, đồng thời ghi nhận việc sử dụng theo từng người dùng.",
+    "constraints": [
+      "Chỉ pod portal được gọi",
+      "Theo dõi theo người dùng",
+      "Không có API key"
+    ],
+    "testedKnowledge": "Workload Identity cho GKE gọi Vertex AI và ghi log danh tính người dùng ở tầng ứng dụng."
+  },
+  "keywords": [
+    {
+      "term": "only the developer portal pods",
+      "noteVi": "→ Workload Identity gắn với KSA cụ thể"
+    },
+    {
+      "term": "usage tracked per-user",
+      "noteVi": "→ log danh tính người dùng ở tầng ứng dụng"
+    },
+    {
+      "term": "no API key",
+      "noteVi": "→ loại mọi đáp án dùng API key"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Đưa API key vào Kubernetes Secret vẫn là API key trong pod, vi phạm yêu cầu (3), và key có thể bị dùng từ bất kỳ đâu.",
+      "whenToUse": "Chỉ dùng API key cho thử nghiệm nhanh hoặc khi dịch vụ chỉ hỗ trợ API key và không có dữ liệu nhạy cảm."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Workload Identity cho phép chỉ KSA của portal mạo danh GSA có roles/aiplatform.user, không có API key nào; proxy ở tầng ứng dụng xác thực phiên người dùng và ghi danh tính người dùng + request vào Cloud Logging, đáp ứng theo dõi theo từng người.",
+      "whenToUse": "Mẫu chuẩn khi ứng dụng gọi dịch vụ AI thay mặt người dùng: danh tính workload cho xác thực tới Google, danh tính người dùng cho audit ở tầng ứng dụng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Mỗi người một API key vẫn là API key, khó quản lý, xoay vòng và dễ lộ; vi phạm yêu cầu (3).",
+      "whenToUse": "Không khuyến nghị; nếu cần danh tính từng người với Google API, dùng OAuth của chính người dùng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "API Gateway thêm thành phần không cần thiết và không đảm bảo chỉ pod portal gọi được Vertex AI; Gateway gọi Vertex AI bằng SA của chính nó.",
+      "whenToUse": "Phù hợp khi cần công khai API cho nhiều client bên ngoài với quản lý quota và xác thực JWT tập trung."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Workload Identity: pod dùng credential ngắn hạn của GSA, không cần key.",
+    "roles/aiplatform.user cho phép gọi Vertex AI prediction/Gemini.",
+    "Theo dõi theo người dùng cần log ở tầng ứng dụng vì audit log chỉ thấy SA.",
+    "Có thể bật Data Access logs cho Vertex AI để audit phía SA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Workload Identity vs API key",
+      "differenceVi": "Workload Identity dùng token ngắn hạn gắn với workload; API key là chuỗi tĩnh không gắn danh tính."
+    },
+    {
+      "services": "Danh tính workload vs người dùng",
+      "differenceVi": "Workload xác thực với Google; người dùng được audit ở tầng ứng dụng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu 'no API key' trên GKE → Workload Identity; 'per-user' → log ở tầng ứng dụng.",
+    "eliminationKeywords": [
+      "API key / Secret → loại",
+      "per-user API key → loại"
+    ],
+    "traps": [
+      "Nghĩ Kubernetes Secret khác với API key",
+      "Nghĩ audit log GCP tự ghi người dùng cuối"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Portal gọi Vertex AI an toàn",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer (người dùng)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Portal pod + proxy ghi log",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Workload Identity (GSA)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Vertex AI Gemini API",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Log theo người dùng",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "Phiên đăng nhập"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Token ngắn hạn"
+      },
+      {
+        "from": "n2",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Use Workload Identity Federation for GKE",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/workload-identity"
+    },
+    {
+      "title": "Vertex AI access control with IAM",
+      "url": "https://cloud.google.com/vertex-ai/docs/general/access-control"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

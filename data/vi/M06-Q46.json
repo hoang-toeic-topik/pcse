@@ -1,0 +1,62 @@
+{
+  "id": "M06-Q46",
+  "subdomain": "5.1",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chịu cả PCI-DSS (dữ liệu chủ thẻ) và SOC 2 (nền tảng SaaS). Họ lưu dữ liệu chủ thẻ trong một BigQuery dataset và dữ liệu SaaS không phải dữ liệu chủ thẻ trong một dataset khác, trong CÙNG một GCP project. Kiến trúc bảo mật tốt khuyến nghị gì về việc phân vùng project?",
+  "questionAnalysisVi": {
+    "problem": "Quyết định có nên tách dữ liệu CDE (PCI) và không phải CDE ra các project khác nhau hay không.",
+    "constraints": ["Hai khung tuân thủ: PCI-DSS và SOC 2", "Hiện đang chung một project", "Mục tiêu: giảm phạm vi kiểm toán và bề mặt tấn công"],
+    "testedKnowledge": "Thu hẹp phạm vi CDE của PCI-DSS bằng ranh giới project và VPC Service Controls."
+  },
+  "keywords": [
+    {"term": "PCI-DSS", "noteVi": "→ nghĩ tới phạm vi Cardholder Data Environment (CDE)"},
+    {"term": "SAME GCP project", "noteVi": "→ project chung kéo mọi tài nguyên vào phạm vi PCI"},
+    {"term": "project scoping", "noteVi": "→ project là ranh giới cô lập IAM, mạng, log"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "IAM ở cấp dataset có thể tách quyền truy cập, nhưng project dùng chung IAM cấp project, mạng, logging và quản trị, nên toàn bộ project vẫn nằm trong phạm vi PCI, tăng gánh nặng kiểm toán.", "whenToUse": "Chấp nhận được khi chỉ có một khung tuân thủ, hoặc mọi dữ liệu trong project đều cùng mức nhạy cảm."},
+    "B": {"isCorrect": true, "explanation": "Tách CDE sang project riêng, lý tưởng là có perimeter VPC-SC riêng, giúp phạm vi PCI-DSS chỉ gồm project CDE; workload SaaS ở ngoài phạm vi. Điều này giảm phạm vi kiểm toán và bề mặt tấn công đúng như đề hỏi.", "whenToUse": "Luôn là thiết kế khuyến nghị khi có dữ liệu thuộc phạm vi tuân thủ khắt khe nằm cạnh dữ liệu thông thường."},
+    "C": {"isCorrect": false, "explanation": "PCI-DSS không bắt buộc tách organization; tách project (và folder) là đủ để phân vùng phạm vi.", "whenToUse": "Tách organization chỉ hợp lý khi có yêu cầu pháp lý/thương mại tách hoàn toàn quản trị, ví dụ hai pháp nhân khác nhau."},
+    "D": {"isCorrect": false, "explanation": "Khác region không tạo ranh giới bảo mật hay phạm vi tuân thủ; project vẫn dùng chung IAM và quản trị.", "whenToUse": "Khác region chỉ phục vụ yêu cầu data residency hoặc độ trễ, không phải phân vùng PCI."}
+  },
+  "coreKnowledgeVi": [
+    "Project là ranh giới chính cho IAM, API, mạng, billing và logging trong Google Cloud.",
+    "Thu hẹp phạm vi CDE là nguyên tắc cốt lõi của PCI-DSS để giảm chi phí và rủi ro kiểm toán.",
+    "**VPC Service Controls** tạo perimeter chống rò rỉ dữ liệu cho project CDE.",
+    "Dùng folder riêng cho CDE để áp Org Policy chặt hơn."
+  ],
+  "confusingServicesVi": [
+    {"services": "IAM dataset-level vs ranh giới project", "differenceVi": "IAM tách quyền truy cập dữ liệu; ranh giới project tách cả hạ tầng, quản trị và phạm vi kiểm toán."}
+  ],
+  "examTipVi": {
+    "recognize": "Dữ liệu PCI nằm chung với dữ liệu khác → đáp án là tách project (+ VPC-SC).",
+    "eliminationKeywords": ["different regions → không phải ranh giới bảo mật", "separate organizations are required → nói quá", "IAM is fine → bỏ qua phạm vi"],
+    "traps": ["Nghĩ IAM chi tiết là đủ để giảm phạm vi PCI", "Chọn giải pháp cực đoan tách organization"]
+  },
+  "flowDiagram": {
+    "title": "Phân vùng CDE theo project",
+    "nodes": [
+      {"id": "n1", "label": "Dữ liệu chủ thẻ", "kind": "resource"},
+      {"id": "n2", "label": "Project CDE + VPC-SC", "kind": "control"},
+      {"id": "n3", "label": "Dữ liệu SaaS", "kind": "resource"},
+      {"id": "n4", "label": "Project non-CDE", "kind": "control"},
+      {"id": "n5", "label": "Phạm vi PCI thu hẹp", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n2", "to": "n5"},
+      {"from": "n4", "to": "n5", "label": "ngoài phạm vi"}
+    ]
+  },
+  "references": [
+    {"title": "PCI DSS compliance on Google Cloud", "url": "https://cloud.google.com/security/compliance/pci-dss"},
+    {"title": "VPC Service Controls overview", "url": "https://cloud.google.com/vpc-service-controls/docs/overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "id": "M07-Q49",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "medium",
+  "questionTranslationVi": "CISO của một công ty hỏi: 'Chúng ta có thể dùng một project GCP duy nhất cho cả workload production VÀ hạ tầng giám sát/ghi log bảo mật (SIEM, kho lưu trữ log) không?' Hệ quả về bảo mật và tuân thủ của kiến trúc này là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần đánh giá việc gộp production và hạ tầng log bảo mật vào chung một project.",
+    "constraints": [
+      "Log phải được bảo vệ khỏi chính đối tượng bị giám sát",
+      "Cần tách quyền giữa đội vận hành và đội bảo mật"
+    ],
+    "testedKnowledge": "Separation of duties, thiết kế project log riêng với aggregated sink, giảm blast radius."
+  },
+  "keywords": [
+    {
+      "term": "single GCP project",
+      "noteVi": "→ gộp chung là anti-pattern"
+    },
+    {
+      "term": "security monitoring/logging infrastructure",
+      "noteVi": "→ nên tách sang project chuyên dụng"
+    },
+    {
+      "term": "compliance implications",
+      "noteVi": "→ framework yêu cầu bảo vệ audit log"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Gộp chung khiến kẻ tấn công chiếm production có thể xóa/sửa log trong cùng project, vi phạm separation of duties và yêu cầu bảo vệ audit log.",
+      "whenToUse": "Chỉ chấp nhận cho môi trường sandbox/thử nghiệm không có yêu cầu tuân thủ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Tách hạ tầng log/SIEM sang project chuyên dụng (đích của aggregated sink cấp org) bảo vệ tính toàn vẹn log khi production bị xâm phạm, cho phép IAM sạch (đội bảo mật đọc log mà không vào workload), đáp ứng yêu cầu framework và giảm blast radius.",
+      "whenToUse": "Đây là best practice landing zone: project logging/security riêng trong folder bảo mật, kết hợp bucket lock hoặc log bucket locked retention."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Hầu hết framework (SOC 2, PCI-DSS, ISO 27001) đều yêu cầu bảo vệ audit log khỏi sửa đổi; đây không phải khác biệt giữa SOC 2 và PCI.",
+      "whenToUse": "Chỉ khi một framework cụ thể có điều khoản khác thì mới cần phân tích riêng, nhưng nguyên tắc tách biệt vẫn nên áp dụng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Nhu cầu tách biệt đến từ rủi ro toàn vẹn log và tách quyền, không phụ thuộc số lượng VM.",
+      "whenToUse": "Không có ngưỡng kích thước nào làm việc gộp chung trở nên an toàn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Đặt log archive/SIEM ở project riêng, nhận log qua aggregated sink cấp org/folder.",
+    "Separation of duties: người vận hành production không có quyền sửa log.",
+    "Dùng locked retention (Cloud Storage bucket lock hoặc log bucket lock) để chống xóa.",
+    "Tách project giảm blast radius khi production bị ransomware hoặc xóa nhầm."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Aggregated sink vs project sink",
+      "differenceVi": "Aggregated sink cấp org/folder gom log mọi project con; project sink chỉ gom log một project."
+    },
+    {
+      "services": "Log bucket vs Cloud Storage bucket",
+      "differenceVi": "Log bucket để truy vấn trong Logging/Log Analytics; Cloud Storage phù hợp lưu trữ dài hạn chi phí thấp."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'có nên gộp X với log bảo mật' → gần như luôn là KHÔNG, tách project.",
+    "eliminationKeywords": [
+      "recommended for simplicity → loại",
+      "depends on VM count → loại"
+    ],
+    "traps": [
+      "Ưu tiên sự đơn giản thay vì tách quyền",
+      "Nghĩ chỉ PCI mới yêu cầu bảo vệ log"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tách project log bảo mật",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Production projects",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Aggregated sink cấp org",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Project logging riêng",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Locked retention + IAM tách biệt",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Log toàn vẹn cho audit",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "Log"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Aggregated sinks overview",
+      "url": "https://cloud.google.com/logging/docs/export/aggregated_sinks"
+    },
+    {
+      "title": "Enterprise foundations blueprint",
+      "url": "https://cloud.google.com/architecture/security-foundations"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

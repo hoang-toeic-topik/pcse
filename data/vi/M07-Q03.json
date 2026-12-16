@@ -1,0 +1,66 @@
+{
+  "id": "M07-Q03",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Nhóm bảo mật của một công ty muốn triển khai mô hình 'zero standing privilege' cho môi trường production trên GCP. Điều này có nghĩa là: KHÔNG principal nào được có BẤT KỲ IAM role binding cố định nào trên tài nguyên production — mọi quyền truy cập phải được cấp just-in-time và tự động hết hạn. HAI khả năng nào của GCP kết hợp lại để thực hiện zero standing privilege?",
+  "questionAnalysisVi": {
+    "problem": "Loại bỏ quyền thường trực cho cả con người và workload trên production, thay bằng quyền tạm thời tự hết hạn.",
+    "constraints": ["Không có role binding cố định", "Cấp just-in-time", "Tự động hết hạn", "Chọn HAI đáp án"],
+    "testedKnowledge": "Privileged Access Manager (PAM) cho con người và short-lived credentials qua SA impersonation cho workload."
+  },
+  "keywords": [
+    {"term": "zero standing privilege", "noteVi": "→ không có quyền thường trực, chỉ JIT"},
+    {"term": "just-in-time", "noteVi": "→ PAM entitlements"},
+    {"term": "automatically expire", "noteVi": "→ grant có thời hạn, token ngắn hạn"},
+    {"term": "Which TWO", "noteVi": "→ một cho con người, một cho workload"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "PAM thay binding cố định bằng entitlement: người dùng yêu cầu, được phê duyệt, nhận quyền trong 1–4 giờ rồi tự bị thu hồi. Đây là cách gốc của GCP để đạt zero standing privilege cho con người.", "whenToUse": "Dùng cho truy cập đặc quyền của con người vào production, break-glass, vận hành sự cố."},
+    "B": {"isCorrect": false, "explanation": "Binding có điều kiện hết hạn sau 1 năm vẫn là quyền thường trực trong suốt 1 năm, vi phạm yêu cầu just-in-time.", "whenToUse": "Phù hợp cho quyền tạm thời đã biết trước thời hạn, ví dụ cấp cho nhà thầu đến hết hợp đồng."},
+    "C": {"isCorrect": true, "explanation": "Workload impersonate SA qua generateAccessToken nhận token ngắn hạn (mặc định tối đa 1 giờ), không cần SA key hay quyền thường trực trực tiếp trên tài nguyên. Bổ sung cho PAM ở phía workload tự động.", "whenToUse": "Dùng cho pipeline, công cụ tự động cần quyền production nhưng không được giữ key dài hạn."},
+    "D": {"isCorrect": false, "explanation": "Giới hạn theo giờ làm việc vẫn để quyền thường trực trong giờ hành chính; đó là kiểm soát ngữ cảnh, không phải JIT.", "whenToUse": "Phù hợp khi muốn hạn chế truy cập theo thiết bị, vị trí, thời gian như một lớp phòng thủ bổ sung."}
+  },
+  "coreKnowledgeVi": [
+    "**Privileged Access Manager (PAM)**: entitlement, yêu cầu, phê duyệt, thời hạn tối đa, tự thu hồi, có audit log.",
+    "Short-lived credentials qua `iam.serviceAccounts.getAccessToken` (roles/iam.serviceAccountTokenCreator).",
+    "IAM Conditions với `request.time` cấp quyền có thời hạn nhưng không phải luồng yêu cầu/phê duyệt.",
+    "Zero standing privilege giảm rủi ro khi tài khoản bị chiếm."
+  ],
+  "confusingServicesVi": [
+    {"services": "PAM vs IAM Conditions (thời hạn)", "differenceVi": "PAM cấp theo yêu cầu, có phê duyệt và tự thu hồi; IAM Condition chỉ là binding cố định kèm ngày hết hạn."},
+    {"services": "PAM vs Context-Aware Access", "differenceVi": "PAM kiểm soát KHI NÀO có quyền; CAA kiểm soát truy cập theo NGỮ CẢNH (thiết bị, IP)."}
+  ],
+  "examTipVi": {
+    "recognize": "'Just-in-time', 'zero standing', 'tự hết hạn' → PAM; workload → token ngắn hạn qua impersonation.",
+    "eliminationKeywords": ["1 year in the future → vẫn thường trực", "business hours → không phải JIT"],
+    "traps": ["Chọn B vì có chữ expiry"]
+  },
+  "flowDiagram": {
+    "title": "Zero standing privilege",
+    "nodes": [
+      {"id": "n1", "label": "Kỹ sư", "kind": "actor"},
+      {"id": "n2", "label": "PAM entitlement + phê duyệt", "kind": "control"},
+      {"id": "n3", "label": "Workload tự động", "kind": "actor"},
+      {"id": "n4", "label": "SA impersonation (token 1h)", "kind": "control"},
+      {"id": "n5", "label": "Tài nguyên production", "kind": "resource"},
+      {"id": "n6", "label": "Quyền tự hết hạn", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "yêu cầu"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n2", "to": "n5", "label": "grant tạm"},
+      {"from": "n4", "to": "n5"},
+      {"from": "n5", "to": "n6"}
+    ]
+  },
+  "references": [
+    {"title": "Privileged Access Manager overview", "url": "https://cloud.google.com/iam/docs/pam-overview"},
+    {"title": "Service account impersonation", "url": "https://cloud.google.com/iam/docs/service-account-impersonation"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

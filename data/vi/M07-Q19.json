@@ -1,0 +1,144 @@
+{
+  "id": "M07-Q19",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Global HTTPS Load Balancer có bật Cloud CDN. Các tài nguyên tĩnh (hình ảnh, JS, CSS) được Cloud CDN cache. Đội bảo mật phát hiện các phản hồi API nhạy cảm, riêng cho từng người dùng cũng đang bị CDN cache và phục vụ cho người dùng khác. Cần khắc phục thế nào để ngăn cache các phản hồi API nhạy cảm nhưng vẫn giữ cache cho tài nguyên tĩnh?",
+  "questionAnalysisVi": {
+    "problem": "Phản hồi API riêng tư của người dùng bị Cloud CDN cache và trả cho người khác; cần ngừng cache API mà vẫn cache static.",
+    "constraints": [
+      "Không được cache phản hồi API nhạy cảm",
+      "Vẫn giữ cache cho tài nguyên tĩnh"
+    ],
+    "testedKnowledge": "Cơ chế Cloud CDN tôn trọng header Cache-Control (cache mode USE_ORIGIN_HEADERS/CACHE_ALL_STATIC) và cách cấu hình cache theo từng backend."
+  },
+  "keywords": [
+    {
+      "term": "user-specific API responses",
+      "noteVi": "→ nội dung riêng tư, không được cache dùng chung"
+    },
+    {
+      "term": "served to other users",
+      "noteVi": "→ lỗ hổng rò rỉ dữ liệu qua cache"
+    },
+    {
+      "term": "keeping caching for static assets",
+      "noteVi": "→ loại đáp án tắt CDN hoàn toàn"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud CDN có thể bật/tắt theo backend service/backend bucket và tôn trọng header Cache-Control, nên hoàn toàn có thể cache có chọn lọc; tắt CDN vi phạm yêu cầu giữ cache static.",
+      "whenToUse": "Chỉ hợp lý khi toàn bộ nội dung là động/riêng tư và CDN không mang lại lợi ích."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: origin trả `Cache-Control: private, no-store` cho API thì Cloud CDN không lưu phản hồi; static asset trả `public, max-age=86400` vẫn được cache. Đáp ứng cả hai ràng buộc mà không cần tắt CDN.",
+      "whenToUse": "Cách chuẩn khi một load balancer phục vụ cả nội dung tĩnh và động: điều khiển cache bằng header từ origin (hoặc tách backend và chỉ bật CDN cho backend static)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor là WAF/chính sách bảo mật cho request, không có chức năng điều khiển hành vi cache của CDN.",
+      "whenToUse": "Dùng Cloud Armor để chặn tấn công (SQLi, XSS, DDoS L7) hoặc giới hạn tốc độ cho endpoint API."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: đưa cookie phiên vào cache key vẫn lưu dữ liệu nhạy cảm trên edge, làm cache gần như vô dụng và vẫn tiềm ẩn rủi ro; dữ liệu riêng tư không nên nằm trong cache dùng chung.",
+      "whenToUse": "Cache key tuỳ chỉnh hợp lý khi nội dung thay đổi theo một tham số ít giá trị (ngôn ngữ, thiết bị) và không chứa dữ liệu nhạy cảm."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud CDN có các cache mode: `USE_ORIGIN_HEADERS`, `CACHE_ALL_STATIC`, `FORCE_CACHE_ALL`.",
+    "Phản hồi có `Cache-Control: private` hoặc `no-store` sẽ không được Cloud CDN cache (trừ khi dùng `FORCE_CACHE_ALL` – rất nguy hiểm với nội dung riêng tư).",
+    "Có thể bật CDN riêng cho từng backend service/backend bucket → tách static và API.",
+    "Không bao giờ dùng `FORCE_CACHE_ALL` cho backend trả nội dung theo người dùng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud CDN vs Cloud Armor",
+      "differenceVi": "Cloud CDN cache nội dung ở edge; Cloud Armor lọc/chặn request độc hại."
+    },
+    {
+      "services": "Cache key vs Cache-Control",
+      "differenceVi": "Cache key quyết định các biến thể được lưu; Cache-Control quyết định có được lưu hay không."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về nội dung riêng tư bị cache → đáp án xoay quanh header Cache-Control/cache mode.",
+    "eliminationKeywords": [
+      "Disable Cloud CDN entirely → loại vì mất cache static",
+      "Cloud Armor → loại vì không điều khiển cache"
+    ],
+    "traps": [
+      "Tin rằng CDN không cache chọn lọc theo path",
+      "Dùng cookie trong cache key để 'cá nhân hoá' cache"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cache có chọn lọc với Cloud CDN",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "HTTPS LB + Cloud CDN",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cache-Control từ origin?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Static: public, được cache",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "API: private/no-store, không cache",
+        "kind": "control"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "request"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "public"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "private"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud CDN caching overview",
+      "url": "https://cloud.google.com/cdn/docs/caching"
+    },
+    {
+      "title": "Cloud CDN overview",
+      "url": "https://cloud.google.com/cdn/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

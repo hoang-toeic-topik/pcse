@@ -1,0 +1,58 @@
+{
+  "id": "M06-Q36",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "hard",
+  "questionTranslationVi": "Môi trường production GCP của một công ty bị xâm nhập. Kẻ tấn công tạo một project GCP mới trong organization, dựng VM để đào tiền ảo, rồi xoá project sau 3 ngày để che dấu vết. Có còn truy cập được Cloud Audit Logs của project đã bị xoá không?",
+  "questionAnalysisVi": {
+    "problem": "Xác định cách giữ được log của project mà kẻ tấn công đã xoá.",
+    "constraints": ["Project được kẻ tấn công tạo mới", "Project đã bị xoá", "Cần log phục vụ điều tra"],
+    "testedKnowledge": "Aggregated sink ở cấp organization với includeChildren và vòng đời log khi xoá project."
+  },
+  "keywords": [
+    {"term": "created a new GCP project", "noteVi": "→ chỉ sink cấp org mới tự bao phủ project mới"},
+    {"term": "deleted the project", "noteVi": "→ log trong project sẽ không còn truy cập lâu dài"},
+    {"term": "Cloud Audit Logs", "noteVi": "→ cần export ra đích bền vững"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Khẳng định 'không' là sai vì nếu có aggregated sink từ trước, log đã được export và vẫn còn ở đích. Ngoài ra project bị xoá vào trạng thái pending deletion khoảng 30 ngày chứ không mất ngay.", "whenToUse": "Đúng một phần nếu tổ chức không cấu hình bất kỳ sink nào và project đã bị xoá hẳn."},
+    "B": {"isCorrect": true, "explanation": "Aggregated sink ở cấp organization với include children export log của MỌI project, kể cả project mới tạo, gần như thời gian thực tới đích (GCS, BigQuery, log bucket ở project khác). Log ở đích không bị ảnh hưởng khi project nguồn bị xoá.", "whenToUse": "Thiết kế logging tập trung cho toàn tổ chức để phục vụ điều tra sự cố và chống xoá dấu vết."},
+    "C": {"isCorrect": false, "explanation": "Không có kho lưu trữ 90 ngày do Google quản lý cho log của project đã xoá mà khách hàng truy cập được qua Logging API.", "whenToUse": "Không có; luôn chủ động export log ra nơi bền vững."},
+    "D": {"isCorrect": false, "explanation": "Log từ Ops Agent được gửi tới Cloud Logging của chính project đó và cũng biến mất theo project; Cloud Monitoring lưu metric, không lưu OS log.", "whenToUse": "Dùng Ops Agent để thu log và metric hệ điều hành của VM khi project vẫn tồn tại."}
+  },
+  "coreKnowledgeVi": [
+    "**Aggregated sink** ở cấp organization/folder với `--include-children` bao phủ cả project tạo về sau.",
+    "Đích nên nằm ở project bảo mật riêng, có retention khoá (Bucket Lock hoặc locked log bucket).",
+    "Log trong project bị xoá sẽ mất cùng project sau thời gian chờ.",
+    "Hạn chế quyền tạo project (`resourcemanager.projectCreator`) để giảm rủi ro."
+  ],
+  "confusingServicesVi": [
+    {"services": "Aggregated sink vs Project sink", "differenceVi": "Project sink chỉ bao phủ một project; aggregated sink bao phủ mọi project con trong org/folder."}
+  ],
+  "examTipVi": {
+    "recognize": "Kẻ tấn công xoá project hoặc log để che dấu vết.",
+    "eliminationKeywords": ["Google-managed archive → không tồn tại", "Cloud Monitoring stores OS logs → sai"],
+    "traps": ["Nghĩ rằng Google giữ log của project đã xoá cho khách hàng."]
+  },
+  "flowDiagram": {
+    "title": "Giữ log khi project bị xoá",
+    "nodes": [
+      {"id": "n1", "label": "Kẻ tấn công tạo project", "kind": "threat"},
+      {"id": "n2", "label": "Audit logs phát sinh", "kind": "resource"},
+      {"id": "n3", "label": "Aggregated sink cấp org", "kind": "control"},
+      {"id": "n4", "label": "Bucket log trong project bảo mật", "kind": "resource"},
+      {"id": "n5", "label": "Điều tra sau khi project bị xoá", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "Gần thời gian thực"},
+      {"from": "n3", "to": "n4", "label": "Export"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Aggregated sinks overview", "url": "https://cloud.google.com/logging/docs/export/aggregated_sinks"},
+    {"title": "Routing and storage overview", "url": "https://cloud.google.com/logging/docs/routing/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

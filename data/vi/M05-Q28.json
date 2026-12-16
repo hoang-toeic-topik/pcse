@@ -1,0 +1,142 @@
+{
+  "id": "M05-Q28",
+  "subdomain": "3.2",
+  "topic": "Cloud HSM, Cloud EKM & key import / CSEK",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty xử lý hồ sơ y tế trong Cloud Storage. Theo yêu cầu HIPAA, họ cần mã hoá dữ liệu at-rest trong đó công ty giữ quyền kiểm soát duy nhất đối với khoá mã hoá VÀ việc mã hoá phải được thực hiện bên ngoài hạ tầng của Google đối với các hồ sơ nhạy cảm nhất. Cách mã hoá nào đáp ứng yêu cầu 'kiểm soát duy nhất bên ngoài hạ tầng Google'?",
+  "questionAnalysisVi": {
+    "problem": "Chọn phương án mà cả khoá lẫn thao tác mã hoá đều nằm ngoài Google.",
+    "constraints": [
+      "Công ty giữ quyền kiểm soát duy nhất đối với khoá",
+      "Thao tác mã hoá phải diễn ra bên ngoài hạ tầng Google"
+    ],
+    "testedKnowledge": "Phân biệt CMEK (Cloud KMS/HSM), Cloud EKM, CSEK và mã hoá phía client (application-layer)."
+  },
+  "keywords": [
+    {
+      "term": "sole control of encryption keys",
+      "noteVi": "→ loại khoá do Google quản lý/lưu trữ"
+    },
+    {
+      "term": "performed outside Google's infrastructure",
+      "noteVi": "→ chỉ mã hoá phía client thoả mãn"
+    },
+    {
+      "term": "most sensitive records",
+      "noteVi": "→ chấp nhận độ phức tạp cao hơn"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Khoá Cloud HSM nằm trong HSM của Google và thao tác mã hoá diễn ra trong hạ tầng Google, nên vi phạm cả 'sole control' lẫn 'outside Google's infrastructure'.",
+      "whenToUse": "Dùng CMEK với Cloud HSM khi cần khoá được bảo vệ bởi phần cứng FIPS 140-2 Level 3 và kiểm soát vòng đời khoá, nhưng chấp nhận khoá nằm trong Google."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "EKM giữ khoá bên ngoài GCP, nhưng việc mã hoá dữ liệu vẫn do Google thực hiện bằng DEK được wrap/unwrap qua EKM, nên dữ liệu dạng plaintext vẫn được xử lý trong hạ tầng Google. Không đạt yêu cầu 'mã hoá thực hiện bên ngoài Google'.",
+      "whenToUse": "Dùng Cloud EKM khi yêu cầu là khoá gốc phải nằm ngoài Google (có thể từ chối truy cập bất cứ lúc nào, kết hợp Key Access Justifications) nhưng vẫn muốn dùng dịch vụ GCP xử lý dữ liệu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Với CSEK, khoá thô được gửi kèm mỗi request và Google dùng nó để mã hoá trong hạ tầng của Google; khoá có mặt (tạm thời) trong bộ nhớ Google nên không thoả 'outside Google's infrastructure'.",
+      "whenToUse": "Dùng CSEK cho Cloud Storage/Compute Engine khi muốn tự cung cấp khoá và Google không lưu khoá lâu dài, nhưng chấp nhận Google thực hiện mã hoá."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "Đúng: mã hoá ở tầng ứng dụng trước khi upload nghĩa là khoá và thao tác mã hoá hoàn toàn nằm ở phía công ty; Google chỉ lưu ciphertext. Đây là phương án duy nhất thoả cả hai ràng buộc.",
+      "whenToUse": "Phù hợp khi yêu cầu tuân thủ đòi hỏi Google không bao giờ thấy plaintext hay khoá. Đánh đổi: dịch vụ GCP không thể xử lý/tìm kiếm nội dung dữ liệu."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Thứ tự kiểm soát tăng dần: Google-managed → CMEK (Cloud KMS/HSM) → Cloud EKM → CSEK → **mã hoá phía client**.",
+    "Chỉ client-side encryption giữ cả khoá và thao tác mã hoá ngoài Google.",
+    "Cloud EKM: khoá ngoài Google, nhưng Google vẫn xử lý plaintext khi mã hoá/giải mã.",
+    "CSEK: Google không lưu khoá, nhưng khoá được gửi tới Google trong request."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud EKM vs client-side encryption",
+      "differenceVi": "EKM: khoá ở ngoài, mã hoá ở trong Google. Client-side: cả khoá và mã hoá đều ở ngoài."
+    },
+    {
+      "services": "CSEK vs CMEK",
+      "differenceVi": "CSEK: khách hàng gửi khoá thô mỗi request; CMEK: khoá nằm trong Cloud KMS do khách hàng quản lý."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi đề nhấn mạnh 'encryption performed outside Google' hoặc 'Google only receives ciphertext' → mã hoá phía client.",
+    "eliminationKeywords": [
+      "keys are in Google's HSM → loại",
+      "transmitted to Google → loại CSEK",
+      "GCP calls the EKM → mã hoá vẫn trong Google"
+    ],
+    "traps": [
+      "Chọn EKM vì thấy 'outside GCP' mà bỏ qua việc thao tác mã hoá vẫn ở Google"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Mã hoá phía client trước khi lên GCS",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Ứng dụng công ty",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Khoá do công ty giữ",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Mã hoá tại chỗ",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Ciphertext gửi lên GCS",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Google chỉ thấy ciphertext",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "upload"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Client-side encryption keys",
+      "url": "https://cloud.google.com/storage/docs/encryption/client-side-keys"
+    },
+    {
+      "title": "Cloud External Key Manager",
+      "url": "https://cloud.google.com/kms/docs/ekm"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

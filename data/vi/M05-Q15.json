@@ -1,0 +1,56 @@
+{
+  "id": "M05-Q15",
+  "subdomain": "2.1",
+  "topic": "Cloud NAT",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có cluster GKE với các node có external IP. Đội bảo mật muốn toàn bộ traffic từ pod ra các đích bên ngoài (internet) đi ra qua một địa chỉ IP tĩnh duy nhất để họ có thể đưa IP này vào whitelist với các đối tác bên ngoài. Tuy nhiên, truy cập SSH trực tiếp tới các node từ internet phải bị chặn. Cấu hình nào đạt được CẢ HAI yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Cho traffic egress của pod đi qua một IP tĩnh và đồng thời không để node lộ ra internet.",
+    "constraints": ["Egress qua một IP tĩnh duy nhất", "Chặn SSH từ internet vào node"],
+    "testedKnowledge": "Cloud NAT với IP tĩnh dự trữ, private node (không external IP) trong GKE."
+  },
+  "keywords": [
+    {"term": "single, static IP address", "noteVi": "→ Cloud NAT với IP tĩnh dự trữ"},
+    {"term": "nodes that have external IPs", "noteVi": "→ cần gỡ external IP"},
+    {"term": "direct SSH access to nodes from the internet must be blocked", "noteVi": "→ node không external IP thì không thể bị truy cập trực tiếp"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "Cloud NAT với IP tĩnh dự trữ (manual NAT IP) cho mọi egress của pod/node đi ra cùng IP để đối tác whitelist. Gỡ external IP khỏi node (private node) khiến không thể SSH trực tiếp từ internet vì Cloud NAT không cho phép kết nối khởi tạo từ ngoài vào. Rule egress chặn port 22 chỉ là lớp bổ sung; yếu tố chặn SSH chiều vào chính là bỏ external IP.", "whenToUse": "Mẫu chuẩn khi workload private cần ra internet với IP cố định để whitelist, ví dụ gọi API đối tác hoặc SaaS."},
+    "B": {"isCorrect": false, "explanation": "Mỗi node một IP tĩnh tạo ra nhiều IP (không phải một IP duy nhất), thay đổi khi autoscaling, và node vẫn có external IP nên vẫn lộ SSH ra internet. Quản lý iptables thủ công trên từng node cũng không bền vững.", "whenToUse": "Chỉ phù hợp với một VM đơn lẻ cần IP công khai cố định để nhận traffic vào, không phải cho cluster."},
+    "C": {"isCorrect": false, "explanation": "Proxy VM tự quản là điểm lỗi đơn, nút cổ chai băng thông và phải tự vá, scale; Cloud NAT managed làm được việc này tốt hơn. Đề cũng không giải quyết external IP của node.", "whenToUse": "Phù hợp khi cần kiểm tra nội dung hoặc lọc theo FQDN ở egress; khi đó nên cân nhắc Secure Web Proxy managed thay vì VM tự dựng."},
+    "D": {"isCorrect": false, "explanation": "Cloud CDN cache nội dung cho traffic chiều vào từ người dùng tới backend, không phải proxy egress cho pod. Hoàn toàn sai mục đích.", "whenToUse": "Dùng Cloud CDN để tăng tốc phân phối nội dung tĩnh hoặc cacheable sau external Application Load Balancer."}
+  },
+  "coreKnowledgeVi": [
+    "**Cloud NAT** cung cấp egress cho tài nguyên không có external IP; hỗ trợ IP NAT dự trữ thủ công.",
+    "Cloud NAT không cho phép kết nối khởi tạo từ internet vào (chỉ trả lời kết nối đi ra).",
+    "GKE **private nodes** không có external IP; kết hợp Cloud NAT để ra internet.",
+    "Truy cập quản trị node nên qua IAP TCP forwarding thay vì SSH công khai."
+  ],
+  "confusingServicesVi": [
+    {"services": "Cloud NAT vs Secure Web Proxy", "differenceVi": "Cloud NAT dịch địa chỉ L3/L4 cho egress; Secure Web Proxy kiểm soát egress HTTP(S) theo URL/FQDN và danh tính."}
+  ],
+  "examTipVi": {
+    "recognize": "Egress qua IP tĩnh để whitelist + node không lộ ra internet → Cloud NAT + bỏ external IP.",
+    "eliminationKeywords": ["static IP mỗi node → nhiều IP, loại", "Cloud CDN → cho ingress, loại", "proxy VM → tự quản, kém hơn"],
+    "traps": ["Nghĩ rule egress chặn port 22 là thứ chặn SSH chiều vào"]
+  },
+  "flowDiagram": {
+    "title": "Egress của pod qua Cloud NAT",
+    "nodes": [
+      {"id": "n1", "label": "Pod trên private node", "kind": "actor"},
+      {"id": "n2", "label": "Cloud NAT (IP tĩnh dự trữ)", "kind": "control"},
+      {"id": "n3", "label": "Đối tác whitelist IP", "kind": "result"},
+      {"id": "n4", "label": "SSH từ internet vào node", "kind": "threat"},
+      {"id": "n5", "label": "Không có external IP để tới", "kind": "control"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "egress"},
+      {"from": "n2", "to": "n3", "label": "IP cố định"},
+      {"from": "n4", "to": "n5", "label": "bị chặn"}
+    ]
+  },
+  "references": [
+    {"title": "Cloud NAT overview", "url": "https://cloud.google.com/nat/docs/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

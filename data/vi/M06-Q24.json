@@ -1,0 +1,58 @@
+{
+  "id": "M06-Q24",
+  "subdomain": "2.3",
+  "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng HA VPN kết nối mạng on-premises với GCP với hai tunnel để dự phòng. Họ thấy khi một tunnel hỏng, việc chuyển đổi lưu lượng (failover) mất khoảng 40 giây. Thay đổi cấu hình nào giảm thời gian failover của tunnel VPN xuống dưới 3 giây?",
+  "questionAnalysisVi": {
+    "problem": "Rút ngắn thời gian phát hiện lỗi đường truyền để BGP chuyển route nhanh hơn.",
+    "constraints": ["HA VPN với hai tunnel và Cloud Router (BGP)", "Failover dưới 3 giây"],
+    "testedKnowledge": "BFD (Bidirectional Forwarding Detection) trên Cloud Router so với BGP keepalive/hold timer."
+  },
+  "keywords": [
+    {"term": "HA VPN", "noteVi": "→ dùng Cloud Router và BGP động"},
+    {"term": "approximately 40 seconds", "noteVi": "→ đang phụ thuộc hold timer của BGP"},
+    {"term": "under 3 seconds", "noteVi": "→ cần BFD, timer BGP không đạt được"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Tăng IKE keepalive timer làm phát hiện lỗi CHẬM hơn, và dead peer detection của IKE cũng không đạt mức dưới 3 giây.", "whenToUse": "Điều chỉnh DPD/IKE khi cần xử lý tunnel treo ở tầng IPsec, không phải khi cần failover routing nhanh."},
+    "B": {"isCorrect": true, "explanation": "BFD gửi gói hello mỗi vài trăm mili-giây, phát hiện lỗi trong khoảng 1 giây (ví dụ 300ms x 3) và báo BGP rút route ngay, nên traffic chuyển sang tunnel còn lại dưới 3 giây. Cần bật ở cả Cloud Router lẫn thiết bị on-prem.", "whenToUse": "Mọi kết nối hybrid dùng BGP động (HA VPN, Interconnect) cần failover nhanh."},
+    "C": {"isCorrect": false, "explanation": "Dùng hai Cloud Router không làm thay đổi cơ chế phát hiện lỗi; mỗi phiên BGP vẫn dựa vào hold timer, nên failover vẫn chậm.", "whenToUse": "Dùng nhiều Cloud Router để tách theo region hoặc vượt giới hạn quota/route, không phải để tăng tốc hội tụ."},
+    "D": {"isCorrect": false, "explanation": "Giảm hold timer xuống 15 giây vẫn xa mới đạt dưới 3 giây; timer BGP quá thấp còn dễ gây flapping.", "whenToUse": "Giảm timer BGP khi thiết bị on-prem không hỗ trợ BFD và chấp nhận failover vài chục giây."}
+  },
+  "coreKnowledgeVi": [
+    "BGP mặc định trên Cloud Router: keepalive 20 giây, hold time 60 giây.",
+    "**BFD** phát hiện lỗi dưới 1 giây, độc lập với timer BGP; Cloud Router hỗ trợ BFD cho HA VPN và Interconnect.",
+    "HA VPN cần hai tunnel và cấu hình BGP đúng để đạt SLA 99.99%.",
+    "BFD phải được bật ở CẢ HAI phía của phiên BGP."
+  ],
+  "confusingServicesVi": [
+    {"services": "BFD vs BGP keepalive", "differenceVi": "BFD là giao thức phát hiện lỗi nhẹ, nhanh (ms); BGP keepalive đo bằng giây và chủ yếu duy trì phiên."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi giảm thời gian failover xuống vài giây trên kết nối dùng BGP.",
+    "eliminationKeywords": ["Increase timer → sai hướng", "two Cloud Routers → không liên quan phát hiện lỗi"],
+    "traps": ["Chọn giảm BGP timer vì nghe hợp lý nhưng không đạt ngưỡng 3 giây."]
+  },
+  "flowDiagram": {
+    "title": "Failover nhanh với BFD",
+    "nodes": [
+      {"id": "n1", "label": "Thiết bị VPN on-prem", "kind": "actor"},
+      {"id": "n2", "label": "Tunnel 1 bị lỗi", "kind": "threat"},
+      {"id": "n3", "label": "BFD phát hiện (<1 giây)", "kind": "control"},
+      {"id": "n4", "label": "Cloud Router rút route BGP", "kind": "service"},
+      {"id": "n5", "label": "Traffic qua tunnel 2", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "BFD overview for Cloud Router", "url": "https://cloud.google.com/network-connectivity/docs/router/concepts/bfd"},
+    {"title": "HA VPN overview", "url": "https://cloud.google.com/network-connectivity/docs/vpn/concepts/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

@@ -1,0 +1,142 @@
+{
+  "id": "M06-Q02",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "medium",
+  "questionTranslationVi": "Tổ chức GCP của một công ty đang thực thi ràng buộc 'iam.disableServiceAccountCreation' ở cấp organization. Một đội phát triển báo rằng họ không thể tạo service account trong project của mình. Đội có nhu cầu chính đáng cần một service account tuỳ chỉnh cho một triển khai Cloud Run mới. Cách giải quyết đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cho phép tạo service account ở một project cụ thể mà vẫn giữ hạn chế cho toàn tổ chức.",
+    "constraints": [
+      "Org policy đang enforce ở cấp org",
+      "Nhu cầu chính đáng cho một project",
+      "Giữ hạn chế ở nơi khác"
+    ],
+    "testedKnowledge": "Cơ chế kế thừa và override Organization Policy ở cấp con; khác biệt giữa Org Policy và IAM."
+  },
+  "keywords": [
+    {
+      "term": "iam.disableServiceAccountCreation",
+      "noteVi": "→ boolean constraint có thể override"
+    },
+    {
+      "term": "enforced at the organization level",
+      "noteVi": "→ kế thừa xuống project"
+    },
+    {
+      "term": "legitimate need",
+      "noteVi": "→ ngoại lệ có kiểm soát"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "IAM không thể vượt qua Organization Policy; dù có roles/iam.serviceAccountAdmin, API tạo SA vẫn bị constraint chặn.",
+      "whenToUse": "Cấp roles/iam.serviceAccountAdmin khi không có org policy chặn và người dùng cần quản lý vòng đời service account trong project."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: đặt policy ở cấp project ghi đè (not enforced) cho constraint boolean, project đó được tạo SA trong khi phần còn lại của tổ chức vẫn bị chặn — ngoại lệ hẹp nhất.",
+      "whenToUse": "Cách chuẩn khi cần ngoại lệ có kiểm soát cho một project/folder; nên kết hợp quy trình phê duyệt và quyền orgpolicy.policyAdmin giới hạn."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Project khác cũng chịu cùng constraint kế thừa từ org nên cũng không tạo được SA; ngoài ra dùng SA cross-project làm phức tạp quản trị.",
+      "whenToUse": "Dùng SA từ project tập trung khi tổ chức chủ động quản lý SA ở một project riêng và đã tắt iam.disableCrossProjectServiceAccountUsage."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Default Compute Engine SA thường có roles/editor quá rộng, vi phạm least privilege; nó không 'bypass' org policy mà chỉ là SA đã có sẵn.",
+      "whenToUse": "Hầu như không nên dùng default SA cho production; chỉ chấp nhận được khi thử nghiệm nhanh trong môi trường sandbox."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Org Policy kế thừa từ org → folder → project; cấp con có thể override nếu người có quyền đặt policy.",
+    "**IAM không vượt được Org Policy**: Org Policy hạn chế cấu hình, IAM hạn chế ai làm gì.",
+    "Quyền chỉnh policy: roles/orgpolicy.policyAdmin.",
+    "Tránh dùng default service account có roles/editor."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs IAM",
+      "differenceVi": "Org Policy chặn hành động bất kể quyền IAM; IAM cấp quyền cho principal."
+    },
+    {
+      "services": "iam.disableServiceAccountCreation vs iam.disableServiceAccountKeyCreation",
+      "differenceVi": "Một chặn tạo SA; một chặn tạo key cho SA."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi org policy chặn một nhu cầu hợp lệ ở một project → override ở cấp project.",
+    "eliminationKeywords": [
+      "grant role to override org policy → loại",
+      "default SA → vi phạm least privilege"
+    ],
+    "traps": [
+      "Nghĩ IAM role có thể ghi đè Org Policy"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ngoại lệ Org Policy ở cấp project",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Org: enforce disableSACreation",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Project ứng dụng",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Policy override: not enforced",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Tạo SA cho Cloud Run",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Project khác vẫn bị chặn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "kế thừa"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n1",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Organization Policy Service overview",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+    },
+    {
+      "title": "Hierarchy evaluation",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/understanding-hierarchy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

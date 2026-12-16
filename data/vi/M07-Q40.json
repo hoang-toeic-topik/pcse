@@ -1,0 +1,147 @@
+{
+  "id": "M07-Q40",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Cluster Kubernetes production của một công ty đã bị xâm nhập. Điều tra cho thấy một pod chạy trong namespace 'payments' đã bị container escape ra mức node. Kẻ tấn công truy cập hệ thống file của node và đọc thông tin xác thực của kubelet tại /var/lib/kubelet/config.yaml. Đội ứng phó sự cố cần thực hiện những hành động ngăn chặn NGAY LẬP TỨC nào cho CLUSTER (không chỉ pod)?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn chặn sự cố ở cấp cluster sau container escape và lộ credential kubelet.",
+    "constraints": [
+      "Ngăn chặn ở cấp cluster, không chỉ pod",
+      "Credential kubelet đã bị đọc",
+      "Cần giữ bằng chứng điều tra"
+    ],
+    "testedKnowledge": "Quy trình IR cho GKE: cô lập node, xoay vòng credential, kiểm tra audit log, snapshot pháp y."
+  },
+  "keywords": [
+    {
+      "term": "container escape to the node level",
+      "noteVi": "→ node bị xâm phạm, cần cô lập node"
+    },
+    {
+      "term": "kubelet credentials",
+      "noteVi": "→ phải thu hồi/xoay vòng"
+    },
+    {
+      "term": "IMMEDIATE containment",
+      "noteVi": "→ hành động ngăn chặn"
+    },
+    {
+      "term": "CLUSTER (not just the pod)",
+      "noteVi": "→ loại đáp án chỉ xử lý pod"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: xoá pod không loại bỏ quyền truy cập ở node và credential kubelet đã bị đánh cắp vẫn dùng được.",
+      "whenToUse": "Đủ khi xâm phạm chỉ giới hạn trong container, không có escape."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: cordon/drain cô lập node; thu hồi/xoay vòng credential kubelet (ví dụ credential rotation của GKE, thay node); kiểm tra audit log API server để biết hành động đã thực hiện; snapshot disk để điều tra trước khi huỷ node.",
+      "whenToUse": "Mọi sự cố mức node trên GKE/Kubernetes cần ngăn chặn và giữ bằng chứng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: 'restart cluster' không phải thao tác chuẩn, không đảm bảo xoay vòng credential và phá huỷ bằng chứng.",
+      "whenToUse": "Chỉ khi quyết định dựng lại toàn bộ cluster sau khi đã thu thập bằng chứng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: NetworkPolicy chặn egress pod không ngăn kẻ tấn công đã ở mức node và dùng credential kubelet.",
+      "whenToUse": "Hữu ích như biện pháp hạn chế C2 cho pod khi xâm phạm chỉ ở container."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Container escape = xâm phạm node; cần cô lập node (cordon, drain, hoặc tách khỏi mạng).",
+    "Credential bị lộ phải thu hồi/xoay vòng ngay (GKE credential rotation, thay node).",
+    "Kubernetes audit logs trong Cloud Logging giúp xác định hành động của kẻ tấn công.",
+    "Snapshot persistent disk trước khi xoá node để phục vụ pháp y.",
+    "GKE Sandbox, Workload Identity và hạn chế metadata giảm tác động container escape."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cordon vs drain",
+      "differenceVi": "Cordon ngăn lập lịch pod mới; drain đuổi pod hiện có ra khỏi node."
+    },
+    {
+      "services": "Pod-level vs node-level containment",
+      "differenceVi": "Pod-level chỉ xử lý workload; node-level xử lý máy chủ và credential của nó."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Escape lên node + credential bị lộ → cô lập node, xoay vòng credential, điều tra log, snapshot.",
+    "eliminationKeywords": [
+      "delete pod → loại",
+      "NetworkPolicy → loại"
+    ],
+    "traps": [
+      "Chỉ xử lý pod mà quên node",
+      "Xoá node trước khi lấy snapshot pháp y"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ngăn chặn container escape",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kẻ tấn công trên node",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Cordon + drain node",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Xoay vòng credential kubelet",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Kiểm tra audit log API server",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Snapshot disk pháp y",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "GKE security overview",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/security-overview"
+    },
+    {
+      "title": "Credential rotation",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/credential-rotation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

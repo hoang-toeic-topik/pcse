@@ -1,0 +1,59 @@
+{
+  "id": "M05-Q17",
+  "subdomain": "4.2",
+  "topic": "Network logs (VPC Flow Logs, Firewall logs, Packet Mirroring, Cloud IDS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có VPC trên GCP với Cloud NAT gateway. Họ muốn kiểm toán những kết nối TCP ra internet cụ thể mà mỗi VM đã thực hiện bằng VPC Flow Logs, bao gồm IP và port đích. Họ nhận thấy VPC Flow Logs hiển thị IP private của VM là nguồn. IP đích thực trên internet có hiển thị trong flow logs không, và ở đâu?",
+  "questionAnalysisVi": {
+    "problem": "Xác định flow logs ghi nhận gì cho traffic ra internet qua Cloud NAT và nơi xem IP đích thật.",
+    "constraints": ["Có Cloud NAT", "Cần IP và port đích theo từng VM"],
+    "testedKnowledge": "Điểm ghi nhận của VPC Flow Logs (tại interface VM, trước NAT) và Cloud NAT logging."
+  },
+  "keywords": [
+    {"term": "VPC Flow Logs", "noteVi": "→ ghi ở NIC của VM, theo subnet"},
+    {"term": "Cloud NAT gateway", "noteVi": "→ NAT chỉ đổi IP nguồn, không đổi IP đích"},
+    {"term": "destination IP and port", "noteVi": "→ đích không bị NAT thay đổi"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Theo đáp án khoá, A bị coi là chưa đầy đủ vì không đề cập phía NAT. Thực tế nội dung chính của A (nguồn là IP private, đích là IP internet thật, không cần cấu hình đặc biệt ngoài bật flow logs trên subnet) là đúng; cụm 'post-NAT destination' gây hiểu nhầm vì NAT nguồn không đổi đích.", "whenToUse": "Hiểu đúng rằng SNAT chỉ thay IP nguồn: muốn biết VM nào kết nối tới đâu, chỉ cần flow logs ở subnet."},
+    "B": {"isCorrect": true, "explanation": "Flow logs bật trên subnet ghi tại interface VM, trước khi Cloud NAT dịch địa chỉ, nên ghi nhận IP private của VM → IP và port đích internet thật. Phía NAT (Cloud NAT logging) cho biết IP và port NAT đã dùng sau khi dịch. Để kiểm toán theo VM, xem flow logs cấp subnet.", "whenToUse": "Khi cần truy vết kết nối ra ngoài theo từng VM, kết hợp Cloud NAT logs nếu đối tác báo cáo theo IP NAT công khai."},
+    "C": {"isCorrect": false, "explanation": "IP của NAT gateway không bao giờ xuất hiện là đích; Cloud NAT dịch IP nguồn chứ không phải đích. Packet Mirroring không cần thiết chỉ để xem IP đích.", "whenToUse": "Packet Mirroring phù hợp khi cần payload đầy đủ cho IDS hoặc phân tích forensic sâu."},
+    "D": {"isCorrect": false, "explanation": "VPC Flow Logs ghi được traffic ra internet của VM dùng Cloud NAT. Không cần thiết bị giám sát bên thứ ba.", "whenToUse": "Thiết bị bên thứ ba chỉ cần khi có yêu cầu đặc thù như phân tích ứng dụng sâu mà dịch vụ Google Cloud không hỗ trợ."}
+  },
+  "coreKnowledgeVi": [
+    "**VPC Flow Logs** được bật theo subnet, lấy mẫu luồng tại interface của VM.",
+    "Cloud NAT là **source NAT**: chỉ đổi IP/port nguồn, IP đích giữ nguyên.",
+    "**Cloud NAT logging** ghi các sự kiện dịch NAT (IP/port NAT đã cấp, lỗi cạn port).",
+    "Packet Mirroring sao chép toàn bộ gói tin cho IDS/forensic."
+  ],
+  "confusingServicesVi": [
+    {"services": "VPC Flow Logs vs Cloud NAT logs", "differenceVi": "Flow logs ghi luồng theo VM (IP private → đích); Cloud NAT logs ghi việc dịch sang IP công khai của NAT."},
+    {"services": "VPC Flow Logs vs Packet Mirroring", "differenceVi": "Flow logs chỉ metadata lấy mẫu; Packet Mirroring sao chép gói tin đầy đủ."}
+  ],
+  "examTipVi": {
+    "recognize": "Hỏi flow logs với Cloud NAT → nhớ flow logs ghi trước NAT, đích không đổi.",
+    "eliminationKeywords": ["NAT IP appears as destination → sai, loại", "cannot capture → sai, loại"],
+    "traps": ["Nghĩ NAT đổi IP đích", "Nghĩ cần Packet Mirroring chỉ để thấy IP đích"]
+  },
+  "flowDiagram": {
+    "title": "Ghi log kết nối ra internet qua NAT",
+    "nodes": [
+      {"id": "n1", "label": "VM (IP private)", "kind": "actor"},
+      {"id": "n2", "label": "VPC Flow Logs (subnet)", "kind": "control"},
+      {"id": "n3", "label": "Cloud NAT (đổi IP nguồn)", "kind": "service"},
+      {"id": "n4", "label": "Cloud NAT logs", "kind": "control"},
+      {"id": "n5", "label": "Đích internet", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "private → đích thật"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "IP NAT"},
+      {"from": "n3", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "VPC Flow Logs", "url": "https://cloud.google.com/vpc/docs/flow-logs"},
+    {"title": "Cloud NAT overview", "url": "https://cloud.google.com/nat/docs/overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "needs-review", "noteVi": "Đáp án B chấp nhận được về ý chính, nhưng 'VPC Flow Logs trên Cloud NAT gateway' không chính xác — phía NAT dùng Cloud NAT logging. Đáp án A cũng gần như đúng về bản chất (nguồn private, đích thật, không cần cấu hình đặc biệt), chỉ có cụm 'post-NAT destination' gây nhầm."}
+}

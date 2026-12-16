@@ -1,0 +1,158 @@
+{
+  "id": "M07-Q22",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty vận hành GKE cluster với nhiều node pool. Đội bảo mật muốn đảm bảo TẤT CẢ traffic mạng GIỮA các pod ở CÁC namespace KHÁC NHAU bị từ chối mặc định, trong khi pod trong CÙNG namespace có thể giao tiếp tự do. Namespace mới phải tự động kế thừa chính sách này. Cơ chế Kubernetes nào, áp dụng ở phạm vi nào, đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cô lập traffic giữa các namespace mặc định, cho phép trong cùng namespace, và tự áp cho namespace mới.",
+    "constraints": [
+      "Deny traffic giữa namespace khác nhau",
+      "Cho phép trong cùng namespace",
+      "Namespace mới tự động có chính sách"
+    ],
+    "testedKnowledge": "NetworkPolicy là tài nguyên theo namespace và cách tự động hoá áp dụng cho namespace mới (Config Sync/Policy Controller, admission webhook)."
+  },
+  "keywords": [
+    {
+      "term": "DIFFERENT namespaces",
+      "noteVi": "→ cần policy cô lập theo namespace"
+    },
+    {
+      "term": "SAME namespace",
+      "noteVi": "→ cho phép từ pod cùng namespace"
+    },
+    {
+      "term": "automatically inherit",
+      "noteVi": "→ cần cơ chế tự động tạo policy"
+    },
+    {
+      "term": "Which Kubernetes mechanism",
+      "noteVi": "→ NetworkPolicy"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: NetworkPolicy chỉ có hiệu lực trong namespace chứa nó; policy trong 'default' không ảnh hưởng namespace khác và không được kế thừa.",
+      "whenToUse": "Chỉ đúng khi muốn cô lập riêng các pod trong namespace 'default'."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: NetworkPolicy với `podSelector: {}` và ingress chỉ từ pod cùng namespace (podSelector rỗng không kèm namespaceSelector cũng tương đương) tạo cô lập theo namespace; cần áp cho mọi namespace và tự động hoá cho namespace mới bằng Config Sync/Policy Controller hoặc webhook.",
+      "whenToUse": "Mẫu chuẩn cho multi-tenant trong một cluster GKE với Kubernetes NetworkPolicy gốc."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Kubernetes gốc không có kiểu NetworkPolicy phạm vi cluster tên 'GlobalNetworkPolicy' (đó là CRD của Calico).",
+      "whenToUse": "Nếu dùng Calico Enterprise/Calico CRD, GlobalNetworkPolicy có thể áp toàn cluster."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Dataplane V2 chỉ thực thi NetworkPolicy, mặc định vẫn cho phép mọi traffic nếu không có policy.",
+      "whenToUse": "Bật Dataplane V2 khi muốn thực thi NetworkPolicy hiệu quả bằng eBPF và có network policy logging."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Kubernetes NetworkPolicy là tài nguyên namespaced.",
+    "Mặc định pod không bị cô lập cho tới khi có policy chọn nó.",
+    "`podSelector: {}` chọn tất cả pod trong namespace.",
+    "Dùng Config Sync (namespace selector) hoặc Policy Controller để đảm bảo policy có mặt ở mọi namespace."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "NetworkPolicy vs Dataplane V2",
+      "differenceVi": "NetworkPolicy định nghĩa luật; Dataplane V2 là engine thực thi."
+    },
+    {
+      "services": "Kubernetes NetworkPolicy vs Calico GlobalNetworkPolicy",
+      "differenceVi": "Bản gốc theo namespace; GlobalNetworkPolicy là CRD của Calico, phạm vi cluster."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Cô lập namespace + namespace mới tự kế thừa → NetworkPolicy mỗi namespace + tự động hoá.",
+    "eliminationKeywords": [
+      "'default' namespace inherit → loại",
+      "GlobalNetworkPolicy built-in → loại vì không tồn tại trong Kubernetes gốc"
+    ],
+    "traps": [
+      "Nghĩ Dataplane V2 mặc định deny",
+      "Nghĩ NetworkPolicy được kế thừa giữa namespace"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cô lập namespace bằng NetworkPolicy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Namespace mới được tạo",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Config Sync / webhook",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "NetworkPolicy trong namespace",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Pod cùng namespace?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Cho phép",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "tự tạo"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "GKE network policy",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy"
+    },
+    {
+      "title": "GKE Dataplane V2",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/dataplane-v2"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Ý chính đúng. Lưu ý 'ACM ClusterSelector' trong đáp án hơi lệch: thực tế dùng Config Sync với NamespaceSelector hoặc Policy Controller."
+  }
+}

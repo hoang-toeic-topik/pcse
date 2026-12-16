@@ -1,0 +1,59 @@
+{
+  "id": "M05-Q14",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Google Cloud Armor và Apigee làm API gateway. Các bên dùng API bên ngoài xác thực bằng JWT OAuth 2.0 do nhà cung cấp danh tính của họ phát hành. Apigee kiểm tra các JWT này. Đội bảo mật cũng muốn đảm bảo rằng các lệnh gọi API đã xác thực từ đúng client CHỈ có thể được thực hiện từ những dải IP cụ thể (phòng thủ hai lớp). Nên thực thi kiểm soát truy cập dựa trên IP ở đâu?",
+  "questionAnalysisVi": {
+    "problem": "Chọn vị trí thực thi allowlist IP bổ sung cho xác thực JWT ở Apigee.",
+    "constraints": ["JWT vẫn được Apigee kiểm tra", "Thêm lớp giới hạn IP (belt-and-suspenders)", "Đã có Cloud Armor"],
+    "testedKnowledge": "Vai trò của Cloud Armor ở edge (global external ALB) phía trước Apigee."
+  },
+  "keywords": [
+    {"term": "specific IP ranges", "noteVi": "→ allowlist IP ở Cloud Armor"},
+    {"term": "belt-and-suspenders", "noteVi": "→ thêm một lớp độc lập với JWT"},
+    {"term": "Cloud Armor", "noteVi": "→ đã có sẵn, đặt trước Apigee"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Kiểm tra X-Forwarded-For trong proxy Apigee chạy SAU khi request đã tới gateway, tốn tài nguyên và dễ sai nếu phân tích header không đúng (header có thể bị client chèn giá trị giả). Không chặn được ở perimeter.", "whenToUse": "Phù hợp khi cần quy tắc IP khác nhau theo từng API product hoặc developer app, logic mà Cloud Armor không biết."},
+    "B": {"isCorrect": true, "explanation": "Cloud Armor gắn vào global external Application Load Balancer phía trước Apigee đánh giá IP nguồn đầu tiên; request ngoài allowlist bị chặn trước khi tới Apigee. Đây là lớp kiểm soát độc lập với JWT, giảm tải cho gateway và còn bảo vệ DDoS/WAF.", "whenToUse": "Khi cần allowlist/denylist IP, geo, rate limiting hoặc WAF cho API/ứng dụng công khai sau external load balancer."},
+    "C": {"isCorrect": false, "explanation": "Apigee X là dịch vụ managed chạy trong tenant project của Google; VPC firewall của khách hàng không lọc được traffic internet tới Apigee qua load balancer bên ngoài (VPC firewall không áp dụng cho Google Front End).", "whenToUse": "VPC firewall phù hợp để kiểm soát traffic tới VM, GKE node hoặc backend nội bộ trong VPC của bạn."},
+    "D": {"isCorrect": false, "explanation": "OAuth scope xác định quyền thao tác của token, không chứa thông tin IP nguồn. Không thể dùng scope để giới hạn theo IP.", "whenToUse": "Dùng scope khi cần giới hạn client chỉ gọi được một số API hoặc hành động (read vs write)."}
+  },
+  "coreKnowledgeVi": [
+    "**Cloud Armor** security policy gắn vào backend service của external ALB, đánh giá ở edge của Google.",
+    "Rule `inIpRange()` hoặc match `srcIpRanges` để allowlist; rule mặc định deny.",
+    "Kiến trúc chuẩn Apigee X: global external ALB + Cloud Armor → Apigee.",
+    "Defense in depth: lớp mạng (IP) + lớp danh tính (JWT/OAuth)."
+  ],
+  "confusingServicesVi": [
+    {"services": "Cloud Armor vs VPC firewall", "differenceVi": "Cloud Armor lọc L7 tại load balancer cho traffic từ internet; VPC firewall lọc L3/L4 cho tài nguyên trong VPC."}
+  ],
+  "examTipVi": {
+    "recognize": "Giới hạn IP cho API/ứng dụng public sau load balancer → Cloud Armor.",
+    "eliminationKeywords": ["X-Forwarded-For trong proxy → kém hơn, loại", "OAuth scope → không liên quan IP", "VPC firewall cho dịch vụ managed → không áp dụng"],
+    "traps": ["Nghĩ VPC firewall lọc được mọi traffic tới dịch vụ Google managed"]
+  },
+  "flowDiagram": {
+    "title": "IP allowlist trước Apigee",
+    "nodes": [
+      {"id": "n1", "label": "API client", "kind": "actor"},
+      {"id": "n2", "label": "Cloud Armor (allowlist IP)", "kind": "control"},
+      {"id": "n3", "label": "IP được phép?", "kind": "decision"},
+      {"id": "n4", "label": "Apigee kiểm tra JWT", "kind": "service"},
+      {"id": "n5", "label": "Backend API", "kind": "result"},
+      {"id": "n6", "label": "Chặn 403 tại edge", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "HTTPS"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n6", "label": "Không"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Google Cloud Armor overview", "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

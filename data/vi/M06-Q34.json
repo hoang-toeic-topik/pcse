@@ -1,0 +1,56 @@
+{
+  "id": "M06-Q34",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty đang di chuyển một cơ sở dữ liệu với 10 triệu bản ghi khách hàng (tên, email, ngày sinh và số thẻ tín dụng) từ on-premises lên Cloud SQL. Trong quá trình di chuyển, dữ liệu đi qua Cloud Data Migration Service. CISO yêu cầu số thẻ tín dụng (PAN) phải được token hoá TRƯỚC khi lưu vào Cloud SQL — chúng không bao giờ được xuất hiện dạng plaintext trong cơ sở dữ liệu trên cloud. Kiến trúc nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Token hoá PAN trong lúc di chuyển dữ liệu để plaintext không bao giờ chạm tới Cloud SQL.",
+    "constraints": ["Token hoá TRƯỚC khi lưu", "PAN không bao giờ ở dạng plaintext trong DB cloud", "Quy mô 10 triệu bản ghi"],
+    "testedKnowledge": "Pipeline ETL với Dataflow + Sensitive Data Protection de-identification (FPE) trước khi ghi vào đích."
+  },
+  "keywords": [
+    {"term": "tokenized BEFORE they are stored in Cloud SQL", "noteVi": "→ loại phương án token hoá sau khi ghi"},
+    {"term": "never appear in plaintext", "noteVi": "→ biến đổi phải nằm trên đường đi dữ liệu"},
+    {"term": "10 million customer records", "noteVi": "→ cần pipeline có khả năng mở rộng như Dataflow"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Ghi vào Cloud SQL trước rồi mới token hoá nghĩa là PAN plaintext đã nằm trong DB cloud (và cả trong backup, log), vi phạm trực tiếp yêu cầu.", "whenToUse": "Khi dữ liệu đã có sẵn trên cloud và cần khắc phục bằng cách de-identify sau, chấp nhận rủi ro tạm thời."},
+    "B": {"isCorrect": true, "explanation": "Dataflow đọc dữ liệu từ nguồn, gọi Sensitive Data Protection để token hoá PAN bằng FPE (khoá Cloud KMS) ngay trong pipeline, rồi mới ghi vào Cloud SQL. Plaintext chỉ tồn tại tạm trong worker, không bao giờ được lưu vào DB.", "whenToUse": "Di chuyển hoặc ingest dữ liệu khối lượng lớn cần de-identify inline trước khi tới đích."},
+    "C": {"isCorrect": false, "explanation": "Cloud SQL mã hoá at-rest mặc định nhưng không có tính năng token hoá số thẻ; người có quyền truy vấn vẫn đọc được plaintext.", "whenToUse": "Mã hoá at-rest (mặc định hoặc CMEK) đáp ứng yêu cầu bảo vệ đĩa vật lý, không phải yêu cầu token hoá."},
+    "D": {"isCorrect": false, "explanation": "Lưu 10 triệu secret riêng lẻ là không khả thi và Secret Manager không thiết kế làm kho token hoá dữ liệu.", "whenToUse": "Secret Manager phù hợp cho mật khẩu, API key, chứng chỉ."}
+  },
+  "coreKnowledgeVi": [
+    "**Dataflow + Sensitive Data Protection** là mẫu chuẩn để de-identify dữ liệu khi ingest/migrate.",
+    "**FPE (CryptoReplaceFfxFpeConfig)** giữ định dạng số thẻ, khả nghịch với khoá KMS.",
+    "Token hoá trước khi lưu giúp giảm phạm vi PCI DSS của DB.",
+    "Database Migration Service sao chép dữ liệu nguyên trạng, không tự token hoá."
+  ],
+  "confusingServicesVi": [
+    {"services": "Database Migration Service vs Dataflow", "differenceVi": "DMS sao chép DB nguyên trạng; Dataflow cho phép biến đổi dữ liệu giữa chừng."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhấn mạnh 'BEFORE stored', 'never in plaintext'.",
+    "eliminationKeywords": ["Migrate first, then de-identify → sai thứ tự", "transparent data encryption → không phải token hoá"],
+    "traps": ["Nhầm mã hoá at-rest với token hoá."]
+  },
+  "flowDiagram": {
+    "title": "Token hoá PAN khi di chuyển dữ liệu",
+    "nodes": [
+      {"id": "n1", "label": "DB on-premises", "kind": "resource"},
+      {"id": "n2", "label": "Dataflow pipeline", "kind": "service"},
+      {"id": "n3", "label": "SDP FPE + Cloud KMS", "kind": "control"},
+      {"id": "n4", "label": "Cloud SQL chỉ có token", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "Đọc"},
+      {"from": "n2", "to": "n3", "label": "Token hoá PAN"},
+      {"from": "n3", "to": "n4", "label": "Ghi"}
+    ]
+  },
+  "references": [
+    {"title": "De-identifying sensitive data", "url": "https://cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data"},
+    {"title": "Pseudonymization", "url": "https://cloud.google.com/sensitive-data-protection/docs/pseudonymization"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

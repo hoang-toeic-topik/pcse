@@ -1,0 +1,143 @@
+{
+  "id": "M08-Q10",
+  "subdomain": "4.1",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang xây dựng GCP Landing Zone cho hơn 200 project tương lai. Họ muốn TẤT CẢ project mới tạo trong tổ chức tự động thừa hưởng các mặc định bảo mật (audit log sink, binding SA bảo mật, các API bắt buộc được bật) MÀ KHÔNG cần người tạo project làm gì. Cơ chế GCP nào tự động áp dụng cấu hình cho project mới tạo?",
+  "questionAnalysisVi": {
+    "problem": "Cần tự động áp baseline bảo mật cho mọi project mới mà người tạo không phải thao tác.",
+    "constraints": [
+      "Quy mô 200+ project",
+      "Không cần hành động từ người tạo project",
+      "Bao gồm IAM binding, bật API, log sink"
+    ],
+    "testedKnowledge": "Mẫu Project Factory/landing zone tự động hóa bằng IaC và sự kiện."
+  },
+  "keywords": [
+    {
+      "term": "automatically inherit security defaults",
+      "noteVi": "→ cần automation, Org Policy không tạo binding"
+    },
+    {
+      "term": "WITHOUT requiring project creators to take any action",
+      "noteVi": "→ hướng sự kiện hoặc factory"
+    },
+    {
+      "term": "newly created projects",
+      "noteVi": "→ phản ứng với sự kiện tạo project"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Console không có tính năng 'project template' áp sẵn cấu hình bảo mật; và nó vẫn yêu cầu người tạo chọn template.",
+      "whenToUse": "Không có; các mẫu cấu hình được thực hiện bằng Terraform module/blueprint."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Bắt sự kiện tạo project qua Admin Activity log, route sang Pub/Sub và kích hoạt Cloud Build chạy Terraform để áp baseline (API, binding, sink). Người tạo không cần làm gì và cấu hình nhất quán ở quy mô lớn.",
+      "whenToUse": "Phù hợp khi project có thể được tạo ngoài pipeline; cách tốt hơn nữa là bắt buộc mọi project được tạo qua Project Factory (Terraform) ngay từ đầu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Org Policy chỉ RÀNG BUỘC cấu hình (cấm/hạn chế), không tạo IAM binding hay bật API.",
+      "whenToUse": "Dùng Org Policy để chặn cấu hình sai trên project mới (ví dụ cấm external IP, cấm SA key)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Lien chỉ ngăn XÓA project, không kiểm soát việc tạo hay áp cấu hình.",
+      "whenToUse": "Dùng lien để bảo vệ project quan trọng (ví dụ project logging) khỏi bị xóa nhầm."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Org Policy được kế thừa tự động nhưng chỉ ràng buộc, không cấu hình.",
+    "Aggregated sink cấp org tự bao phủ project mới mà không cần sink từng project.",
+    "Project Factory: tạo project qua Terraform với baseline sẵn.",
+    "Lien chống xóa project."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs Project Factory",
+      "differenceVi": "Org Policy giới hạn những gì được phép; Project Factory chủ động tạo cấu hình."
+    },
+    {
+      "services": "Lien vs Org Policy",
+      "differenceVi": "Lien chống xóa tài nguyên; Org Policy ràng buộc cấu hình."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Tự động áp cấu hình (binding, API)' → automation/IaC; 'chặn cấu hình' → Org Policy.",
+    "eliminationKeywords": [
+      "project template → không tồn tại",
+      "Lien → chống xóa"
+    ],
+    "traps": [
+      "Nghĩ Org Policy tạo được IAM binding",
+      "Nhầm lien với kiểm soát tạo project"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tự động áp baseline cho project mới",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người tạo project",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Admin Activity log",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Log sink → Pub/Sub",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Build + Terraform",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Project có baseline bảo mật",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "projects.create"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Enterprise foundations blueprint",
+      "url": "https://cloud.google.com/architecture/security-foundations"
+    },
+    {
+      "title": "Terraform on Google Cloud",
+      "url": "https://cloud.google.com/docs/terraform"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

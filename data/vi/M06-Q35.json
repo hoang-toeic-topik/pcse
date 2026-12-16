@@ -1,0 +1,55 @@
+{
+  "id": "M06-Q35",
+  "subdomain": "5.1",
+  "topic": "Assured Workloads & data residency",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đa quốc gia dùng BigQuery trên nhiều project GCP ở các region khác nhau. Nhóm dữ liệu hỏi: khi truy vấn dữ liệu trong BigQuery, việc tính toán diễn ra tại region nơi dataset được lưu hay có thể được xử lý ở region khác? Đội bảo mật lo ngại về tuân thủ data residency.",
+  "questionAnalysisVi": {
+    "problem": "Xác định nơi BigQuery thực hiện xử lý truy vấn so với vị trí dataset.",
+    "constraints": ["Nhiều region", "Yêu cầu data residency"],
+    "testedKnowledge": "Dataset location và processing location của BigQuery."
+  },
+  "keywords": [
+    {"term": "different regions", "noteVi": "→ quan tâm vị trí dataset"},
+    {"term": "region where the dataset is stored", "noteVi": "→ BigQuery xử lý tại vị trí dataset"},
+    {"term": "data residency", "noteVi": "→ yêu cầu dữ liệu không rời khu vực"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "BigQuery không luôn xử lý ở US; job chạy tại vị trí của dataset được tham chiếu, nên dataset ở EU được xử lý tại EU.", "whenToUse": "Chỉ đúng khi dataset thực sự nằm ở multi-region US."},
+    "B": {"isCorrect": true, "explanation": "Job BigQuery chạy tại cùng location với dataset: dataset EU được xử lý ở data center EU, dataset europe-west1 xử lý tại region đó. Đây là nền tảng để đáp ứng yêu cầu data residency như GDPR.", "whenToUse": "Khi thiết kế tuân thủ residency: chọn đúng location cho dataset là đủ để cố định nơi xử lý."},
+    "C": {"isCorrect": false, "explanation": "BigQuery không di chuyển việc xử lý sang region rẻ hơn; điều này sẽ vi phạm cam kết về location.", "whenToUse": "Không có tình huống hợp lệ với BigQuery."},
+    "D": {"isCorrect": false, "explanation": "Processing location được xác định từ dataset được truy vấn, không phải từ cài đặt region mặc định của project.", "whenToUse": "Thiết lập location mặc định chỉ ảnh hưởng nơi tạo dataset/job khi không chỉ định rõ."}
+  },
+  "coreKnowledgeVi": [
+    "Dataset có **location** cố định (region hoặc multi-region US/EU), không thể đổi sau khi tạo.",
+    "Truy vấn chạy tại location của dataset; không join trực tiếp được dataset ở các location khác nhau.",
+    "Org Policy `gcp.resourceLocations` hạn chế nơi tạo tài nguyên.",
+    "**Assured Workloads** bổ sung kiểm soát residency và nhân sự cho khối lượng công việc có quy định."
+  ],
+  "confusingServicesVi": [
+    {"services": "Resource location constraint vs Assured Workloads", "differenceVi": "Org Policy giới hạn vị trí tạo tài nguyên; Assured Workloads là gói kiểm soát tuân thủ rộng hơn (vị trí, nhân sự, mã hoá)."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về nơi BigQuery xử lý dữ liệu và data residency.",
+    "eliminationKeywords": ["always US → sai", "cheapest compute → sai"],
+    "traps": ["Nhầm region mặc định của project quyết định nơi xử lý."]
+  },
+  "flowDiagram": {
+    "title": "Vị trí xử lý truy vấn BigQuery",
+    "nodes": [
+      {"id": "n1", "label": "Analyst gửi truy vấn", "kind": "actor"},
+      {"id": "n2", "label": "Dataset ở EU", "kind": "resource"},
+      {"id": "n3", "label": "Job chạy tại location EU", "kind": "control"},
+      {"id": "n4", "label": "Dữ liệu không rời EU", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"}
+    ]
+  },
+  "references": [
+    {"title": "BigQuery locations", "url": "https://cloud.google.com/bigquery/docs/locations"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

@@ -1,0 +1,57 @@
+{
+  "id": "M06-Q18",
+  "subdomain": "2.1",
+  "topic": "Cloud DNS security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud DNS với DNSSEC được bật cho public zone 'company.com'. Một kỹ sư junior vô tình xoá key signing key (KSK) của DNSSEC khỏi Cloud DNS trước khi cập nhật bản ghi DS tại nhà đăng ký tên miền (registrar). Tác động là gì và quy trình khôi phục đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định hậu quả khi KSK bị xoá trong khi bản ghi DS ở registrar vẫn trỏ tới KSK cũ, và cách khôi phục an toàn.",
+    "constraints": ["KSK đã bị xoá nhưng DS record ở zone cha vẫn còn", "Zone là public, DNSSEC đang được resolver bên ngoài kiểm tra"],
+    "testedKnowledge": "Chuỗi tin cậy (chain of trust) của DNSSEC và quy trình tắt/bật lại DNSSEC an toàn trên Cloud DNS."
+  },
+  "keywords": [
+    {"term": "deletes the DNSSEC key signing key (KSK)", "noteVi": "→ KSK mất thì chữ ký DNSKEY không khớp DS ở zone cha"},
+    {"term": "before updating the DS record at the registrar", "noteVi": "→ DS cũ vẫn tồn tại, chuỗi tin cậy bị gãy"},
+    {"term": "recovery procedure", "noteVi": "→ cần gỡ DS trước, chờ TTL, rồi mới bật lại"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Cloud DNS không thể tự cập nhật bản ghi DS ở registrar vì registrar nằm ngoài Google Cloud (trừ khi dùng tích hợp đặc biệt). DS cũ vẫn trỏ tới KSK đã mất nên chắc chắn có tác động.", "whenToUse": "Chỉ gần đúng khi tên miền được quản lý bởi Cloud Domains và quy trình rotation được thực hiện đúng; không áp dụng cho tình huống xoá nhầm KSK."},
+    "B": {"isCorrect": true, "explanation": "DS ở zone cha vẫn trỏ tới KSK đã bị xoá nên resolver có kiểm tra DNSSEC không xác thực được DNSKEY và trả SERVFAIL. Cách khôi phục: tắt DNSSEC, gỡ DS ở registrar, chờ TTL của DS hết hạn, sau đó bật lại DNSSEC và thêm DS mới đúng quy trình.", "whenToUse": "Mọi tình huống chuỗi tin cậy DNSSEC bị gãy do lệch giữa DS ở zone cha và DNSKEY trong zone."},
+    "C": {"isCorrect": false, "explanation": "Mọi resolver có bật DNSSEC validation (Google Public DNS, Cloudflare, Quad9, nhiều ISP) đều bị ảnh hưởng, không chỉ 8.8.8.8. Resolver không kiểm tra DNSSEC mới phân giải bình thường.", "whenToUse": "Không có tình huống thực tế nào mà lỗi DNSSEC chỉ ảnh hưởng riêng một resolver công cộng duy nhất."},
+    "D": {"isCorrect": false, "explanation": "DNSSEC ký toàn bộ các RRset trong zone (A, AAAA, MX, TXT...), không chỉ bản ghi MX. Khi chuỗi tin cậy gãy, mọi truy vấn tới zone đều SERVFAIL với resolver kiểm tra DNSSEC.", "whenToUse": "Nếu câu hỏi nói về DANE/MTA-STS cho email thì mới tập trung vào bản ghi mail; còn ở đây không đúng."}
+  },
+  "coreKnowledgeVi": [
+    "Chuỗi tin cậy: root → TLD → **DS** ở registrar → **KSK** → **ZSK** → bản ghi trong zone.",
+    "DS không khớp DNSKEY → resolver kiểm tra DNSSEC trả **SERVFAIL** (tệ hơn là không bật DNSSEC).",
+    "Tắt DNSSEC an toàn: gỡ DS ở registrar trước, chờ TTL, rồi mới tắt/bật lại trong Cloud DNS.",
+    "Khi rotate KSK phải công bố DS mới và chờ lan truyền trước khi gỡ khoá cũ."
+  ],
+  "confusingServicesVi": [
+    {"services": "KSK vs ZSK", "differenceVi": "KSK ký tập DNSKEY và được tham chiếu bởi DS ở zone cha; ZSK ký các bản ghi dữ liệu trong zone."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi nhắc tới DS record, registrar, KSK bị xoá hoặc rotate sai thứ tự.",
+    "eliminationKeywords": ["automatically updates the parent DS → loại, Cloud DNS không điều khiển registrar", "only MX / only 8.8.8.8 → loại, DNSSEC ảnh hưởng toàn zone"],
+    "traps": ["Nghĩ rằng chỉ cần bật lại DNSSEC là xong mà quên gỡ DS cũ và chờ TTL."]
+  },
+  "flowDiagram": {
+    "title": "Chuỗi tin cậy DNSSEC bị gãy",
+    "nodes": [
+      {"id": "n1", "label": "Resolver kiểm tra DNSSEC", "kind": "actor"},
+      {"id": "n2", "label": "DS record tại registrar", "kind": "resource"},
+      {"id": "n3", "label": "KSK trong Cloud DNS khớp?", "kind": "decision"},
+      {"id": "n4", "label": "Phân giải thành công", "kind": "result"},
+      {"id": "n5", "label": "SERVFAIL (KSK bị xoá)", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "Lấy DS"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "DNSSEC overview", "url": "https://cloud.google.com/dns/docs/dnssec"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

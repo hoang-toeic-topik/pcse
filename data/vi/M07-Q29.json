@@ -1,0 +1,151 @@
+{
+  "id": "M07-Q29",
+  "subdomain": "2.3",
+  "topic": "Private Google Access & Private Service Connect",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty xử lý dữ liệu y tế nhạy cảm trong pipeline streaming Cloud Dataflow. Pipeline đọc từ Pub/Sub, áp dụng các phép biến đổi và ghi vào BigQuery. Đội bảo mật yêu cầu: (1) dữ liệu truyền giữa các bước pipeline phải được mã hoá, (2) giao tiếp giữa các worker Dataflow không được đi qua internet công cộng, (3) pipeline phải dùng CMEK cho mọi lưu trữ trung gian. HAI cấu hình nào đáp ứng cả ba yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Bảo vệ pipeline Dataflow: mã hoá in-transit, traffic worker riêng tư, CMEK cho lưu trữ trung gian.",
+    "constraints": [
+      "Mã hoá dữ liệu in-transit",
+      "Worker không đi qua internet",
+      "CMEK cho mọi lưu trữ trung gian (shuffle, state, temp)",
+      "Chọn HAI đáp án"
+    ],
+    "testedKnowledge": "Cấu hình bảo mật Dataflow: VPC riêng, `--no_use_public_ips`, Private Google Access, `--dataflow_kms_key`, Streaming Engine."
+  },
+  "keywords": [
+    {
+      "term": "CMEK for all intermediate storage",
+      "noteVi": "→ tham số khoá KMS cho Dataflow"
+    },
+    {
+      "term": "must not traverse the public internet",
+      "noteVi": "→ worker không IP public + Private Google Access"
+    },
+    {
+      "term": "streaming pipeline",
+      "noteVi": "→ Streaming Engine quản lý state"
+    },
+    {
+      "term": "Which TWO",
+      "noteVi": "→ chọn 2"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: chạy worker trong VPC do khách hàng quản lý, không IP public, bật Private Google Access giữ traffic trong mạng riêng/Google; tham số khoá KMS (`--dataflow_kms_key`) mã hoá các lưu trữ trung gian (persistent disk, temp, shuffle/state) bằng CMEK.",
+      "whenToUse": "Cấu hình nền tảng cho mọi Dataflow job xử lý dữ liệu nhạy cảm."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai theo đáp án: Dataflow Shuffle dành cho batch, không giải quyết yêu cầu mạng riêng; bản thân lựa chọn này nhấn mạnh dùng khoá do Google quản lý nên không đảm bảo yêu cầu CMEK.",
+      "whenToUse": "Bật Dataflow Shuffle cho batch job để tăng hiệu năng và giảm tài nguyên worker (vẫn có thể kết hợp CMEK)."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng: Streaming Engine đưa state streaming sang backend do Google quản lý; khi kết hợp với tham số khoá KMS, state được mã hoá bằng CMEK, traffic tới backend đi trên mạng nội bộ Google.",
+      "whenToUse": "Pipeline streaming muốn giảm tải worker và vẫn đảm bảo CMEK cho state."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor bảo vệ backend sau load balancer; Dataflow không có 'endpoint' để gắn Cloud Armor, và Cloud Armor không mã hoá dữ liệu.",
+      "whenToUse": "Dùng Cloud Armor cho ứng dụng web sau External Application Load Balancer."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Google mặc định mã hoá dữ liệu in-transit giữa các thành phần trong mạng Google.",
+    "`--no_use_public_ips` (hoặc `--usePublicIps=false`) + subnet có Private Google Access.",
+    "Tham số khoá KMS của Dataflow áp CMEK cho persistent disk, shuffle/Streaming Engine state và tạm thời.",
+    "Service agent Dataflow và Compute Engine cần quyền encrypter/decrypter trên khoá."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Dataflow Shuffle vs Streaming Engine",
+      "differenceVi": "Shuffle cho batch; Streaming Engine cho state của streaming."
+    },
+    {
+      "services": "Private Google Access vs Private Service Connect",
+      "differenceVi": "PGA cho VM không IP public gọi Google API; PSC tạo endpoint riêng cho dịch vụ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Dataflow + dữ liệu nhạy cảm → VPC riêng, không IP public, khoá KMS; streaming → Streaming Engine.",
+    "eliminationKeywords": [
+      "Cloud Armor → loại",
+      "Google-managed keys → loại vì vi phạm CMEK"
+    ],
+    "traps": [
+      "Quên rằng worker mặc định có IP public",
+      "Nhầm Shuffle (batch) với Streaming Engine"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Dataflow streaming an toàn",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pub/Sub",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Dataflow worker (no public IP)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Streaming Engine",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud KMS (CMEK)",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "BigQuery",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "PGA"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "state"
+      },
+      {
+        "from": "n4",
+        "to": "n3",
+        "label": "mã hoá"
+      },
+      {
+        "from": "n2",
+        "to": "n5",
+        "label": "ghi"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Dataflow CMEK",
+      "url": "https://cloud.google.com/dataflow/docs/guides/customer-managed-encryption-keys"
+    },
+    {
+      "title": "Dataflow security and permissions",
+      "url": "https://cloud.google.com/dataflow/docs/concepts/security-and-permissions"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

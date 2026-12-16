@@ -1,0 +1,58 @@
+{
+  "id": "M06-Q27",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng các cluster Dataproc (Spark được quản lý) có tự động co giãn. Một đợt rà soát bảo mật phát hiện bộ nhớ HDFS cục bộ của cluster Dataproc KHÔNG được mã hoá bằng khoá do khách hàng quản lý, chỉ persistent disk được cấu hình CMEK. Nhóm muốn TOÀN BỘ dữ liệu at-rest trên Dataproc — gồm HDFS, local SSD và persistent disk — dùng CMEK. Cần cấu hình gì?",
+  "questionAnalysisVi": {
+    "problem": "Đảm bảo mọi lớp lưu trữ của cluster Dataproc được mã hoá bằng CMEK.",
+    "constraints": ["Bao gồm HDFS, local SSD, persistent disk", "Cluster tự động co giãn (node mới cũng phải dùng CMEK)"],
+    "testedKnowledge": "Cấu hình CMEK cho Dataproc tại thời điểm tạo cluster và sự tách biệt với CMEK của Cloud Storage."
+  },
+  "keywords": [
+    {"term": "auto-scale", "noteVi": "→ cấu hình phải ở mức cluster để node mới kế thừa"},
+    {"term": "customer-managed key", "noteVi": "→ CMEK qua Cloud KMS"},
+    {"term": "ALL data at rest", "noteVi": "→ cần cả đĩa node lẫn dữ liệu gs://"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "HDFS phân tán dữ liệu trên các worker node, không 'mirror' từ master; mã hoá chỉ đĩa master bỏ sót toàn bộ dữ liệu trên worker.", "whenToUse": "Không có tình huống hợp lệ; CMEK phải áp cho mọi node của cluster."},
+    "B": {"isCorrect": true, "explanation": "Đặt khoá KMS ở mức cluster khi tạo cluster để mọi node (kể cả node do autoscaling thêm vào) có persistent disk mã hoá CMEK, bao phủ HDFS cục bộ. Dữ liệu ghi ra gs:// được mã hoá theo cấu hình CMEK riêng của bucket.", "whenToUse": "Khi chính sách yêu cầu mọi dữ liệu xử lý trên Dataproc phải dùng khoá do khách hàng quản lý."},
+    "C": {"isCorrect": false, "explanation": "Secure Multi-Tenancy của Dataproc dùng để ánh xạ người dùng tới service account khi chạy job, không tự áp CMEK cho lưu trữ.", "whenToUse": "Dùng khi nhiều người dùng chia sẻ một cluster và cần mỗi người truy cập tài nguyên bằng danh tính riêng."},
+    "D": {"isCorrect": false, "explanation": "CMEK của Dataproc Metastore chỉ mã hoá dữ liệu metadata của dịch vụ Metastore, không lan truyền sang đĩa của cluster.", "whenToUse": "Dùng khi cần mã hoá Hive metastore được quản lý bằng CMEK."}
+  },
+  "coreKnowledgeVi": [
+    "CMEK cho Dataproc được đặt **khi tạo cluster** (flag `--gce-pd-kms-key` cho persistent disk; có thêm tuỳ chọn khoá cho job/cluster data).",
+    "Dữ liệu trong Cloud Storage được mã hoá theo cấu hình CMEK của **bucket**, độc lập với cluster.",
+    "Service agent của Compute Engine/Dataproc cần `roles/cloudkms.cryptoKeyEncrypterDecrypter` trên khoá.",
+    "Dùng Org Policy `constraints/gcp.restrictNonCmekServices` để bắt buộc CMEK."
+  ],
+  "confusingServicesVi": [
+    {"services": "Dataproc CMEK vs Dataproc Metastore CMEK", "differenceVi": "Một mã hoá đĩa của cluster; một mã hoá dịch vụ metastore được quản lý."}
+  ],
+  "examTipVi": {
+    "recognize": "Hỏi CMEK cho dịch vụ xử lý dữ liệu nhiều lớp lưu trữ.",
+    "eliminationKeywords": ["Secure Multi-Tenancy → về danh tính", "Metastore CMEK → chỉ metastore"],
+    "traps": ["Quên rằng dữ liệu gs:// cần CMEK riêng ở bucket."]
+  },
+  "flowDiagram": {
+    "title": "CMEK cho cluster Dataproc",
+    "nodes": [
+      {"id": "n1", "label": "Kỹ sư tạo cluster", "kind": "actor"},
+      {"id": "n2", "label": "Khoá Cloud KMS", "kind": "control"},
+      {"id": "n3", "label": "Đĩa mọi node (HDFS)", "kind": "resource"},
+      {"id": "n4", "label": "Bucket GCS có CMEK riêng", "kind": "resource"},
+      {"id": "n5", "label": "Toàn bộ dữ liệu dùng CMEK", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "Chỉ định khoá"},
+      {"from": "n2", "to": "n3", "label": "Mã hoá"},
+      {"from": "n2", "to": "n4", "label": "Mã hoá"},
+      {"from": "n3", "to": "n5"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Customer-managed encryption keys for Dataproc", "url": "https://cloud.google.com/dataproc/docs/concepts/configuring-clusters/customer-managed-encryption"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "needs-review", "noteVi": "B là đáp án tốt nhất, nhưng chi tiết chưa chính xác: flag thực tế là `--gce-pd-kms-key` (persistent disk), và local SSD trên Compute Engine luôn được mã hoá bằng khoá Google, không hỗ trợ CMEK. Nên đối chiếu tài liệu Dataproc CMEK."}
+}

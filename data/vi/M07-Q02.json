@@ -1,0 +1,61 @@
+{
+  "id": "M07-Q02",
+  "subdomain": "1.1",
+  "topic": "Cloud Identity & Directory Sync",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Identity cho tài khoản nhân viên. Một nhân viên là thành viên của ba Google Group: 'engineers@', 'us-team@' và 'senior-staff@'. Mỗi group có IAM binding khác nhau trên các tài nguyên GCP khác nhau. Nhân viên này đang nghỉ việc. Nhóm IT xoá nhân viên khỏi 'engineers@' nhưng quên xoá khỏi 'us-team@' và 'senior-staff@'. Công cụ gốc nào của GCP lẽ ra đã tự động PHÁT HIỆN việc offboarding chưa hoàn tất này?",
+  "questionAnalysisVi": {
+    "problem": "Tìm công cụ giúp phát hiện người dùng đang nghỉ việc vẫn còn là thành viên của các group có quyền IAM.",
+    "constraints": ["Quyền được cấp qua Google Groups", "Offboarding chưa hoàn tất", "Cần công cụ gốc, phát hiện tự động"],
+    "testedKnowledge": "Quản lý vòng đời người dùng và group membership trong Cloud Identity / Admin console."
+  },
+  "keywords": [
+    {"term": "offboarded", "noteVi": "→ quy trình vòng đời người dùng trong Cloud Identity"},
+    {"term": "Google Groups", "noteVi": "→ quyền IAM kế thừa qua thành viên group"},
+    {"term": "incomplete offboarding", "noteVi": "→ cần xem user còn thuộc group nào"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Audit Logs chỉ cho thấy nhân viên có còn gọi API hay không; nếu họ không hoạt động, membership còn sót sẽ không bị phát hiện.", "whenToUse": "Dùng khi điều tra xem tài khoản đã nghỉ việc có còn bị sử dụng hay không."},
+    "B": {"isCorrect": false, "explanation": "IAM Recommender đề xuất thu hẹp quyền không dùng, nhưng không phân tích việc nhân viên đã nghỉ còn trong group và không gắn với quy trình offboarding.", "whenToUse": "Dùng để rà soát least privilege dựa trên mức sử dụng 90 ngày."},
+    "C": {"isCorrect": true, "explanation": "Theo khoá đáp án, Cloud Identity/Admin console cho thấy các group mà user (bị suspend/xoá) vẫn thuộc về khi offboarding, giúp phát hiện membership còn sót. Thực tế cách chuẩn là suspend hoặc xoá tài khoản Cloud Identity — việc xoá user sẽ tự gỡ khỏi mọi group.", "whenToUse": "Dùng khi xử lý offboarding qua Admin console hoặc Admin SDK để liệt kê và gỡ toàn bộ group membership."},
+    "D": {"isCorrect": false, "explanation": "Access Transparency ghi lại hành động của NHÂN VIÊN GOOGLE trên dữ liệu khách hàng, không phải hoạt động của nhân viên công ty.", "whenToUse": "Dùng khi cần biết khi nào và vì sao nhân sự Google truy cập dữ liệu của bạn."}
+  },
+  "coreKnowledgeVi": [
+    "Cấp quyền IAM qua Google Groups giúp quản lý tập trung nhưng cần offboarding chặt chẽ.",
+    "Suspend hoặc xoá tài khoản Cloud Identity chặn đăng nhập; xoá user sẽ gỡ khỏi các group.",
+    "Đồng bộ từ IdP (GCDS, SCIM) giúp offboarding tự động theo HR/AD.",
+    "Access Transparency là log về hành động của Google, không phải của người dùng."
+  ],
+  "confusingServicesVi": [
+    {"services": "Access Transparency vs Cloud Audit Logs", "differenceVi": "Access Transparency ghi hành động của nhân viên Google; Audit Logs ghi hành động của principal trong tổ chức bạn."}
+  ],
+  "examTipVi": {
+    "recognize": "Offboarding + group membership → đáp án nằm ở Cloud Identity/Admin console.",
+    "eliminationKeywords": ["Access Transparency → hành động của Google", "IAM Recommender → mức sử dụng quyền"],
+    "traps": ["Chọn Audit Logs vì có lọc theo email"]
+  },
+  "flowDiagram": {
+    "title": "Offboarding qua Cloud Identity",
+    "nodes": [
+      {"id": "n1", "label": "IT admin offboard user", "kind": "actor"},
+      {"id": "n2", "label": "Cloud Identity admin console", "kind": "service"},
+      {"id": "n3", "label": "Còn thuộc group nào?", "kind": "decision"},
+      {"id": "n4", "label": "Gỡ khỏi us-team, senior-staff", "kind": "control"},
+      {"id": "n5", "label": "Không còn quyền IAM", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Còn"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Cloud Identity overview", "url": "https://cloud.google.com/identity/docs/overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Không có 'user lifecycle report' chuyên biệt tự động cảnh báo trường hợp này; đáp án C chỉ tương đối đúng. Thực tế cách chuẩn là suspend/xoá tài khoản Cloud Identity (xoá user tự gỡ khỏi mọi group) hoặc tự động hoá qua IdP/SCIM. Trong bốn đáp án, C vẫn là hợp lý nhất."
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "id": "M06-Q07",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội bảo mật của một công ty đang thực hiện rà soát quyền truy cập. Họ muốn tìm mọi IAM binding trong đó một service account được cấp role trên tài nguyên NẰM NGOÀI project gốc của nó (sử dụng service account cross-project). Cách truy vấn nào xác định các grant cross-project của SA ở quy mô toàn tổ chức?",
+  "questionAnalysisVi": {
+    "problem": "Liệt kê toàn tổ chức các binding cấp quyền cho SA trên tài nguyên ngoài project gốc.",
+    "constraints": [
+      "Quy mô organization",
+      "Xác định cross-project"
+    ],
+    "testedKnowledge": "Cloud Asset Inventory search-all-iam-policies."
+  },
+  "keywords": [
+    {
+      "term": "access review",
+      "noteVi": "→ rà soát IAM toàn diện"
+    },
+    {
+      "term": "OUTSIDE its home project",
+      "noteVi": "→ so sánh project trong email SA và resource"
+    },
+    {
+      "term": "organization scale",
+      "noteVi": "→ scope organizations/ORG_ID"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Duyệt thủ công từng project trên Console không khả thi ở quy mô tổ chức và dễ bỏ sót.",
+      "whenToUse": "Chấp nhận được khi chỉ có vài project và cần kiểm tra nhanh một trường hợp cụ thể."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: search-all-iam-policies với scope organization trả về mọi binding; lọc thành viên serviceAccount rồi so project trong email SA với project của resource để tìm grant cross-project.",
+      "whenToUse": "Công cụ chuẩn cho kiểm toán IAM toàn tổ chức; có thể export sang BigQuery để phân tích định kỳ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "IAM Recommender đề xuất gỡ quyền dư thừa dựa trên mức sử dụng, không liệt kê có hệ thống các grant cross-project.",
+      "whenToUse": "Dùng IAM Recommender khi muốn thu hẹp quyền dựa trên dữ liệu sử dụng 90 ngày."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "INFORMATION_SCHEMA của BigQuery chỉ phủ BigQuery, không phủ mọi loại tài nguyên trong tổ chức.",
+      "whenToUse": "Dùng INFORMATION_SCHEMA khi cần phân tích metadata/job/quyền riêng trong BigQuery."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Cloud Asset Inventory** search-all-iam-policies tìm binding trên mọi tài nguyên trong scope.",
+    "Có thể export IAM policy sang BigQuery để truy vấn SQL.",
+    "Email SA có dạng name@PROJECT_ID.iam.gserviceaccount.com — dùng để suy ra project gốc.",
+    "Policy Analyzer trả lời 'ai có quyền gì trên tài nguyên nào'."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Asset Inventory vs IAM Recommender",
+      "differenceVi": "Asset Inventory: kiểm kê/tìm kiếm; Recommender: đề xuất giảm quyền."
+    },
+    {
+      "services": "search-all-iam-policies vs Policy Analyzer",
+      "differenceVi": "Search khớp binding; Analyzer phân giải kế thừa và group."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'tìm tất cả binding ... toàn org' → Cloud Asset Inventory.",
+    "eliminationKeywords": [
+      "manual review → không mở rộng được",
+      "INFORMATION_SCHEMA → chỉ BigQuery"
+    ],
+    "traps": [
+      "Nhầm Recommender là công cụ kiểm kê"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tìm grant SA cross-project",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Đội bảo mật",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Asset Inventory",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Binding của serviceAccount",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Project SA ≠ project tài nguyên?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Danh sách grant cross-project",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "search-all-iam-policies"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Searching IAM policies",
+      "url": "https://cloud.google.com/asset-inventory/docs/searching-iam-policies"
+    },
+    {
+      "title": "Cloud Asset Inventory overview",
+      "url": "https://cloud.google.com/asset-inventory/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

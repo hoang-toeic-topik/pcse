@@ -1,0 +1,143 @@
+{
+  "id": "M06-Q11",
+  "subdomain": "1.4",
+  "topic": "Privileged Access Manager & Policy Intelligence",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty tài chính cần triển khai quản lý truy cập đặc quyền cho môi trường production trên GCP. Yêu cầu: không có quyền đặc quyền thường trực — mọi quyền admin phải just-in-time, được ghi log và cần quản lý phê duyệt, giới hạn vào các role cụ thể (roles/compute.admin, roles/iam.securityAdmin) với thời lượng tối đa 2 giờ. Giải pháp GCP-native nào đáp ứng TẤT CẢ yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Chọn giải pháp native đáp ứng JIT, log, phê duyệt, giới hạn role và thời lượng.",
+    "constraints": [
+      "Không standing access",
+      "Just-in-time + phê duyệt quản lý",
+      "Ghi log",
+      "Tối đa 2 giờ, role cụ thể"
+    ],
+    "testedKnowledge": "Privileged Access Manager (PAM)."
+  },
+  "keywords": [
+    {
+      "term": "no standing privileged access",
+      "noteVi": "→ loại break-glass có sẵn quyền"
+    },
+    {
+      "term": "just-in-time",
+      "noteVi": "→ PAM"
+    },
+    {
+      "term": "manager approval",
+      "noteVi": "→ approval workflow"
+    },
+    {
+      "term": "maximum of 2 hours",
+      "noteVi": "→ max duration entitlement"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Project break-glass với role được gán sẵn chính là standing access, vi phạm yêu cầu cốt lõi; không có phê duyệt hay tự thu hồi.",
+      "whenToUse": "Tài khoản break-glass phù hợp cho truy cập khẩn cấp khi IdP/PAM ngừng hoạt động, được bảo vệ chặt và giám sát."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: PAM entitlement cho roles/compute.admin và roles/iam.securityAdmin với thời lượng tối đa 2 giờ và phê duyệt; quyền chỉ cấp khi được duyệt, tự thu hồi và mọi bước được ghi log.",
+      "whenToUse": "Giải pháp native cho mọi yêu cầu JIT privileged access, đặc biệt trong ngành tài chính/có quy định."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Identity không có add-on như mô tả để nâng tài khoản lên super-admin theo thời gian; super-admin còn vượt xa phạm vi role yêu cầu.",
+      "whenToUse": "Quản lý super admin nên dùng tài khoản riêng, 2SV bằng security key và hạn chế tối đa số lượng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Giải pháp tự xây có thể chạy nhưng không phải GCP-native, khó kiểm toán, dễ lỗi và tốn công bảo trì so với PAM.",
+      "whenToUse": "Chỉ cân nhắc tự xây khi có yêu cầu đặc thù PAM không hỗ trợ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**PAM** loại bỏ standing privilege: quyền chỉ tồn tại trong thời gian grant.",
+    "Entitlement: principal đủ điều kiện, role, phạm vi, max duration, approver.",
+    "Hỗ trợ phê duyệt, lý do (justification) và thông báo.",
+    "Mọi hoạt động PAM ghi vào Cloud Audit Logs."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PAM vs break-glass",
+      "differenceVi": "PAM: không có quyền sẵn; break-glass: quyền khẩn cấp có sẵn."
+    },
+    {
+      "services": "PAM vs giải pháp tự xây",
+      "differenceVi": "PAM native, có audit; tự xây tốn công và rủi ro lỗi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đủ bộ 'JIT + approval + time-bound + audit' → PAM.",
+    "eliminationKeywords": [
+      "pre-assigned → standing access",
+      "custom Cloud Function → không native"
+    ],
+    "traps": [
+      "Chọn break-glass vì có audit log"
+    ]
+  },
+  "flowDiagram": {
+    "title": "JIT privileged access với PAM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Yêu cầu PAM + lý do",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Quản lý phê duyệt?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Grant role tối đa 2 giờ",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Tự thu hồi + audit log",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Duyệt"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Privileged Access Manager overview",
+      "url": "https://cloud.google.com/iam/docs/pam-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

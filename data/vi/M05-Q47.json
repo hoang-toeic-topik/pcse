@@ -1,0 +1,144 @@
+{
+  "id": "M05-Q47",
+  "subdomain": "2.3",
+  "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Ưu tiên tuyến BGP rất quan trọng với các công ty có cả Dedicated Cloud Interconnect và HA VPN cùng kết nối tới một mạng on-premises. Theo mặc định, khi cả hai đều khả dụng, lưu lượng ưu tiên đường nào và tại sao?",
+  "questionAnalysisVi": {
+    "problem": "Xác định hành vi chọn đường mặc định giữa Dedicated Interconnect và HA VPN cùng quảng bá các prefix giống nhau.",
+    "constraints": [
+      "Cả hai kết nối cùng tới một mạng on-premises",
+      "Hỏi về hành vi MẶC ĐỊNH"
+    ],
+    "testedKnowledge": "Cách Cloud Router xử lý route priority (MED / advertised route priority) và ECMP trong kết nối hybrid."
+  },
+  "keywords": [
+    {
+      "term": "Dedicated Cloud Interconnect and HA VPN",
+      "noteVi": "→ hai đường song song"
+    },
+    {
+      "term": "By default",
+      "noteVi": "→ chưa tuỳ chỉnh priority/MED"
+    },
+    {
+      "term": "which path does traffic prefer",
+      "noteVi": "→ câu hỏi về route selection"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "GCP không có cơ chế 'security-first routing' ưu tiên VPN; việc chọn đường dựa trên route priority/MED chứ không dựa trên việc có mã hoá IPsec hay không.",
+      "whenToUse": "VPN chỉ là đường chính khi bạn chủ động cấu hình priority thấp hơn (ưu tiên cao hơn) cho route VPN, hoặc khi không có Interconnect."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đây là đáp án theo nguồn: Interconnect được ưu tiên vì giá trị LOCAL_PREF cao hơn. Tuy nhiên Cloud Router không tự gán LOCAL_PREF 200/100 theo loại kết nối; route priority mặc định (MED) như nhau nên thực tế có thể ECMP. Xem ghi chú answerCheck.",
+      "whenToUse": "Trong thực tế, để Interconnect là đường chính và VPN là dự phòng, hãy đặt advertised route priority (MED) cao hơn cho phiên BGP của VPN và cấu hình tương ứng phía on-premises."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "BGP không chọn đường theo thời điểm thiết lập kết nối mới nhất trong mô hình của Cloud Router; tiêu chí là priority/độ dài prefix, nên đáp án sai.",
+      "whenToUse": "Không có tình huống thực tế trên GCP mà 'kết nối mới hơn' tự động thắng; nếu muốn chuyển đường, phải đổi priority hoặc prefix."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Theo khoá đáp án đây là sai, nhưng thực tế khi route dynamic cùng prefix, cùng priority và cùng region, VPC có thể dùng ECMP qua cả Interconnect và VPN. Google khuyến nghị chủ động chỉnh MED để tránh điều này.",
+      "whenToUse": "ECMP là hành vi mong muốn khi có nhiều tunnel HA VPN hoặc nhiều VLAN attachment cùng loại để tăng băng thông và khả dụng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Router dùng **MED / advertised route priority** để quyết định route; giá trị nhỏ hơn được ưu tiên.",
+    "Route cùng prefix, cùng priority → có thể **ECMP**.",
+    "Thiết kế chuẩn: Interconnect làm đường chính, HA VPN dự phòng bằng cách đặt priority VPN cao hơn (ví dụ 1000 so với 100).",
+    "Prefix dài hơn (cụ thể hơn) luôn thắng trước khi xét priority."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "MED vs LOCAL_PREF",
+      "differenceVi": "MED ảnh hưởng chiều vào từ hàng xóm; GCP dùng MED làm route priority; LOCAL_PREF là thuộc tính nội bộ AS on-premises."
+    },
+    {
+      "services": "Interconnect vs HA VPN",
+      "differenceVi": "Interconnect: kết nối riêng, băng thông cao, không mã hoá mặc định; HA VPN: IPsec qua Internet, SLA 99.99%."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về Interconnect + VPN cùng lúc → nghĩ tới route priority/MED và ECMP.",
+    "eliminationKeywords": [
+      "security-first routing → loại",
+      "most recently established → loại"
+    ],
+    "traps": [
+      "Tin rằng GCP tự gán LOCAL_PREF theo loại kết nối",
+      "Quên chỉnh MED khiến lưu lượng chia ECMP qua VPN"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chọn đường giữa Interconnect và HA VPN",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Mạng on-premises",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Router (BGP)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Priority/MED bằng nhau?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "ECMP qua cả hai",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Đường priority tốt hơn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "quảng bá prefix"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Router overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/router/concepts/overview"
+    },
+    {
+      "title": "Cloud Interconnect overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": false,
+    "verificationStatus": "needs-review",
+    "noteVi": "Cloud Router không gán LOCAL_PREF 200/100 theo loại kết nối như đáp án B mô tả. Route học được có priority dựa trên MED; nếu priority bằng nhau và cùng region thì VPC dùng ECMP qua cả Interconnect và HA VPN (gần với D). Muốn Interconnect là đường chính phải chủ động đặt MED/advertised route priority cao hơn cho VPN."
+  }
+}

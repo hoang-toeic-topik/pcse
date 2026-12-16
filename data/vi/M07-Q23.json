@@ -1,0 +1,144 @@
+{
+  "id": "M07-Q23",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Load Balancing với URL map để định tuyến traffic giữa hai backend service: '/api/*' tới backend API và '/*' tới web frontend. Đội bảo mật phát hiện kẻ tấn công có thể truy cập các endpoint admin nội bộ của backend bằng cách gửi request tới '/api/admin/internal' với path traversal được chế tạo đặc biệt như '/api/../api/admin/internal'. Tính năng nào của Cloud Armor hoặc LB xử lý việc chuẩn hoá đường dẫn trước khi định tuyến?",
+  "questionAnalysisVi": {
+    "problem": "Kẻ tấn công dùng path traversal để vượt qua luật định tuyến/WAF; cần đường dẫn được chuẩn hoá trước khi so khớp URL map.",
+    "constraints": [
+      "Xử lý chuẩn hoá path TRƯỚC khi định tuyến",
+      "Ngăn truy cập endpoint admin qua path traversal"
+    ],
+    "testedKnowledge": "Hành vi chuẩn hoá URL của Application Load Balancer và quan hệ với URL map và Cloud Armor."
+  },
+  "keywords": [
+    {
+      "term": "path normalization before routing",
+      "noteVi": "→ tìm tính năng chuẩn hoá path ở LB"
+    },
+    {
+      "term": "path traversal",
+      "noteVi": "→ chuỗi '..' trong URL"
+    },
+    {
+      "term": "URL map",
+      "noteVi": "→ định tuyến dựa trên path"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai theo đáp án: regex chặn '/../' chỉ là vá triệu chứng, dễ bị vượt qua bằng mã hoá (%2e%2e) và không giải quyết việc so khớp URL map trên path chưa chuẩn hoá.",
+      "whenToUse": "Dùng custom rule khi cần chặn nhanh một mẫu tấn công cụ thể trong lúc chờ giải pháp gốc."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng theo đáp án: Application Load Balancer chuẩn hoá path (giải '..', '.', dấu '/' trùng, percent-encoding) thành dạng canonical trước khi so khớp URL map và đánh giá WAF, nên '/api/../api/admin/internal' được xử lý như '/api/admin/internal' và luật áp đúng.",
+      "whenToUse": "Khi rủi ro đến từ sự khác biệt cách diễn giải path giữa LB, WAF và backend – xử lý ở tầng chuẩn hoá là gốc rễ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: giới hạn timeout/độ dài path không liên quan tới path traversal; payload ngắn vẫn khai thác được.",
+      "whenToUse": "Timeout backend dùng để giảm tác động slow request, không phải kiểm soát nội dung URL."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai theo đáp án: rule LFI preconfigured phát hiện mẫu path traversal và hữu ích như lớp phòng thủ, nhưng không chuẩn hoá path trước khi định tuyến như đề hỏi.",
+      "whenToUse": "Bật rule `lfi-v33-stable` khi muốn WAF chặn các mẫu Local File Inclusion/path traversal tới ứng dụng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "URL map so khớp path để chọn backend service.",
+    "Path chưa chuẩn hoá có thể gây sai lệch giữa luật định tuyến/WAF và cách backend diễn giải.",
+    "Cloud Armor có preconfigured WAF rules (OWASP CRS) như lfi, rfi, sqli, xss.",
+    "Phòng thủ nhiều lớp: chuẩn hoá ở LB, WAF, và kiểm soát truy cập tại chính endpoint admin (không dựa vào path)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "URL normalization vs WAF rule",
+      "differenceVi": "Chuẩn hoá thay đổi cách so khớp mọi luật; WAF rule chỉ phát hiện mẫu cụ thể."
+    },
+    {
+      "services": "URL map vs Cloud Armor",
+      "differenceVi": "URL map định tuyến; Cloud Armor cho phép/chặn request."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi nhấn mạnh 'normalization before routing' → chọn tính năng chuẩn hoá path của LB.",
+    "eliminationKeywords": [
+      "timeout/độ dài path → loại",
+      "regex '/../' → loại vì dễ bypass"
+    ],
+    "traps": [
+      "Chọn rule LFI vì nghe giống path traversal, dù đề hỏi chuẩn hoá trước định tuyến",
+      "Tin rằng chặn regex là đủ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chuẩn hoá path trước URL map",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kẻ tấn công",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Application LB",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Chuẩn hoá path",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "URL map + Cloud Armor",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Backend API",
+        "kind": "resource"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "/api/../api/admin"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "path canonical"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "nếu được phép"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "URL maps overview",
+      "url": "https://cloud.google.com/load-balancing/docs/url-map-concepts"
+    },
+    {
+      "title": "Cloud Armor preconfigured WAF rules",
+      "url": "https://cloud.google.com/armor/docs/waf-rules"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Không có tuỳ chọn 'enable full normalization' rõ ràng như đáp án B mô tả; LB tự chuẩn hoá một phần. Trong thực tế D (rule lfi của Cloud Armor) cùng với kiểm soát truy cập trên endpoint admin là biện pháp khả thi. Vẫn giữ B theo đáp án nguồn."
+  }
+}

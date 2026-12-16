@@ -1,0 +1,63 @@
+{
+  "id": "M06-Q43",
+  "subdomain": "4.2",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn dùng Chronicle SIEM để phát hiện một kỹ thuật tấn công cụ thể: một IAM principal tạo một service account (SA) mới, gán thêm role cho SA đó, rồi dùng chính SA đó để truy cập dữ liệu — tất cả trong vòng 30 phút. Chuỗi nhiều bước này là một mẫu leo thang đặc quyền phổ biến. Khả năng nào của Chronicle mô hình hoá được phát hiện này?",
+  "questionAnalysisVi": {
+    "problem": "Cần phát hiện một chuỗi gồm nhiều sự kiện audit log liên quan nhau (tạo SA, gán role, dùng SA) do cùng một actor thực hiện trong cửa sổ thời gian 30 phút.",
+    "constraints": ["Phải dùng Chronicle SIEM (nay là Google Security Operations)", "Tương quan NHIỀU sự kiện, cùng actor", "Trong cửa sổ thời gian 30 phút"],
+    "testedKnowledge": "Ngôn ngữ luật YARA-L 2.0 của Chronicle cho phát hiện đa sự kiện (multi-event correlation) theo cửa sổ thời gian."
+  },
+  "keywords": [
+    {"term": "Chronicle SIEM", "noteVi": "→ đáp án phải là tính năng của Chronicle, không phải Cloud Monitoring hay Cloud Functions"},
+    {"term": "within 30 minutes", "noteVi": "→ cần cửa sổ thời gian (match over 30m) của YARA-L"},
+    {"term": "multi-step sequence", "noteVi": "→ tương quan nhiều sự kiện, loại các bộ lọc đơn lẻ"},
+    {"term": "privilege escalation", "noteVi": "→ mẫu tấn công tuỳ biến, cần tự viết luật"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Cloud Monitoring alert dựa trên log-based metric hoặc log filter chỉ khớp từng log entry riêng lẻ; nó không thể nối các sự kiện theo cùng actor và theo thứ tự trong 30 phút. Ngoài ra đề yêu cầu khả năng của Chronicle, không phải Cloud Monitoring.", "whenToUse": "Phù hợp khi chỉ cần cảnh báo một sự kiện đơn lẻ, ví dụ mỗi lần có lệnh setIamPolicy ở cấp org, và không có SIEM."},
+    "B": {"isCorrect": true, "explanation": "YARA-L 2.0 cho phép khai báo nhiều biến sự kiện ($e1 tạo SA, $e2 setIamPolicy, $e3 truy cập dữ liệu bằng SA mới), ràng buộc chúng bằng cùng principal email và dùng `match ... over 30m`. Đây đúng là cơ chế tương quan đa sự kiện theo thời gian mà đề yêu cầu.", "whenToUse": "Dùng khi cần phát hiện chuỗi hành vi tấn công tuỳ biến trải qua nhiều log trong một khoảng thời gian, trên nền tảng Google SecOps/Chronicle."},
+    "C": {"isCorrect": false, "explanation": "Event Threat Detection có một số detector về IAM anomalous grant, nhưng không có detector đảm bảo khớp 'chính xác' chuỗi ba bước này trong 30 phút, và đó cũng là tính năng của SCC chứ không phải Chronicle.", "whenToUse": "Phù hợp khi muốn có phát hiện dựng sẵn, không cần viết luật, cho các bất thường IAM phổ biến (ví dụ cấp quyền cho tài khoản ngoài tổ chức)."},
+    "D": {"isCorrect": false, "explanation": "Tự xây Cloud Function có trạng thái để theo dõi chuỗi sự kiện là giải pháp thủ công, khó bảo trì, dễ sót và không phải khả năng của Chronicle như đề hỏi.", "whenToUse": "Chỉ hợp lý khi không có SIEM và cần tự động phản ứng (auto-remediation) đơn giản với từng thay đổi IAM."}
+  },
+  "coreKnowledgeVi": [
+    "Chronicle SIEM nay được đổi tên thành **Google Security Operations (Google SecOps)**.",
+    "Luật YARA-L 2.0 gồm các phần `events`, `match` (gom nhóm theo biến và cửa sổ thời gian), `condition`.",
+    "Multi-event rule nối các sự kiện qua biến chung, ví dụ `$e1.principal.user.email_addresses = $user`.",
+    "Cloud Audit Logs được ingest vào SecOps và chuẩn hoá theo UDM để viết luật."
+  ],
+  "confusingServicesVi": [
+    {"services": "Google SecOps (YARA-L) vs SCC Event Threat Detection", "differenceVi": "SecOps cho phép tự viết luật tương quan tuỳ biến trên nhiều nguồn log; ETD là detector dựng sẵn của Google, không tuỳ biến logic chuỗi sự kiện."},
+    {"services": "SIEM rule vs Cloud Monitoring alert", "differenceVi": "Monitoring alert khớp từng log/metric; SIEM rule tương quan nhiều sự kiện theo thực thể và thời gian."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi nhắc tới chuỗi nhiều sự kiện, cùng actor, trong cửa sổ thời gian và Chronicle → đáp án là YARA-L multi-event rule.",
+    "eliminationKeywords": ["Cloud Monitoring alert → không tương quan đa sự kiện", "stateful Cloud Function → giải pháp tự chế", "automatically detects this exact pattern → nói quá"],
+    "traps": ["Tin rằng ETD có detector khớp đúng mọi chuỗi tuỳ biến", "Quên rằng Chronicle đã đổi tên thành Google SecOps"]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện leo thang đặc quyền bằng YARA-L",
+    "nodes": [
+      {"id": "n1", "label": "Attacker principal", "kind": "threat"},
+      {"id": "n2", "label": "Cloud Audit Logs (3 sự kiện)", "kind": "resource"},
+      {"id": "n3", "label": "Google SecOps ingest (UDM)", "kind": "service"},
+      {"id": "n4", "label": "YARA-L rule: match over 30m", "kind": "control"},
+      {"id": "n5", "label": "Detection / alert", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "create SA, setIamPolicy, đọc dữ liệu"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "cùng actor"}
+    ]
+  },
+  "references": [
+    {"title": "Overview of the YARA-L 2.0 language", "url": "https://cloud.google.com/chronicle/docs/detection/yara-l-2-0-overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B vẫn đúng về mặt kỹ thuật, nhưng tên sản phẩm Chronicle SIEM đã được đổi thành Google Security Operations (Google SecOps); YARA-L 2.0 vẫn là ngôn ngữ luật hiện hành."
+  }
+}

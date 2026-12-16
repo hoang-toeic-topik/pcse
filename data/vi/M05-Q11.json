@@ -1,0 +1,58 @@
+{
+  "id": "M05-Q11",
+  "subdomain": "3.1",
+  "topic": "BigQuery security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai kiểm soát truy cập chi tiết cho BigQuery, trong đó các cột khác nhau trong cùng một bảng có mức truy cập khác nhau. Một số cột (name, email) chỉ HR được đọc, trong khi các cột khác (department, job_level) mọi nhân viên đều đọc được. Tính năng BigQuery nào thực hiện điều này?",
+  "questionAnalysisVi": {
+    "problem": "Giới hạn quyền đọc theo từng cột trong cùng một bảng BigQuery.",
+    "constraints": ["Cùng một bảng", "Cột PII chỉ HR đọc được", "Cột còn lại mọi nhân viên đọc được"],
+    "testedKnowledge": "Column-level security với policy tag và role Fine-Grained Reader."
+  },
+  "keywords": [
+    {"term": "different columns in the same table", "noteVi": "→ column-level security"},
+    {"term": "only be readable by HR", "noteVi": "→ chỉ HR có Fine-Grained Reader trên policy tag"},
+    {"term": "fine-grained access control", "noteVi": "→ policy tags"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Tách thành hai bảng vi phạm yêu cầu kiểm soát trong cùng một bảng, tạo dữ liệu trùng lặp phải đồng bộ và tăng rủi ro không nhất quán.", "whenToUse": "Có thể phù hợp khi muốn tách hẳn dữ liệu PII sang dataset/project riêng với vòng đời và chính sách khác hoàn toàn."},
+    "B": {"isCorrect": true, "explanation": "Column-level security gắn policy tag 'PII' cho cột name, email; chỉ HR được cấp roles/datacatalog.categoryFineGrainedReader trên tag đó. Người dùng khác vẫn truy vấn được các cột còn lại của cùng bảng. Lưu ý: không có quyền thì truy vấn chọn cột bị hạn chế sẽ báo lỗi; trả về NULL/giá trị che là hành vi của dynamic data masking.", "whenToUse": "Khi cần phân quyền theo cột trên cùng bảng, quản lý tập trung theo taxonomy phân loại dữ liệu (PII, Confidential)."},
+    "C": {"isCorrect": false, "explanation": "Row-level security lọc HÀNG theo điều kiện (ví dụ region), không ẩn được CỘT. Không đáp ứng yêu cầu giới hạn cột name, email.", "whenToUse": "Khi mỗi nhóm chỉ được thấy một tập hàng, ví dụ nhân viên chi nhánh chỉ thấy dữ liệu khu vực của mình."},
+    "D": {"isCorrect": false, "explanation": "Authorized view làm được về mặt kỹ thuật nhưng tạo nhiều đối tượng phải bảo trì và người dùng truy vấn view thay vì bảng gốc; đề hỏi tính năng kiểm soát theo cột trong chính bảng, đó là policy tag.", "whenToUse": "Phù hợp khi cần chia sẻ một tập con dữ liệu đã biến đổi hoặc tổng hợp sang dataset khác mà không cấp quyền bảng gốc."}
+  },
+  "coreKnowledgeVi": [
+    "**Column-level security** dùng taxonomy và **policy tag** (quản lý trong BigQuery/Dataplex, trước đây là Data Catalog).",
+    "Quyền đọc cột có tag: `roles/datacatalog.categoryFineGrainedReader`.",
+    "Cần bật enforce access control trên taxonomy để có hiệu lực.",
+    "**Dynamic data masking** trả về giá trị che (NULL, hash) thay vì lỗi; **row-level security** lọc hàng."
+  ],
+  "confusingServicesVi": [
+    {"services": "Column-level security vs Row-level security", "differenceVi": "Column-level giới hạn CỘT bằng policy tag; row-level giới hạn HÀNG bằng row access policy."},
+    {"services": "Column-level security vs Dynamic data masking", "differenceVi": "CLS chặn truy cập (lỗi khi chọn cột); data masking cho phép truy vấn nhưng trả về giá trị đã che."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói các cột khác nhau trong cùng bảng có quyền khác nhau → policy tags.",
+    "eliminationKeywords": ["row access policies → cho hàng, loại", "two separate tables → trùng lặp, loại"],
+    "traps": ["Nhầm row-level với column-level", "Chọn authorized view vì nó cũng 'giấu' được cột"]
+  },
+  "flowDiagram": {
+    "title": "Truy vấn cột có policy tag",
+    "nodes": [
+      {"id": "n1", "label": "Nhân viên truy vấn bảng", "kind": "actor"},
+      {"id": "n2", "label": "Policy tag PII trên name, email", "kind": "control"},
+      {"id": "n3", "label": "Có Fine-Grained Reader?", "kind": "decision"},
+      {"id": "n4", "label": "Đọc được cột PII", "kind": "result"},
+      {"id": "n5", "label": "Chỉ đọc cột không gắn tag", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có (HR)"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Introduction to column-level access control", "url": "https://cloud.google.com/bigquery/docs/column-level-security-intro"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": "Đáp án đúng; chi tiết 'thấy NULL' trong đáp án B không chính xác hoàn toàn: CLS thuần sẽ báo lỗi truy cập, NULL/che giá trị là hành vi của dynamic data masking."}
+}

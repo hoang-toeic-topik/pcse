@@ -1,0 +1,60 @@
+{
+  "id": "M05-Q09",
+  "subdomain": "1.4",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chịu sự quản lý cần triển khai non-repudiation (chống chối bỏ) cho mọi thay đổi IAM đặc quyền — cụ thể, mỗi khi roles/owner hoặc roles/security.admin được cấp cho bất kỳ principal nào, phải có bằng chứng mật mã rằng một con người cụ thể đã phê duyệt thay đổi (không chỉ là một service account). Biện pháp kỹ thuật nào cung cấp non-repudiation bằng mật mã?",
+  "questionAnalysisVi": {
+    "problem": "Cần bằng chứng mật mã gắn một con người cụ thể với việc phê duyệt cấp role đặc quyền, kể cả khi thay đổi do pipeline (SA) thực thi.",
+    "constraints": ["Bằng chứng phải là mật mã, không chỉ là ghi nhận danh tính", "Phải chứng minh con người phê duyệt, không phải SA"],
+    "testedKnowledge": "Khác biệt giữa attribution (audit log) và non-repudiation (chữ ký số + lưu trữ bất biến)."
+  },
+  "keywords": [
+    {"term": "non-repudiation", "noteVi": "→ người ký không thể chối bỏ → chữ ký số"},
+    {"term": "cryptographic proof", "noteVi": "→ loại audit log, shell history, 2SV"},
+    {"term": "not just a service account", "noteVi": "→ audit log chỉ ghi SA của pipeline"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Shell history nằm trên máy cục bộ, dễ bị sửa hoặc xoá và không có chữ ký mật mã nào. Hoàn toàn không cung cấp non-repudiation.", "whenToUse": "Shell history chỉ hữu ích cho người dùng tự tra lại lệnh đã chạy, không có giá trị kiểm toán."},
+    "B": {"isCorrect": true, "explanation": "Chữ ký GPG bằng khóa riêng của người phê duyệt gắn việc phê duyệt với đúng cá nhân đó; lưu bản ký trong bucket bị khoá retention (WORM) đảm bảo không thể sửa xoá; pipeline xác minh chữ ký trước khi apply nên thay đổi do SA thực thi vẫn truy ngược được tới người ký.", "whenToUse": "Khi quy định yêu cầu chống chối bỏ thực sự cho phê duyệt đặc quyền; trong thực tế có thể dùng signed commit, khóa ký trong Cloud KMS và Bucket Lock."},
+    "C": {"isCorrect": false, "explanation": "Cloud Audit Logs cung cấp attribution: ghi principal đã gọi API. Khi thay đổi đi qua pipeline, log chỉ cho thấy service account, không chứng minh bằng mật mã con người nào đã phê duyệt.", "whenToUse": "Phù hợp cho yêu cầu truy vết 'ai đã làm gì, khi nào' thông thường; nên kết hợp với lưu log vào bucket khoá để bảo toàn."},
+    "D": {"isCorrect": false, "explanation": "2SV tăng độ tin cậy cho việc đăng nhập nhưng không tạo bằng chứng gắn với từng hành động phê duyệt cụ thể và không giải quyết trường hợp thay đổi do SA thực hiện.", "whenToUse": "Luôn nên bật 2SV (tốt nhất là security key) cho tài khoản quản trị để chống chiếm đoạt tài khoản."}
+  },
+  "coreKnowledgeVi": [
+    "**Non-repudiation** đòi hỏi chữ ký số bằng khóa riêng chỉ cá nhân nắm giữ, cộng với lưu trữ bất biến.",
+    "**Audit Logs** cung cấp attribution, không phải non-repudiation mật mã.",
+    "**Bucket Lock** (retention policy bị khoá) tạo lưu trữ WORM chống sửa xoá.",
+    "Pipeline nên xác minh chữ ký trước khi thực thi thay đổi đặc quyền."
+  ],
+  "confusingServicesVi": [
+    {"services": "Attribution vs Non-repudiation", "differenceVi": "Attribution ghi nhận ai thực hiện; non-repudiation chứng minh bằng mật mã để người đó không thể chối bỏ."}
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'non-repudiation' hoặc 'cryptographic proof' → tìm đáp án có chữ ký số + lưu trữ bất biến.",
+    "eliminationKeywords": ["shell history → loại", "audit logs → chỉ attribution", "2-Step Verification → chỉ xác thực đăng nhập"],
+    "traps": ["Chọn Audit Logs vì nghĩ ghi danh tính là đủ"]
+  },
+  "flowDiagram": {
+    "title": "Phê duyệt có chữ ký số",
+    "nodes": [
+      {"id": "n1", "label": "Yêu cầu cấp roles/owner", "kind": "actor"},
+      {"id": "n2", "label": "Người duyệt ký GPG", "kind": "control"},
+      {"id": "n3", "label": "Bucket bị khoá (WORM)", "kind": "resource"},
+      {"id": "n4", "label": "Chữ ký hợp lệ?", "kind": "decision"},
+      {"id": "n5", "label": "Terraform apply", "kind": "result"},
+      {"id": "n6", "label": "Từ chối thay đổi", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "lưu bản ký"},
+      {"from": "n3", "to": "n4", "label": "pipeline xác minh"},
+      {"from": "n4", "to": "n5", "label": "Có"},
+      {"from": "n4", "to": "n6", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Bucket Lock", "url": "https://cloud.google.com/storage/docs/bucket-lock"},
+    {"title": "Cloud Audit Logs overview", "url": "https://cloud.google.com/logging/docs/audit"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

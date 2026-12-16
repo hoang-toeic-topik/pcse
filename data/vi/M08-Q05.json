@@ -1,0 +1,152 @@
+{
+  "id": "M08-Q05",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một VM GCE ở us-central1 cần gọi Cloud SQL Admin API để liệt kê các instance trong một project ở europe-west4. VM dùng service account được gắn vào. Lời gọi trả về 403 PERMISSION_DENIED. SA đã có roles/cloudsql.viewer ở cấp project europe-west4. Nguyên nhân khả dĩ nhất là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần chẩn đoán lỗi 403 khi IAM role có vẻ đã đúng.",
+    "constraints": [
+      "SA đã có roles/cloudsql.viewer trên project đích",
+      "Lời gọi cross-project và cross-region"
+    ],
+    "testedKnowledge": "Phân biệt lỗi IAM với lỗi API chưa được bật (SERVICE_DISABLED), và tính chất global của IAM/service account."
+  },
+  "keywords": [
+    {
+      "term": "403 PERMISSION_DENIED",
+      "noteVi": "→ có thể do IAM hoặc API chưa bật"
+    },
+    {
+      "term": "roles/cloudsql.viewer",
+      "noteVi": "→ quyền IAM đã đủ"
+    },
+    {
+      "term": "europe-west4 project",
+      "noteVi": "→ project đích của lời gọi"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "API của Google Cloud là global endpoint; không có giới hạn lời gọi Admin API phải xuất phát từ cùng region.",
+      "whenToUse": "Giới hạn vị trí chỉ xảy ra nếu tổ chức tự cấu hình VPC-SC/access level hoặc dùng endpoint khu vực đặc biệt."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "IAM đã đúng nên nguyên nhân phổ biến nhất là sqladmin.googleapis.com chưa được bật; lời gọi đến API bị tắt trả 403 (reason SERVICE_DISABLED) trông giống lỗi IAM. Bật API sẽ khắc phục.",
+      "whenToUse": "Khi gặp 403 dù role đúng, kiểm tra trường reason trong thông báo lỗi: SERVICE_DISABLED nghĩa là cần bật API trong project được dùng làm consumer/quota project."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Service account là tài nguyên global, không bị khóa theo region và có thể được cấp quyền trên project khác.",
+      "whenToUse": "Không có tình huống nào SA bị khóa region; chỉ có thể bị giới hạn cross-project bằng Org Policy như iam.disableCrossProjectServiceAccountUsage (áp dụng cho việc gắn SA, không phải lời gọi API)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Quyền phải được cấp trên tài nguyên được truy cập (project europe-west4), không cần thêm role trong project chủ của VM.",
+      "whenToUse": "Cần role trong project chủ khi muốn liệt kê instance Cloud SQL của chính project đó."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM và service account là global, không theo region.",
+    "API phải được bật trong project consumer; nếu không trả 403 SERVICE_DISABLED.",
+    "Đọc kỹ reason trong lỗi để phân biệt IAM_PERMISSION_DENIED và SERVICE_DISABLED.",
+    "Với lời gọi cross-project, consumer project mặc định thường là project chứa SA/credential, có thể đổi bằng quota project."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PERMISSION_DENIED do IAM vs SERVICE_DISABLED",
+      "differenceVi": "IAM thiếu quyền trên tài nguyên; SERVICE_DISABLED là API chưa bật trong consumer project."
+    },
+    {
+      "services": "Region vs global resource",
+      "differenceVi": "VM có region; IAM, SA và API endpoint là global."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "403 nhưng role đã đúng → nghĩ đến API chưa bật hoặc VPC-SC.",
+    "eliminationKeywords": [
+      "region-locked → sai",
+      "same region only → sai"
+    ],
+    "traps": [
+      "Tin rằng SA hoặc API bị khóa theo region",
+      "Bỏ qua thông tin reason trong lỗi"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chẩn đoán 403 cross-project",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM + attached SA",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "sqladmin.googleapis.com",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "API đã bật?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Kiểm tra IAM cloudsql.viewer",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Liệt kê instance thành công",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "403 SERVICE_DISABLED",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "label": "Không"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Enabling an API",
+      "url": "https://cloud.google.com/apis/docs/getting-started"
+    },
+    {
+      "title": "Troubleshoot IAM permissions",
+      "url": "https://cloud.google.com/iam/docs/troubleshooting-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B vẫn là đáp án hợp lý nhất, nhưng cần lưu ý: với lời gọi bằng credential của service account, API thường phải được bật trong consumer/quota project (thường là project chứa SA, tức project us-central1), không nhất thiết trong project europe-west4 như đáp án mô tả. Ý chính (API chưa bật gây 403) vẫn đúng."
+  }
+}

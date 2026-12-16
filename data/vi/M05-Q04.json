@@ -1,0 +1,58 @@
+{
+  "id": "M05-Q04",
+  "subdomain": "1.4",
+  "topic": "IAM Conditions & Deny policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Môi trường GCP của một công ty được quản lý bằng Terraform và có một pipeline CI/CD. Đội platform muốn đảm bảo rằng mọi thay đổi IAM trong tổ chức chỉ có thể được thực hiện qua pipeline CI/CD dùng Terraform — không ai được phép thay đổi IAM trực tiếp qua Console hoặc gcloud CLI. Hai biện pháp kiểm soát nào kết hợp với nhau để thực thi chính sách này?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn con người sửa IAM trực tiếp, chỉ cho phép service account của pipeline Terraform thay đổi IAM.",
+    "constraints": ["Áp dụng cho toàn tổ chức", "Phải NGĂN CHẶN (enforce), không chỉ phát hiện", "Chọn đúng HAI biện pháp"],
+    "testedKnowledge": "IAM Deny policies (được đánh giá trước allow policy, có exception principals) kết hợp nguyên tắc least privilege."
+  },
+  "keywords": [
+    {"term": "can only be made via the CI/CD pipeline", "noteVi": "→ chỉ SA của pipeline có quyền setIamPolicy"},
+    {"term": "no human should be able to make IAM changes", "noteVi": "→ cần kiểm soát ngăn chặn, loại đáp án chỉ cảnh báo"},
+    {"term": "Which TWO controls", "noteVi": "→ một lớp deny + một lớp gỡ quyền allow"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "IAM Deny policy ở cấp organization chặn các quyền setIamPolicy trên project, folder, organization cho mọi người dùng, với exception là SA của pipeline. Deny được đánh giá trước allow nên dù ai đó có roles/owner vẫn bị chặn — đây là lớp guardrail không thể vượt qua bằng việc tự cấp quyền.", "whenToUse": "Khi cần guardrail tập trung, áp dụng cho toàn bộ cây tài nguyên, chặn một nhóm quyền nhạy cảm bất kể các role được cấp ở dưới."},
+    "B": {"isCorrect": true, "explanation": "Thu hồi quyền ghi IAM trực tiếp của con người và chỉ để SA của Terraform giữ quyền là triển khai least privilege ở tầng allow policy. Kết hợp với Deny policy tạo phòng thủ nhiều lớp: không có quyền allow, và nếu lỡ được cấp lại thì vẫn bị deny.", "whenToUse": "Luôn áp dụng trong mô hình GitOps: con người chỉ có quyền xem, mọi thay đổi đi qua pull request và pipeline."},
+    "C": {"isCorrect": false, "explanation": "Audit Logs và cảnh báo chỉ là kiểm soát phát hiện (detective), thay đổi vẫn xảy ra và chỉ được sửa lại sau đó. Đề yêu cầu không ai CÓ THỂ thay đổi IAM trực tiếp, tức cần kiểm soát ngăn chặn.", "whenToUse": "Nên dùng bổ sung để giám sát và phát hiện các thay đổi bất thường (ví dụ của break-glass account), nhưng không thay thế được kiểm soát ngăn chặn."},
+    "D": {"isCorrect": false, "explanation": "Ràng buộc iam.restrictCrossProjectServiceAccountLiveness không phải là ràng buộc dùng để kiểm soát ai được sửa IAM; hơn nữa ý tưởng chặn service account sửa IAM đi ngược yêu cầu vì chính SA của pipeline là bên duy nhất được phép.", "whenToUse": "Org Policy phù hợp khi cần giới hạn CẤU HÌNH tài nguyên, ví dụ iam.disableCrossProjectServiceAccountUsage để kiểm soát việc gắn SA sang project khác."}
+  },
+  "coreKnowledgeVi": [
+    "**IAM Deny policy** được đánh giá trước allow policy; có `deniedPrincipals`, `exceptionPrincipals` và có thể gắn ở org, folder, project.",
+    "Kết hợp deny guardrail + gỡ quyền allow = defense in depth cho mô hình GitOps.",
+    "Audit Logs/alert là kiểm soát phát hiện, không phải ngăn chặn.",
+    "Nên giữ một tài khoản break-glass được loại trừ và giám sát chặt chẽ."
+  ],
+  "confusingServicesVi": [
+    {"services": "IAM Deny policy vs Org Policy", "differenceVi": "Deny policy chặn PRINCIPAL thực hiện quyền cụ thể; Org Policy giới hạn CẤU HÌNH tài nguyên bất kể ai thực hiện."},
+    {"services": "Preventive vs Detective controls", "differenceVi": "Deny policy/gỡ quyền ngăn hành động xảy ra; Audit Logs + alert chỉ phát hiện sau khi đã xảy ra."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu 'chỉ X được làm Y, không ai khác' ở phạm vi tổ chức → Deny policy có exception + least privilege.",
+    "eliminationKeywords": ["alert / manually revert → loại vì chỉ phát hiện", "tên org policy lạ → kiểm tra có tồn tại và đúng mục đích không"],
+    "traps": ["Chọn Audit Logs vì nghe 'an toàn'", "Bị đánh lừa bởi tên constraint nghe hợp lý nhưng không liên quan"]
+  },
+  "flowDiagram": {
+    "title": "Chỉ pipeline được sửa IAM",
+    "nodes": [
+      {"id": "n1", "label": "Người dùng hoặc Terraform SA", "kind": "actor"},
+      {"id": "n2", "label": "Deny policy cấp org", "kind": "control"},
+      {"id": "n3", "label": "Là SA của pipeline?", "kind": "decision"},
+      {"id": "n4", "label": "setIamPolicy thành công", "kind": "result"},
+      {"id": "n5", "label": "Bị từ chối", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "setIamPolicy"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Có (exception)"},
+      {"from": "n3", "to": "n5", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Deny policies overview", "url": "https://cloud.google.com/iam/docs/deny-overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

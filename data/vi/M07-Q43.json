@@ -1,0 +1,144 @@
+{
+  "id": "M07-Q43",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Dịch vụ Cloud Run của một công ty đang gặp lỗi 403 không liên tục. Nhóm bảo mật nghi ngờ Cloud Armor đang chặn nhầm các request hợp lệ. Làm thế nào để họ xác định ĐƯỢC rule Cloud Armor NÀO đang gây ra việc chặn và TẠI SAO các request cụ thể lại bị khớp (match)?",
+  "questionAnalysisVi": {
+    "problem": "Cần truy vết chính xác rule Cloud Armor nào chặn request và phần nào của request khớp với rule, để xử lý false positive.",
+    "constraints": [
+      "Không được tắt bảo vệ của Cloud Armor trên môi trường đang chạy",
+      "Phải biết cả rule (WHICH) lẫn lý do khớp (WHY)"
+    ],
+    "testedKnowledge": "Cloud Armor request logging trong Cloud Logging qua log của external HTTP(S) Load Balancer và trường jsonPayload.enforcedSecurityPolicy."
+  },
+  "keywords": [
+    {
+      "term": "intermittent 403 errors",
+      "noteVi": "→ dấu hiệu WAF chặn một phần request, cần xem log của load balancer"
+    },
+    {
+      "term": "WHICH Cloud Armor rule",
+      "noteVi": "→ cần tên policy + priority của rule trong log"
+    },
+    {
+      "term": "WHY specific requests are being matched",
+      "noteVi": "→ cần trường cho biết phần request bị khớp (matchedField...)"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor được áp dụng tại load balancer, request bị chặn KHÔNG bao giờ đến Cloud Run nên log của Cloud Run không có thông tin rule ID nào.",
+      "whenToUse": "Log của Cloud Run hữu ích khi lỗi 403 do chính ứng dụng hoặc IAM invoker của Cloud Run trả về (ví dụ thiếu roles/run.invoker), không phải do WAF."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud Armor ghi log cho mỗi request được đánh giá vào log của load balancer (resource.type http_load_balancer). Trường `jsonPayload.enforcedSecurityPolicy` cho biết tên policy, priority của rule, outcome DENY và thông tin phần request bị khớp, đáp ứng cả hai yêu cầu WHICH và WHY mà không phải tắt bảo vệ.",
+      "whenToUse": "Đây là cách chuẩn để điều tra false positive của Cloud Armor; sau đó có thể tinh chỉnh rule, dùng preview mode hoặc loại trừ field/signature của preconfigured WAF rule."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Tắt toàn bộ rule để thử lần lượt làm hệ thống mất bảo vệ WAF trong production, lại tốn thời gian và không giải thích được TẠI SAO request bị khớp, đặc biệt khi lỗi chỉ xảy ra không liên tục.",
+      "whenToUse": "Chỉ chấp nhận được trong môi trường test riêng; ở production nên dùng preview mode của rule để quan sát mà không thực thi."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Khách hàng tự xem được chi tiết rule matching trong Cloud Logging; không cần và không phụ thuộc vào Google Support.",
+      "whenToUse": "Liên hệ Support khi nghi ngờ lỗi nền tảng (ví dụ log không xuất hiện dù đã bật logging hoặc hành vi Cloud Armor sai so với tài liệu)."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Armor thực thi tại external Application Load Balancer, trước khi request đến backend (Cloud Run qua serverless NEG).",
+    "Log của Cloud Armor nằm trong log của load balancer; cần bật logging trên backend service.",
+    "`jsonPayload.enforcedSecurityPolicy` chứa name, priority, outcome, configuredAction và thông tin preconfigured WAF rule bị khớp.",
+    "Dùng **preview mode** để thử rule mới mà không chặn traffic thật; có thể bật verbose logging để xem chi tiết field bị khớp."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Log Cloud Armor vs log Cloud Run",
+      "differenceVi": "Cloud Armor log nằm ở load balancer; Cloud Run log chỉ thấy request đã vượt qua WAF."
+    },
+    {
+      "services": "Preview mode vs tắt rule",
+      "differenceVi": "Preview mode ghi log kết quả mà không thực thi; tắt rule làm mất bảo vệ thật."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về điều tra 403/false positive của WAF → đáp án là xem log load balancer với enforcedSecurityPolicy.",
+    "eliminationKeywords": [
+      "disable all rules → loại vì mất bảo vệ",
+      "Cloud Run logs → loại vì request bị chặn không đến backend",
+      "contact Support → loại"
+    ],
+    "traps": [
+      "Nghĩ rằng backend nhận được request bị WAF chặn",
+      "Quên rằng phải bật logging trên backend service của load balancer"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy vết request bị Cloud Armor chặn",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client gửi request",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "External HTTPS LB + Cloud Armor",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Rule khớp?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Run backend",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "403 + log enforcedSecurityPolicy",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Không"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Có (DENY)"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Armor request logging",
+      "url": "https://cloud.google.com/armor/docs/request-logging"
+    },
+    {
+      "title": "Cloud Armor overview",
+      "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

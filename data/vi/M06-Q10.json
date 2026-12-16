@@ -1,0 +1,142 @@
+{
+  "id": "M06-Q10",
+  "subdomain": "4.1",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Terraform để quản lý IAM của GCP với file state từ xa lưu trong bucket Cloud Storage. Một kỹ sư bảo mật nhận ra rằng bất kỳ ai có quyền đọc bucket state đều có thể đọc service account key dạng plaintext nếu có key nào được output từ tài nguyên Terraform. Cách khắc phục kiến trúc đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Loại bỏ nguyên nhân gốc: SA key xuất hiện trong Terraform state.",
+    "constraints": [
+      "State lưu trên Cloud Storage",
+      "Key dạng plaintext trong state",
+      "Cần sửa ở mức kiến trúc"
+    ],
+    "testedKnowledge": "Thay SA key bằng Workload Identity Federation; quản lý bí mật trong Terraform state."
+  },
+  "keywords": [
+    {
+      "term": "plaintext service account keys",
+      "noteVi": "→ nguyên nhân gốc là có key"
+    },
+    {
+      "term": "anyone with read access to the state bucket",
+      "noteVi": "→ hạn chế truy cập state"
+    },
+    {
+      "term": "architectural fix",
+      "noteVi": "→ loại bỏ key, không chỉ mã hoá"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "CMEK chỉ bảo vệ dữ liệu at-rest; ai có quyền đọc bucket vẫn nhận plaintext vì giải mã diễn ra trong suốt, nên không giải quyết rủi ro.",
+      "whenToUse": "CMEK cho bucket state hữu ích khi tổ chức yêu cầu kiểm soát khoá at-rest, như một lớp bổ sung."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: thay key bằng Workload Identity Federation loại bỏ hoàn toàn key khỏi state; với trường hợp không tránh được, đánh dấu sensitive và chỉ cho SA của CI/CD đọc bucket state. Giải quyết nguyên nhân gốc.",
+      "whenToUse": "Hướng chuẩn cho mọi pipeline IaC: keyless authentication và hạn chế nghiêm ngặt truy cập state."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Chuyển sang Terraform Cloud không loại bỏ key trong state; người có quyền đọc state vẫn thấy giá trị. Đây là chuyển rủi ro, không loại bỏ nó.",
+      "whenToUse": "Dùng Terraform Cloud/Enterprise khi cần quản lý state, khoá state và RBAC tập trung ngoài GCP."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Xoay key mỗi 24 giờ vẫn để key hợp lệ lộ trong state suốt khoảng thời gian đó và tăng độ phức tạp; chỉ là giảm nhẹ triệu chứng.",
+      "whenToUse": "Xoay key định kỳ là thực hành bổ trợ khi buộc phải dùng key và không thể chuyển sang WIF."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Terraform state lưu **mọi thuộc tính** tài nguyên, kể cả giá trị sensitive, dạng plaintext.",
+    "`sensitive = true` chỉ ẩn khỏi output CLI, **không** mã hoá trong state.",
+    "Ưu tiên **Workload Identity Federation**/SA impersonation thay vì SA key.",
+    "Bucket state: uniform bucket-level access, versioning, chỉ SA CI/CD được đọc."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Mã hoá at-rest vs kiểm soát truy cập",
+      "differenceVi": "Mã hoá at-rest không ngăn người có quyền đọc; IAM mới hạn chế người đọc."
+    },
+    {
+      "services": "SA key vs Workload Identity Federation",
+      "differenceVi": "Key là credential dài hạn; WIF dùng token ngắn hạn, không có bí mật cần lưu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi 'root cause / architectural fix' với key bị lộ → loại bỏ key (keyless).",
+    "eliminationKeywords": [
+      "CMEK → không ngăn người có quyền đọc",
+      "rotate → giảm nhẹ"
+    ],
+    "traps": [
+      "Nghĩ sensitive = true mã hoá giá trị trong state"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Loại bỏ SA key khỏi Terraform state",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pipeline CI/CD",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Workload Identity Federation",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Terraform apply",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "State bucket (chỉ SA CI/CD)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "State không chứa key",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "token ngắn hạn"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Workload Identity Federation",
+      "url": "https://cloud.google.com/iam/docs/workload-identity-federation"
+    },
+    {
+      "title": "Best practices for managing service account keys",
+      "url": "https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

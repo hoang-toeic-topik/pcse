@@ -1,0 +1,59 @@
+{
+  "id": "M06-Q22",
+  "subdomain": "2.2",
+  "topic": "VPC Service Controls",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng VPC Service Controls để bảo vệ dữ liệu BigQuery. Một data scientist cần truy cập BigQuery từ laptop (IP bên ngoài) VÀ từ một instance Vertex AI Workbench bên trong VPC. Perimeter hiện chỉ cho phép truy cập từ VPC. Nên cấu hình perimeter thế nào để cho phép CẢ HAI đường truy cập mà không cấp quyền quá mức?",
+  "questionAnalysisVi": {
+    "problem": "Mở thêm đường truy cập từ laptop bên ngoài vào perimeter VPC-SC mà vẫn giữ nguyên tắc least privilege.",
+    "constraints": ["Cả truy cập từ laptop bên ngoài lẫn từ Workbench trong VPC", "Không cấp quyền quá mức (over-permissioning)", "Giữ VPC-SC"],
+    "testedKnowledge": "Access level của Access Context Manager (IP, identity, device policy) và cách kết hợp nhiều access level/ingress rule với VPC-SC."
+  },
+  "keywords": [
+    {"term": "laptop (external IP)", "noteVi": "→ cần access level/ingress rule cho truy cập ngoài perimeter"},
+    {"term": "Vertex AI Workbench instance inside the VPC", "noteVi": "→ đường truy cập nội bộ đã có"},
+    {"term": "without over-permissioning", "noteVi": "→ loại cho phép cả dải IP hay quyền admin"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Access level chỉ dựa trên IP nhà cho phép MỌI request từ IP đó (bất kỳ ai, thiết bị nào dùng chung mạng), và IP nhà thường động — đây chính là over-permissioning.", "whenToUse": "Phù hợp với dải IP egress cố định của văn phòng công ty hoặc VPN doanh nghiệp."},
+    "B": {"isCorrect": true, "explanation": "Hai access level kết hợp theo logic OR: một cho đường VPC của Workbench, một yêu cầu đúng danh tính data scientist VÀ thiết bị do công ty quản lý (Endpoint Verification). Chỉ đúng người trên đúng thiết bị mới vào được, đáp ứng 'không cấp quyền quá mức'.", "whenToUse": "Khi cần cho phép truy cập từ ngoài perimeter với điều kiện chặt về người dùng và thiết bị."},
+    "C": {"isCorrect": false, "explanation": "Bỏ perimeter làm mất lớp chống exfiltration dữ liệu; IAM và firewall không ngăn được việc copy dữ liệu BigQuery sang project bên ngoài bằng credential hợp lệ.", "whenToUse": "Chỉ khi dữ liệu không nhạy cảm và không có yêu cầu chống exfiltration."},
+    "D": {"isCorrect": false, "explanation": "Không có vai trò IAM nào 'bypass' VPC-SC; perimeter được kiểm tra độc lập với IAM. Cấp bigquery.admin ở cấp organization còn là vi phạm nghiêm trọng least privilege.", "whenToUse": "Không có tình huống hợp lệ; quyền admin cấp org chỉ dành cho nhóm quản trị rất nhỏ và không liên quan VPC-SC."}
+  },
+  "coreKnowledgeVi": [
+    "VPC-SC kiểm tra **độc lập** với IAM: cần cả IAM cho phép lẫn perimeter cho phép.",
+    "**Access level** (Access Context Manager): điều kiện IP, danh tính, device policy, vùng địa lý; nhiều access level trong perimeter là OR.",
+    "**Ingress rules** cho phép chi tiết theo identity, nguồn (access level hoặc VPC network), service và method.",
+    "**Endpoint Verification** cung cấp thông tin trạng thái thiết bị cho access level."
+  ],
+  "confusingServicesVi": [
+    {"services": "Access level vs Ingress rule", "differenceVi": "Access level là điều kiện ngữ cảnh chung cho perimeter; ingress rule kết hợp nguồn + danh tính + service/method cụ thể, chi tiết hơn."}
+  ],
+  "examTipVi": {
+    "recognize": "VPC-SC + người dùng cần truy cập từ bên ngoài + 'least privilege'.",
+    "eliminationKeywords": ["remove the perimeter → loại", "admin bypasses VPC-SC → loại, không tồn tại"],
+    "traps": ["Tin rằng quyền IAM cao có thể vượt qua VPC-SC."]
+  },
+  "flowDiagram": {
+    "title": "Hai đường truy cập vào perimeter",
+    "nodes": [
+      {"id": "n1", "label": "Data scientist", "kind": "actor"},
+      {"id": "n2", "label": "Access level: identity + device", "kind": "control"},
+      {"id": "n3", "label": "Access level: VPC (Workbench)", "kind": "control"},
+      {"id": "n4", "label": "Perimeter VPC-SC (OR)", "kind": "decision"},
+      {"id": "n5", "label": "BigQuery được bảo vệ", "kind": "resource"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "Laptop"},
+      {"from": "n1", "to": "n3", "label": "Workbench"},
+      {"from": "n2", "to": "n4"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Cho phép"}
+    ]
+  },
+  "references": [
+    {"title": "VPC Service Controls overview", "url": "https://cloud.google.com/vpc-service-controls/docs/overview"},
+    {"title": "Ingress and egress rules", "url": "https://cloud.google.com/vpc-service-controls/docs/ingress-egress-rules"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "needs-review", "noteVi": "B là lựa chọn tốt nhất trong các phương án, nhưng thực tế VPC-SC có giới hạn với device policy (thuộc tính thiết bị chỉ áp dụng cho một số loại request, ví dụ qua trình duyệt/Console với Chrome Enterprise Premium). Cách hiện đại hơn là dùng ingress rule giới hạn đúng identity, nguồn và service BigQuery."}
+}

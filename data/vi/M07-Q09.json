@@ -1,0 +1,65 @@
+{
+  "id": "M07-Q09",
+  "subdomain": "1.5",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một doanh nghiệp lớn dùng GCP organization với hàng trăm project được tổ chức vào các folder (theo đơn vị kinh doanh, môi trường...). Nhóm bảo mật phát hiện các IAM role binding ở cấp FOLDER được đặt mà không qua quy trình rà soát nào — các nhóm tự thêm mình làm folder admin. CISO muốn đảm bảo mọi thay đổi IAM ở cấp FOLDER trở lên đều cần nhóm bảo mật phê duyệt. Biện pháp kỹ thuật nào thực thi điều này?",
+  "questionAnalysisVi": {
+    "problem": "Bắt buộc mọi thay đổi IAM cấp folder/org phải qua phê duyệt của nhóm bảo mật.",
+    "constraints": ["Áp dụng ở cấp folder trở lên", "Cần phê duyệt trước khi thay đổi (phòng ngừa)", "Các nhóm đang tự cấp quyền"],
+    "testedKnowledge": "Gỡ quyền thường trực và quản lý IAM qua GitOps/IaC với quy trình review."
+  },
+  "keywords": [
+    {"term": "without any review process", "noteVi": "→ cần quy trình review bắt buộc"},
+    {"term": "requires security team approval", "noteVi": "→ phê duyệt TRƯỚC, không phải phát hiện sau"},
+    {"term": "FOLDER level or above", "noteVi": "→ gỡ folderIamAdmin/organizationAdmin khỏi các nhóm"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Cảnh báo rồi revert thủ công chỉ là kiểm soát phát hiện; thay đổi trái phép vẫn có hiệu lực trong một khoảng thời gian, không đáp ứng 'cần phê duyệt'.", "whenToUse": "Nên dùng bổ sung như lớp phát hiện drift, cảnh báo khi có ai thay đổi IAM ngoài pipeline."},
+    "B": {"isCorrect": true, "explanation": "Gỡ các role cho phép đổi IAM cấp folder/org khỏi mọi nhóm, chỉ cấp cho SA của pipeline CI/CD; thay đổi được đề xuất qua PR Terraform và chỉ merge khi nhóm bảo mật phê duyệt. Điều này biến phê duyệt thành điều kiện bắt buộc.", "whenToUse": "Mô hình chuẩn cho landing zone: quản lý IAM và Org Policy bằng IaC với code review."},
+    "C": {"isCorrect": false, "explanation": "VPC Service Controls không kiểm soát ai được thay đổi IAM policy; nó bảo vệ dữ liệu qua API theo perimeter.", "whenToUse": "Dùng để chống rò rỉ dữ liệu từ dịch vụ như BigQuery, Cloud Storage."},
+    "D": {"isCorrect": false, "explanation": "IAM Deny có thể chặn setIamPolicy cho mọi người trừ một SA, nhưng tự nó không tạo quy trình phê duyệt; đáp án khoá chọn GitOps vì bao gồm bước review.", "whenToUse": "Là lớp bảo vệ bổ sung tốt để đảm bảo không ai ngoài pipeline SA có thể đổi IAM, ngay cả khi lỡ được cấp role."}
+  },
+  "coreKnowledgeVi": [
+    "Quản lý IAM cấp cao bằng **Terraform + GitOps**: PR, review, pipeline áp dụng.",
+    "Gỡ `roles/resourcemanager.folderIamAdmin`, `roles/resourcemanager.organizationAdmin` khỏi con người.",
+    "IAM Deny policy có thể bổ sung, chặn `resourcemanager.folders.setIamPolicy` cho principal ngoài ngoại lệ.",
+    "Cloud Audit Logs + cảnh báo dùng để phát hiện thay đổi ngoài quy trình."
+  ],
+  "confusingServicesVi": [
+    {"services": "Phòng ngừa (GitOps) vs phát hiện (Audit Logs alert)", "differenceVi": "GitOps chặn thay đổi chưa duyệt; alert chỉ báo sau khi thay đổi đã xảy ra."},
+    {"services": "IAM Deny vs gỡ role", "differenceVi": "Deny ghi đè allow ngay cả khi có role; gỡ role loại bỏ quyền tại nguồn. Cả hai không tự tạo quy trình phê duyệt."}
+  ],
+  "examTipVi": {
+    "recognize": "'Mọi thay đổi phải được phê duyệt' → IaC với PR review và chỉ pipeline có quyền.",
+    "eliminationKeywords": ["alert then manually revert → phát hiện, không phòng ngừa", "VPC Service Controls → không kiểm soát IAM"],
+    "traps": ["Chọn IAM Deny vì nghe mạnh, nhưng thiếu bước phê duyệt"]
+  },
+  "flowDiagram": {
+    "title": "IAM cấp folder qua GitOps",
+    "nodes": [
+      {"id": "n1", "label": "Nhóm đề xuất thay đổi IAM", "kind": "actor"},
+      {"id": "n2", "label": "Pull request Terraform", "kind": "resource"},
+      {"id": "n3", "label": "Security team duyệt?", "kind": "decision"},
+      {"id": "n4", "label": "Pipeline SA áp dụng", "kind": "control"},
+      {"id": "n5", "label": "IAM folder được cập nhật", "kind": "result"},
+      {"id": "n6", "label": "Từ chối merge", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4", "label": "Duyệt"},
+      {"from": "n3", "to": "n6", "label": "Không"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Landing zone design in Google Cloud", "url": "https://cloud.google.com/architecture/landing-zones"},
+    {"title": "Deny policies", "url": "https://cloud.google.com/iam/docs/deny-overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

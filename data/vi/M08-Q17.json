@@ -1,0 +1,150 @@
+{
+  "id": "M08-Q17",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Armor để bảo vệ HTTPS load balancer. Họ muốn chặn mọi traffic NGOẠI TRỪ từ các quốc gia EU, đồng thời cho phép probe health check của Google (35.191.0.0/16 và 130.211.0.0/22) bất kể địa lý. Cấu hình rule Cloud Armor đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần thiết kế thứ tự rule Cloud Armor: cho phép health check, cho phép EU, chặn phần còn lại.",
+    "constraints": [
+      "Chỉ cho phép quốc gia EU",
+      "Health check của Google luôn được phép",
+      "Cloud Armor đánh giá theo priority"
+    ],
+    "testedKnowledge": "Thứ tự ưu tiên rule Cloud Armor, origin.region_code theo mã ISO quốc gia và default rule."
+  },
+  "keywords": [
+    {
+      "term": "block all traffic EXCEPT from EU countries",
+      "noteVi": "→ allow EU + default deny"
+    },
+    {
+      "term": "health check probes",
+      "noteVi": "→ cần rule allow ưu tiên cao"
+    },
+    {
+      "term": "origin.region_code",
+      "noteVi": "→ không có ở câu hỏi; chỉ dùng mã quốc gia ISO"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Rule priority cao nhất cho phép dải health check để probe không bị chặn theo địa lý; rule tiếp theo cho phép origin.region_code thuộc danh sách mã ISO của từng nước EU; default rule chặn tất cả. Thứ tự này đáp ứng đúng yêu cầu.",
+      "whenToUse": "Mẫu chuẩn cho allowlist theo quốc gia: ngoại lệ hạ tầng trước, allow theo điều kiện, default deny."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Rule deny non-EU ở priority cao chạy trước, nên health check từ dải IP của Google (có thể bị xác định ngoài EU) bị chặn trước khi tới rule allow; thứ tự sai.",
+      "whenToUse": "Đặt deny ở priority cao chỉ hợp lý khi muốn chặn tuyệt đối một nguồn bất kể ngoại lệ nào (ví dụ IP độc hại đã biết)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor không hỗ trợ mã 'EU'; region_code là mã quốc gia ISO 3166-1 alpha-2. Ngoài ra đáp án giả định health check tự bỏ qua Cloud Armor, đề bài yêu cầu rule cho phép rõ ràng.",
+      "whenToUse": "Không có; luôn liệt kê mã từng quốc gia."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "'EU' không phải mã region hợp lệ trong Cloud Armor, và thiếu default deny cùng rule cho health check.",
+      "whenToUse": "Không có; cần nhiều rule kết hợp default deny."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Armor đánh giá rule theo priority, số nhỏ hơn ưu tiên cao hơn, dừng ở rule khớp đầu tiên.",
+    "origin.region_code dùng mã quốc gia ISO 3166-1 alpha-2, không có mã 'EU'.",
+    "Default rule (priority 2147483647) quyết định traffic không khớp rule nào.",
+    "Dải health check của Google: 35.191.0.0/16 và 130.211.0.0/22."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Allowlist vs denylist",
+      "differenceVi": "Allowlist: cho phép nguồn cụ thể và default deny; denylist: chặn nguồn cụ thể và default allow."
+    },
+    {
+      "services": "Cloud Armor vs VPC firewall",
+      "differenceVi": "Cloud Armor lọc tại edge của LB; firewall lọc tại VM/VPC (cũng cần cho phép dải health check)."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi thứ tự rule → ngoại lệ trước, allow có điều kiện, default deny cuối.",
+    "eliminationKeywords": [
+      "origin.region_code == \"EU\" → mã không tồn tại",
+      "deny trước allow ngoại lệ → sai thứ tự"
+    ],
+    "traps": [
+      "Dùng mã EU thay vì từng quốc gia",
+      "Đặt rule deny trước ngoại lệ health check"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Thứ tự đánh giá rule Cloud Armor",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Request đến LB",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "P100: IP health check?",
+        "kind": "decision"
+      },
+      {
+        "id": "n3",
+        "label": "P200: quốc gia EU?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Cho phép tới backend",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Default: Deny",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "Không"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Security policy overview",
+      "url": "https://cloud.google.com/armor/docs/security-policy-overview"
+    },
+    {
+      "title": "Rules language reference",
+      "url": "https://cloud.google.com/armor/docs/rules-language-reference"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

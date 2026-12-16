@@ -1,0 +1,144 @@
+{
+  "id": "M07-Q30",
+  "subdomain": "5.1",
+  "topic": "Assured Workloads & data residency",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai kiểm soát 'chủ quyền dữ liệu': mọi dữ liệu lưu trong tổ chức GCP của họ phải nằm vật lý tại các trung tâm dữ liệu ở EU. Họ dùng BigQuery, Cloud Storage, Cloud SQL và Pub/Sub. Kết hợp kiểm soát nào thực thi chủ quyền dữ liệu trên TẤT CẢ các dịch vụ này?",
+  "questionAnalysisVi": {
+    "problem": "Đảm bảo mọi tài nguyên lưu dữ liệu chỉ được tạo ở EU trên toàn tổ chức.",
+    "constraints": [
+      "Chỉ vị trí EU",
+      "Áp cho BigQuery, Cloud Storage, Cloud SQL, Pub/Sub",
+      "Thực thi ở cấp tổ chức"
+    ],
+    "testedKnowledge": "Org Policy `gcp.resourceLocations` với value group `in:eu-locations` và Assured Workloads."
+  },
+  "keywords": [
+    {
+      "term": "data sovereignty",
+      "noteVi": "→ Assured Workloads / kiểm soát vị trí"
+    },
+    {
+      "term": "EU data centers only",
+      "noteVi": "→ resourceLocations in:eu-locations"
+    },
+    {
+      "term": "ALL these services",
+      "noteVi": "→ cần chính sách cấp org"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: region mặc định chỉ là giá trị gợi ý, người dùng vẫn có thể tạo tài nguyên ở region khác.",
+      "whenToUse": "Đặt region mặc định cho tiện thao tác `gcloud`, không phải kiểm soát tuân thủ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: `constraints/gcp.resourceLocations` với `in:eu-locations` ở cấp org chặn tạo dataset, bucket, instance Cloud SQL ở ngoài EU; Pub/Sub cần thêm message storage policy (được chính sách này ràng buộc). Assured Workloads (EU Regions and Support/Sovereign Controls) bổ sung giới hạn nhân sự hỗ trợ và cấu hình.",
+      "whenToUse": "Khi cần data residency có thể kiểm chứng cho toàn bộ tổ chức hoặc folder."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: VPC Service Controls kiểm soát rò rỉ dữ liệu qua API theo perimeter, không quyết định vị trí lưu trữ.",
+      "whenToUse": "Dùng VPC-SC khi cần ngăn exfiltration dữ liệu ra ngoài perimeter."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: giới hạn người truy cập không đảm bảo dữ liệu nằm tại EU.",
+      "whenToUse": "Phù hợp khi yêu cầu là kiểm soát nhân sự truy cập, kết hợp Access Transparency/Key Access Justifications."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`gcp.resourceLocations` chỉ áp khi tạo tài nguyên mới, không di chuyển tài nguyên hiện có.",
+    "Value groups như `in:eu-locations`, `in:europe-west1-locations`.",
+    "Pub/Sub dùng message storage policy để giới hạn nơi lưu message.",
+    "Assured Workloads tự áp các Org Policy và giới hạn hỗ trợ theo khu vực."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Resource Locations vs VPC Service Controls",
+      "differenceVi": "Resource Locations quyết định dữ liệu được lưu ở đâu; VPC-SC quyết định dữ liệu có thể đi ra đâu qua API."
+    },
+    {
+      "services": "Org Policy vs Assured Workloads",
+      "differenceVi": "Org Policy là một constraint; Assured Workloads là gói kiểm soát tuân thủ gồm nhiều constraint và cam kết hỗ trợ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Data residency/sovereignty → gcp.resourceLocations (+ Assured Workloads).",
+    "eliminationKeywords": [
+      "default region → loại",
+      "VPC-SC → loại vì không liên quan vị trí"
+    ],
+    "traps": [
+      "Nghĩ VPC-SC giới hạn region",
+      "Quên rằng constraint không áp hồi tố"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Thực thi data residency EU",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư tạo tài nguyên",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Org Policy resourceLocations",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Vị trí thuộc EU?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Tạo thành công",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Restricting resource locations",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/defining-locations"
+    },
+    {
+      "title": "Assured Workloads overview",
+      "url": "https://cloud.google.com/assured-workloads/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

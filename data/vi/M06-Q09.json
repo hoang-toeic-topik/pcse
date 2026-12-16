@@ -1,0 +1,141 @@
+{
+  "id": "M06-Q09",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một startup dùng GCP với một project duy nhất. CTO là org admin duy nhất. Họ muốn thêm một kỹ sư cấp cao làm org admin để chia sẻ gánh nặng quản trị, nhưng muốn đảm bảo kỹ sư KHÔNG thể gỡ role org admin của CTO. Hạn chế này có thể thực thi bằng kỹ thuật trong GCP không?",
+  "questionAnalysisVi": {
+    "problem": "Xác định GCP có thể ngăn một org admin sửa binding của org admin khác hay không.",
+    "constraints": [
+      "Kỹ sư cũng là org admin",
+      "Không được gỡ quyền của CTO"
+    ],
+    "testedKnowledge": "Giới hạn của IAM: setIamPolicy là thao tác trên toàn policy, không theo từng binding."
+  },
+  "keywords": [
+    {
+      "term": "org admin",
+      "noteVi": "→ roles/resourcemanager.organizationAdmin"
+    },
+    {
+      "term": "CANNOT remove the CTO's org admin role",
+      "noteVi": "→ cần kiểm soát cấp binding"
+    },
+    {
+      "term": "technically enforceable",
+      "noteVi": "→ hỏi về khả năng kỹ thuật"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "IAM Conditions đánh giá thuộc tính request/resource (thời gian, tên tài nguyên...), không thể điều kiện theo nội dung binding nào đang bị sửa trong setIamPolicy.",
+      "whenToUse": "Dùng IAM Conditions để giới hạn role theo thời gian, tài nguyên, tag hoặc mức truy cập."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: organizationAdmin có quyền setIamPolicy trên org, và thao tác này ghi toàn bộ policy; không có cơ chế native chặn sửa binding của một principal cụ thể, nên phải dựa vào quy trình và giám sát audit log.",
+      "whenToUse": "Thực tế nên kết hợp quy trình, cảnh báo khi IAM policy org thay đổi và hạn chế số org admin, hoặc dùng PAM cho quyền này."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "roles/resourcemanager.folderAdmin chỉ quản lý folder, không phải org admin, nên không đáp ứng mục tiêu chia sẻ quyền org admin; với một project không có folder nó cũng gần như vô nghĩa.",
+      "whenToUse": "Dùng folderAdmin khi muốn uỷ quyền quản trị một nhánh folder cho đội khác mà không trao quyền cấp org."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "IAM Deny có thể chặn toàn bộ permission setIamPolicy nhưng không điều kiện theo binding chứa email CTO; chặn hoàn toàn thì kỹ sư không còn là org admin đúng nghĩa.",
+      "whenToUse": "Dùng IAM Deny để chặn hẳn các permission nguy hiểm (ví dụ xoá project) cho một nhóm, bất kể role được cấp."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**setIamPolicy** thay thế toàn bộ policy — quyền này là 'tất cả hoặc không'.",
+    "Org admin có thể sửa binding của mọi principal ở cấp org.",
+    "Bù đắp bằng: giới hạn số admin, PAM, cảnh báo audit log, quy trình hai người.",
+    "IAM Deny và Conditions không kiểm tra nội dung binding."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "organizationAdmin vs folderAdmin",
+      "differenceVi": "organizationAdmin quản lý IAM cấp org; folderAdmin chỉ quản lý folder."
+    },
+    {
+      "services": "IAM Deny vs IAM Conditions",
+      "differenceVi": "Deny chặn permission; Conditions thêm điều kiện vào allow/deny dựa trên thuộc tính request."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'có thể thực thi kỹ thuật không' với hạn chế cấp binding → thường là Không.",
+    "eliminationKeywords": [
+      "condition on specific binding → không tồn tại",
+      "folderAdmin → không phải org admin"
+    ],
+    "traps": [
+      "Tin rằng Deny Policy có thể lọc theo nội dung binding"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Giới hạn của IAM với org admin",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư (org admin)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "setIamPolicy trên org",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Policy có thể bị ghi đè toàn bộ",
+        "kind": "threat"
+      },
+      {
+        "id": "n4",
+        "label": "Cảnh báo audit log + quy trình",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Kiểm soát dựa trên quy trình",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "giảm thiểu"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Understanding roles",
+      "url": "https://cloud.google.com/iam/docs/understanding-roles"
+    },
+    {
+      "title": "Deny policies",
+      "url": "https://cloud.google.com/iam/docs/deny-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

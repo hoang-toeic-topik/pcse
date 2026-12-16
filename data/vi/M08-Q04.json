@@ -1,0 +1,147 @@
+{
+  "id": "M08-Q04",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai audit trail toàn diện và chống giả mạo cho TẤT CẢ thay đổi IAM policy trong toàn tổ chức GCP, ở cấp org, folder và project. HAI kiểm soát nào kết hợp lại đạt được cả việc ghi nhận đầy đủ VÀ lưu trữ chống giả mạo?",
+  "questionAnalysisVi": {
+    "problem": "Cần vừa thu thập mọi thay đổi IAM ở mọi cấp vừa lưu trữ log không thể sửa/xóa.",
+    "constraints": [
+      "Bao phủ org, folder, project",
+      "Chống giả mạo (tamper-proof)",
+      "Chọn HAI kiểm soát"
+    ],
+    "testedKnowledge": "Admin Activity audit logs, aggregated sink cấp org và Cloud Storage bucket lock."
+  },
+  "keywords": [
+    {
+      "term": "tamper-proof audit trail",
+      "noteVi": "→ cần lưu trữ có locked retention"
+    },
+    {
+      "term": "ALL IAM policy changes",
+      "noteVi": "→ Admin Activity logs"
+    },
+    {
+      "term": "comprehensive capture",
+      "noteVi": "→ aggregated sink cấp org"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Admin Activity audit logs luôn bật, không thể tắt, ghi mọi thao tác thay đổi như SetIamPolicy, tạo/xóa SA kèm danh tính người gọi. Đây là phần 'ghi nhận đầy đủ'.",
+      "whenToUse": "Luôn là nguồn bằng chứng cho thay đổi cấu hình/IAM; không cần bật thêm."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Aggregated sink cấp org gom log mọi folder/project vào bucket Cloud Storage có retention policy bị lock; object không thể xóa/ghi đè trước khi hết hạn, kể cả bởi admin. Đây là phần 'lưu trữ chống giả mạo'.",
+      "whenToUse": "Dùng khi cần lưu log WORM cho audit/tuân thủ dài hạn; có thể thay bằng log bucket với locked retention."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Data Access logs ghi thao tác ĐỌC như GetIamPolicy, không phải thay đổi IAM, và không giải quyết lưu trữ chống giả mạo.",
+      "whenToUse": "Bật khi cần biết ai đã đọc dữ liệu/cấu hình nhạy cảm."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Alert chỉ là thông báo, không phải bản ghi bất biến; email/notification có thể mất hoặc bị xóa.",
+      "whenToUse": "Dùng alert để phản ứng nhanh khi có thay đổi IAM bất thường, bổ sung cho lưu trữ log."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Admin Activity logs: luôn bật, miễn phí, giữ 400 ngày trong bucket _Required.",
+    "Aggregated sink cấp org với includeChildren gom log toàn tổ chức.",
+    "Bucket lock: retention policy bị khóa không thể giảm hay gỡ.",
+    "Data Access logs mặc định tắt (trừ BigQuery)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Admin Activity vs Data Access logs",
+      "differenceVi": "Admin Activity ghi thay đổi cấu hình; Data Access ghi đọc cấu hình/dữ liệu."
+    },
+    {
+      "services": "Bucket lock vs Object hold",
+      "differenceVi": "Bucket lock khóa retention cho cả bucket; object hold giữ từng object."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'capture + tamper-proof' → một đáp án nguồn log + một đáp án lưu trữ có lock.",
+    "eliminationKeywords": [
+      "Data Access → đọc, không phải thay đổi",
+      "alert → không phải bản ghi"
+    ],
+    "traps": [
+      "Nghĩ cần bật Admin Activity thủ công",
+      "Nhầm alert là bằng chứng audit"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Audit trail IAM chống giả mạo",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Admin thay đổi IAM",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Admin Activity audit log",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Aggregated sink cấp org",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Bucket có retention lock",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Bằng chứng bất biến",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "SetIamPolicy"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    },
+    {
+      "title": "Bucket Lock",
+      "url": "https://cloud.google.com/storage/docs/bucket-lock"
+    },
+    {
+      "title": "Aggregated sinks overview",
+      "url": "https://cloud.google.com/logging/docs/export/aggregated_sinks"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

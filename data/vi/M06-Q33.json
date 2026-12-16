@@ -1,0 +1,61 @@
+{
+  "id": "M06-Q33",
+  "subdomain": "5.1",
+  "topic": "Access Transparency & Access Approval",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty yêu cầu không nhân viên hay đội hỗ trợ nào của GCP được truy cập dữ liệu BigQuery production của họ nếu không có sự chấp thuận rõ ràng của khách hàng, ĐỒNG THỜI muốn có dấu vết kiểm toán mang tính mật mã cho mọi lần Google truy cập. Tổ hợp tính năng GCP nào đáp ứng yêu cầu này?",
+  "questionAnalysisVi": {
+    "problem": "Kiểm soát và ghi nhận việc nhân viên Google truy cập dữ liệu khách hàng.",
+    "constraints": ["Cần chấp thuận rõ ràng của khách hàng", "Cần dấu vết kiểm toán mang tính mật mã cho mỗi lần truy cập"],
+    "testedKnowledge": "Access Transparency, Access Approval, Cloud EKM và Key Access Justifications."
+  },
+  "keywords": [
+    {"term": "without explicit customer approval", "noteVi": "→ Access Approval hoặc EKM với Key Access Justifications"},
+    {"term": "cryptographic audit trail", "noteVi": "→ log của EKM ở bên ngoài Google"},
+    {"term": "GCP employee or support staff", "noteVi": "→ Access Transparency ghi nhận truy cập của Google"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "VPC Service Controls chống exfiltration từ danh tính và mạng của khách hàng, không kiểm soát hay ghi nhận truy cập nội bộ của nhân viên Google.", "whenToUse": "Dùng VPC-SC để ngăn dữ liệu BigQuery bị copy ra project hoặc mạng ngoài perimeter."},
+    "B": {"isCorrect": true, "explanation": "Access Transparency ghi log khi nhân viên Google truy cập dữ liệu kèm lý do. Cloud EKM giữ khoá ngoài Google: muốn giải mã, Google phải gọi EKM (kèm Key Access Justifications), khách hàng có thể từ chối và EKM ghi log mỗi lần giải mã — đó là bằng chứng mật mã và điểm chấp thuận.", "whenToUse": "Tổ chức có yêu cầu chủ quyền dữ liệu cao, muốn kiểm soát khoá ngoài Google và từ chối truy cập theo lý do."},
+    "C": {"isCorrect": false, "explanation": "Cloud Audit Logs ghi hành động của principal trong tổ chức khách hàng; truy cập của nhân viên Google được ghi riêng trong Access Transparency logs.", "whenToUse": "Dùng Data Access audit log để theo dõi người dùng nội bộ truy vấn dữ liệu."},
+    "D": {"isCorrect": false, "explanation": "Assured Workloads áp các ràng buộc về vị trí và nhân sự hỗ trợ, nhưng không tự tạo dấu vết mật mã cho mỗi lần truy cập và không 'cấm hoàn toàn' bằng pháp lý.", "whenToUse": "Dùng khi cần môi trường tuân thủ FedRAMP, ITAR, EU sovereign với giới hạn data residency và nhân sự."}
+  },
+  "coreKnowledgeVi": [
+    "**Access Transparency**: log truy cập của nhân viên Google kèm justification.",
+    "**Access Approval**: yêu cầu khách hàng chấp thuận trước khi Google truy cập (trừ một số ngoại lệ).",
+    "**Cloud EKM + Key Access Justifications**: khách hàng giữ khoá bên ngoài và có thể từ chối từng yêu cầu dùng khoá theo lý do.",
+    "Access Transparency là điều kiện tiên quyết để dùng Access Approval."
+  ],
+  "confusingServicesVi": [
+    {"services": "Access Transparency vs Access Approval", "differenceVi": "Transparency là ghi nhận sau khi truy cập; Approval là chặn và yêu cầu chấp thuận trước."},
+    {"services": "Cloud Audit Logs vs Access Transparency", "differenceVi": "Audit Logs ghi hành động của người dùng khách hàng; Access Transparency ghi hành động của nhân viên Google."}
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói về nhân viên Google truy cập dữ liệu, chấp thuận, bằng chứng.",
+    "eliminationKeywords": ["VPC Service Controls → không chặn Google nội bộ", "Cloud Audit Logs → không ghi nhân viên Google"],
+    "traps": ["Bỏ qua Access Approval khi đề nhấn mạnh 'explicit approval'."]
+  },
+  "flowDiagram": {
+    "title": "Kiểm soát truy cập của Google",
+    "nodes": [
+      {"id": "n1", "label": "Nhân viên hỗ trợ Google", "kind": "actor"},
+      {"id": "n2", "label": "Access Transparency log", "kind": "control"},
+      {"id": "n3", "label": "Cloud EKM (ngoài Google)", "kind": "service"},
+      {"id": "n4", "label": "Khách hàng chấp thuận lý do?", "kind": "decision"},
+      {"id": "n5", "label": "Giải mã, có log EKM", "kind": "result"},
+      {"id": "n6", "label": "Từ chối giải mã", "kind": "threat"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "Yêu cầu khoá"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Có"},
+      {"from": "n4", "to": "n6", "label": "Không"}
+    ]
+  },
+  "references": [
+    {"title": "Access Transparency overview", "url": "https://cloud.google.com/assured-workloads/access-transparency/docs/overview"},
+    {"title": "Cloud External Key Manager", "url": "https://cloud.google.com/kms/docs/ekm"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "needs-review", "noteVi": "B là lựa chọn tốt nhất, nhưng yêu cầu 'explicit customer approval' phù hợp nhất với Access Approval (kết hợp Access Transparency), hoặc EKM kèm Key Access Justifications. Đáp án không nhắc Access Approval nên chưa hoàn chỉnh."}
+}

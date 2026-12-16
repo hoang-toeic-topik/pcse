@@ -1,0 +1,60 @@
+{
+  "id": "M05-Q02",
+  "subdomain": "1.2",
+  "topic": "Workload Identity & Workload Identity Federation",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang xây dựng ứng dụng đa đám mây, trong đó front-end chạy trên Azure và back-end API chạy trên Cloud Run trong GCP. Front-end trên Azure cần gọi các API của GCP (các endpoint Cloud Run được bảo vệ bằng IAM). Đội bảo mật muốn các workload chạy trên Azure xác thực với GCP mà KHÔNG tạo service account key của GCP. Cách tiếp cận nào cho phép điều này?",
+  "questionAnalysisVi": {
+    "problem": "Workload chạy ngoài Google Cloud (Azure) cần gọi Cloud Run được bảo vệ bằng IAM, tức là cần một danh tính Google hợp lệ.",
+    "constraints": ["KHÔNG được tạo service account key", "Cloud Run vẫn phải được bảo vệ bằng IAM (không mở public)"],
+    "testedKnowledge": "Workload Identity Federation với nhà cung cấp OIDC bên ngoài (Microsoft Entra ID / Azure Managed Identity) và Security Token Service (STS)."
+  },
+  "keywords": [
+    {"term": "WITHOUT creating GCP service account keys", "noteVi": "→ loại ngay đáp án tạo/lưu SA key"},
+    {"term": "protected by IAM", "noteVi": "→ loại đáp án mở allUsers hoặc bỏ xác thực"},
+    {"term": "Azure-hosted workloads", "noteVi": "→ workload ngoài GCP → nghĩ tới Workload Identity Federation"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Tạo SA key vi phạm trực tiếp yêu cầu KHÔNG tạo service account key. Dù lưu trong Azure Key Vault, key vẫn là credential dài hạn có thể bị lộ qua biến môi trường, log hoặc dump bộ nhớ.", "whenToUse": "Chỉ dùng như giải pháp cuối cùng khi nền tảng bên ngoài không phát hành được token OIDC/SAML nào và tổ chức chưa bật ràng buộc iam.disableServiceAccountKeyCreation; khi đó phải xoay vòng key thường xuyên."},
+    "B": {"isCorrect": true, "explanation": "Workload Identity Federation cho phép tạo workload identity pool và provider OIDC tin cậy Microsoft Entra ID. Azure Managed Identity phát hành token OIDC, token này được đổi qua STS lấy access token ngắn hạn của Google (có thể impersonate SA có roles/run.invoker). Không có key dài hạn nào được tạo.", "whenToUse": "Phương án chuẩn mỗi khi workload chạy trên AWS, Azure, GitHub Actions, GitLab hoặc on-prem (có IdP OIDC/SAML) cần gọi Google Cloud API mà không dùng SA key."},
+    "C": {"isCorrect": false, "explanation": "VPN chỉ cung cấp kết nối mạng riêng, không cung cấp danh tính. Cloud Run bảo vệ bằng IAM vẫn yêu cầu token hợp lệ, nên gọi 'không xác thực' qua VPN vẫn bị từ chối, và việc bỏ xác thực cũng phá vỡ yêu cầu bảo vệ bằng IAM.", "whenToUse": "Dùng Cloud VPN/Interconnect khi cần kết nối mạng riêng tư giữa Azure và GCP (ví dụ truy cập tài nguyên có IP nội bộ), nhưng luôn kết hợp với cơ chế xác thực như WIF."},
+    "D": {"isCorrect": false, "explanation": "Cấp allUsers roles/run.invoker biến API thành public, vi phạm yêu cầu endpoint được bảo vệ bằng IAM. Tiền đề 'Azure không dùng được Google IAM' cũng sai vì WIF giải quyết đúng vấn đề này.", "whenToUse": "Chỉ phù hợp với website hoặc API thực sự công khai (ví dụ trang marketing), khi xác thực được xử lý ở tầng ứng dụng hoặc không cần xác thực."}
+  },
+  "coreKnowledgeVi": [
+    "**Workload Identity Federation** gồm workload identity pool + provider (OIDC hoặc SAML) + attribute mapping/condition.",
+    "Token bên ngoài được đổi tại **STS** (`sts.googleapis.com`) lấy federated token, sau đó có thể impersonate service account hoặc được cấp quyền trực tiếp cho principal federated.",
+    "Azure Managed Identity phát hành token OIDC từ Microsoft Entra ID, dùng được làm issuer cho provider OIDC.",
+    "Gọi Cloud Run được bảo vệ cần quyền `roles/run.invoker` và ID token hợp lệ.",
+    "Best practice: bật `iam.disableServiceAccountKeyCreation` và thay key bằng WIF."
+  ],
+  "confusingServicesVi": [
+    {"services": "Workload Identity Federation vs Workload Identity Federation for GKE", "differenceVi": "WIF dành cho workload NGOÀI Google Cloud (AWS, Azure, CI/CD); Workload Identity Federation for GKE gắn Kubernetes service account với IAM bên trong GKE."},
+    {"services": "Cloud VPN vs xác thực IAM", "differenceVi": "VPN giải quyết kết nối mạng; IAM/WIF giải quyết danh tính. Có mạng riêng không có nghĩa là được bỏ xác thực."}
+  ],
+  "examTipVi": {
+    "recognize": "Workload ở cloud khác hoặc on-prem cần gọi Google API và đề nhấn mạnh 'không dùng key' → gần như chắc chắn là Workload Identity Federation.",
+    "eliminationKeywords": ["SA key / Key Vault → loại vì vi phạm 'no keys'", "allUsers / unauthenticated → loại vì phá vỡ bảo vệ IAM", "VPN → chỉ là mạng, không phải danh tính"],
+    "traps": ["Tưởng lưu key trong secret manager của cloud khác là đủ an toàn", "Nhầm kết nối mạng riêng với xác thực"]
+  },
+  "flowDiagram": {
+    "title": "Azure workload gọi Cloud Run qua WIF",
+    "nodes": [
+      {"id": "n1", "label": "Azure workload (Managed Identity)", "kind": "actor"},
+      {"id": "n2", "label": "Entra ID phát token OIDC", "kind": "service"},
+      {"id": "n3", "label": "WIF pool/provider + STS", "kind": "control"},
+      {"id": "n4", "label": "Access token GCP ngắn hạn", "kind": "resource"},
+      {"id": "n5", "label": "Cloud Run (IAM: run.invoker)", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "lấy token"},
+      {"from": "n2", "to": "n3", "label": "đổi token"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "gọi API"}
+    ]
+  },
+  "references": [
+    {"title": "Workload Identity Federation", "url": "https://cloud.google.com/iam/docs/workload-identity-federation"},
+    {"title": "Configure Workload Identity Federation with AWS or Azure", "url": "https://cloud.google.com/iam/docs/workload-identity-federation-with-other-clouds"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "verified", "noteVi": ""}
+}

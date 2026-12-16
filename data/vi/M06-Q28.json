@@ -1,0 +1,59 @@
+{
+  "id": "M06-Q28",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty lưu dữ liệu trong BigQuery, Cloud Spanner, Cloud SQL và Pub/Sub. Họ muốn một giải pháp thống nhất tự động xác định dữ liệu nhạy cảm (PII, PHI, tài chính) nằm ở đâu trên TẤT CẢ các dịch vụ này trong toàn tổ chức mà không cần quét thủ công. Cách tiếp cận nào cung cấp khả năng tự động khám phá dữ liệu nhạy cảm ở cấp tổ chức?",
+  "questionAnalysisVi": {
+    "problem": "Tìm giải pháp khám phá dữ liệu nhạy cảm tự động, liên tục ở phạm vi toàn tổ chức.",
+    "constraints": ["Nhiều dịch vụ lưu trữ", "Toàn tổ chức", "Không quét thủ công"],
+    "testedKnowledge": "Sensitive Data Protection discovery (data profiles) so với inspection job, SCC và Dataplex."
+  },
+  "keywords": [
+    {"term": "automatically identifies where sensitive data", "noteVi": "→ discovery/data profiling"},
+    {"term": "organization-wide", "noteVi": "→ cấu hình discovery ở cấp organization"},
+    {"term": "without manual scanning", "noteVi": "→ loại script tự viết"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Script tự viết để export mẫu dữ liệu là quét thủ công, khó bảo trì, và việc copy dữ liệu nhạy cảm sang nơi trung gian còn tạo thêm rủi ro.", "whenToUse": "Chỉ khi nguồn dữ liệu không được Sensitive Data Protection hỗ trợ và buộc phải dùng hybrid inspection."},
+    "B": {"isCorrect": true, "explanation": "Data profiles với automatic discovery ở cấp tổ chức quét liên tục mọi bảng BigQuery (kể cả bảng mới) và tạo hồ sơ infoType, mức độ nhạy cảm; với các nguồn chưa nằm trong discovery thì dùng inspection job qua DLP API. Đây là giải pháp gốc của Google Cloud.", "whenToUse": "Khi cần bản đồ dữ liệu nhạy cảm liên tục trên toàn tổ chức để ưu tiên kiểm soát."},
+    "C": {"isCorrect": false, "explanation": "SCC tự nó không quét nội dung dữ liệu; nó hiển thị kết quả từ Sensitive Data Protection discovery (data sensitivity) khi đã được bật, chứ không độc lập quét Spanner, Cloud SQL, Pub/Sub.", "whenToUse": "Dùng SCC để tổng hợp và ưu tiên rủi ro, kết hợp kết quả discovery với lỗ hổng và mối đe doạ."},
+    "D": {"isCorrect": false, "explanation": "Data Quality của Dataplex kiểm tra chất lượng dữ liệu (null, phạm vi, độ duy nhất), không phải công cụ phát hiện PII theo infoType.", "whenToUse": "Dùng Dataplex để quản trị data lake, catalog và kiểm tra chất lượng dữ liệu."}
+  },
+  "coreKnowledgeVi": [
+    "Cloud DLP nay là **Sensitive Data Protection**.",
+    "**Discovery / data profiles** có thể cấu hình ở cấp organization, folder hoặc project, chạy liên tục.",
+    "Discovery hiện hỗ trợ BigQuery, Cloud SQL, Cloud Storage và một số nguồn khác; nguồn khác dùng **inspection job** hoặc hybrid job.",
+    "Kết quả profile có thể gửi tới SCC, Dataplex, Pub/Sub, BigQuery."
+  ],
+  "confusingServicesVi": [
+    {"services": "Data profiles vs Inspection jobs", "differenceVi": "Profile cho cái nhìn tổng quan liên tục ở cấp bảng/cột; inspection job quét sâu chi tiết từng phát hiện theo yêu cầu."},
+    {"services": "Sensitive Data Protection vs SCC", "differenceVi": "SDP phát hiện dữ liệu nhạy cảm; SCC tổng hợp findings và tư thế bảo mật."}
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'organization-wide', 'automatically', 'where sensitive data lives'.",
+    "eliminationKeywords": ["custom scripts → thủ công", "Data Quality → không phải PII"],
+    "traps": ["Nghĩ SCC tự quét nội dung dữ liệu."]
+  },
+  "flowDiagram": {
+    "title": "Khám phá dữ liệu nhạy cảm toàn tổ chức",
+    "nodes": [
+      {"id": "n1", "label": "Cấu hình discovery cấp org", "kind": "actor"},
+      {"id": "n2", "label": "Sensitive Data Protection", "kind": "service"},
+      {"id": "n3", "label": "Bảng BigQuery / nguồn dữ liệu", "kind": "resource"},
+      {"id": "n4", "label": "Data profiles (infoType, rủi ro)", "kind": "result"},
+      {"id": "n5", "label": "Findings gửi tới SCC", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "Quét liên tục"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5", "label": "Xuất"}
+    ]
+  },
+  "references": [
+    {"title": "Data profiles", "url": "https://cloud.google.com/sensitive-data-protection/docs/data-profiles"},
+    {"title": "Sensitive Data Protection overview", "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"}
+  ],
+  "answerCheck": {"agreesWithSource": true, "verificationStatus": "outdated", "noteVi": "Cloud DLP đã đổi tên thành Sensitive Data Protection, và discovery nay không chỉ hỗ trợ BigQuery mà còn Cloud SQL, Cloud Storage và các nguồn khác. B vẫn là đáp án đúng nhất trong các lựa chọn."}
+}
