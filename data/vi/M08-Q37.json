@@ -1,0 +1,121 @@
+{
+  "id": "M08-Q37",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy các workload trên GKE Autopilot. Họ muốn chạy công cụ quét bảo mật cần truy cập hệ thống tệp của node (/var/log và /proc) và phải có các capability nâng cao. Nhóm bảo mật muốn biết có thể triển khai công cụ này dưới dạng DaemonSet trong GKE Autopilot hay không và có những hạn chế nào.",
+  "questionAnalysisVi": {
+    "problem": "Xét yêu cầu quyền trên máy chủ của Pod do DaemonSet quản lý.",
+    "constraints": [
+      "Cần đọc dữ liệu tiến trình của node.",
+      "Công cụ đòi quyền nâng cao."
+    ],
+    "testedKnowledge": "RBAC kiểm tra quyền gửi yêu cầu. Admission kiểm tra cấu hình Pod có được phép chạy hay không."
+  },
+  "keywords": [
+    {
+      "term": "/proc",
+      "noteVi": "Cần đọc dữ liệu tiến trình của node."
+    },
+    {
+      "term": "elevated capabilities",
+      "noteVi": "Công cụ đòi quyền nâng cao."
+    },
+    {
+      "term": "DaemonSet",
+      "noteVi": "Phân biệt khả năng tạo DaemonSet với quyền của Pod trên node."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "DaemonSet không tự có quyền đọc toàn bộ máy chủ. Truy cập /proc của node vượt ngoại lệ đọc log.",
+      "whenToUse": "Dùng GKE Standard nếu cần tùy chỉnh quyền trên node. Đánh giá riêng chính sách bảo mật của cụm."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B đúng về việc chặn công cụ tự triển khai này. Tuy nhiên B mô tả quá rộng các hạn chế hostPath và chuẩn Restricted.",
+      "whenToUse": "Chọn B khi công cụ thực sự cần /proc của máy chủ. Nếu chỉ cần log, thử giới hạn mount ở /var/log chỉ đọc."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "DaemonSet không bị giới hạn ở kube-system. Đổi namespace cũng không làm hợp lệ yêu cầu đặc quyền.",
+      "whenToUse": "Dùng namespace riêng để quản lý workload và phân quyền. Pod vẫn phải qua kiểm tra admission."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Quyền quản trị cụm không tự miễn trừ chính sách Autopilot. Quyền của người triển khai khác quyền của container.",
+      "whenToUse": "Dùng quyền quản trị cho tác vụ cấu hình cụm cần thiết. Xét riêng ngoại lệ được hỗ trợ cho công cụ quét."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Autopilot cho phép DaemonSet đáp ứng chính sách bảo mật.",
+    "Có ngoại lệ hostPath chỉ đọc cho /var/log.",
+    "Workload đặc quyền được phê duyệt có thể có ngoại lệ riêng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "RBAC và admission",
+      "differenceVi": "RBAC kiểm tra quyền gửi yêu cầu. Admission kiểm tra cấu hình Pod có được phép chạy hay không."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Phân biệt khả năng tạo DaemonSet với quyền của Pod trên node.",
+    "eliminationKeywords": [
+      "/proc → loại A vì quyền đọc log không mở toàn bộ node."
+    ],
+    "traps": [
+      "Không coi cấu hình Autopilot là bản sao nguyên vẹn của chuẩn Restricted."
+    ]
+  },
+  "flowDiagram": {
+    "title": "DaemonSet tự triển khai → Từ chối cấu hình này",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "DaemonSet tự triển khai",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Yêu cầu /proc và đặc quyền",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Admission kiểm tra",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Từ chối cấu hình này",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "GKE Autopilot security measures",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/autopilot-security"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất. Autopilot cho phép hostPath chỉ đọc tại /var/log và áp dụng chính sách kết hợp nhiều mức. Yêu cầu /proc của node vẫn khiến công cụ thông thường bị chặn."
+  }
+}

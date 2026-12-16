@@ -1,0 +1,121 @@
+{
+  "id": "M08-Q32",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "medium",
+  "subdomain": "3.2",
+  "questionTranslationVi": "Một công ty dùng Firestore ở chế độ Native để lưu hồ sơ người dùng ứng dụng di động. Mỗi tài liệu lưu hồ sơ của một người dùng, trong đó có trường phone_number. Nhóm bảo mật muốn mã hóa trường phone_number ở tầng ứng dụng trước khi lưu vào Firestore để ngay cả quản trị viên Firestore có toàn quyền truy cập cơ sở dữ liệu cũng không đọc được số điện thoại ở dạng rõ. Phải có thể đảo ngược quá trình mã hóa để các dịch vụ được ủy quyền giải mã được dữ liệu. Cách nào đáp ứng yêu cầu này?",
+  "questionAnalysisVi": {
+    "problem": "Tách quyền đọc tài liệu khỏi quyền giải mã một trường nhạy cảm.",
+    "constraints": [
+      "Ứng dụng phải tạo bản mã trước khi ghi tài liệu.",
+      "Quản trị viên Firestore không được đồng thời có quyền giải mã hoặc tự cấp quyền trên khóa."
+    ],
+    "testedKnowledge": "CMEK của Firestore bảo vệ dữ liệu lưu trữ và dịch vụ tự giải mã khi đọc. Mã hóa phía ứng dụng giữ nguyên bản mã trong kết quả đọc tài liệu."
+  },
+  "keywords": [
+    {
+      "term": "application layer",
+      "noteVi": "Ứng dụng phải tạo bản mã trước khi ghi tài liệu."
+    },
+    {
+      "term": "Firestore admins",
+      "noteVi": "Quản trị viên Firestore không được đồng thời có quyền giải mã hoặc tự cấp quyền trên khóa."
+    },
+    {
+      "term": "reversible",
+      "noteVi": "Mã hóa đối xứng cho phép dịch vụ được cấp quyền khôi phục số điện thoại ban đầu."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Ứng dụng phải tạo bản mã trước khi ghi tài liệu.",
+    "Quản trị viên Firestore không được đồng thời có quyền giải mã hoặc tự cấp quyền trên khóa.",
+    "Mã hóa đối xứng cho phép dịch vụ được cấp quyền khôi phục số điện thoại ban đầu."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CMEK và mã hóa phía ứng dụng",
+      "differenceVi": "CMEK của Firestore bảo vệ dữ liệu lưu trữ và dịch vụ tự giải mã khi đọc. Mã hóa phía ứng dụng giữ nguyên bản mã trong kết quả đọc tài liệu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định thành phần nào được phép thấy bản rõ.",
+    "eliminationKeywords": [
+      "before being stored → loại A vì cần mã hóa trước khi gửi dữ liệu đến Firestore."
+    ],
+    "traps": [
+      "Hàm băm một chiều không cho phép khôi phục số điện thoại."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Mã hóa riêng số điện thoại",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Dịch vụ ghi hồ sơ",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Cloud KMS mã hóa phone_number",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Firestore lưu bản mã",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Dịch vụ có quyền mới giải mã được",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Encrypt decrypt",
+      "url": "https://docs.cloud.google.com/kms/docs/encrypt-decrypt"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "CMEK của Firestore vận hành ở cấp cơ sở dữ liệu. Quản trị viên có quyền đọc dữ liệu vẫn nhận được giá trị mà ứng dụng đã ghi.",
+      "whenToUse": "Dùng CMEK để kiểm soát khóa bảo vệ dữ liệu lưu trữ. Cách này phù hợp nếu người đọc hợp lệ được phép thấy bản rõ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Ứng dụng gọi Cloud KMS để mã hóa số điện thoại trước khi ghi. Người chỉ có quyền đọc Firestore sẽ nhận bản mã vì quyền giải mã do IAM trên khóa kiểm soát.",
+      "whenToUse": "Dùng API mã hóa đối xứng trực tiếp cho trường nhỏ. Chỉ cấp quyền giải mã cho dịch vụ thực sự cần xử lý số điện thoại."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Firestore Security Rules kiểm soát quyền đọc theo tài liệu và không lọc riêng một trường khi đọc. Các thư viện máy chủ dùng IAM còn có thể bỏ qua Rules.",
+      "whenToUse": "Dùng Rules để người dùng ứng dụng di động chỉ đọc được hồ sơ của mình. Tách trường nhạy cảm sang tài liệu riêng nếu cần chính sách đọc khác."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "D thay số điện thoại bằng tham chiếu đến tài nguyên khác. Đây không phải cách mã hóa trường rồi lưu bản mã trong Firestore như yêu cầu.",
+      "whenToUse": "Dùng Secret Manager cho khóa API hoặc mật khẩu dùng chung của ứng dụng. Lưu tên tài nguyên trong cấu hình và cấp quyền đọc bí mật cho dịch vụ."
+    }
+  }
+}

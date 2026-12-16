@@ -1,0 +1,130 @@
+{
+  "id": "M08-Q39",
+  "subdomain": "4.2",
+  "topic": "Image hardening, VM Manager & patching",
+  "difficulty": "medium",
+  "questionTranslationVi": "Nhóm SRE đang lập kế hoạch năng lực và muốn xác định trong tổ chức có VM Compute Engine nào được cấp dư tài nguyên đáng kể hay không, tức là dùng loại máy lớn nhưng mức sử dụng CPU và bộ nhớ rất thấp trong 30 ngày qua. Họ cũng muốn biết giảm cấu hình máy có gây rủi ro bảo mật không. Công cụ Google Cloud nào giúp tìm những VM này và cần lưu ý gì về bảo mật?",
+  "questionAnalysisVi": {
+    "problem": "Đánh giá đề xuất giảm cấu hình mà không làm mất khả năng giám sát.",
+    "constraints": [
+      "Phải đối chiếu đủ 30 ngày.",
+      "Cần cả số liệu CPU và bộ nhớ."
+    ],
+    "testedKnowledge": "Recommender gợi ý loại máy. Monitoring giúp kiểm tra lịch sử và những đỉnh tải nằm ngoài cửa sổ đề xuất."
+  },
+  "keywords": [
+    {
+      "term": "30 days",
+      "noteVi": "Phải đối chiếu đủ 30 ngày."
+    },
+    {
+      "term": "CPU/memory",
+      "noteVi": "Cần cả số liệu CPU và bộ nhớ."
+    },
+    {
+      "term": "security risks",
+      "noteVi": "Kiểm tra tài nguyên dự phòng cho tác nhân bảo mật khi tải tăng."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Dashboard chỉ có CPU nên bỏ sót VM dùng nhiều bộ nhớ. A cũng không xét tác động đến agent.",
+      "whenToUse": "Dùng dashboard để phát hiện xu hướng CPU theo tháng. Bổ sung bộ nhớ và kiểm tra tải trước khi giảm cấu hình."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B cung cấp đề xuất tự động và lưu ý thiếu tài nguyên cho agent. Cửa sổ tám ngày chưa đáp ứng trọn vẹn yêu cầu 30 ngày.",
+      "whenToUse": "Dùng B để lập danh sách ban đầu. Đối chiếu thêm 30 ngày số liệu và kiểm tra agent trước khi áp dụng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Kiểm kê loại máy và so CPU vẫn thiếu bộ nhớ. Phương án thủ công cũng chưa đánh giá hoạt động của agent.",
+      "whenToUse": "Dùng Asset Inventory khi cần danh sách cấu hình trên nhiều dự án. Kết hợp dữ liệu vận hành để đánh giá hiệu suất."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chuyển sang Autopilot không xác định được VM hiện đang dư tài nguyên. Việc chuyển đổi còn đòi hỏi đánh giá ứng dụng.",
+      "whenToUse": "Cân nhắc Autopilot cho workload đã đóng gói container. Đặt yêu cầu tài nguyên dựa trên tải thực tế."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Đề xuất loại máy sử dụng dữ liệu tám ngày gần đây.",
+    "Dùng Cloud Monitoring và thu thập chỉ số bộ nhớ trong hệ điều hành để đối chiếu dài hơn.",
+    "Kiểm tra agent và độ trễ gửi log sau khi thay đổi."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Recommender và Cloud Monitoring",
+      "differenceVi": "Recommender gợi ý loại máy. Monitoring giúp kiểm tra lịch sử và những đỉnh tải nằm ngoài cửa sổ đề xuất."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Kiểm tra tài nguyên dự phòng cho tác nhân bảo mật khi tải tăng.",
+    "eliminationKeywords": [
+      "CPU/memory → loại A nếu chỉ đo CPU."
+    ],
+    "traps": [
+      "Giảm tài nguyên không tự loại bỏ lỗ hổng hay dịch vụ đang mở."
+    ]
+  },
+  "flowDiagram": {
+    "title": "SRE → Chọn cấu hình đủ tài nguyên",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SRE",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Lấy đề xuất loại máy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Đối chiếu chỉ số 30 ngày",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Thử tải cùng agent",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Chọn cấu hình đủ tài nguyên",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Apply machine type recommendations",
+      "url": "https://cloud.google.com/compute/docs/instances/apply-machine-type-recommendations-for-instances"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B hữu ích nhất nhưng cần bổ sung số liệu 30 ngày từ Monitoring. Giảm CPU không đồng nghĩa giảm bề mặt tấn công."
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "id": "M08-Q40",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Nhóm bảo mật muốn tự động săn tìm mối đe dọa trong môi trường Google Cloud. Cụ thể, họ muốn định kỳ áp dụng quy tắc YARA cho bản kết xuất bộ nhớ của các VM Compute Engine đáng ngờ để phát hiện dấu hiệu mã độc. Quy trình phải tự động và không cần truy cập SSH vào VM đang chạy. Kiến trúc nào cho phép tự động phân tích bộ nhớ bằng YARA mà không cần agent?",
+  "questionAnalysisVi": {
+    "problem": "Phân biệt việc thu thập bộ nhớ với phân tích tệp kết xuất đã có.",
+    "constraints": [
+      "Phải có bản kết xuất bộ nhớ để quét.",
+      "Không cài tác nhân trên máy nghi vấn."
+    ],
+    "testedKnowledge": "Snapshot sao lưu các khối trên đĩa. Memory dump chứa dữ liệu RAM đã được thu thập tại một thời điểm."
+  },
+  "keywords": [
+    {
+      "term": "memory dumps",
+      "noteVi": "Phải có bản kết xuất bộ nhớ để quét."
+    },
+    {
+      "term": "agentless",
+      "noteVi": "Không cài tác nhân trên máy nghi vấn."
+    },
+    {
+      "term": "SSH",
+      "noteVi": "Không dùng SSH chưa đủ để chứng minh giải pháp không cần agent."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Compute API không cho hàm đọc trực tiếp RAM của VM tùy ý. A thiếu nguồn dữ liệu đầu vào cho YARA.",
+      "whenToUse": "Dùng hàm để kích hoạt xử lý khi có tệp dump mới. Chuyển tác vụ lớn sang môi trường phân tích thích hợp."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Điều phối phản ứng không tự cung cấp bản sao RAM. B giả định có sẵn khả năng thu thập mà chưa nêu nguồn.",
+      "whenToUse": "Dùng SOAR để tiếp nhận và phân loại kết quả quét. Có thể tự động tạo hồ sơ điều tra theo mức nghiêm trọng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VM Manager có thể chạy tác vụ không cần SSH nhưng vẫn dùng agent. Điều này trái yêu cầu agentless.",
+      "whenToUse": "Dùng khi tổ chức cho phép OS Config agent trong máy khách. Quản lý tập trung cấu hình các máy thuộc phạm vi giám sát."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "D chỉ khả thi nếu đã có tệp kết xuất trên đĩa. Snapshot không tự chụp RAM nên không bảo đảm có dữ liệu cần quét.",
+      "whenToUse": "Dùng D để phân tích ngoại tuyến tệp dump đã lưu. Tạo đĩa từ snapshot và tuân thủ chính sách lưu giữ chứng cứ trước khi dọn dẹp."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Snapshot Persistent Disk chỉ lưu trạng thái đĩa.",
+    "Tệp kết xuất sự cố có thể chỉ chứa một phần bộ nhớ.",
+    "Bảo vệ bản chứng cứ gốc và phân tích bản sao trong môi trường cô lập."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Disk snapshot và memory dump",
+      "differenceVi": "Snapshot sao lưu các khối trên đĩa. Memory dump chứa dữ liệu RAM đã được thu thập tại một thời điểm."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Không dùng SSH chưa đủ để chứng minh giải pháp không cần agent.",
+    "eliminationKeywords": [
+      "agentless → loại C vì VM Manager cần agent."
+    ],
+    "traps": [
+      "Không suy ra rằng ảnh đĩa luôn chứa nội dung RAM."
+    ]
+  },
+  "flowDiagram": {
+    "title": "VM có sẵn tệp dump → Ghi nhận kết quả",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM có sẵn tệp dump",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Snapshot đĩa",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Tạo đĩa phân tích từ snapshot",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Quét bản sao bằng YARA",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Ghi nhận kết quả",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "About archive and standard disk snapshots",
+      "url": "https://cloud.google.com/compute/docs/disks/snapshots"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "D gần nhất nếu đã có tệp dump. Không đáp án nào bảo đảm thu thập RAM đang chạy mà không cần agent. Snapshot đĩa không chứa RAM một cách mặc định."
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "M08-Q33",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "subdomain": "3.1",
+  "questionTranslationVi": "Một công ty dùng Storage Transfer Service để đồng bộ liên tục dữ liệu từ Azure Blob Storage sang Cloud Storage mỗi giờ. Dữ liệu truyền có chứa thông tin nhận dạng cá nhân (PII) của khách hàng. Nhóm bảo mật yêu cầu Cloud DLP phải quét toàn bộ dữ liệu đã chuyển để tìm PII trước khi cho bên sử dụng truy cập. Bên sử dụng đọc dữ liệu từ bucket Cloud Storage đích. Làm thế nào để thêm bước quét DLP vào quy trình truyền mà không sửa cấu hình Transfer Service?",
+  "questionAnalysisVi": {
+    "problem": "Đảm bảo người dùng chỉ đọc được phiên bản đối tượng đã quét thành công trong khi giữ nguyên đích truyền.",
+    "constraints": [
+      "Đối tượng phải được giữ kín cho đến khi có kết quả kiểm tra đạt yêu cầu.",
+      "Nếu người dùng vẫn đọc trực tiếp bucket nhận dữ liệu thì họ có thể đọc trước khi quét xong."
+    ],
+    "testedKnowledge": "Storage Transfer Service sao chép dữ liệu. Sensitive Data Protection kiểm tra nội dung và cần một bước riêng để quyết định công bố hay cách ly."
+  },
+  "keywords": [
+    {
+      "term": "before being made available",
+      "noteVi": "Đối tượng phải được giữ kín cho đến khi có kết quả kiểm tra đạt yêu cầu."
+    },
+    {
+      "term": "destination GCS bucket",
+      "noteVi": "Nếu người dùng vẫn đọc trực tiếp bucket nhận dữ liệu thì họ có thể đọc trước khi quét xong."
+    },
+    {
+      "term": "without modifying",
+      "noteVi": "Để giữ nguyên tác vụ truyền, có thể dùng chính bucket đích hiện tại làm vùng tạm và đổi nơi người dùng đọc."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Đối tượng phải được giữ kín cho đến khi có kết quả kiểm tra đạt yêu cầu.",
+    "Nếu người dùng vẫn đọc trực tiếp bucket nhận dữ liệu thì họ có thể đọc trước khi quét xong.",
+    "Để giữ nguyên tác vụ truyền, có thể dùng chính bucket đích hiện tại làm vùng tạm và đổi nơi người dùng đọc."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Storage Transfer Service và Sensitive Data Protection",
+      "differenceVi": "Storage Transfer Service sao chép dữ liệu. Sensitive Data Protection kiểm tra nội dung và cần một bước riêng để quyết định công bố hay cách ly."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định quyền đọc trong thời gian từ lúc ghi đối tượng đến lúc có kết quả quét.",
+    "eliminationKeywords": [
+      "before → loại C và D vì chưa đảm bảo kiểm tra thành công trước khi đọc."
+    ],
+    "traps": [
+      "Hoàn tất truyền dữ liệu không có nghĩa là đã hoàn tất kiểm tra PII."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chỉ công bố phiên bản đã quét",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Tác vụ truyền vào bucket hiện tại",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Chặn người dùng đọc vùng tạm",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Quét PII khi có đối tượng mới",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Công bố hoặc cách ly",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Inspecting storage",
+      "url": "https://docs.cloud.google.com/sensitive-data-protection/docs/inspecting-storage"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần đúng nhất nhưng yêu cầu đổi đích truyền. Giữ bucket đích hiện tại làm vùng tạm và đổi nơi người dùng đọc sẽ tránh sửa Transfer Service. Cloud DLP hiện thuộc Sensitive Data Protection."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A không cung cấp cách kiểm tra trực tiếp Azure Blob Storage bằng tác vụ kiểm tra Cloud Storage. Kiểm tra bản nguồn cũng chưa bảo đảm đó là phiên bản đã truyền.",
+      "whenToUse": "Nếu cần kiểm tra ở nguồn, dùng thành phần đọc dữ liệu Azure và gửi nội dung qua API kiểm tra phù hợp. Ràng buộc kết quả với đúng phiên bản được truyền."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B tách vùng tạm khỏi nơi người dùng đọc và chỉ sao chép dữ liệu đạt yêu cầu. Tuy nhiên việc đổi đích của Transfer Service như mô tả trái với điều kiện giữ nguyên cấu hình.",
+      "whenToUse": "Giữ bucket hiện tại làm vùng tạm, thu hồi quyền đọc của người dùng và chuyển họ sang bucket công bố mới. Chỉ sao chép đúng phiên bản đã quét thành công và giữ kín dữ liệu khi quét lỗi."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Storage không tự chạy tác vụ DLP đồng bộ khi người dùng đọc đối tượng. Cấp quyền đọc vùng tạm tạo khoảng thời gian có thể làm lộ PII.",
+      "whenToUse": "Chỉ cho dịch vụ kiểm tra đọc vùng tạm. Nếu cần kiểm soát lúc đọc, đặt dịch vụ trung gian kiểm tra trạng thái và chặn truy cập trực tiếp."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Quy tắc vòng đời không sao chép đối tượng giữa hai bucket theo cách này. Chờ một giờ cũng không chứng minh quá trình quét đã hoàn tất.",
+      "whenToUse": "Dùng quy tắc vòng đời để xóa dữ liệu tạm hết hạn theo chính sách lưu giữ. Tách quyết định công bố khỏi quy tắc dựa trên tuổi đối tượng."
+    }
+  }
+}

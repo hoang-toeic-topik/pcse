@@ -1,0 +1,130 @@
+{
+  "id": "M08-Q35",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn tự động xử lý dữ liệu nhạy cảm. Khi Cloud DLP phát hiện tệp trong Cloud Storage chứa số thẻ tín dụng (PAN) chưa che, hệ thống phải tự động khử định danh bằng cách thay PAN bằng token giữ nguyên định dạng và xóa tệp gốc mà không cần con người can thiệp. Kiến trúc nào thực hiện quy trình này?",
+  "questionAnalysisVi": {
+    "problem": "Phối hợp phát hiện, thay thế PAN và loại bỏ bản gốc an toàn.",
+    "constraints": [
+      "Token phải giữ định dạng số thẻ.",
+      "Chỉ xóa đúng phiên bản gốc sau khi kiểm tra đầu ra."
+    ],
+    "testedKnowledge": "FPE giữ độ dài và bảng ký tự. CryptoDeterministicConfig không bảo đảm giữ định dạng đầu vào."
+  },
+  "keywords": [
+    {
+      "term": "format-preserving tokens",
+      "noteVi": "Token phải giữ định dạng số thẻ."
+    },
+    {
+      "term": "original file deleted",
+      "noteVi": "Chỉ xóa đúng phiên bản gốc sau khi kiểm tra đầu ra."
+    },
+    {
+      "term": "without manual intervention",
+      "noteVi": "Tìm quy trình tự kích hoạt từ kết quả quét."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A cần người đọc finding rồi khởi động xử lý. Bước này phá vỡ yêu cầu tự động hoàn toàn.",
+      "whenToUse": "Dùng xét duyệt thủ công khi có nguy cơ nhận diện nhầm cao. Người phụ trách quyết định có sửa tệp hay không."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B có đủ cơ chế quét, kích hoạt và ghi lại tệp. Tuy nhiên cấu hình mã hóa nêu trong B không bảo toàn định dạng.",
+      "whenToUse": "Chọn kiến trúc B sau khi thay phép biến đổi bằng FPE. Kiểm tra kết quả và dùng điều kiện generation để tránh xóa nhầm khi xử lý lại."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Lifecycle không tìm PAN trong nội dung tệp. Xóa sau bảy ngày cũng không tạo bản thay thế an toàn.",
+      "whenToUse": "Dùng lifecycle để dọn bản tạm theo tuổi đối tượng. Chỉ áp dụng sau khi đáp ứng yêu cầu lưu trữ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor lọc yêu cầu web theo chính sách. Nó không viết lại dữ liệu PAN trong đối tượng lưu trữ.",
+      "whenToUse": "Dùng Cloud Armor bảo vệ ứng dụng tải tệp sau bộ cân bằng tải được hỗ trợ. Có thể chặn nguồn gửi lưu lượng bất thường."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud DLP nay thuộc Sensitive Data Protection.",
+    "Thông báo Pub/Sub về job dùng để tra cứu kết quả xử lý.",
+    "Cấu hình CryptoReplaceFfxFpeConfig thực hiện FPE."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "FPE và mã hóa tất định",
+      "differenceVi": "FPE giữ độ dài và bảng ký tự. CryptoDeterministicConfig không bảo đảm giữ định dạng đầu vào."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm quy trình tự kích hoạt từ kết quả quét.",
+    "eliminationKeywords": [
+      "AUTOMATICALLY → loại A vì cần người duyệt."
+    ],
+    "traps": [
+      "Không coi thao tác sao chép rồi xóa là một giao dịch nguyên tử."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tệp chứa PAN → Xóa đúng phiên bản gốc",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Tệp chứa PAN",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Quét và thông báo Pub/Sub",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Hàm xử lý dùng FPE",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Kiểm tra bản đã khử định danh",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Xóa đúng phiên bản gốc",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Transformation reference",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/transformations-reference"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất nhưng cần thay CryptoDeterministicConfig bằng CryptoReplaceFfxFpeConfig để giữ định dạng. Thông báo job không mặc nhiên chứa từng finding."
+  }
+}

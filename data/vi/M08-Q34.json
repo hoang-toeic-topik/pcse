@@ -1,0 +1,121 @@
+{
+  "id": "M08-Q34",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Vertex AI Feature Store để cung cấp đặc trưng ML cho dự đoán thời gian thực. Giá trị đặc trưng gồm tín hiệu hành vi có thể chứa thông tin nhận dạng cá nhân (PII) như vị trí và thói quen duyệt web. Nhóm bảo mật muốn giới hạn việc cung cấp đặc trưng để chỉ các dịch vụ ML được ủy quyền mới đọc được và mọi lần truy cập đều được kiểm toán. Cấu hình nào kiểm soát quyền truy cập Vertex AI Feature Store?",
+  "questionAnalysisVi": {
+    "problem": "Giới hạn bên đọc dữ liệu hành vi và lưu dấu vết truy cập.",
+    "constraints": [
+      "Chỉ cấp quyền cho danh tính dịch vụ đã duyệt.",
+      "Cần ghi nhận thao tác đọc."
+    ],
+    "testedKnowledge": "IAM quyết định ai có quyền đọc. Data Access logs giúp truy vết các lần gọi được hỗ trợ."
+  },
+  "keywords": [
+    {
+      "term": "authorized ML serving services",
+      "noteVi": "Chỉ cấp quyền cho danh tính dịch vụ đã duyệt."
+    },
+    {
+      "term": "all feature access is audited",
+      "noteVi": "Cần ghi nhận thao tác đọc."
+    },
+    {
+      "term": "PII",
+      "noteVi": "Khi đặc trưng chứa PII, hãy kiểm tra cả IAM lẫn nhật ký truy cập."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Feature Store có cơ chế IAM riêng. API key ở lớp ứng dụng không thay thế được quyền đọc dữ liệu.",
+      "whenToUse": "Dùng API key với API hỗ trợ nhận diện dự án gọi. Vẫn cần cơ chế xác thực cho dữ liệu riêng tư."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B kết hợp IAM và DATA_READ đúng hướng. Tên vai trò và API mang dấu ấn bản Legacy, cần kiểm tra lại phạm vi ghi log.",
+      "whenToUse": "Dùng khi có danh tính riêng cho từng dịch vụ. Xác minh vai trò tối thiểu và nhật ký bằng yêu cầu thử nghiệm."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls giới hạn đường truy cập dịch vụ. Nó không phải cơ chế mã hóa hay ghi nhận từng lần đọc.",
+      "whenToUse": "Tạo vành đai khi cần hạn chế chuyển dữ liệu ra ngoài dự án tin cậy. Kết hợp IAM để phân quyền riêng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chính sách hàng của BigQuery kiểm soát truy vấn bảng. Nó không kiểm soát trực tiếp API phục vụ đặc trưng hiện tại.",
+      "whenToUse": "Dùng khi nhà phân tích truy vấn bảng theo khu vực. Mỗi nhóm chỉ xem các hàng được phép."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Gán quyền đọc cho danh tính workload thay vì dùng chung khóa.",
+    "Kiểm tra quyền kế thừa từ dự án và nhóm.",
+    "Thử đọc một đặc trưng và xác minh trường dữ liệu thực tế trong audit log."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM và Data Access logs",
+      "differenceVi": "IAM quyết định ai có quyền đọc. Data Access logs giúp truy vết các lần gọi được hỗ trợ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi đặc trưng chứa PII, hãy kiểm tra cả IAM lẫn nhật ký truy cập.",
+    "eliminationKeywords": [
+      "audited → loại A vì API key không cung cấp đủ dấu vết danh tính."
+    ],
+    "traps": [
+      "Không mặc định mọi API đều ghi đầy đủ ID của thực thể."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Dịch vụ dự đoán → Kiểm tra nhật ký DATA_READ",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Dịch vụ dự đoán",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAM xét quyền đọc",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Đọc đặc trưng",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Kiểm tra nhật ký DATA_READ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Vertex AI release notes",
+      "url": "https://cloud.google.com/vertex-ai/docs/core-release-notes"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất nhưng mô tả API của Feature Store Legacy đã bị ngừng khuyến nghị. Kiểm tra vai trò và khả năng ghi DATA_READ cho API thực tế trước khi cam kết ghi mọi entity ID."
+  }
+}

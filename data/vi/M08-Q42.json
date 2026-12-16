@@ -1,0 +1,130 @@
+{
+  "id": "M08-Q42",
+  "subdomain": "2.2",
+  "topic": "VPC design, Shared VPC & VPC peering",
+  "difficulty": "hard",
+  "questionTranslationVi": "Mạng Google Cloud của công ty có cấu trúc hub-and-spoke với 20 VPC nhánh kết nối peering đến một VPC trung tâm. Nhóm bảo mật triển khai công cụ thực thi chính sách mạng trên một VM Compute Engine ở trung tâm để kiểm tra và có thể chặn lưu lượng giữa các nhánh. Tuy nhiên, VPC Network Peering không có tính bắc cầu nên lưu lượng giữa các nhánh không đi qua trung tâm. Làm thế nào để định tuyến lưu lượng liên nhánh qua thiết bị kiểm tra tại VPC trung tâm?",
+  "questionAnalysisVi": {
+    "problem": "Buộc lưu lượng giữa các nhánh đi qua thiết bị có thể chặn gói tin.",
+    "constraints": [
+      "Nhiều mạng nhánh cùng dùng một điểm kiểm tra.",
+      "Thiết bị phải nằm trên đường truyền."
+    ],
+    "testedKnowledge": "Cloud IDS phân tích bản sao lưu lượng. NVA nằm trên đường truyền có thể chuyển tiếp hoặc loại gói tin."
+  },
+  "keywords": [
+    {
+      "term": "20 spoke VPCs",
+      "noteVi": "Nhiều mạng nhánh cùng dùng một điểm kiểm tra."
+    },
+    {
+      "term": "BLOCK",
+      "noteVi": "Thiết bị phải nằm trên đường truyền."
+    },
+    {
+      "term": "non-transitive",
+      "noteVi": "Peering không tự chuyển tiếp lưu lượng qua mạng thứ ba."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Peering không có công tắc bật định tuyến bắc cầu. Hai liên kết đến hub không tự tạo đường giữa các nhánh.",
+      "whenToUse": "Dùng peering trực tiếp khi hai VPC chỉ cần trao đổi riêng. Kiểm tra firewall ở cả hai phía."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B đặt NVA trên đường truyền bằng tuyến có next hop là bộ cân bằng tải nội bộ phù hợp. Thiết bị có thể chặn trước khi chuyển tiếp.",
+      "whenToUse": "Dùng internal passthrough Network Load Balancer với tuyến hợp lệ qua peering. Kiểm tra đường đi và về cùng khả năng chuyển tiếp của NVA."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls bảo vệ API dịch vụ Google được hỗ trợ. Nó không chọn next hop cho gói IP giữa các VM.",
+      "whenToUse": "Dùng vành đai để hạn chế sao chép dữ liệu giữa các dự án. Ví dụ có thể bảo vệ tài nguyên Cloud Storage."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud IDS phân tích lưu lượng được phản chiếu. Nó không thiết lập định tuyến hoặc trực tiếp chặn gói giữa các nhánh.",
+      "whenToUse": "Dùng khi mục tiêu là phát hiện và cảnh báo thụ động. Cấu hình Packet Mirroring cho nguồn cần quan sát."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Dùng internal passthrough Network Load Balancer làm next hop được hỗ trợ.",
+    "Bật IP forwarding và cấu hình chuyển tiếp trong hệ điều hành của NVA.",
+    "Bảo đảm đường về cũng qua thiết bị kiểm tra nếu thiết bị theo dõi trạng thái phiên."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud IDS và NVA",
+      "differenceVi": "Cloud IDS phân tích bản sao lưu lượng. NVA nằm trên đường truyền có thể chuyển tiếp hoặc loại gói tin."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Peering không tự chuyển tiếp lưu lượng qua mạng thứ ba.",
+    "eliminationKeywords": [
+      "BLOCK → loại Cloud IDS nếu chỉ dùng cơ chế phát hiện."
+    ],
+    "traps": [
+      "Không phải mọi loại load balancer nội bộ đều làm next hop được."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Spoke A → Chuyển gói hợp lệ đến spoke B",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Spoke A",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Tuyến tới dải IP spoke B",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Load balancer tại hub",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "NVA kiểm tra chính sách",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Chuyển gói hợp lệ đến spoke B",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "VPC Network Peering",
+      "url": "https://cloud.google.com/vpc/docs/vpc-peering"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

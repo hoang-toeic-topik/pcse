@@ -1,0 +1,130 @@
+{
+  "id": "M08-Q36",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Dịch vụ Cloud Run của công ty xử lý thanh toán. Event Threat Detection trong SCC tạo cảnh báo nghiêm trọng “Cấp quyền IAM bất thường — một chủ thể bên ngoài đã cấp roles/owner cho service account payment-sa”. Cần phản ứng ngay như thế nào để giảm thiểu tác động mà vẫn bảo toàn chứng cứ?",
+  "questionAnalysisVi": {
+    "problem": "Thu hồi đặc quyền bất thường và giữ thông tin phục vụ điều tra.",
+    "constraints": [
+      "Phải xử lý quyền Owner vừa cấp.",
+      "Giữ danh tính và dấu vết hoạt động."
+    ],
+    "testedKnowledge": "Disable cho phép bật lại SA sau điều tra. Delete gây khó khăn khi phục hồi phụ thuộc dịch vụ."
+  },
+  "keywords": [
+    {
+      "term": "roles/owner",
+      "noteVi": "Phải xử lý quyền Owner vừa cấp."
+    },
+    {
+      "term": "preserving evidence",
+      "noteVi": "Giữ danh tính và dấu vết hoạt động."
+    },
+    {
+      "term": "minimizing impact",
+      "noteVi": "Ưu tiên cô lập có chọn lọc và có thể đảo ngược."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Xóa SA có thể làm gián đoạn xử lý thanh toán. Tài khoản cũng không còn sẵn để kiểm tra cấu hình trực tiếp.",
+      "whenToUse": "Xóa khi đã hoàn tất điều tra và di chuyển phụ thuộc. Lưu lại bằng chứng theo quy định trước khi xóa."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B chỉ gỡ binding bất thường và tạm khóa danh tính có rủi ro. Nhật ký giúp xác định ai cấp quyền và quyền đã được dùng ra sao.",
+      "whenToUse": "Dùng khi cần ngăn lạm dụng đặc quyền mà vẫn giữ SA. Kiểm tra ảnh hưởng đến Cloud Run và chỉ bật lại khi an toàn."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Tắt finding không ngăn payment-sa tiếp tục dùng Owner. Chưa có kết quả xác minh đây là thay đổi hợp lệ.",
+      "whenToUse": "Chỉ tắt cảnh báo đã xác nhận là nhiễu. Ghi lại lý do và giới hạn phạm vi áp dụng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Dừng mọi phiên bản dịch vụ làm mất khả năng thanh toán. Quyền cấp cho SA vẫn tồn tại ngoài Cloud Run.",
+      "whenToUse": "Cô lập toàn dịch vụ nếu mã triển khai đang gây thiệt hại trên diện rộng. Cần xử lý quyền IAM song song."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Lưu lại chính sách và thời điểm thay đổi.",
+    "Kiểm tra cả người cấp quyền và các yêu cầu do payment-sa thực hiện.",
+    "Vô hiệu hóa SA có thể ảnh hưởng thanh toán, cần chuẩn bị danh tính thay thế."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Disable và delete",
+      "differenceVi": "Disable cho phép bật lại SA sau điều tra. Delete gây khó khăn khi phục hồi phụ thuộc dịch vụ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Ưu tiên cô lập có chọn lọc và có thể đảo ngược.",
+    "eliminationKeywords": [
+      "preserving evidence → tránh xóa ngay payment-sa."
+    ],
+    "traps": [
+      "Tắt cảnh báo không thu hồi quyền đã cấp."
+    ]
+  },
+  "flowDiagram": {
+    "title": "SCC cảnh báo → Khôi phục quyền tối thiểu",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "SCC cảnh báo",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Gỡ binding Owner",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Tạm khóa payment-sa",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Rà soát Cloud Audit Logs",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Khôi phục quyền tối thiểu",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Disable and enable service accounts",
+      "url": "https://cloud.google.com/iam/docs/service-accounts-disable-enable"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "M08-Q41",
+  "subdomain": "4.2",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Dịch vụ Cloud Run của công ty thỉnh thoảng trả lỗi 500. Kỹ sư trực nghi lần triển khai gần đây đưa vào một lỗi khiến ứng dụng gặp panic khi xử lý một số yêu cầu. Để tái hiện lỗi, kỹ sư muốn xem cả stack trace đầy đủ của panic và nội dung cụ thể của yêu cầu gây lỗi. Nhật ký Cloud Run nằm trong Cloud Logging. Làm sao tìm nhanh các stack trace của panic và ghép chúng với đúng yêu cầu gây lỗi?",
+  "questionAnalysisVi": {
+    "problem": "Liên kết log ứng dụng và yêu cầu HTTP khi có nhiều yêu cầu đồng thời.",
+    "constraints": [
+      "Ứng dụng cần ghi đầy đủ dấu vết lỗi.",
+      "Nội dung yêu cầu phải được ghi lại an toàn từ trước."
+    ],
+    "testedKnowledge": "Trace ID liên kết các sự kiện cùng yêu cầu. Nó không lưu nội dung của yêu cầu đó."
+  },
+  "keywords": [
+    {
+      "term": "full stack traces",
+      "noteVi": "Ứng dụng cần ghi đầy đủ dấu vết lỗi."
+    },
+    {
+      "term": "specific request payloads",
+      "noteVi": "Nội dung yêu cầu phải được ghi lại an toàn từ trước."
+    },
+    {
+      "term": "correlated",
+      "noteVi": "Tìm trường trace chung giữa log ứng dụng và log yêu cầu."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Nhiều yêu cầu có thể chạy trong cùng một mili giây. Ghép theo thời gian dễ gán panic cho sai yêu cầu.",
+      "whenToUse": "Dùng tìm kiếm văn bản cho tập log nhỏ khi cần đếm lỗi. Muốn xác định từng yêu cầu vẫn cần mã tương quan."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B dùng trace để ghép đúng yêu cầu. Tuy nhiên log ứng dụng không mặc nhiên mang trace ID và request log không tự lưu body.",
+      "whenToUse": "Dùng khi đã cấu hình liên kết trace và ghi dữ liệu tái hiện đã lọc. Nếu thiếu, bổ sung ghi log an toàn rồi tái hiện có kiểm soát."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Profiler lấy mẫu hoạt động của chương trình. Nó không lưu mọi panic kèm nội dung HTTP tương ứng.",
+      "whenToUse": "Dùng Profiler để tìm hàm tiêu tốn CPU hoặc bộ nhớ. Kết hợp log khi cần phân tích từng lỗi riêng lẻ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Debugger đã ngừng hoạt động. Điểm chụp trạng thái cũng không phục hồi được yêu cầu trong quá khứ.",
+      "whenToUse": "Dùng trình gỡ lỗi được hỗ trợ trong môi trường thử nghiệm. Tái hiện với dữ liệu đã làm sạch để xem biến cục bộ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Lọc theo tài nguyên cloud_run_revision và thông báo panic hoặc mức ERROR.",
+    "Ghi logging.googleapis.com/trace trong log có cấu trúc để liên kết với request log.",
+    "Chỉ ghi các trường cần thiết sau khi loại bỏ bí mật và dữ liệu cá nhân."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Trace ID và payload",
+      "differenceVi": "Trace ID liên kết các sự kiện cùng yêu cầu. Nó không lưu nội dung của yêu cầu đó."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm trường trace chung giữa log ứng dụng và log yêu cầu.",
+    "eliminationKeywords": [
+      "specific request → loại cách ghép chỉ bằng thời gian."
+    ],
+    "traps": [
+      "Nếu chưa ghi nội dung thì không thể khôi phục nó chỉ bằng trace ID."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Yêu cầu Cloud Run → Đối chiếu dữ liệu đã ghi",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Yêu cầu Cloud Run",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Ghi log kèm trace ID",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Lọc panic trong Logging",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Đối chiếu dữ liệu đã ghi",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Logging and viewing logs in Cloud Run",
+      "url": "https://cloud.google.com/run/docs/logging"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất nhưng cần cấu hình liên kết trace cho log ứng dụng và ghi dữ liệu yêu cầu từ trước. Không lựa chọn nào khôi phục được payload chưa ghi."
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "id": "M08-Q31",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "subdomain": "4.1",
+  "questionTranslationVi": "Một công ty xử lý dữ liệu đo từ xa của thiết bị IoT qua quy trình sau đây. Thiết bị IoT gửi dữ liệu đến Cloud IoT Core (MQTT), rồi dữ liệu đi qua Pub/Sub và Dataflow trước khi vào BigQuery. Khi lập mô hình mối đe dọa, nhóm bảo mật phát hiện nguy cơ một thiết bị IoT đã bị xâm nhập có thể gửi nội dung sai định dạng hoặc độc hại để khai thác lỗ hổng trong logic phân tích dữ liệu của Dataflow. Những biện pháp phòng thủ nhiều lớp nào giúp giảm rủi ro này?",
+  "questionAnalysisVi": {
+    "problem": "Bảo vệ bộ phân tích dữ liệu khi chính thiết bị đã đăng ký có thể gửi dữ liệu nguy hiểm.",
+    "constraints": [
+      "Thiết bị bị chiếm quyền vẫn có thể xác thực thành công.",
+      "Pub/Sub có thể kiểm tra định dạng Avro hoặc Protocol Buffers trước khi chuyển tiếp dữ liệu."
+    ],
+    "testedKnowledge": "Xác thực xác định nguồn gửi. Kiểm tra đầu vào quyết định dữ liệu có đủ an toàn để xử lý hay không."
+  },
+  "keywords": [
+    {
+      "term": "compromised IoT device",
+      "noteVi": "Thiết bị bị chiếm quyền vẫn có thể xác thực thành công."
+    },
+    {
+      "term": "malformed",
+      "noteVi": "Pub/Sub có thể kiểm tra định dạng Avro hoặc Protocol Buffers trước khi chuyển tiếp dữ liệu."
+    },
+    {
+      "term": "defense-in-depth",
+      "noteVi": "Cần kiểm tra cả giá trị trong Dataflow và giới hạn khả năng truy cập mạng của worker."
+    }
+  ],
+  "coreKnowledgeVi": [
+    "Thiết bị bị chiếm quyền vẫn có thể xác thực thành công.",
+    "Pub/Sub có thể kiểm tra định dạng Avro hoặc Protocol Buffers trước khi chuyển tiếp dữ liệu.",
+    "Cần kiểm tra cả giá trị trong Dataflow và giới hạn khả năng truy cập mạng của worker."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Xác thực thiết bị và kiểm tra dữ liệu",
+      "differenceVi": "Xác thực xác định nguồn gửi. Kiểm tra đầu vào quyết định dữ liệu có đủ an toàn để xử lý hay không."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Theo dõi từng lớp bảo vệ từ nguồn phát đến worker.",
+    "eliminationKeywords": [
+      "compromised → loại A vì thiết bị có thông tin xác thực hợp lệ."
+    ],
+    "traps": [
+      "Đúng schema chưa chắc đã đúng miền giá trị nghiệp vụ."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra dữ liệu đo từ xa",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Thiết bị qua MQTT broker",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Pub/Sub kiểm tra schema",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Dataflow kiểm tra trên worker riêng",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Ghi BigQuery hoặc cách ly bản tin lỗi",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Schemas",
+      "url": "https://docs.cloud.google.com/pubsub/docs/schemas"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Cloud IoT Core đã ngừng hoạt động từ năm 2023. B vẫn thể hiện nguyên tắc phòng thủ nhiều lớp nếu thay dịch vụ này bằng MQTT broker hoặc nền tảng IoT được hỗ trợ."
+  },
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Chứng thư giúp nhận diện thiết bị đã đăng ký. Thiết bị bị chiếm quyền vẫn có thể dùng chứng thư hợp lệ để gửi nội dung độc hại.",
+      "whenToUse": "Dùng xác thực từng thiết bị để chặn nguồn gửi chưa đăng ký. Cấp danh tính riêng giúp thu hồi quyền của từng thiết bị."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B kết hợp xác thực nguồn, kiểm tra schema và kiểm tra kiểu, kích thước trong Dataflow. Đưa bản tin lỗi vào hàng đợi riêng giúp duy trì xử lý, còn worker riêng giảm mức độ phơi bày trên mạng.",
+      "whenToUse": "Dùng khi không thể tin cậy toàn bộ dữ liệu đo từ xa. Với kiến trúc hiện nay, thay IoT Core bằng MQTT broker được hỗ trợ và vẫn kiểm tra dữ liệu ở từng lớp."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "CMEK quản lý khóa mã hóa dữ liệu lưu trữ. Khi Dataflow đọc dữ liệu đã giải mã, lỗ hổng phân tích vẫn còn.",
+      "whenToUse": "Dùng CMEK khi cần kiểm soát vòng đời khóa của dịch vụ hỗ trợ. Tách quyền quản trị khóa khỏi quyền vận hành dữ liệu."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor không gắn trực tiếp vào endpoint IoT Core để phân tích bản tin MQTT. Cách này cũng bỏ qua kiểm tra nội dung trong Dataflow.",
+      "whenToUse": "Dùng Cloud Armor để bảo vệ API HTTP phía sau bộ cân bằng tải tương thích. Áp dụng quy tắc WAF cho các yêu cầu web."
+    }
+  }
+}

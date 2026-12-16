@@ -1,0 +1,130 @@
+{
+  "id": "M08-Q38",
+  "subdomain": "4.1",
+  "topic": "Binary Authorization & software supply chain",
+  "difficulty": "hard",
+  "questionTranslationVi": "Nhóm bảo mật muốn triển khai toàn diện phương pháp kiểm tra bảo mật sớm (shift-left) cho hạ tầng Google Cloud. Các bước kiểm tra phải làm CI/CD thất bại trước khi mã hay hạ tầng vào môi trường production. Cụ thể, image container không được có CVE mức CRITICAL, kế hoạch Terraform không được vi phạm chính sách và mã ứng dụng không được chứa bí mật viết trực tiếp trong mã. Tổ hợp công cụ nào thực hiện cả ba kiểm tra trong CI/CD?",
+  "questionAnalysisVi": {
+    "problem": "Chọn bộ kiểm tra chặn triển khai ở cả ba lớp.",
+    "constraints": [
+      "Quét lỗ hổng của image.",
+      "Kiểm tra chính sách trước khi apply."
+    ],
+    "testedKnowledge": "Secret Manager quản lý bí mật đã lưu. Gitleaks phát hiện chuỗi nghi là bí mật trong mã nguồn."
+  },
+  "keywords": [
+    {
+      "term": "CRITICAL CVEs",
+      "noteVi": "Quét lỗ hổng của image."
+    },
+    {
+      "term": "Terraform plans",
+      "noteVi": "Kiểm tra chính sách trước khi apply."
+    },
+    {
+      "term": "hardcoded secrets",
+      "noteVi": "Phải quét mã nguồn ngoài việc kiểm tra image và kế hoạch."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A kiểm tra được image và kế hoạch. Lệnh liệt kê bí mật không đọc các tệp mã nguồn.",
+      "whenToUse": "Dùng gcloud secrets list để kiểm kê tài nguyên Secret Manager. Bổ sung công cụ quét kho mã để tìm bí mật bị lộ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B kiểm tra đúng từng loại đầu vào. Cả ba bước đều có thể chặn triển khai khi phát hiện lỗi.",
+      "whenToUse": "Dùng Trivy, Terraform vet và Gitleaks trong các bước bắt buộc của CI. Kiểm tra phiên bản gcloud vì lệnh vet có thể cần nhóm beta."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Binary Authorization xét việc triển khai và SCC theo dõi môi trường. C thiếu bước quét mã nguồn trực tiếp trong CI.",
+      "whenToUse": "Dùng các lớp này để bổ sung kiểm soát khi triển khai và vận hành. Vẫn duy trì kiểm tra trước khi hợp nhất mã."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Một tùy chọn trigger không tự cung cấp bộ chính sách Terraform và quy tắc tìm bí mật. Cần cấu hình từng bước.",
+      "whenToUse": "Dùng Cloud Build trigger để khởi chạy pipeline khi mã thay đổi. Khai báo rõ các công cụ kiểm tra trong cấu hình build."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Đặt ngưỡng thất bại CRITICAL cho trình quét image.",
+    "Dùng gcloud beta terraform vet với thư viện chính sách và kế hoạch JSON.",
+    "Cấu hình công cụ quét bí mật trả trạng thái lỗi khi phát hiện vi phạm."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Secret Manager và trình quét bí mật",
+      "differenceVi": "Secret Manager quản lý bí mật đã lưu. Gitleaks phát hiện chuỗi nghi là bí mật trong mã nguồn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Phải quét mã nguồn ngoài việc kiểm tra image và kế hoạch.",
+    "eliminationKeywords": [
+      "BEFORE → loại kiểm tra chỉ chạy sau triển khai."
+    ],
+    "traps": [
+      "Có báo cáo lỗ hổng chưa có nghĩa pipeline sẽ dừng."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Mã và image → Chỉ triển khai khi đạt cả ba",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Mã và image",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Gitleaks kiểm tra mã",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Trivy quét image",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Terraform vet kiểm tra plan",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Chỉ triển khai khi đạt cả ba",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Policy validation",
+      "url": "https://cloud.google.com/docs/terraform/policy-validation"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}
