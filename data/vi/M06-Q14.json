@@ -1,0 +1,143 @@
+{
+  "id": "M06-Q14",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai chương trình quản trị service account toàn diện gồm: (1) ngăn tạo SA key, (2) phát hiện key cũ hơn 90 ngày, (3) bắt buộc quy ước đặt tên SA. HAI kiểm soát nào trực tiếp giải quyết yêu cầu 1 và 2?",
+  "questionAnalysisVi": {
+    "problem": "Chọn kiểm soát ngăn tạo key và kiểm soát phát hiện key cũ.",
+    "constraints": [
+      "Yêu cầu 1: ngăn tạo key",
+      "Yêu cầu 2: phát hiện key > 90 ngày",
+      "Chỉ chọn cho yêu cầu 1 và 2"
+    ],
+    "testedKnowledge": "Org policy iam.disableServiceAccountKeyCreation và kiểm kê key qua Cloud Asset Inventory."
+  },
+  "keywords": [
+    {
+      "term": "prevent SA key creation",
+      "noteVi": "→ org policy disableServiceAccountKeyCreation"
+    },
+    {
+      "term": "detect keys older than 90 days",
+      "noteVi": "→ kiểm kê createTime"
+    },
+    {
+      "term": "requirements 1 and 2",
+      "noteVi": "→ bỏ qua giải pháp đặt tên"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: enforce iam.disableServiceAccountKeyCreation ở cấp org chặn tạo SA key mới trên mọi project — giải quyết yêu cầu 1 bằng kiểm soát preventive.",
+      "whenToUse": "Kiểm soát nền tảng khi tổ chức chuyển sang keyless (Workload Identity Federation, impersonation)."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Cloud Asset Inventory xuất metadata key (có validAfterTime/createTime) toàn tổ chức; function định kỳ lọc key quá 90 ngày và cảnh báo — giải quyết yêu cầu 2.",
+      "whenToUse": "Phù hợp khi cần phát hiện tuỳ biến theo ngưỡng riêng và gửi cảnh báo; SCC cũng có finding cho key không được xoay."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "IAM Recommender tập trung vào role dư thừa; insight về SA/key dựa trên việc không sử dụng, không phải 'tuổi' key 90 ngày, nên không đáp ứng trực tiếp yêu cầu 2.",
+      "whenToUse": "Dùng Recommender/insights khi muốn tìm và gỡ quyền hoặc SA/key không còn được sử dụng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Giải pháp đặt tên nhắm tới yêu cầu 3, không phải 1 hay 2; ngoài ra Policy Controller/OPA dành cho Kubernetes, custom org policy mới là cơ chế đúng cho tài nguyên GCP.",
+      "whenToUse": "Dùng custom constraint của Organization Policy khi cần ràng buộc thuộc tính tài nguyên GCP được hỗ trợ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**iam.disableServiceAccountKeyCreation**: chặn tạo key (preventive).",
+    "**iam.serviceAccountKeyExpiryHours** có thể đặt thời hạn cho key mới.",
+    "Cloud Asset Inventory lưu tài nguyên iam.googleapis.com/ServiceAccountKey kèm thời điểm tạo.",
+    "SCC Security Health Analytics có finding USER_MANAGED_SERVICE_ACCOUNT_KEY và key không xoay."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Preventive vs detective",
+      "differenceVi": "Org policy ngăn trước; Asset Inventory + alert phát hiện sau."
+    },
+    {
+      "services": "Policy Controller vs Organization Policy",
+      "differenceVi": "Policy Controller cho tài nguyên Kubernetes; Org Policy cho tài nguyên GCP."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi nhiều yêu cầu, chỉ hỏi một số → ánh xạ đúng từng yêu cầu được hỏi.",
+    "eliminationKeywords": [
+      "naming convention → yêu cầu 3",
+      "IAM Recommender → về quyền dư thừa"
+    ],
+    "traps": [
+      "Chọn đáp án đặt tên dù đề chỉ hỏi yêu cầu 1 và 2"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quản trị SA key",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Org Policy chặn tạo key",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Key hiện có",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Asset Inventory export",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Key > 90 ngày?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Cảnh báo đội bảo mật",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "không thêm key mới"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Restricting service account usage",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/restricting-service-accounts"
+    },
+    {
+      "title": "Cloud Asset Inventory overview",
+      "url": "https://cloud.google.com/asset-inventory/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

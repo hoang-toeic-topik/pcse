@@ -1,0 +1,148 @@
+{
+  "id": "M06-Q15",
+  "subdomain": "4.1",
+  "topic": "Binary Authorization & software supply chain",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy GKE cluster và muốn giới hạn các container registry mà pod có thể kéo image — CHỈ Artifact Registry nội bộ được phép; không cho image từ docker.io, gcr.io (project khác) hoặc quay.io. Cơ chế nào thực thi điều này tại thời điểm admission của pod?",
+  "questionAnalysisVi": {
+    "problem": "Chặn triển khai pod dùng image ngoài registry được phép, tại admission.",
+    "constraints": [
+      "Chỉ Artifact Registry nội bộ",
+      "Thực thi khi pod được admit"
+    ],
+    "testedKnowledge": "Admission control trong GKE: Binary Authorization và validating admission webhook/policy."
+  },
+  "keywords": [
+    {
+      "term": "restrict which container registries",
+      "noteVi": "→ allowlist tiền tố image"
+    },
+    {
+      "term": "ONLY their internal Artifact Registry",
+      "noteVi": "→ allowlist pattern"
+    },
+    {
+      "term": "at pod admission time",
+      "noteVi": "→ admission controller"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Firewall egress dựa trên IP; Artifact Registry dùng IP Google dùng chung với nhiều dịch vụ, và không thực thi tại admission — pod vẫn được tạo rồi lỗi khi pull.",
+      "whenToUse": "Firewall egress hữu ích để hạn chế lưu lượng ra Internet nói chung, kết hợp Private Google Access."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: admission webhook (vd Policy Controller/Gatekeeper) hoặc Binary Authorization với allowlist theo tiền tố image kiểm tra URI image trước khi pod được tạo và từ chối registry không được phép.",
+      "whenToUse": "Cách chuẩn để thực thi chính sách nguồn image; Binary Authorization còn hỗ trợ yêu cầu attestation (chữ ký) cho image."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Tin cậy chứng chỉ TLS không giới hạn registry; các registry công khai có chứng chỉ hợp lệ, và đây không phải cơ chế admission.",
+      "whenToUse": "Cấu hình CA tin cậy trên node khi dùng registry riêng với chứng chỉ do CA nội bộ cấp."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor bảo vệ lưu lượng HTTP vào qua Ingress/load balancer; việc kéo image là lưu lượng ra từ node, Cloud Armor không liên quan.",
+      "whenToUse": "Dùng Cloud Armor trên GKE Ingress để chống tấn công web và DDoS cho ứng dụng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Binary Authorization** thực thi chính sách triển khai image trên GKE/Cloud Run tại admission.",
+    "Hỗ trợ allowlist theo pattern image và yêu cầu attestation.",
+    "Policy Controller (Gatekeeper) có constraint template giới hạn repo image.",
+    "Có dry-run mode để thử chính sách trước khi enforce."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Binary Authorization vs Artifact Analysis",
+      "differenceVi": "BinAuthz quyết định cho phép triển khai; Artifact Analysis quét lỗ hổng."
+    },
+    {
+      "services": "Admission control vs network control",
+      "differenceVi": "Admission chặn trước khi pod tồn tại; firewall chỉ chặn lưu lượng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc 'admission time', 'only approved registry/image' → Binary Authorization / admission webhook.",
+    "eliminationKeywords": [
+      "firewall IP → không phải admission",
+      "Cloud Armor → lưu lượng vào"
+    ],
+    "traps": [
+      "Nghĩ firewall có thể lọc theo registry"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm soát nguồn image tại admission",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer tạo pod",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "GKE API server",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Binary Authorization / webhook",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Image từ AR nội bộ?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Pod được tạo",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Pod bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "admission"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Binary Authorization overview",
+      "url": "https://cloud.google.com/binary-authorization/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

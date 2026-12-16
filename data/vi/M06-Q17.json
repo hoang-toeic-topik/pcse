@@ -1,0 +1,144 @@
+{
+  "id": "M06-Q17",
+  "subdomain": "2.2",
+  "topic": "Cloud SQL & database security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty triển khai ứng dụng web ba tầng: Global HTTPS Load Balancer, GKE pod (tầng ứng dụng) và Cloud SQL (tầng cơ sở dữ liệu). Đội bảo mật muốn Cloud SQL chỉ chấp nhận kết nối TỪ các GKE pod, không phải từ bất kỳ VM nào khác có kết nối mạng tới các node GKE. Cách tiếp cận AN TOÀN NHẤT là gì?",
+  "questionAnalysisVi": {
+    "problem": "Giới hạn kết nối Cloud SQL theo danh tính pod thay vì địa chỉ mạng.",
+    "constraints": [
+      "Chỉ GKE pod được kết nối",
+      "Loại trừ VM khác có đường mạng",
+      "Chọn phương án an toàn nhất"
+    ],
+    "testedKnowledge": "Cloud SQL Auth Proxy với Workload Identity Federation for GKE và roles/cloudsql.client."
+  },
+  "keywords": [
+    {
+      "term": "ONLY from the GKE pods",
+      "noteVi": "→ cần xác thực danh tính pod"
+    },
+    {
+      "term": "not from any other VM",
+      "noteVi": "→ kiểm soát theo IP không đủ"
+    },
+    {
+      "term": "MOST secure",
+      "noteVi": "→ IAM-based thay vì network-based"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Authorized networks theo IP node: bất kỳ thứ gì chạy trên node hoặc trong dải đó đều kết nối được; không phân biệt pod với tiến trình khác.",
+      "whenToUse": "Authorized networks phù hợp khi cho phép một vài IP công khai cố định kết nối tới public IP của Cloud SQL."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Auth Proxy sidecar xác thực bằng SA của pod qua Workload Identity (roles/cloudsql.client); bỏ authorized networks nên chỉ pod có danh tính hợp lệ mới kết nối được, kèm mã hoá TLS.",
+      "whenToUse": "Thực hành khuyến nghị cho GKE → Cloud SQL; có thể bổ sung IAM database authentication và bắt buộc dùng connector."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Firewall theo dải IP node vẫn là kiểm soát mạng, không phân biệt pod với VM/tiến trình khác dùng cùng dải; kém an toàn hơn kiểm soát theo danh tính.",
+      "whenToUse": "Firewall rules là lớp defense-in-depth tốt bổ sung cho xác thực IAM."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "PSC cung cấp kết nối riêng tư nhưng giới hạn theo IP pod vẫn là kiểm soát mạng; IP pod có thể thay đổi và không chứng minh danh tính workload.",
+      "whenToUse": "Dùng Private Service Connect cho Cloud SQL khi cần truy cập riêng tư từ nhiều VPC mà không cần VPC peering."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Cloud SQL Auth Proxy** / connectors: xác thực IAM + mã hoá TLS tự động.",
+    "Caller cần **roles/cloudsql.client** (cloudsql.instances.connect).",
+    "**Workload Identity Federation for GKE** gán danh tính SA cho từng pod (KSA ↔ IAM).",
+    "Danh tính > địa chỉ IP: kiểm soát mạng không phân biệt workload trên cùng node."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Auth Proxy vs authorized networks",
+      "differenceVi": "Proxy: xác thực theo IAM; authorized networks: allowlist IP."
+    },
+    {
+      "services": "PSC vs private services access",
+      "differenceVi": "PSC: endpoint trong VPC của bạn; PSA: VPC peering tới mạng dịch vụ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Only specific workload' + 'most secure' → chọn kiểm soát theo danh tính (IAM) thay vì IP.",
+    "eliminationKeywords": [
+      "node IP range → không phân biệt pod",
+      "firewall IP → kiểm soát mạng"
+    ],
+    "traps": [
+      "Nghĩ private IP + firewall là đủ an toàn nhất"
+    ]
+  },
+  "flowDiagram": {
+    "title": "GKE pod kết nối Cloud SQL qua Auth Proxy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "GKE pod (Workload Identity)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud SQL Auth Proxy sidecar",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Có roles/cloudsql.client?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud SQL",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "VM khác bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "IAM"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Connect from GKE",
+      "url": "https://cloud.google.com/sql/docs/postgres/connect-kubernetes-engine"
+    },
+    {
+      "title": "About the Cloud SQL Auth Proxy",
+      "url": "https://cloud.google.com/sql/docs/postgres/sql-proxy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

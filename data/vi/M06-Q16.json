@@ -1,0 +1,138 @@
+{
+  "id": "M06-Q16",
+  "subdomain": "2.3",
+  "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có Dedicated Cloud Interconnect kết nối data center tới GCP. Họ chỉ cần quảng bá MỘT SỐ subnet RFC 1918 cụ thể từ GCP về on-premises qua BGP — KHÔNG phải toàn bộ subnet GCP. Việc quảng bá route có chọn lọc được kiểm soát thế nào với Cloud Interconnect?",
+  "questionAnalysisVi": {
+    "problem": "Chỉ quảng bá một số subnet từ GCP sang on-premises qua BGP.",
+    "constraints": [
+      "Dedicated Interconnect",
+      "Chỉ subnet cụ thể",
+      "Kiểm soát phía GCP"
+    ],
+    "testedKnowledge": "Custom route advertisement của Cloud Router."
+  },
+  "keywords": [
+    {
+      "term": "ONLY specific RFC 1918 subnets",
+      "noteVi": "→ custom advertisement"
+    },
+    {
+      "term": "advertised from GCP to on-premises",
+      "noteVi": "→ cấu hình trên Cloud Router"
+    },
+    {
+      "term": "via BGP",
+      "noteVi": "→ Cloud Router"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "VLAN attachment không có 'IP allowlist' lọc route; quảng bá route do Cloud Router kiểm soát qua BGP.",
+      "whenToUse": "Không có tình huống tương ứng trên GCP; nếu cần giới hạn lưu lượng, dùng firewall rules hoặc custom advertisement."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: chuyển Cloud Router (hoặc từng BGP peer) từ chế độ mặc định quảng bá mọi subnet sang custom, chỉ liệt kê CIDR cần quảng bá — on-premises chỉ nhận các route đó.",
+      "whenToUse": "Phù hợp khi cần giới hạn subnet hiển thị với on-premises hoặc quảng bá thêm dải (ví dụ dải cho Private Google Access)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Firewall rules lọc lưu lượng gói tin, không ảnh hưởng nội dung quảng bá BGP; các subnet vẫn được quảng bá về on-premises.",
+      "whenToUse": "Dùng firewall rules để kiểm soát lưu lượng nào từ on-premises được vào workload trong VPC."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Lọc phía router on-premises có thể có tác dụng, nhưng câu hỏi yêu cầu kiểm soát những gì GCP quảng bá; GCP vẫn gửi mọi subnet và việc kiểm soát nằm ngoài GCP.",
+      "whenToUse": "Lọc route phía on-premises là lớp phòng thủ bổ sung khi đội mạng on-prem muốn tự kiểm soát route nhận vào."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Router mặc định quảng bá **mọi subnet** của VPC (hoặc của region tuỳ dynamic routing mode).",
+    "**Custom route advertisement** ở cấp router hoặc từng BGP peer.",
+    "Có thể quảng bá thêm dải tuỳ ý (ví dụ 199.36.153.8/30 cho private.googleapis.com).",
+    "Firewall không ảnh hưởng BGP."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Custom advertisement vs firewall",
+      "differenceVi": "Custom advertisement kiểm soát route được biết; firewall kiểm soát gói được phép."
+    },
+    {
+      "services": "Regional vs global dynamic routing",
+      "differenceVi": "Regional: chỉ quảng bá subnet cùng region; global: mọi region."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Advertise only specific subnets' → Cloud Router custom route advertisement.",
+    "eliminationKeywords": [
+      "firewall → không ảnh hưởng BGP",
+      "on-prem filter → không phải phía GCP"
+    ],
+    "traps": [
+      "Nhầm firewall có thể chặn quảng bá route"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quảng bá route chọn lọc",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Subnet GCP",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Router (custom mode)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "VLAN attachment Interconnect",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Router on-premises",
+        "kind": "actor"
+      },
+      {
+        "id": "n5",
+        "label": "Chỉ nhận CIDR chọn lọc",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "BGP"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Advertised routes",
+      "url": "https://cloud.google.com/network-connectivity/docs/router/concepts/advertised-routes"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

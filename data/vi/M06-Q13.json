@@ -1,0 +1,135 @@
+{
+  "id": "M06-Q13",
+  "subdomain": "2.2",
+  "topic": "VPC design, Shared VPC & VPC peering",
+  "difficulty": "hard",
+  "questionTranslationVi": "Môi trường GCP của một công ty dùng kiến trúc Shared VPC hub-and-spoke. Một đội ứng dụng trong service project cần GKE cluster của họ dùng một subnet cụ thể trong host project. Đội mạng muốn chỉ cấp quyền TỐI THIỂU để service account của GKE SỬ DỤNG subnet đó, không trao khả năng quản trị mạng rộng hơn. Role IAM nào trên tài nguyên nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cấp quyền dùng một subnet Shared VPC cụ thể cho GKE mà không trao quyền quản trị mạng.",
+    "constraints": [
+      "Chỉ dùng MỘT subnet cụ thể",
+      "Không có quyền quản trị mạng"
+    ],
+    "testedKnowledge": "roles/compute.networkUser ở cấp subnet trong Shared VPC."
+  },
+  "keywords": [
+    {
+      "term": "Shared VPC",
+      "noteVi": "→ host/service project"
+    },
+    {
+      "term": "specific subnet",
+      "noteVi": "→ gán ở cấp subnet"
+    },
+    {
+      "term": "minimum permission",
+      "noteVi": "→ networkUser"
+    },
+    {
+      "term": "without giving broader network admin",
+      "noteVi": "→ loại networkAdmin"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "networkAdmin trên host project cho quyền quản trị toàn bộ mạng (tạo/sửa subnet, route...), vượt xa nhu cầu chỉ sử dụng một subnet.",
+      "whenToUse": "Dùng networkAdmin cho đội mạng trung tâm quản lý VPC trong host project."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: roles/compute.networkUser gán trên đúng subnet cho phép tạo interface/node GKE trong subnet đó mà không có quyền sửa cấu hình mạng — đúng quyền tối thiểu.",
+      "whenToUse": "Mẫu chuẩn cho Shared VPC: gán networkUser cấp subnet cho SA của service project (gồm GKE service agent)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "compute.viewer chỉ đọc, không cho phép sử dụng subnet để tạo node, nên GKE không thể triển khai vào subnet.",
+      "whenToUse": "Dùng compute.viewer cho người cần xem cấu hình Compute/mạng phục vụ kiểm toán."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "instanceAdmin trên service project không cấp quyền sử dụng subnet trong host project; quyền mạng phải được cấp ở host project.",
+      "whenToUse": "Dùng instanceAdmin khi cần quản lý VM trong chính project đó."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Shared VPC: host project sở hữu mạng; service project dùng subnet.",
+    "**roles/compute.networkUser** cấp subnet = quyền tối thiểu để dùng subnet.",
+    "GKE trên Shared VPC: cấp networkUser cho GKE service agent và Google APIs service agent; GKE service agent cần thêm roles/container.hostServiceAgentUser.",
+    "Gán ở cấp subnet thay vì project để hạn chế phạm vi."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "networkUser vs networkAdmin",
+      "differenceVi": "networkUser: sử dụng mạng; networkAdmin: quản trị mạng."
+    },
+    {
+      "services": "Shared VPC vs VPC Peering",
+      "differenceVi": "Shared VPC: một mạng dùng chung trong org; Peering: kết nối hai VPC độc lập."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Shared VPC + 'use subnet' + 'minimum' → compute.networkUser cấp subnet.",
+    "eliminationKeywords": [
+      "networkAdmin → quá rộng",
+      "viewer → không đủ"
+    ],
+    "traps": [
+      "Gán networkUser ở cấp host project thay vì subnet"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quyền dùng subnet Shared VPC",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "GKE SA (service project)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "networkUser trên subnet",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Subnet host project",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Node GKE được tạo",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Shared VPC overview",
+      "url": "https://cloud.google.com/vpc/docs/shared-vpc"
+    },
+    {
+      "title": "Setting up clusters with Shared VPC",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/cluster-shared-vpc"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}
