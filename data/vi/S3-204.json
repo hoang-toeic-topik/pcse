@@ -1,0 +1,125 @@
+{
+  "id": "S3-204",
+  "difficulty": "hard",
+  "subdomain": "3.3",
+  "topic": "Incident response & forensics",
+  "questionTranslationVi": "Một cảnh báo bảo mật cho biết một tác vụ huấn luyện Vertex AI đã và đang chuyển trái phép dữ liệu tới một địa chỉ IP bên ngoài. Hai bước đầu tiên cần thực hiện ngay để khoanh vùng sự cố là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần ngăn tiến trình tiếp tục gửi dữ liệu và hạn chế việc lợi dụng danh tính của nó.",
+    "constraints": [
+      "Dữ liệu đang bị chuyển ra ngoài.",
+      "Ưu tiên khoanh vùng ngay và giữ bằng chứng."
+    ],
+    "testedKnowledge": "Cô lập danh tính và dừng tác vụ bị xâm phạm."
+  },
+  "keywords": [
+    {
+      "term": "exfiltrating data",
+      "noteVi": "Đang có luồng dữ liệu trái phép."
+    },
+    {
+      "term": "external IP",
+      "noteVi": "Cần dừng tiến trình gửi dữ liệu."
+    },
+    {
+      "term": "FIRST two",
+      "noteVi": "Chọn cặp hành động khẩn cấp."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Xoay khóa tạo phiên bản khóa mới cho các lần mã hóa tiếp theo. Thao tác này không đóng kết nối đang gửi dữ liệu đã giải mã.",
+      "whenToUse": "Xoay khóa khi đến kỳ hoặc khi có dấu hiệu lộ vật liệu khóa. Đánh giá riêng nhu cầu mã hóa lại dữ liệu cũ và vô hiệu hóa phiên bản bị lộ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Vô hiệu hóa service account giúp hạn chế việc tiếp tục dùng danh tính của tác vụ để gọi API. Gửi yêu cầu hủy tác vụ xử lý trực tiếp tiến trình đang truyền dữ liệu. Cần kiểm tra kết quả vì yêu cầu hủy có thể chưa có hiệu lực ngay.",
+      "whenToUse": "Khi xác định được tác vụ và danh tính liên quan, hãy thực hiện ngay cả hai hành động. Kiểm tra các tác vụ dùng chung tài khoản, theo dõi trạng thái hủy và xác minh lưu lượng đã dừng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Xóa bucket làm mất dữ liệu phục vụ điều tra và ảnh hưởng các tác vụ hợp lệ. Tiến trình vẫn có thể gửi dữ liệu đã nạp vào bộ nhớ.",
+      "whenToUse": "Xóa bucket tạm khi đã hết thời hạn lưu giữ và được phép tiêu hủy. Xác minh trước rằng không còn yêu cầu bảo toàn bằng chứng hay tác vụ phụ thuộc."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Tắt API ảnh hưởng cả các ứng dụng hợp lệ trong dự án. Thao tác đó cũng không bảo đảm tác vụ đang chạy sẽ dừng ngay.",
+      "whenToUse": "Tắt API khi dự án đã ngừng sử dụng Vertex AI. Trước đó hãy dừng các tác vụ và rà soát các dịch vụ phụ thuộc."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Xử lý cả danh tính lẫn tiến trình đang chạy.",
+    "Yêu cầu hủy CustomJob là thao tác bất đồng bộ.",
+    "Giữ lại nhật ký và thông tin tác vụ để điều tra."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Vô hiệu hóa service account và hủy CustomJob",
+      "differenceVi": "Vô hiệu hóa tài khoản hạn chế quyền truy cập API của danh tính. Hủy tác vụ nhắm vào tiến trình thực thi mã."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Với rò rỉ đang diễn ra, ưu tiên dừng nguồn phát và hạn chế quyền truy cập tiếp theo.",
+    "eliminationKeywords": [
+      "immediate containment → loại A vì xoay khóa không ngắt luồng truyền"
+    ],
+    "traps": [
+      "Không mặc định rằng mọi kết nối đã đóng ngay khi tài khoản bị vô hiệu hóa."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Khoanh vùng tác vụ làm rò rỉ dữ liệu",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Tác vụ gửi dữ liệu ra ngoài",
+        "kind": "threat"
+      },
+      {
+        "id": "n1",
+        "label": "Vô hiệu hóa service account",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Yêu cầu hủy CustomJob",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Xác minh lưu lượng đã dừng",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Disable and enable service accounts",
+      "url": "https://docs.cloud.google.com/iam/docs/service-accounts-disable-enable"
+    },
+    {
+      "title": "Method: customJobs.cancel",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/rest/v1/projects.locations.customJobs/cancel"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

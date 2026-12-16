@@ -1,0 +1,125 @@
+{
+  "id": "S3-098",
+  "difficulty": "hard",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "questionTranslationVi": "Các nhà khoa học dữ liệu đang truy cập notebook Vertex AI Workbench từ cả máy tính xách tay của công ty lẫn thiết bị cá nhân. Bạn muốn CHỈ cho phép các thiết bị do công ty quản lý truy cập. Giải pháp là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cùng một người dùng có thể đăng nhập từ hai thiết bị. Cần quyết định quyền mở notebook theo trạng thái quản lý của từng thiết bị.",
+    "constraints": [
+      "Chặn thiết bị cá nhân dù đăng nhập thành công.",
+      "Áp dụng kiểm soát trên mọi đường truy cập notebook."
+    ],
+    "testedKnowledge": "Dùng thuộc tính thiết bị trong Access Level và thực thi điều kiện tại IAP."
+  },
+  "keywords": [
+    {
+      "term": "personal devices",
+      "noteVi": "Thiết bị cá nhân vẫn có thể dùng tài khoản hợp lệ."
+    },
+    {
+      "term": "ONLY",
+      "noteVi": "Cần từ chối nếu không xác minh được thiết bị."
+    },
+    {
+      "term": "corporate managed devices",
+      "noteVi": "Kiểm tra mức quản lý thiết bị."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud VPN kết nối các mạng bằng đường hầm IPsec. Nó không trực tiếp xác minh trạng thái quản lý của từng laptop khi người dùng mở notebook.",
+      "whenToUse": "Dùng Cloud VPN khi cần nối mạng văn phòng với VPC qua IPsec. Nếu chỉ máy công ty được vào mạng văn phòng, hãy thực thi điều đó tại lớp truy cập mạng nội bộ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B đưa trạng thái thiết bị vào quyết định cấp quyền qua IAP. Tuy nhiên, Workbench có proxy JupyterLab riêng nên cần xác minh đường truy cập thực sự đi qua IAP và chặn các đường vòng.",
+      "whenToUse": "Với ứng dụng được IAP bảo vệ, hãy tạo Access Level theo mức quản lý thiết bị được xác minh. Ràng buộc quyền truy cập bằng IAM Conditions rồi thử cùng tài khoản trên máy công ty và máy cá nhân."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Hai laptop cùng mạng Wi-Fi có thể dùng chung IP công cộng qua NAT. VPC firewall không thể dựa vào IP đó để xác định máy nào do công ty quản lý.",
+      "whenToUse": "Dùng firewall khi cần giới hạn kết nối tới cổng của VM theo dải IP nguồn. Ví dụ, chỉ cho phép SSH từ subnet quản trị."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "MFA tăng độ tin cậy khi xác thực người dùng. Người dùng vẫn có thể hoàn tất MFA trên laptop cá nhân với khóa bảo mật của mình.",
+      "whenToUse": "Yêu cầu MFA khi cần giảm rủi ro do lộ mật khẩu. Kết hợp thêm điều kiện thiết bị nếu tài nguyên chỉ dành cho máy được quản lý."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Access Context Manager định nghĩa Access Level.",
+    "IAP có thể dùng IAM Conditions để yêu cầu Access Level.",
+    "Kiểm tra riêng proxy mặc định và quyền SSH vào Workbench."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "MFA và Context-Aware Access",
+      "differenceVi": "MFA kiểm tra các yếu tố xác thực của người đăng nhập. Context-Aware Access có thể xét thêm trạng thái thiết bị."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi cùng danh tính dùng nhiều máy, tìm tín hiệu phân biệt từng thiết bị.",
+    "eliminationKeywords": [
+      "managed devices → loại C và D vì IP và MFA đều chưa đủ"
+    ],
+    "traps": [
+      "Máy thuộc sở hữu công ty và máy được quản lý là hai thuộc tính khác nhau."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Điều kiện cho đường truy cập qua IAP",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Nhà khoa học dữ liệu",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "IAP kiểm tra Access Level",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Máy được quản lý?",
+        "kind": "decision"
+      },
+      {
+        "id": "n3",
+        "label": "Chỉ cho máy đạt yêu cầu truy cập",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Setting up context-aware access with Identity-Aware Proxy",
+      "url": "https://docs.cloud.google.com/iap/docs/cloud-iap-context-aware-access-howto"
+    },
+    {
+      "title": "Use SSH to access JupyterLab",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/notebooks/workbench/instances/ssh-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B đúng nhất về kiểm soát thiết bị nhưng đề chưa xác định cách tích hợp IAP với proxy Workbench. Không thể mặc định rằng chính sách IAP bao phủ URL JupyterLab sẵn có hoặc đường SSH."
+  }
+}

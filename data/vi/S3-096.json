@@ -1,0 +1,126 @@
+{
+  "id": "S3-096",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Người dùng đang gửi yêu cầu API tới một LLM được triển khai trên Vertex AI. Bạn phát hiện một số yêu cầu chứa các mẫu prompt injection nhằm vượt qua nguyên tắc an toàn của mô hình. Dịch vụ GCP nào có thể phát hiện và chặn các cuộc tấn công này?",
+  "questionAnalysisVi": {
+    "problem": "Cần nhận diện ý đồ thao túng mô hình trước khi LLM xử lý yêu cầu.",
+    "constraints": [
+      "Phân tích nội dung prompt",
+      "Chặn yêu cầu nguy hiểm"
+    ],
+    "testedKnowledge": "Kiểm tra prompt trước khi gọi LLM"
+  },
+  "keywords": [
+    {
+      "term": "LLM",
+      "noteVi": "Đích là mô hình ngôn ngữ"
+    },
+    {
+      "term": "prompt injection",
+      "noteVi": "Cần bộ lọc chuyên dụng"
+    },
+    {
+      "term": "detect and block",
+      "noteVi": "Phải có bước chặn"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud IDS phân tích lưu lượng được sao chép để phát hiện xâm nhập. Nó không trực tiếp chặn prompt trên đường tới LLM.",
+      "whenToUse": "Dùng Cloud IDS để phát hiện dấu hiệu khai thác lỗ hổng trên mạng VPC. Nhóm vận hành có thể điều tra các cảnh báo theo địa chỉ nguồn."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B là đáp án nguồn vì WAF có thể chặn yêu cầu HTTP. Tuy nhiên, danh mục WAF của Cloud Armor không nêu bộ lọc prompt injection như đề mô tả. Google cung cấp bộ lọc này trong Model Armor.",
+      "whenToUse": "Dùng Cloud Armor trước bộ cân bằng tải để chặn SQL injection hoặc XSS. Với prompt gửi tới LLM, tích hợp Model Armor và từ chối yêu cầu khi bộ lọc phát hiện tấn công."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Quy tắc VPC firewall kiểm soát kết nối theo địa chỉ, giao thức và cổng. Hai prompt an toàn và độc hại có thể đi qua cùng kết nối HTTPS.",
+      "whenToUse": "Dùng firewall khi chỉ các máy chủ ứng dụng được kết nối tới một VM trung gian. Giới hạn nguồn và cổng trước khi ứng dụng kiểm tra nội dung."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Logging lưu các sự kiện mà ứng dụng ghi lại. Cảnh báo sau khi ghi log không ngăn prompt hiện tại tới mô hình.",
+      "whenToUse": "Dùng log để thống kê số yêu cầu bị bộ lọc từ chối. Tạo cảnh báo khi một tài khoản liên tục thử vượt rào an toàn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Model Armor có bộ lọc prompt injection và jailbreak.",
+    "Ứng dụng cần xử lý kết quả quét trước khi chuyển yêu cầu tới LLM.",
+    "Quy tắc WAF cho SQL injection không thay thế bộ lọc prompt."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Armor và Model Armor",
+      "differenceVi": "Cloud Armor bảo vệ ứng dụng web ở biên mạng, còn Model Armor đánh giá nội dung đầu vào và đầu ra của mô hình."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định loại nội dung bị thao túng trước khi chọn bộ lọc.",
+    "eliminationKeywords": [
+      "block → loại A và D",
+      "prompt injection → loại C"
+    ],
+    "traps": [
+      "Tên hai dịch vụ đều có Armor nhưng phạm vi bảo vệ khác nhau."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra prompt trước khi gọi LLM",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Người dùng gửi prompt",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Model Armor quét đầu vào",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Phát hiện prompt injection",
+        "kind": "threat"
+      },
+      {
+        "id": "n3",
+        "label": "Ứng dụng từ chối yêu cầu",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Model Armor overview",
+      "url": "https://docs.cloud.google.com/model-armor/overview"
+    },
+    {
+      "title": "Preconfigured WAF rules overview",
+      "url": "https://docs.cloud.google.com/armor/docs/waf-rules"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": false,
+    "verificationStatus": "needs-review",
+    "noteVi": "Không phương án nào hoàn toàn đúng. Nguồn chọn B nhưng bộ lọc prompt injection và jailbreak thuộc Model Armor, không có trong danh mục quy tắc WAF dựng sẵn của Cloud Armor."
+  }
+}

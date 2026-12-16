@@ -1,0 +1,30 @@
+{
+  "id":"S1-408",
+  "subdomain":"1.5",
+  "topic":"IAM Conditions & Deny policies",
+  "difficulty":"hard",
+  "questionTranslationVi":"Quản trị viên dự án có thể thu hồi quyền truy cập của nhóm Bảo mật theo vai trò Viewer đã được cấp ở cấp tổ chức hay không?",
+  "questionAnalysisVi":{
+    "problem":"Cần xác định liệu quản trị viên dự án có thể gỡ quyền Viewer mà nhóm Bảo mật kế thừa từ tổ chức hay không.",
+    "constraints":["Tổ chức là nơi cấp vai trò Viewer cho nhóm Bảo mật.","Quản trị viên chỉ thao tác ở cấp dự án."],
+    "testedKnowledge":"Cách IAM cộng dồn quyền từ các allow policy trong hệ thống phân cấp và giới hạn của deny policy khi chặn quyền kế thừa."
+  },
+  "keywords":[
+    {"term":"Project Admin","noteVi":"Quyền quản trị trong đề có phạm vi dự án."},
+    {"term":"remove","noteVi":"Phân biệt việc xóa liên kết cấp vai trò với việc chặn một thao tác."},
+    {"term":"Viewer access","noteVi":"Viewer là vai trò gồm nhiều quyền riêng lẻ."},
+    {"term":"granted at the org level","noteVi":"Liên kết cấp vai trò nằm trong allow policy của tổ chức."}
+  ],
+  "optionExplanationsVi":{
+    "A":{"isCorrect":false,"explanation":"Quản trị viên có thể sửa allow policy của dự án nếu có đủ quyền. Liên kết cấp Viewer cho nhóm Bảo mật nằm ở tổ chức nên không thể xóa bằng cách sửa chính sách dự án.","whenToUse":"Có thể gỡ Viewer tại dự án nếu chính dự án đã cấp vai trò này trực tiếp cho nhóm. Cần kiểm tra các nguồn cấp quyền khác để biết nhóm còn quyền truy cập hay không."},
+    "B":{"isCorrect":true,"explanation":"B đúng nhất vì allow policy của dự án cộng dồn quyền được cấp trực tiếp và quyền kế thừa từ tổ chức. Tuy nhiên, deny policy tại dự án chỉ có thể chặn các quyền được IAM Deny hỗ trợ. Chính sách này không xóa liên kết Viewer và không bảo đảm chặn được mọi quyền trong vai trò.","whenToUse":"Chọn B khi đề hỏi liệu có thể dùng allow policy cấp dưới để thu hồi quyền kế thừa hay không. Nếu cần chặn một số thao tác tại dự án, người có quyền quản lý deny policy phải kiểm tra từng quyền cần chặn."},
+    "C":{"isCorrect":false,"explanation":"Thư mục cũng kế thừa quyền Viewer từ tổ chức. Việc ghi đè một constraint của Organization Policy tại thư mục không thay đổi liên kết cấp vai trò trong IAM.","whenToUse":"Ghi đè tại thư mục phù hợp khi cần thay đổi giới hạn cấu hình như danh sách vị trí tạo tài nguyên. Khi đó, người quản trị chỉnh Organization Policy cho nhánh tương ứng."},
+    "D":{"isCorrect":false,"explanation":"Vai trò Owner tại dự án không tự cấp quyền sửa allow policy của tổ chức. Dù là Owner, người quản trị vẫn không thể gỡ liên kết Viewer kế thừa bằng cách sửa IAM tại dự án.","whenToUse":"Owner có thể gỡ liên kết do chính dự án cấp nếu có quyền sửa chính sách tương ứng. Muốn gỡ liên kết ở tổ chức, người đó cần có thêm quyền sửa allow policy tại tổ chức."}
+  },
+  "coreKnowledgeVi":["Các quyền được cấp qua allow policy ở dự án và các cấp cha được cộng dồn. Bỏ qua tên nhóm trong chính sách dự án không làm mất quyền kế thừa.","Muốn xóa liên kết cấp vai trò, phải sửa allow policy tại cấp đã tạo liên kết đó.","Khi một quy tắc từ chối áp dụng cho nhóm và quyền đang xét, IAM từ chối thao tác dù allow policy đã cấp quyền.","IAM Deny chỉ hỗ trợ một số quyền. Không thể chỉ định cả vai trò `roles/viewer` làm quyền cần từ chối."],
+  "confusingServicesVi":[{"services":"IAM Allow vs IAM Deny","differenceVi":"Allow cấp vai trò cho nhóm. Deny chặn việc sử dụng các quyền được hỗ trợ trong phạm vi áp dụng và giữ nguyên liên kết cấp vai trò."},{"services":"IAM vs Organization Policy","differenceVi":"IAM quyết định ai được thực hiện thao tác nào. Organization Policy đặt giới hạn cấu hình tài nguyên, chẳng hạn vị trí được phép."}],
+  "examTipVi":{"recognize":"Tìm cấp đã cấp vai trò và cấp mà người quản trị có thể sửa chính sách. Nếu hai cấp khác nhau, hãy kiểm tra cơ chế kế thừa.","eliminationKeywords":["granted at the org level → loại A và D vì quyền quản trị dự án không đủ để sửa chính sách tổ chức.","Viewer access → loại C vì ghi đè Organization Policy không thu hồi vai trò IAM."],"traps":["Nhầm quyền Owner của dự án với quyền quản trị tổ chức.","Cho rằng deny policy có thể xóa cả vai trò Viewer kế thừa."]},
+  "flowDiagram":{"title":"Quyền Viewer kế thừa khi nhóm Bảo mật truy cập dự án","nodes":[{"id":"org","label":"Tổ chức cấp Viewer cho nhóm Bảo mật","kind":"control"},{"id":"project","label":"Dự án kế thừa quyền Viewer","kind":"resource"},{"id":"check","label":"Có quy tắc Deny áp dụng cho quyền này?","kind":"decision"},{"id":"blocked","label":"Chặn thao tác, vẫn giữ vai trò","kind":"result"},{"id":"allowed","label":"Cho phép theo quyền Viewer","kind":"result"}],"edges":[{"from":"org","to":"project"},{"from":"project","to":"check","label":"Xét quyền thuộc Viewer"},{"from":"check","to":"blocked","label":"Có"},{"from":"check","to":"allowed","label":"Không"}]},
+  "references":[{"title":"Using resource hierarchy for access control","url":"https://docs.cloud.google.com/iam/docs/resource-hierarchy-access-control"},{"title":"Deny policies","url":"https://docs.cloud.google.com/iam/docs/deny-overview"}],
+  "answerCheck":{"agreesWithSource":true,"verificationStatus":"needs-review","noteVi":"B là đáp án sát nhất vì quản trị viên dự án không thể xóa liên kết Viewer kế thừa. Phần nói về Deny dễ gây hiểu nhầm vì Deny chỉ chặn các quyền được hỗ trợ. Muốn xóa liên kết Viewer gốc, phải sửa allow policy của tổ chức."}
+}

@@ -1,0 +1,125 @@
+{
+  "id": "S1-417",
+  "difficulty": "hard",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "questionTranslationVi": "Một công ty mua lại công ty khác và chuyển các dự án GCP của công ty vừa mua vào tổ chức tiếp nhận. Cần quản lý những rủi ro nào?",
+  "questionAnalysisVi": {
+    "problem": "Xác định những thay đổi về quyền và chính sách khi dự án đổi tổ chức mẹ.",
+    "constraints": [
+      "Dự án đã có tài nguyên đang hoạt động.",
+      "Tổ chức đích có thể áp dụng các giới hạn khác."
+    ],
+    "testedKnowledge": "Phân biệt chính sách kế thừa với cấu hình gắn trực tiếp vào dự án."
+  },
+  "keywords": [
+    {
+      "term": "acquires",
+      "noteVi": "Hai tổ chức có thể dùng các tiêu chuẩn khác nhau."
+    },
+    {
+      "term": "moves their GCP projects",
+      "noteVi": "Dự án đổi vị trí trong cây tài nguyên."
+    },
+    {
+      "term": "host org",
+      "noteVi": "Kiểm tra chính sách của tổ chức đích."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Khi đổi tổ chức mẹ, dự án có thể mất quyền kế thừa từ tổ chức cũ. Một quy trình triển khai đang chạy có thể thất bại ở lần tạo VM tiếp theo.",
+      "whenToUse": "Chỉ dự kiến chuyển đổi liền mạch sau khi so sánh quyền và chính sách ở hai nơi. Hãy thử triển khai lại một tải công việc đại diện để kiểm chứng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Dự án chịu các ràng buộc có hiệu lực tại vị trí mới. Ví dụ, quy định chỉ cho phép vùng ở Mỹ có thể chặn việc tạo lại tài nguyên ở châu Âu. Phần lớn ràng buộc không áp dụng hồi tố nên VM hiện hữu thường vẫn giữ IP ngoài.",
+      "whenToUse": "Trước khi chuyển, hãy đối chiếu các vùng và IP đang dùng với chính sách đích. Nếu cần ngoại lệ tạm thời, hãy cấu hình thư mục chuyển tiếp rồi siết dần chính sách sau khi điều chỉnh ứng dụng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Các quyền IAM cấp trực tiếp trên dự án vẫn gắn với các chủ thể ban đầu. Việc di chuyển không chuyển toàn bộ quyền cho Super Admin.",
+      "whenToUse": "Nếu cần bàn giao quản trị, hãy rà soát từng vai trò và cấp cho nhóm tiếp nhận. Kiểm tra quyền thực tế trước khi thu hồi quyền cũ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Resource Manager cho phép chuyển dự án trở lại khi đáp ứng điều kiện di chuyển. Không có giới hạn chung mỗi năm một lần như D nêu.",
+      "whenToUse": "Doanh nghiệp có thể tự quy định một đợt di chuyển mỗi năm để đồng bộ với kỳ kiểm toán. Khi đó hãy ghi lịch này vào quy trình quản lý thay đổi."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Quyền gắn trực tiếp trên dự án đi cùng dự án.",
+    "Quyền kế thừa phụ thuộc vào tổ chức và thư mục mới.",
+    "Kiểm tra cả thao tác tạo lại tài nguyên khi đánh giá nguy cơ gián đoạn."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM và Organization Policy",
+      "differenceVi": "IAM quyết định ai được thực hiện thao tác. Organization Policy giới hạn cấu hình mà dịch vụ chấp nhận."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi dự án đổi cha, hãy so sánh chính sách có hiệu lực trước và sau khi chuyển.",
+    "eliminationKeywords": [
+      "host org → loại A vì nguồn kế thừa thay đổi"
+    ],
+    "traps": [
+      "Đừng suy ra rằng mọi VM lập tức mất IP ngoài."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đánh giá tác động khi chuyển dự án",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Dự án được mua lại",
+        "kind": "resource"
+      },
+      {
+        "id": "n1",
+        "label": "Đối chiếu chính sách đích",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Có xung đột về vùng hoặc IP?",
+        "kind": "decision"
+      },
+      {
+        "id": "n3",
+        "label": "Xử lý ngoại lệ trước khi chuyển",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Migrate projects between organization resources",
+      "url": "https://docs.cloud.google.com/resource-manager/docs/project-migration"
+    },
+    {
+      "title": "Organization Policy overview",
+      "url": "https://docs.cloud.google.com/organization-policy/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

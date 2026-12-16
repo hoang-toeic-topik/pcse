@@ -1,0 +1,125 @@
+{
+  "id": "S3-223",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tác vụ huấn luyện tùy chỉnh trên Vertex AI sử dụng container Docker do bạn xây dựng. Khi khởi động, container tải thêm các gói Python từ Internet. Vì sao việc này gây rủi ro bảo mật và kiến trúc nào tốt hơn?",
+  "questionAnalysisVi": {
+    "problem": "Cần kiểm soát mã phụ thuộc trước khi cấp cho container quyền truy cập dữ liệu huấn luyện.",
+    "constraints": [
+      "Nhóm tự xây dựng image.",
+      "Các gói bổ sung chỉ xuất hiện khi container khởi động."
+    ],
+    "testedKnowledge": "Quản lý chuỗi cung ứng phần mềm và khả năng tái lập môi trường huấn luyện."
+  },
+  "keywords": [
+    {
+      "term": "you built",
+      "noteVi": "Có thể sửa Dockerfile."
+    },
+    {
+      "term": "additional Python packages",
+      "noteVi": "Cần kiểm soát cả phụ thuộc gián tiếp."
+    },
+    {
+      "term": "during startup",
+      "noteVi": "Gói tải sau khi quét có thể lọt qua kiểm tra."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A đánh đồng thao tác phổ biến với thao tác an toàn. Gói mạo danh được cài lúc khởi động có thể chạy với quyền đọc dữ liệu của tác vụ.",
+      "whenToUse": "Có thể cho phép tải thử trong môi trường phát triển cách ly. Dùng dữ liệu giả và loại bỏ quyền truy cập tài nguyên sản xuất khi đánh giá gói mới."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B đưa bước cài đặt vào lúc build nên image đem quét chứa cả các gói cần chạy. Khóa phiên bản và kiểm tra hash giúp tránh cài nhầm bản khi khởi động. Artifact Analysis phát hiện lỗ hổng đã biết nhưng không bảo đảm mọi gói đều lành tính.",
+      "whenToUse": "Dùng Dockerfile để cài bộ phụ thuộc đã duyệt và quét image trong Artifact Registry. Cho tác vụ chạy đúng digest đã kiểm tra để các lần huấn luyện dùng cùng bộ mã."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "C chỉ tính thời gian tải và cài đặt. Một gói bị thay thế có thể làm sai kết quả huấn luyện ngay cả khi tải rất nhanh.",
+      "whenToUse": "Đo độ trễ khởi động khi đã xác minh nguồn và tính toàn vẹn của gói. So sánh thời gian khởi chạy giữa các worker để đánh giá chi phí tải lặp lại."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "D giả định Google bảo chứng toàn bộ PyPI. Việc quét image trong Artifact Registry không bao phủ gói mà container sẽ tải thêm sau đó.",
+      "whenToUse": "Dùng PyPI làm nguồn đầu vào cho quy trình build có kiểm soát. Kiểm tra tên, phiên bản và hash trước khi đưa gói vào kho đã phê duyệt."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Gói cài sau khi build nằm ngoài nội dung image đã quét.",
+    "Khóa cả phụ thuộc gián tiếp để giảm biến động phiên bản.",
+    "Digest xác định chính xác image được phép chạy."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Artifact Registry và Artifact Analysis",
+      "differenceVi": "Artifact Registry lưu image, còn Artifact Analysis cung cấp kết quả phân tích lỗ hổng cho các thành phần được hỗ trợ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "So sánh thời điểm đưa mã vào container với thời điểm quét.",
+    "eliminationKeywords": [
+      "during startup → loại C vì mã mới còn tạo rủi ro bảo mật."
+    ],
+    "traps": [
+      "Không có CVE được báo cáo không chứng minh gói không chứa mã độc."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm tra gói trước khi huấn luyện",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Gói Python đã khóa phiên bản",
+        "kind": "resource"
+      },
+      {
+        "id": "n1",
+        "label": "Cài trong lúc build image",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Quét và duyệt digest",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Huấn luyện bằng image đã duyệt",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Scan Python packages automatically",
+      "url": "https://docs.cloud.google.com/artifact-analysis/docs/scan-python-automatically"
+    },
+    {
+      "title": "Create a custom container image for training",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/create-custom-container"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,136 @@
+{
+  "id": "S3-260",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tác vụ huấn luyện Vertex AI đột nhiên tạo ra các mô hình có chỉ số độ chính xác khác biệt đáng kể so với những lần chạy trước. Nhóm bảo mật nghi ngờ dữ liệu huấn luyện đã bị can thiệp. Bạn sẽ điều tra như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần xác định dữ liệu có thay đổi và liệu thay đổi đó có được phép hay không.",
+    "constraints": [
+      "So sánh với các lần chạy trước",
+      "Kiểm tra tính toàn vẹn và lịch sử ghi dữ liệu"
+    ],
+    "testedKnowledge": "Điều tra thay đổi dữ liệu huấn luyện"
+  },
+  "keywords": [
+    {
+      "term": "accuracy metrics",
+      "noteVi": "Dấu hiệu cần điều tra"
+    },
+    {
+      "term": "historical runs",
+      "noteVi": "Chọn lần chạy chuẩn"
+    },
+    {
+      "term": "training data tampering",
+      "noteVi": "Kiểm tra nội dung và người ghi"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Chạy lại với cùng tham số có thể tiếp tục đọc dữ liệu đã bị sửa. Kết quả lặp lại vẫn không cho biết ai thay đổi đầu vào.",
+      "whenToUse": "Chạy lại có kiểm soát để đánh giá tính tái lập sau khi bảo toàn bằng chứng. Cố định phiên bản dữ liệu, mã nguồn và seed để giảm biến động."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Vertex ML Metadata giúp so sánh nguồn đầu vào giữa lần chạy đáng ngờ và lần chạy chuẩn. Đối chiếu hàm băm với bản chuẩn đáng tin cậy rồi tra nhật ký ghi để tìm chủ thể và thời điểm thay đổi.",
+      "whenToUse": "Dùng khi độ chính xác biến động và nhóm bảo mật nghi ngờ dữ liệu bị sửa. Với Cloud Storage, kiểm tra generation của đối tượng và log `DATA_WRITE` nếu đã bật trước sự cố."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Billing phản ánh mức tiêu thụ tài nguyên. Kẻ sửa nhãn dữ liệu có thể giữ nguyên kích thước tập dữ liệu và hầu như không làm thay đổi chi phí.",
+      "whenToUse": "Dùng báo cáo chi phí khi nghi ngờ có tác vụ GPU trái phép. Khoanh vùng dự án và thời gian tăng chi phí rồi kiểm tra các tác vụ tương ứng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chỉ số CPU cho biết mức sử dụng tài nguyên tính toán. CPU có thể hoạt động bình thường dù nhãn trong tập huấn luyện đã bị đổi.",
+      "whenToUse": "Kiểm tra CPU khi thời gian huấn luyện tăng bất thường. Đối chiếu với mức sử dụng GPU để tìm điểm nghẽn ở bước tiền xử lý."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Độ chính xác thay đổi chưa chứng minh có hành vi phá hoại.",
+    "Cùng URI vẫn có thể chứa dữ liệu khác giữa hai lần chạy.",
+    "Hàm băm khác cho thấy nội dung khác, còn quyền thay đổi cần được xác minh riêng.",
+    "Cần bật Data Access trước sự cố để có log ghi đối tượng Cloud Storage."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Vertex ML Metadata và Data Access audit logs",
+      "differenceVi": "Lineage xác định đầu vào cần kiểm tra, còn log ghi giúp truy tìm chủ thể đã sửa dữ liệu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Kết hợp bằng chứng về nguồn gốc, nội dung và thao tác ghi.",
+    "eliminationKeywords": [
+      "tampering → loại C và D",
+      "investigate → chỉ chạy lại như A chưa đủ"
+    ],
+    "traps": [
+      "Cần loại trừ thay đổi hợp lệ về dữ liệu và cấu hình huấn luyện."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Điều tra thay đổi dữ liệu huấn luyện",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Độ chính xác biến động",
+        "kind": "threat"
+      },
+      {
+        "id": "n1",
+        "label": "So sánh lineage giữa các lần chạy",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Đối chiếu hàm băm với bản chuẩn",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Tra nhật ký ghi dữ liệu",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Xác minh thay đổi có được phép",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Track the lineage of pipeline artifacts",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/pipelines/lineage"
+    },
+    {
+      "title": "Cloud Audit Logs with Cloud Storage",
+      "url": "https://docs.cloud.google.com/storage/docs/audit-logging"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "id": "S3-237",
+  "difficulty": "hard",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "questionTranslationVi": "Người dùng gửi cho mô hình ngôn ngữ lớn (LLM) các câu lệnh chứa thông tin nhận dạng cá nhân (PII) của chính họ, chẳng hạn “Số an sinh xã hội của tôi là 123-45-6789, bạn có thể giúp tôi làm thủ tục hoàn thuế không?”. Thông tin này được ghi vào Cloud Logging. Việc đó gây ra rủi ro gì về quyền riêng tư?",
+  "questionAnalysisVi": {
+    "problem": "Xác định rủi ro khi hệ thống lưu thêm một bản PII trong nhật ký vận hành.",
+    "constraints": [
+      "Người dùng tự nhập PII để nhận trợ giúp.",
+      "Nhật ký có người đọc và thời hạn lưu riêng."
+    ],
+    "testedKnowledge": "Giảm thiểu dữ liệu, giới hạn người đọc và quản lý vòng đời nhật ký."
+  },
+  "keywords": [
+    {
+      "term": "their own personal PII",
+      "noteVi": "Tự nhập dữ liệu không đồng nghĩa với đồng ý lưu nhật ký."
+    },
+    {
+      "term": "SSN",
+      "noteVi": "Số định danh cần được bảo vệ."
+    },
+    {
+      "term": "logged in Cloud Logging",
+      "noteVi": "Phát sinh bản sao ngoài cuộc hội thoại."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Người dùng cung cấp SSN để hỏi về hoàn thuế. Hành động đó không tự động cho phép lưu số này để gỡ lỗi hay phân tích.",
+      "whenToUse": "Khi cần kiểm thử giao diện nhập SSN, hãy dùng dữ liệu giả không gắn với cá nhân. Kiểm tra bản ghi thử để bảo đảm không có định danh thật đi kèm."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Nhật ký có thể lưu PII ngoài mục đích đã thông báo và cho phép nhân viên vận hành đọc SSN không cần thiết. Các bản sao cũng làm khó việc đáp ứng yêu cầu xóa khi GDPR áp dụng và yêu cầu đó có hiệu lực.",
+      "whenToUse": "Khi chỉ cần đo độ trễ, hãy ghi mã yêu cầu và thời gian xử lý thay cho nội dung prompt. Nếu cần lưu văn bản, hãy che PII trước khi ghi và giới hạn quyền đọc cùng thời hạn lưu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Ví dụ nói về SSN trong câu hỏi thuế và không cho thấy hoạt động chăm sóc sức khỏe thuộc HIPAA. Việc GDPR có áp dụng hay không phụ thuộc vào phạm vi xử lý dữ liệu.",
+      "whenToUse": "Đánh giá HIPAA khi một cơ sở y tế thuộc phạm vi điều chỉnh ghi thông tin sức khỏe có thể nhận diện bệnh nhân. Đánh giá riêng phạm vi GDPR trước khi loại trừ quy định này."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Logging áp dụng thời hạn lưu theo log bucket. Bucket `_Default` thông thường lưu 30 ngày và không tự phát hiện PII để xóa sau 24 giờ.",
+      "whenToUse": "Nếu cần thời gian lưu một ngày, hãy cấu hình bucket dự án hỗ trợ thời hạn đó. Kiểm tra cả đích xuất vì bản sao ở BigQuery có chính sách lưu riêng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Loại bỏ nội dung không cần thiết trước khi ghi log.",
+    "Sensitive Data Protection có thể che SSN trong văn bản.",
+    "Rà soát quyền đọc và thời hạn lưu tại từng đích nhận log."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Sensitive Data Protection và Cloud Logging",
+      "differenceVi": "Sensitive Data Protection phát hiện và che dữ liệu nhạy cảm. Cloud Logging tiếp nhận, định tuyến và lưu các bản ghi được gửi đến."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Theo dấu PII từ prompt đến tất cả nơi lưu bản sao.",
+    "eliminationKeywords": [
+      "logged in Cloud Logging → loại A vì xuất hiện mục đích xử lý bổ sung"
+    ],
+    "traps": [
+      "Thay đổi thời hạn lưu không ngăn người có quyền đọc xem PII hôm nay."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Hạn chế PII trong nhật ký LLM",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Người dùng nhập SSN",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Che SSN trước khi ghi log",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Logging",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Giới hạn quyền đọc và thời hạn lưu",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Giảm nguy cơ lộ PII",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Logging quotas and limits",
+      "url": "https://docs.cloud.google.com/logging/quotas"
+    },
+    {
+      "title": "Redacting sensitive data from text",
+      "url": "https://docs.cloud.google.com/sensitive-data-protection/docs/redacting-sensitive-data"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

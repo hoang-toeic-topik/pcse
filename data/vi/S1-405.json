@@ -1,0 +1,30 @@
+{
+  "id": "S1-405",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tổ chức chỉ cho phép tạo tài nguyên tại `us-central1`. Một thư mục dành cho Liên minh châu Âu (EU) cần có tài nguyên đặt tại EU. Bạn sẽ cấu hình thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần cho phép tạo tài nguyên tại EU trong một nhánh của hệ thống phân cấp tài nguyên mà vẫn giữ giới hạn hiện tại cho các nhánh khác.",
+    "constraints": ["Chính sách cấp tổ chức chỉ cho phép `us-central1`.", "Chỉ thư mục dành cho EU cần áp dụng danh sách vị trí riêng."],
+    "testedKnowledge": "Cách thay thế danh sách vị trí kế thừa bằng chính sách riêng ở cấp thư mục cho constraint `constraints/gcp.resourceLocations`."
+  },
+  "keywords": [
+    {"term":"allows only","noteVi":"Danh sách hiện tại loại trừ mọi vị trí ngoài vùng được nêu."},
+    {"term":"us-central1","noteVi":"Đây là vùng được phép theo chính sách cấp tổ chức."},
+    {"term":"An EU folder","noteVi":"Thư mục là phạm vi cần cấu hình ngoại lệ."},
+    {"term":"EU resources","noteVi":"Danh sách mới phải cho phép các vị trí tại EU."}
+  ],
+  "optionExplanationsVi": {
+    "A":{"isCorrect":false,"explanation":"Cho phép mọi vị trí ở cấp tổ chức sẽ gỡ giới hạn địa lý đối với tất cả các nhánh kế thừa. Thay đổi này vượt quá nhu cầu của thư mục EU.","whenToUse":"Có thể cho phép mọi vị trí khi tổ chức quyết định bỏ giới hạn chung trên toàn hệ thống. Khi đó, nên cập nhật chính sách hiện có để tránh phải xóa rồi tạo lại."},
+    "B":{"isCorrect":false,"explanation":"Thêm `europe-west1` ở cấp tổ chức cho phép cả các thư mục khác kế thừa vùng này. Thư mục EU cũng vẫn được phép dùng `us-central1`.","whenToUse":"Dùng khi mọi dự án kế thừa chính sách chung đều cần thêm `europe-west1`. Các dự án đó vẫn có thể tiếp tục tạo tài nguyên tại `us-central1`."},
+    "C":{"isCorrect":true,"explanation":"Tại thư mục `EU-Compliance`, chọn Replace và chỉ liệt kê các vị trí EU được duyệt, chẳng hạn `europe-west1` và `europe-west3`. Với `inheritFromParent: false`, danh sách mới thay thế danh sách của tổ chức trong nhánh này. Các thư mục cùng cấp vẫn kế thừa chính sách cũ nếu không có cấu hình riêng.","whenToUse":"Dùng khi một nhánh cần danh sách vị trí độc lập với cấp cha. Đặt chính sách tại thư mục giúp các dự án bên dưới cùng kế thừa giới hạn EU."},
+    "D":{"isCorrect":false,"explanation":"Với constraint dạng danh sách này, người có quyền quản lý Organization Policy tại thư mục có thể thay thế chính sách kế thừa. Việc tổ chức đã đặt giới hạn không ngăn cấu hình riêng tại thư mục.","whenToUse":"Nếu người quản trị chỉ được xem chính sách, họ không thể tự tạo ngoại lệ. Khi đó, cần nhờ người có quyền chỉnh sửa chính sách tại thư mục thực hiện."}
+  },
+  "coreKnowledgeVi":["`constraints/gcp.resourceLocations` giới hạn vị trí tạo tài nguyên đối với các dịch vụ và loại tài nguyên được hỗ trợ.","Replace loại bỏ danh sách kế thừa khỏi phép tính chính sách có hiệu lực tại thư mục. Merge sẽ giữ cả `us-central1` nếu hai cấp chỉ khai báo danh sách cho phép.","Thay đổi chính sách vị trí không tự di chuyển tài nguyên hiện có sang vùng khác."],
+  "confusingServicesVi":[{"services":"Replace vs Merge","differenceVi":"Replace dùng danh sách riêng của thư mục. Merge kết hợp quy tắc của hai cấp và ưu tiên giá trị bị cấm khi có xung đột."}],
+  "examTipVi":{"recognize":"Khi một thư mục cần ngoại lệ về vị trí, hãy xác định cấp thấp nhất bao trùm các dự án cần thay đổi.","eliminationKeywords":["An EU folder → loại A và B vì thay đổi phạm vi toàn tổ chức.","EU resources → loại D vì có thể đặt danh sách riêng tại thư mục."],"traps":["Gộp hai danh sách cho phép sẽ giữ lại vùng Mỹ trong nhánh EU."]},
+  "flowDiagram":{"title":"Chính sách vị trí theo từng nhánh","nodes":[{"id":"org","label":"Tổ chức chỉ cho phép us-central1","kind":"resource"},{"id":"eu","label":"EU-Compliance chọn Replace","kind":"control"},{"id":"regions","label":"Chỉ cho phép các vùng EU đã duyệt","kind":"result"},{"id":"other","label":"Thư mục khác kế thừa us-central1","kind":"result"}],"edges":[{"from":"org","to":"eu","label":"Ghi đè"},{"from":"eu","to":"regions"},{"from":"org","to":"other","label":"Kế thừa"}]},
+  "references":[{"title":"Hierarchy evaluation","url":"https://docs.cloud.google.com/organization-policy/hierarchy-evaluation"},{"title":"Restrict resource locations","url":"https://docs.cloud.google.com/organization-policy/restrict-locations"}],
+  "answerCheck":{"agreesWithSource":true,"verificationStatus":"verified","noteVi":""}
+}

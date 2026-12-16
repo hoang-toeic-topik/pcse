@@ -1,0 +1,126 @@
+{
+  "id": "S3-234",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Để kiểm toán quá trình huấn luyện mô hình AI, bạn có thể theo dõi dữ liệu nào đã được dùng để huấn luyện một phiên bản mô hình cụ thể trong Vertex AI bằng cách nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần truy ngược từ phiên bản mô hình đến lần huấn luyện và dữ liệu đầu vào.",
+    "constraints": [
+      "Xác định đúng phiên bản mô hình",
+      "Cần bằng chứng về dữ liệu thực sự được dùng"
+    ],
+    "testedKnowledge": "Truy nguồn dữ liệu huấn luyện"
+  },
+  "keywords": [
+    {
+      "term": "auditing",
+      "noteVi": "Cần bằng chứng kiểm toán"
+    },
+    {
+      "term": "which data",
+      "noteVi": "Xác định đầu vào"
+    },
+    {
+      "term": "specific model version",
+      "noteVi": "Bắt đầu từ đúng phiên bản"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Bản ghi thanh toán cho biết tài nguyên phát sinh chi phí. Chi phí của một lần huấn luyện không xác định được phiên bản tập dữ liệu đầu vào.",
+      "whenToUse": "Dùng Cloud Billing để đối soát chi phí huấn luyện theo dự án. Phân nhóm theo nhãn nếu các tác vụ đã được gắn nhãn thích hợp."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Vertex ML Metadata liên kết artifact đầu ra với lần thực thi và các artifact đầu vào đã ghi nhận. Từ phiên bản mô hình, kiểm toán viên có thể lần theo các liên kết này để tìm tập dữ liệu.",
+      "whenToUse": "Dùng khi pipeline cần lưu bằng chứng có thể tái hiện cho mỗi lần huấn luyện. Ghi mã phiên bản hoặc snapshot của đầu vào cùng cấu hình chạy để phân biệt các lần dùng chung URI."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Log yêu cầu có thể cho biết ai đã gửi lệnh huấn luyện. Một lệnh gọi API không nhất thiết liệt kê các tệp mà mã huấn luyện thực sự chọn.",
+      "whenToUse": "Tra Cloud Logging khi cần xác định thời điểm gửi yêu cầu hoặc lỗi API. Lọc theo mã tác vụ để đối chiếu với lần thực thi trong pipeline."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Log truy cập bucket có thể ghi nhận thao tác đọc của tài khoản dịch vụ. Nhiều lần huấn luyện dùng chung tài khoản nên khó gắn từng lượt đọc với một phiên bản mô hình.",
+      "whenToUse": "Dùng log truy cập khi cần điều tra lượt đọc một đối tượng cụ thể. Đối chiếu thời gian và chủ thể với lịch chạy để phát hiện truy cập ngoài dự kiến."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Artifact đại diện cho dữ liệu hoặc mô hình.",
+    "Execution ghi nhận bước xử lý tạo đầu ra từ đầu vào.",
+    "URI có thể trỏ tới nội dung mới nếu đối tượng bị ghi đè."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Vertex ML Metadata và Cloud Audit Logs",
+      "differenceVi": "Metadata nối các artifact qua lần chạy, còn nhật ký kiểm toán ghi thao tác của chủ thể trên tài nguyên."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm quan hệ giữa đầu ra, lần chạy và đầu vào.",
+    "eliminationKeywords": [
+      "specific model version → loại A",
+      "which data → C và D thiếu liên kết trực tiếp với đầu ra"
+    ],
+    "traps": [
+      "Biết tài khoản đọc tệp chưa đủ để kết luận mô hình nào đã dùng tệp đó."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy nguồn dữ liệu huấn luyện",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Phiên bản mô hình",
+        "kind": "resource"
+      },
+      {
+        "id": "n1",
+        "label": "Vertex ML Metadata",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Lần huấn luyện tạo mô hình",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Snapshot dữ liệu đầu vào",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Track the lineage of pipeline artifacts",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/pipelines/lineage"
+    },
+    {
+      "title": "Cloud Audit Logs with Cloud Storage",
+      "url": "https://docs.cloud.google.com/storage/docs/audit-logging"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

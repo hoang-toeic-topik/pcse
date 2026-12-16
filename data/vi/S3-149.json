@@ -1,0 +1,121 @@
+{
+  "id": "S3-149",
+  "difficulty": "hard",
+  "subdomain": "3.3",
+  "topic": "VPC Service Controls",
+  "questionTranslationVi": "Một tác vụ huấn luyện Vertex AI gặp lỗi “VPC Service Controls violation” khi truy cập tập dữ liệu huấn luyện trong BigQuery. Tác vụ đã có đủ quyền IAM. Trường nào trong Cloud Audit Logs giúp xác định nguyên nhân CỤ THỂ của vi phạm?",
+  "questionAnalysisVi": {
+    "problem": "Cần tìm mã giải thích vì sao VPC Service Controls chặn yêu cầu đọc BigQuery.",
+    "constraints": [
+      "Quyền IAM đã đủ.",
+      "Cần biết lý do cụ thể của lần từ chối."
+    ],
+    "testedKnowledge": "Đọc metadata của bản ghi kiểm toán VPC Service Controls."
+  },
+  "keywords": [
+    {
+      "term": "VPC Service Controls violation",
+      "noteVi": "Tìm metadata của kiểm soát vành đai."
+    },
+    {
+      "term": "appropriate IAM permissions",
+      "noteVi": "Không ưu tiên cấp thêm quyền."
+    },
+    {
+      "term": "SPECIFIC reason",
+      "noteVi": "Cần mã nguyên nhân thay vì mức độ lỗi."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Trường `resource.type` cho biết loại tài nguyên được giám sát. Hai yêu cầu cùng loại tài nguyên có thể bị chặn vì các nguyên nhân khác nhau.",
+      "whenToUse": "Dùng trường này để thu hẹp tập bản ghi theo loại tài nguyên. Sau đó kiểm tra metadata của sự kiện bị từ chối."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B xác định đúng tên trường `violationReason` nhưng thiếu cấp `metadata`. Đường dẫn thực tế là `protoPayload.metadata.violationReason`. Giá trị `NO_MATCHING_ACCESS_LEVEL` cho biết yêu cầu không khớp Access Level cần thiết.",
+      "whenToUse": "Đọc mã này trước khi sửa cấu hình vành đai. Nếu gặp `RESOURCES_NOT_IN_SAME_SERVICE_PERIMETER`, hãy đối chiếu các dự án chứa tài nguyên với phạm vi bảo vệ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Mã HTTP 403 chỉ báo yêu cầu bị từ chối nếu bản ghi có thông tin HTTP. Nó không phân biệt lỗi IAM với vi phạm vành đai.",
+      "whenToUse": "Lọc theo trạng thái HTTP khi thống kê tỷ lệ lỗi của endpoint có ghi request log. Đối chiếu thời điểm lỗi với audit log để tìm nguyên nhân."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Trường `severity` mô tả mức độ nghiêm trọng của sự kiện. Nhiều kiểu vi phạm vành đai có thể có cùng mức độ.",
+      "whenToUse": "Dùng mức độ để ưu tiên xử lý khi bảng theo dõi có quá nhiều sự kiện. Tạo bộ lọc cảnh báo cho các lỗi nghiêm trọng của ứng dụng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM và VPC Service Controls kiểm tra các điều kiện độc lập.",
+    "Mã nguyên nhân nằm trong metadata của audit log.",
+    "Đối chiếu resourceNames với dự án huấn luyện và dự án dữ liệu."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "severity và violationReason",
+      "differenceVi": "severity phục vụ phân loại mức độ. violationReason mô tả nguyên nhân vi phạm vành đai."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm trường chứa mã nguyên nhân của chính cơ chế bảo vệ đã chặn yêu cầu.",
+    "eliminationKeywords": [
+      "SPECIFIC reason → loại C và D vì chỉ phản ánh kết quả hoặc mức độ"
+    ],
+    "traps": [
+      "Sao chép nguyên đường dẫn ở B vào truy vấn có thể bỏ sót bản ghi."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy vết yêu cầu đọc BigQuery",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Tác vụ huấn luyện Vertex AI",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "VPC Service Controls chặn truy cập",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Audit Logs",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Đọc metadata.violationReason",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Troubleshoot common issues",
+      "url": "https://docs.cloud.google.com/vpc-service-controls/docs/troubleshooting"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần đúng nhất vì nêu đúng tên trường. Không lựa chọn nào ghi đúng đường dẫn đầy đủ là protoPayload.metadata.violationReason."
+  }
+}

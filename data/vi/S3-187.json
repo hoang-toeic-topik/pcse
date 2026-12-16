@@ -1,0 +1,125 @@
+{
+  "id": "S3-187",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tác vụ huấn luyện Vertex AI đang chạy trong dự án tenant của Google. Bạn phát hiện tác vụ đang gọi API của một dịch vụ bên thứ ba bên ngoài, gây nguy cơ rò rỉ dữ liệu. Làm thế nào để hạn chế lưu lượng mạng đi ra từ tác vụ huấn luyện?",
+  "questionAnalysisVi": {
+    "problem": "Cần chặn đường gọi API công cộng từ môi trường huấn luyện do Google quản lý.",
+    "constraints": [
+      "Máy chạy mã nằm trong dự án tenant.",
+      "Đích cần chặn là dịch vụ bên thứ ba."
+    ],
+    "testedKnowledge": "Phân biệt kết nối VPC với khả năng buộc lưu lượng đi qua điểm kiểm soát."
+  },
+  "keywords": [
+    {
+      "term": "tenant project",
+      "noteVi": "Khách hàng không quản trị trực tiếp mạng nguồn."
+    },
+    {
+      "term": "external third-party service",
+      "noteVi": "Đích nằm ngoài các API Google."
+    },
+    {
+      "term": "network egress",
+      "noteVi": "Xét chiều từ tác vụ ra ngoài."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A cần quyền sửa firewall trong dự án tenant của Google. Quản trị viên dự án khách hàng không có quyền đó đối với máy huấn luyện được quản lý.",
+      "whenToUse": "Áp dụng quy tắc egress trực tiếp nếu mã chạy trên VM thuộc VPC bạn quản trị. Có thể nhắm quy tắc vào service account của nhóm VM huấn luyện."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "B giúp VM không có IP ngoài truy cập API Google. Private Google Access không chặn kết nối đến API công cộng của bên thứ ba.",
+      "whenToUse": "Dùng tính năng này khi VM nội bộ cần đọc dữ liệu từ Cloud Storage. Cấu hình trên subnet và kiểm tra DNS cùng tuyến tới các API Google."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "C là đáp án nguồn nhưng peering không truyền quy tắc firewall giữa hai VPC. Tác vụ vẫn có thể đi thẳng ra Internet mà không qua VPC khách hàng. Vì vậy chỉ thực hiện C chưa đủ để chặn cuộc gọi.",
+      "whenToUse": "Dùng peering khi tác vụ cần kết nối riêng đến dịch vụ nội bộ. Để kiểm soát Internet, hãy chặn đường ra mặc định bằng VPC Service Controls và dùng giao diện Private Service Connect với tuyến được kiểm soát nếu cần mở lại một số đích."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "D nhắm sai chiều lưu lượng vì Cloud Armor kiểm tra yêu cầu đến dịch vụ được bảo vệ. Bạn không kiểm soát điểm tiếp nhận API của bên thứ ba.",
+      "whenToUse": "Dùng Cloud Armor khi bảo vệ API suy luận của công ty sau load balancer được hỗ trợ. Có thể giới hạn tốc độ yêu cầu từ các nguồn gây quá tải."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Peering trao đổi tuyến nhưng không chia sẻ quy tắc firewall.",
+    "Đường Internet mặc định có thể bỏ qua VPC khách hàng.",
+    "Sau khi cấu hình cần thử cả đích được phép và đích bị cấm từ tác vụ huấn luyện."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VPC Peering và giao diện Private Service Connect",
+      "differenceVi": "Peering kết nối hai mạng riêng. Giao diện Private Service Connect cho phép đưa lưu lượng qua mạng khách hàng khi đã xử lý đường ra mặc định."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định mạng chứa máy nguồn và đường gói tin thực sự đi qua.",
+    "eliminationKeywords": [
+      "network egress → loại D vì bảo vệ chiều vào."
+    ],
+    "traps": [
+      "Kết nối được tới VPC không có nghĩa mọi lưu lượng đều qua VPC đó."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm soát đường ra của tác vụ",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Tác vụ trong dự án tenant",
+        "kind": "resource"
+      },
+      {
+        "id": "n1",
+        "label": "Chặn Internet mặc định bằng VPC SC",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Định tuyến qua giao diện PSC",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Chỉ mở đích đã phê duyệt",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Use Private Service Connect interface for Vertex AI Training",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/psc-i-egress"
+    },
+    {
+      "title": "VPC Network Peering",
+      "url": "https://docs.cloud.google.com/vpc/docs/vpc-peering"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "C gần nhất về mục tiêu nhưng không phương án nào đủ. Peering không áp quy tắc egress của khách hàng cho máy trong mạng tenant. Cần chặn Internet mặc định bằng VPC Service Controls và kiểm soát tuyến ra nếu dùng giao diện Private Service Connect."
+  }
+}

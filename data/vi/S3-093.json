@@ -1,0 +1,129 @@
+{
+  "id": "S3-093",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Các nhà khoa học dữ liệu có notebook Vertex AI được phép truy cập Cloud Storage (GCS) của công ty. Nhóm bảo mật muốn ngăn họ tải dữ liệu huấn luyện xuống máy tính xách tay cá nhân qua giao diện notebook. Giải pháp nào vững chắc NHẤT?",
+  "questionAnalysisVi": {
+    "problem": "Cần giữ đường đọc dữ liệu phục vụ huấn luyện nhưng giới hạn thiết bị có thể mở phiên notebook.",
+    "constraints": [
+      "Notebook cần đọc GCS của công ty.",
+      "Máy cá nhân không được tải dữ liệu qua giao diện."
+    ],
+    "testedKnowledge": "Kết hợp service perimeter với điều kiện truy cập và kiểm soát đường vào JupyterLab."
+  },
+  "keywords": [
+    {
+      "term": "corporate GCS access",
+      "noteVi": "Cần bảo vệ cả nguồn dữ liệu."
+    },
+    {
+      "term": "personal laptops",
+      "noteVi": "Phân biệt thiết bị cá nhân với thiết bị được quản lý."
+    },
+    {
+      "term": "notebook interface",
+      "noteVi": "Kiểm tra cả đường truy cập giao diện."
+    },
+    {
+      "term": "MOST robust",
+      "noteVi": "Ưu tiên biện pháp cưỡng chế kỹ thuật."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A chỉ yêu cầu người dùng tự tuân thủ. Máy cá nhân vẫn có thể mở phiên và tải tệp nếu các quyền hiện tại cho phép.",
+      "whenToUse": "Dùng hướng dẫn nội bộ khi đào tạo nhân viên về cách xử lý dữ liệu. Kèm ví dụ về vị trí lưu tệp được phép trên máy công ty."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "B chặn quyền đọc đối tượng của danh tính bị áp dụng trên mọi thiết bị trong phạm vi deny. Nếu notebook dùng service account khác để đọc, việc chặn riêng người dùng còn có thể bỏ sót đường tải qua notebook.",
+      "whenToUse": "Dùng deny khi một nhóm tuyệt đối không được đọc dữ liệu thô. Có thể để một tác vụ riêng xử lý dữ liệu rồi chỉ cấp cho nhóm quyền đọc kết quả đã ẩn danh."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "C mạnh nhất vì kết hợp bảo vệ API của Cloud Storage và Vertex AI với điều kiện truy cập. Phải kiểm soát cả đường vào JupyterLab vì perimeter không tự lọc từng tệp tải qua phiên đã được phép.",
+      "whenToUse": "Dùng C khi có thể yêu cầu thiết bị được quản lý và giới hạn truy cập qua proxy của notebook. Nếu máy cá nhân cũng vào được VPN, cần kiểm tra trạng thái thiết bị thay vì chỉ dựa vào IP."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "D chỉ có tác dụng với lưu lượng đi qua điểm được Cloud Armor bảo vệ. Chặn phương thức GET còn có thể làm hỏng giao diện mà vẫn bỏ sót đường truy cập API trực tiếp.",
+      "whenToUse": "Dùng Cloud Armor cho ứng dụng web sau load balancer được hỗ trợ. Chẳng hạn, có thể hạn chế phương thức HTTP trên một đường dẫn quản trị do công ty vận hành."
+    }
+  },
+  "coreKnowledgeVi": [
+    "VPC Service Controls bổ sung ranh giới truy cập cho các API được hỗ trợ.",
+    "Access level có thể biểu diễn điều kiện về thiết bị.",
+    "Cần thử truy cập từ máy cá nhân qua từng đường vào notebook, kể cả proxy."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM và VPC Service Controls",
+      "differenceVi": "IAM xác định danh tính nào được đọc đối tượng, còn perimeter giới hạn bối cảnh có thể thực hiện yêu cầu."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm phương án vẫn cho notebook đọc dữ liệu trong môi trường tin cậy.",
+    "eliminationKeywords": [
+      "personal laptops → loại B vì thu hồi quyền đọc không phân biệt thiết bị."
+    ],
+    "traps": [
+      "VPN không tự chứng minh máy thuộc quyền quản lý của công ty."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Giới hạn phiên đọc dữ liệu huấn luyện",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Máy yêu cầu mở notebook",
+        "kind": "resource"
+      },
+      {
+        "id": "n1",
+        "label": "Kiểm tra thiết bị tại đường vào",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Bảo vệ API bằng service perimeter",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Máy cá nhân bị từ chối mở phiên",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Supported products and limitations",
+      "url": "https://docs.cloud.google.com/vpc-service-controls/docs/supported-products"
+    },
+    {
+      "title": "Create a Workbench instance",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/notebooks/workbench/instances/create"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

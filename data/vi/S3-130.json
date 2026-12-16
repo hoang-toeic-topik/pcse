@@ -1,0 +1,131 @@
+{
+  "id": "S3-130",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một notebook Vertex AI Workbench cần truy cập cơ sở dữ liệu Cloud SQL để lấy đặc trưng cho mô hình. Notebook nằm ở us-central1 và không có IP công khai. Cloud SQL nằm trong cùng khu vực. Phương thức kết nối nào được khuyến nghị?",
+  "questionAnalysisVi": {
+    "problem": "Notebook cần truy vấn trực tiếp các đặc trưng qua kết nối riêng.",
+    "constraints": [
+      "VM không có IP công khai",
+      "Hai dịch vụ cùng khu vực"
+    ],
+    "testedKnowledge": "Kết nối riêng từ Workbench tới Cloud SQL"
+  },
+  "keywords": [
+    {
+      "term": "feature retrieval",
+      "noteVi": "Cần truy vấn dữ liệu"
+    },
+    {
+      "term": "no public IP",
+      "noteVi": "Ưu tiên đường mạng riêng"
+    },
+    {
+      "term": "same region",
+      "noteVi": "Vẫn cần kết nối mạng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Bật IP công khai cho Cloud SQL không tự tạo đường ra cho notebook. Cách này còn phải kiểm soát nguồn truy cập vào địa chỉ công khai.",
+      "whenToUse": "Dùng IP công khai cho máy khách bên ngoài không có đường riêng tới VPC. Nếu kết nối trực tiếp, giới hạn mạng được phép và bắt buộc dùng TLS."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud SQL Auth Proxy trên VM dùng thông tin xác thực IAM và mã hóa kết nối tới Cloud SQL. Private Service Connect hoặc private services access qua VPC Peering cung cấp đường mạng riêng cần thiết.",
+      "whenToUse": "Dùng khi notebook cần truy vấn dữ liệu mới nhất mà không cần IP công khai. Cấu hình `--private-ip` cho đường private services access hoặc `--psc` cùng DNS phù hợp cho Private Service Connect."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Xuất cơ sở dữ liệu sang Cloud Storage tạo thêm bản sao. Dữ liệu đặc trưng có thể đã thay đổi sau thời điểm xuất.",
+      "whenToUse": "Dùng bản xuất cố định cho huấn luyện ngoại tuyến theo lô. Ghi lại phiên bản đối tượng để có thể chạy lại trên cùng dữ liệu."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "TLS bảo vệ dữ liệu trên đường truyền nhưng đích vẫn là IP công khai. Notebook vẫn cần đường ra phù hợp để tiếp cận đích đó.",
+      "whenToUse": "Dùng TLS trực tiếp khi máy khách có đường ra công khai và tự quản lý chứng chỉ. Cấu hình xác minh danh tính máy chủ để tránh kết nối nhầm đích."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Proxy không tự tạo đường mạng tới Cloud SQL.",
+    "Tài khoản chạy proxy cần quyền kết nối Cloud SQL.",
+    "Ứng dụng vẫn cần xác thực ở tầng cơ sở dữ liệu."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Private Service Connect và Cloud SQL Auth Proxy",
+      "differenceVi": "Private Service Connect cung cấp endpoint riêng, còn proxy xử lý xác thực kết nối và TLS."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tách yêu cầu về đường mạng khỏi yêu cầu xác thực.",
+    "eliminationKeywords": [
+      "no public IP → ưu tiên B hơn A và D",
+      "feature retrieval → loại C nếu cần dữ liệu mới"
+    ],
+    "traps": [
+      "Cùng khu vực không đảm bảo hai tài nguyên liên lạc được."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kết nối riêng từ Workbench tới Cloud SQL",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Notebook Workbench",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Cloud SQL Auth Proxy trên VM",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "PSC hoặc private services access",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud SQL",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Trả dữ liệu đặc trưng",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Connect using the Cloud SQL Auth Proxy",
+      "url": "https://docs.cloud.google.com/sql/docs/sqlserver/connect-auth-proxy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

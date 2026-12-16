@@ -1,0 +1,129 @@
+{
+  "id": "S3-110",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tác vụ huấn luyện tùy chỉnh trên Vertex AI được khởi chạy với cấu hình sau đây. Tác vụ không dùng mạng VPC do bạn chỉ định, không chỉ định service account và không dùng CMEK. BA rủi ro bảo mật là gì?",
+  "questionAnalysisVi": {
+    "problem": "Đánh giá danh tính chạy mã, đường ra Internet và quyền kiểm soát khóa.",
+    "constraints": [
+      "Không chỉ định VPC hoặc service account.",
+      "Không cấu hình CMEK cho tác vụ."
+    ],
+    "testedKnowledge": "Nhận biết danh tính mặc định của CustomJob và phạm vi bảo vệ của khóa mã hóa."
+  },
+  "keywords": [
+    {
+      "term": "custom training job",
+      "noteVi": "Tra mặc định của CustomJob."
+    },
+    {
+      "term": "no VPC network",
+      "noteVi": "Kiểm tra đường ra Internet."
+    },
+    {
+      "term": "no service account specified",
+      "noteVi": "Xác định service agent thực sự chạy mã."
+    },
+    {
+      "term": "no CMEK",
+      "noteVi": "Phân biệt quyền quản lý khóa với việc có mã hóa."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A bỏ qua khả năng mã huấn luyện gửi dữ liệu ra Internet. Danh tính mặc định cũng có thể đọc nhiều tài nguyên hơn tác vụ cần.",
+      "whenToUse": "Có thể chấp nhận một số mặc định khi thử nghiệm bằng dữ liệu tổng hợp. Trước đó vẫn cần kiểm tra quyền thực tế và đích mạng mà mã có thể truy cập."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B gần nhất vì xét cả quyền, lưu lượng đi ra và khóa, nhưng nêu sai tài khoản mặc định. CustomJob dùng Vertex AI Custom Code Service Agent, không mặc nhiên dùng Compute Engine default service account có quyền Editor. Việc thiếu CMEK trên job cũng không xác định khóa của dữ liệu đầu vào đã lưu.",
+      "whenToUse": "Dùng ba tiêu chí này khi rà soát cấu hình trước khi chạy mã tùy chỉnh. Kiểm tra quyền của service agent, hạn chế egress và đặt CMEK cho tài nguyên cần tự quản lý khóa."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "C chỉ xét quyền quản lý khóa. Ngay cả khi bật CMEK, mã có quyền đọc vẫn có thể gửi dữ liệu đã giải mã qua kết nối ra ngoài.",
+      "whenToUse": "Tập trung vào CMEK khi quyền và đường mạng đã được kiểm chứng. Ví dụ, yêu cầu còn lại có thể là cho phép khách hàng chủ động vô hiệu hóa khóa bảo vệ mô hình."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "D suy diễn rằng môi trường do Google quản lý luôn chặn Internet. Nếu không có biện pháp hạn chế bổ sung, mã huấn luyện có thể gọi dịch vụ công cộng.",
+      "whenToUse": "Chỉ kết luận đường ra bị chặn sau khi cấu hình và kiểm thử môi trường cô lập. Chẳng hạn, hãy xác nhận perimeter chặn Internet mặc định và không có tuyến thay thế ra ngoài."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Custom Code Service Agent là danh tính mặc định của container huấn luyện tùy chỉnh.",
+    "Nên cấp cho service account riêng quyền tối thiểu trên dữ liệu cần dùng.",
+    "Không dùng CMEK vẫn có mã hóa mặc định cho tài nguyên mới, nhưng khách hàng không trực tiếp quản lý khóa mặc định."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Custom Code Service Agent và Compute Engine default service account",
+      "differenceVi": "Hai danh tính có vai trò riêng. Không thể suy quyền của CustomJob từ vai trò gán cho tài khoản mặc định của VM."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đối chiếu từng cấu hình bị bỏ trống với một nhóm rủi ro.",
+    "eliminationKeywords": [
+      "THREE → loại C vì chỉ xét khóa."
+    ],
+    "traps": [
+      "B bao quát đủ ba nhóm nhưng nhầm danh tính mặc định."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Rà soát CustomJob trước khi chạy",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "CustomJob dùng mặc định",
+        "kind": "resource"
+      },
+      {
+        "id": "n1",
+        "label": "Kiểm tra quyền của service agent",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Kiểm soát egress và chọn khóa",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Giảm nguy cơ lộ dữ liệu",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Use a custom service account",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/general/custom-service-account"
+    },
+    {
+      "title": "Use Private Service Connect interface for Vertex AI Training",
+      "url": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/training/psc-i-egress"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất trong bốn lựa chọn nhưng không có phương án hoàn toàn đúng. CustomJob dùng Custom Code Service Agent theo mặc định. Không thể suy ra quyền Editor hay loại khóa của dữ liệu đầu vào từ cấu hình này."
+  }
+}

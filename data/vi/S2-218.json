@@ -1,0 +1,130 @@
+{
+  "id": "S2-218",
+  "difficulty": "hard",
+  "subdomain": "2.3",
+  "topic": "Private Google Access & Private Service Connect",
+  "questionTranslationVi": "Phạm vi truy cập của Private Google Access khác nhau thế nào giữa googleapis.com và cloudfunctions.net?",
+  "questionAnalysisVi": {
+    "problem": "Xác định các tên miền mà VM không có IP ngoài có thể truy cập qua Private Google Access.",
+    "constraints": [
+      "Phân biệt tên miền API với URL gọi hàm.",
+      "Cần xét cả DNS và đường đi của lưu lượng."
+    ],
+    "testedKnowledge": "Phạm vi hỗ trợ của Private Google Access và cách cấu hình DNS cho từng miền."
+  },
+  "keywords": [
+    {
+      "term": "Private Google Access",
+      "noteVi": "Tính năng bật trên subnet."
+    },
+    {
+      "term": "googleapis.com",
+      "noteVi": "Miền dùng cho nhiều API Google."
+    },
+    {
+      "term": "cloudfunctions.net",
+      "noteVi": "Miền gọi hàm cũng được hỗ trợ."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Google sở hữu nhiều miền nằm ngoài phạm vi của Private Google Access. Quyền sở hữu tên miền không bảo đảm VM có đường truy cập qua VIP riêng.",
+      "whenToUse": "Nếu cần cho phép nhiều website của Google qua Internet, hãy lập danh sách miền được duyệt. Dùng proxy kiểm soát lưu lượng đi để thực thi danh sách này."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B gần đúng nhất vì phân biệt miền API và miền gọi dịch vụ. Tuy nhiên, Private Google Access cũng hỗ trợ cả `*.cloudfunctions.net` và `*.run.app`. Có thể cấu hình DNS cho các miền này trỏ tới VIP phù hợp mà không bắt buộc dùng connector hay PSC.",
+      "whenToUse": "Khi VM nội bộ gọi cả Cloud Storage và Cloud Run, hãy bật Private Google Access trên subnet. Nếu dùng VIP riêng, hãy cấu hình DNS cho từng miền cần dùng và kiểm tra ingress của dịch vụ đích."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Các trang dưới google.com không mặc nhiên được hỗ trợ. Quy tắc cho miền này cũng không bao phủ tên gọi hàm dưới cloudfunctions.net.",
+      "whenToUse": "Dùng mẫu miền google.com trong chính sách web khi cần quản lý truy cập trình duyệt tới các trang thuộc miền đó. Kiểm tra riêng các miền phụ mà ứng dụng sử dụng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Private Google Access được bật theo subnet. Nhiều API cùng dùng cấu hình DNS cho googleapis.com nên không cần bật lại tính năng theo dịch vụ.",
+      "whenToUse": "Cấu hình riêng từng dịch vụ khi cần giới hạn quyền gọi API bằng IAM. Chẳng hạn, cấp quyền đọc đối tượng Cloud Storage riêng với quyền chạy truy vấn BigQuery."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Bật Private Google Access trên subnet của VM nguồn.",
+    "Khi dùng VIP riêng, cần xử lý DNS cho cả các miền ngoài googleapis.com.",
+    "Kết nối mạng thành công vẫn cần đáp ứng IAM và ingress."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Private Google Access và Private Service Connect",
+      "differenceVi": "Private Google Access cho phép VM không có IP ngoài tới dịch vụ được hỗ trợ. PSC cho phép tạo endpoint có IP nội bộ trong VPC."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xác định bên khởi tạo kết nối trước khi chọn connector.",
+    "eliminationKeywords": [
+      "access scope → loại A và C vì khái quát quá rộng"
+    ],
+    "traps": [
+      "Connector cho lưu lượng đi từ dịch vụ serverless vào VPC không phải điều kiện chung để VM gọi dịch vụ."
+    ]
+  },
+  "flowDiagram": {
+    "title": "VM gọi hàm qua VIP riêng",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "VM không có IP ngoài",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Bật Private Google Access",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "DNS cho *.cloudfunctions.net",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "VIP của Google",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Gọi hàm nếu ingress và IAM cho phép",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Configure Private Google Access",
+      "url": "https://docs.cloud.google.com/vpc/docs/configure-private-google-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B gần nhất nhưng nêu sai điều kiện bắt buộc. Google liệt kê cả *.cloudfunctions.net và *.run.app trong phạm vi hỗ trợ của Private Google Access. Không đáp án nào hoàn toàn chính xác."
+  }
+}

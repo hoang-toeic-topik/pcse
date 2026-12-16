@@ -1,0 +1,122 @@
+{
+  "id": "S1-414",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Cấu hình nào chỉ giới hạn VM trong thư mục production ở một số loại máy cụ thể, đồng thời cho phép dùng mọi loại máy trong môi trường development?",
+  "questionAnalysisVi": {
+    "problem": "Cần giới hạn loại máy theo môi trường.",
+    "constraints": [
+      "Áp dụng cho toàn bộ production",
+      "Development được dùng mọi loại máy"
+    ],
+    "testedKnowledge": "Giới hạn loại máy theo thư mục"
+  },
+  "keywords": [
+    {
+      "term": "specific machine types",
+      "noteVi": "Kiểm tra trường machineType"
+    },
+    {
+      "term": "ONLY",
+      "noteVi": "Khoanh vùng chính sách"
+    },
+    {
+      "term": "production folder",
+      "noteVi": "Áp dụng cho các dự án con"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Chính sách cấp tổ chức mặc định truyền xuống cả hai thư mục. Development cũng bị giới hạn nếu không có ngoại lệ.",
+      "whenToUse": "Dùng cấp tổ chức khi mọi môi trường phải theo cùng tiêu chuẩn. Ví dụ, doanh nghiệp chỉ cho phép một dòng máy đã qua đánh giá."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B chọn đúng phạm vi là thư mục production. Tuy nhiên, với custom constraint, danh sách được diễn đạt bằng CEL nên mô tả Replace và AllValues cần xem lại.",
+      "whenToUse": "Dùng custom constraint kiểm tra `resource.machineType` khi các dự án production có chung tiêu chuẩn. Bật thực thi tại production và kiểm tra development có kế thừa giới hạn nào từ cấp trên hay không."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cấu hình riêng có thể bảo vệ từng dự án đã chọn. Dự án mới trong production sẽ thiếu giới hạn cho đến khi được cấu hình.",
+      "whenToUse": "Dùng cấp dự án khi mỗi nhóm có danh sách loại máy riêng. Ví dụ, dự án huấn luyện cần GPU còn dự án xử lý theo lô chỉ được dùng CPU."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "IAM Deny có thể chặn quyền tạo VM của một nhóm. Điều kiện từ chối không cho kiểm tra tùy ý trường loại máy trong yêu cầu tạo VM.",
+      "whenToUse": "Dùng IAM Deny khi nhà thầu bị cấm tạo mọi VM trong production. Lệnh từ chối vẫn áp dụng khi họ có quyền tạo qua vai trò khác."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Định nghĩa custom constraint ở cấp tổ chức rồi chọn nơi thực thi.",
+    "Dùng CEL để kiểm tra loại máy của Instance.",
+    "Chính sách thư mục áp dụng cho cả dự án mới theo cơ chế kế thừa."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAM Deny và Organization Policy",
+      "differenceVi": "IAM Deny từ chối quyền của chủ thể, còn custom constraint kiểm tra cấu hình tài nguyên."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm cấp thấp nhất bao trùm các dự án cần giới hạn.",
+    "eliminationKeywords": [
+      "ONLY → loại A vì ảnh hưởng cả development",
+      "machine types → loại D"
+    ],
+    "traps": [
+      "Không có chính sách cục bộ vẫn có thể chịu giới hạn từ cấp trên."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Giới hạn loại máy theo thư mục",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Người tạo VM production",
+        "kind": "actor"
+      },
+      {
+        "id": "n1",
+        "label": "Dự án thuộc thư mục production",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Kiểm tra machineType bằng CEL",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Chỉ cho tạo loại máy được duyệt",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Custom constraints",
+      "url": "https://docs.cloud.google.com/compute/docs/access/custom-constraints"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B đúng nhất về phạm vi. Ví dụ chính thức dùng custom constraint với CEL và bật thực thi tại thư mục, không dùng Replace và AllValues như một list constraint."
+  }
+}

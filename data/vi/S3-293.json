@@ -1,0 +1,138 @@
+{
+  "id": "S3-293",
+  "subdomain": "3.3",
+  "topic": "AI / Vertex AI security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Công cụ quét bảo mật phát hiện image Docker cơ sở dùng cho huấn luyện tùy chỉnh trên Vertex AI chứa 15 CVE mức HIGH và 3 CVE mức CRITICAL. Image này đã được triển khai trong môi trường sản xuất. Cần thực hiện các bước ứng phó theo THỨ TỰ nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần ưu tiên xử lý lỗ hổng trên image đang được dùng và ngăn phiên bản chưa vá được sử dụng lại.",
+    "constraints": [
+      "Có 18 CVE mức cao hoặc nghiêm trọng.",
+      "Tác vụ sản xuất có thể vẫn chạy image cũ."
+    ],
+    "testedKnowledge": "Đánh giá khả năng khai thác, xây dựng lại image và kiểm soát việc gửi CustomJob."
+  },
+  "keywords": [
+    {
+      "term": "base image",
+      "noteVi": "Bản vá cần đi vào image dẫn xuất."
+    },
+    {
+      "term": "3 CRITICAL",
+      "noteVi": "Ưu tiên đánh giá ngay khả năng khai thác."
+    },
+    {
+      "term": "already deployed",
+      "noteVi": "Phải xác định tác vụ nào đang chạy bản cũ."
+    },
+    {
+      "term": "ORDERED",
+      "noteVi": "Xét cả thứ tự và phạm vi ứng phó."
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "A đợi có bằng chứng khai thác dù ba CVE nghiêm trọng đã hiện diện trong sản xuất. Thiếu cảnh báo không chứng minh thư viện dễ tổn thương chưa từng được gọi.",
+      "whenToUse": "Chỉ hoãn vá có thời hạn sau khi xác minh đường khai thác bị chặn. Ghi rõ biện pháp bù đắp, người chấp nhận rủi ro và ngày đánh giá lại."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "B gần nhất vì đánh giá khả năng khai thác, rà soát kiểm soát, vá image cơ sở, build lại rồi chạy lại tác vụ. Tuy nhiên, Binary Authorization không liệt kê Vertex AI CustomJob là nền tảng thực thi chính sách trực tiếp. Cần kiểm tra chứng thực trong quy trình gửi job.",
+      "whenToUse": "Dùng trình tự này khi đã xác định các digest bị ảnh hưởng và cần triển khai bản sửa có kiểm chứng. Quét lại image mới, xác minh chứng thực trước khi gửi job và giới hạn quyền gửi trực tiếp để tránh bỏ qua bước kiểm tra."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "C dừng cả những tác vụ không dùng image lỗi. Chỉ số nghiêm trọng chưa cho biết toàn bộ môi trường Vertex AI đã bị xâm nhập.",
+      "whenToUse": "Dừng khẩn cấp các tác vụ liên quan nếu phát hiện mã độc đang hoạt động. Chỉ mở rộng ra toàn bộ khi có bằng chứng phạm vi ảnh hưởng bao trùm mọi tác vụ hoặc không thể cô lập riêng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "D tìm sai nơi phê duyệt ngoại lệ vì NIST không cấp miễn trừ CVE cho quy trình triển khai của doanh nghiệp. Một ngoại lệ cũng không thay đổi thư viện trong image đang chạy.",
+      "whenToUse": "Nếu chưa có bản vá, hãy trình ngoại lệ cho người phụ trách rủi ro nội bộ. Đính kèm đánh giá khả năng khai thác, phạm vi digest và thời hạn khắc phục."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Đối chiếu CVE với phiên bản gói và đường thực thi trong container.",
+    "Cập nhật image cơ sở rồi build và quét lại image huấn luyện.",
+    "Đẩy image mới không thay đổi container đang chạy, nên cần xử lý riêng các job dùng digest cũ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Artifact Analysis và Binary Authorization",
+      "differenceVi": "Artifact Analysis báo lỗ hổng. Binary Authorization kiểm tra chính sách triển khai trên nền tảng được hỗ trợ, còn CustomJob cần bước kiểm tra riêng trước khi gửi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm chuỗi xử lý vừa giảm phơi nhiễm hiện tại vừa phòng tái diễn.",
+    "eliminationKeywords": [
+      "already deployed → loại A vì cần đánh giá ngay các job đang chạy."
+    ],
+    "traps": [
+      "Không suy từ việc dùng container rằng nền tảng tự thực thi Binary Authorization."
+    ]
+  },
+  "flowDiagram": {
+    "title": "Thay image huấn luyện có CVE",
+    "nodes": [
+      {
+        "id": "n0",
+        "label": "Image có 18 CVE",
+        "kind": "resource"
+      },
+      {
+        "id": "n1",
+        "label": "Đánh giá rủi ro và rà soát kiểm soát",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Vá, build lại và quét image",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Xác minh digest trước khi gửi job",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Chạy lại bằng image đã vá",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n0",
+        "to": "n1"
+      },
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Binary Authorization overview",
+      "url": "https://docs.cloud.google.com/binary-authorization/docs/overview"
+    },
+    {
+      "title": "Scan Python packages automatically",
+      "url": "https://docs.cloud.google.com/artifact-analysis/docs/scan-python-automatically"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B có trình tự khắc phục hợp lý nhất nhưng Binary Authorization không trực tiếp chặn Vertex AI CustomJob. Cần xác minh chứng thực trong pipeline trước khi gửi job và quản lý quyền gửi job."
+  }
+}
