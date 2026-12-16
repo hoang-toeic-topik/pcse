@@ -1,0 +1,147 @@
+{
+  "id": "M03-Q25",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang triển khai hệ thống phân loại dữ liệu cho môi trường GCP. Họ muốn tự động gán nhãn mức độ nhạy cảm cho các bảng BigQuery dựa trên loại dữ liệu chúng chứa. Các nhãn này phải tự động cập nhật khi nội dung bảng thay đổi theo thời gian. Dịch vụ GCP nào cung cấp khả năng phân loại tự động này?",
+  "questionAnalysisVi": {
+    "problem": "Cần phân loại tự động, liên tục mức độ nhạy cảm của mọi bảng BigQuery trong tổ chức.",
+    "constraints": [
+      "Tự động phân loại dựa trên nội dung",
+      "Tự cập nhật khi dữ liệu thay đổi",
+      "Áp dụng cho môi trường GCP rộng (tổ chức)"
+    ],
+    "testedKnowledge": "Sensitive Data Protection discovery (data profiles) so với quy trình thủ công, inspection job tự viết và policy tags."
+  },
+  "keywords": [
+    {
+      "term": "automatically apply sensitivity labels",
+      "noteVi": "→ cần dịch vụ tự phân loại, loại tagging thủ công"
+    },
+    {
+      "term": "update automatically as table contents change",
+      "noteVi": "→ discovery profile chạy lại định kỳ/khi thay đổi"
+    },
+    {
+      "term": "data classification",
+      "noteVi": "→ Sensitive Data Protection discovery"
+    },
+    {
+      "term": "BigQuery tables",
+      "noteVi": "→ discovery hỗ trợ profiling BigQuery ở mức org/folder/project"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Gắn tag thủ công trong Data Catalog và review hàng quý không tự động, không scale và không cập nhật khi dữ liệu thay đổi. Vi phạm cả hai yêu cầu.",
+      "whenToUse": "Phù hợp khi gán metadata nghiệp vụ (chủ sở hữu, mục đích sử dụng) mà máy không thể suy ra từ nội dung."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Discovery (data profiles) của Sensitive Data Protection cấu hình ở mức tổ chức sẽ tự quét mọi bảng BigQuery, dùng infoType phát hiện dữ liệu nhạy cảm và gán data sensitivity và data risk cho từng bảng/cột. Profile được tạo lại theo lịch khi schema hoặc dữ liệu thay đổi, đáp ứng đúng yêu cầu.",
+      "whenToUse": "Phù hợp khi cần bức tranh liên tục về nơi chứa dữ liệu nhạy cảm trên toàn tổ chức; kết quả có thể đẩy sang SCC, Dataplex hoặc BigQuery để hành động tiếp."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Function chỉ chạy khi TẠO bảng nên bỏ sót thay đổi nội dung của bảng hiện có, và phải tự xây dựng, bảo trì logic. inspectContent cũng không phù hợp để quét cả bảng lớn.",
+      "whenToUse": "Phù hợp khi có yêu cầu tuỳ biến đặc biệt mà discovery không hỗ trợ, ví dụ kiểm tra dữ liệu ngay khi ingest qua pipeline riêng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Policy tags là cơ chế kiểm soát truy cập mức cột do con người gán, không tự phân loại dựa trên nội dung và review hàng năm không cập nhật tự động.",
+      "whenToUse": "Phù hợp sau khi đã phân loại, dùng để giới hạn ai được đọc cột nhạy cảm (column-level security) trong BigQuery."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**SDP discovery** tạo data profile cho BigQuery, Cloud SQL, Cloud Storage... ở mức org, folder hoặc project.",
+    "Profile gồm infoType phát hiện được, **data sensitivity level** và **data risk level** ở mức bảng và cột.",
+    "Có thể cấu hình tần suất profiling lại khi schema/nội dung thay đổi.",
+    "Kết quả có thể publish sang Security Command Center, Pub/Sub, BigQuery hoặc gắn tag để phục vụ IAM có điều kiện."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Discovery (data profiles) vs inspection job",
+      "differenceVi": "Discovery quét rộng, liên tục để phân loại tổng quan; inspection job quét sâu một tài nguyên cụ thể để lấy finding chi tiết."
+    },
+    {
+      "services": "Data profiles vs BigQuery policy tags",
+      "differenceVi": "Data profiles phát hiện và phân loại; policy tags thực thi kiểm soát truy cập mức cột."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói phân loại tự động, liên tục, toàn tổ chức → SDP discovery / data profiles.",
+    "eliminationKeywords": [
+      "manually / quarterly / annually → loại",
+      "chỉ trigger khi creation → bỏ sót thay đổi"
+    ],
+    "traps": [
+      "Nhầm policy tags (kiểm soát truy cập) với phân loại tự động"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phân loại tự động bảng BigQuery",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Bảng BigQuery toàn tổ chức",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "SDP discovery (org-level)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "infoType phát hiện",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Data profile: sensitivity/risk",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "SCC / Dataplex / tag",
+        "kind": "service"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "quét định kỳ"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "publish"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Data profiles",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/data-profiles"
+    },
+    {
+      "title": "Sensitive Data Protection overview",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B vẫn đúng về bản chất, nhưng 'Cloud DLP' đã đổi tên thành Sensitive Data Protection và Data Catalog đang được hợp nhất vào Dataplex Universal Catalog."
+  }
+}

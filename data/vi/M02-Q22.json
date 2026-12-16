@@ -1,0 +1,159 @@
+{
+  "id": "M02-Q22",
+  "subdomain": "3.2",
+  "topic": "Cloud HSM, Cloud EKM & key import / CSEK",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty tài chính lưu hồ sơ tài chính nhạy cảm của khách hàng trong một bucket Cloud Storage. Hồ sơ phải được mã hoá sao cho: (1) nếu một nhân viên nghỉ việc và có thể biết khoá mã hoá, dữ liệu có thể bị làm cho vĩnh viễn không truy cập được mà không cần xoá file, và (2) công ty có thể chứng minh với kiểm toán viên rằng họ kiểm soát duy nhất vật liệu khoá (Google không có quyền truy cập). Giải pháp mã hoá nào đáp ứng CẢ HAI yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Chọn cách mã hoá cho phép crypto-shredding và chứng minh khách hàng kiểm soát khoá duy nhất.",
+    "constraints": [
+      "Làm dữ liệu vĩnh viễn không đọc được mà không xoá file",
+      "Khách hàng kiểm soát duy nhất vật liệu khoá",
+      "Google không có quyền truy cập khoá"
+    ],
+    "testedKnowledge": "So sánh Google default encryption, CMEK Cloud KMS, Cloud EKM, CSEK về chủ quyền khoá và crypto-shredding."
+  },
+  "keywords": [
+    {
+      "term": "permanently inaccessible without deleting the files",
+      "noteVi": "→ crypto-shredding bằng cách huỷ/thu hồi khoá"
+    },
+    {
+      "term": "sole control of the key material",
+      "noteVi": "→ khoá nằm ngoài Google: Cloud EKM"
+    },
+    {
+      "term": "no Google access",
+      "noteVi": "→ loại Google-managed và Cloud KMS software"
+    },
+    {
+      "term": "BOTH requirements",
+      "noteVi": "→ đáp án phải thoả cả hai"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Với default encryption, Google tạo và quản lý khoá; khách hàng không thể huỷ khoá để crypto-shred và không chứng minh được quyền kiểm soát duy nhất.",
+      "whenToUse": "Phù hợp cho đa số dữ liệu không có yêu cầu tuân thủ về kiểm soát khoá; không tốn công vận hành."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "CMEK software key đáp ứng (1) nhờ destroy key, nhưng vật liệu khoá nằm trong hạ tầng Cloud KMS của Google nên không chứng minh được 'Google không có quyền truy cập' như yêu cầu (2).",
+      "whenToUse": "Phù hợp khi cần kiểm soát vòng đời khoá (rotate, disable, destroy) và audit log, nhưng chấp nhận khoá lưu trong Google."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Cloud EKM giữ vật liệu khoá trong hệ thống quản lý khoá bên ngoài do khách hàng kiểm soát; Cloud Storage dùng khoá EXTERNAL làm CMEK. Thu hồi/huỷ khoá bên ngoài khiến object không giải mã được (1), và khoá chưa bao giờ vào hạ tầng Google nên chứng minh được kiểm soát duy nhất (2).",
+      "whenToUse": "Là lựa chọn tốt nhất cho yêu cầu chủ quyền dữ liệu/kiểm soát khoá tuyệt đối, có thể kết hợp Key Access Justifications."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "CSEK yêu cầu gửi khoá thô trong mỗi request nên Google xử lý khoá trong bộ nhớ, và vận hành nặng nề; đề cũng cần một cơ chế thu hồi tập trung, có thể audit rõ ràng, điều mà EKM đáp ứng tốt hơn.",
+      "whenToUse": "Phù hợp khi chỉ dùng Cloud Storage/Compute Engine và muốn tự cung cấp khoá cho từng thao tác mà không dùng Cloud KMS."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Crypto-shredding**: huỷ/thu hồi khoá để dữ liệu mã hoá không đọc được nữa.",
+    "**Cloud EKM**: khoá ở đối tác bên ngoài (Thales, Fortanix...), Google gọi ra để wrap/unwrap.",
+    "Cloud KMS SOFTWARE/HSM: khoá trong hạ tầng Google, khách hàng kiểm soát vòng đời.",
+    "CSEK: khoá cung cấp theo từng request, chỉ cho Cloud Storage và Compute Engine.",
+    "Destroy khoá Cloud KMS có thời gian chờ (mặc định 30 ngày) trước khi huỷ vĩnh viễn."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud EKM vs CMEK Cloud KMS",
+      "differenceVi": "EKM: vật liệu khoá ngoài Google; Cloud KMS: khoá trong Google, khách hàng quản lý."
+    },
+    {
+      "services": "CMEK vs CSEK",
+      "differenceVi": "CMEK dùng khoá trong Cloud KMS; CSEK gửi khoá thô trong mỗi request."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'sole control', 'no Google access', 'key never in Google' → Cloud EKM.",
+    "eliminationKeywords": [
+      "Google-managed → loại",
+      "software key trong Cloud KMS → không đáp ứng 'no Google access'"
+    ],
+    "traps": [
+      "Chọn CMEK Cloud KMS vì đáp ứng crypto-shredding nhưng quên yêu cầu (2)"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Crypto-shredding với Cloud EKM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Object Cloud Storage",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Khoá Cloud KMS EXTERNAL",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Key manager bên ngoài",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Khoá còn hiệu lực?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Giải mã được",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Dữ liệu không đọc được",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "CMEK"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "unwrap"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Thu hồi"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud External Key Manager",
+      "url": "https://cloud.google.com/kms/docs/ekm"
+    },
+    {
+      "title": "Customer-managed encryption keys for Cloud Storage",
+      "url": "https://cloud.google.com/storage/docs/encryption/customer-managed-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "C đúng. Lập luận trong nguồn về CSEK (D) chưa chính xác hoàn toàn: không cung cấp khoá CSEK nữa thực tế cũng khiến dữ liệu không đọc được, nhưng EKM vẫn là đáp án tốt nhất cho yêu cầu kiểm soát duy nhất và thu hồi tập trung."
+  }
+}

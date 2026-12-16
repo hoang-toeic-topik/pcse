@@ -1,0 +1,157 @@
+{
+  "id": "M02-Q21",
+  "subdomain": "2.1",
+  "topic": "Secure Web Proxy & egress control",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty muốn xây dựng web proxy an toàn cho truy cập internet ra ngoài từ các VM trong VPC GCP. Mọi lưu lượng HTTP/HTTPS đi ra từ VM phải qua proxy để lọc URL và kiểm tra. VM KHÔNG được truy cập internet trực tiếp. Dịch vụ GCP-native nào cung cấp khả năng này?",
+  "questionAnalysisVi": {
+    "problem": "Buộc toàn bộ lưu lượng web egress của VM qua proxy có lọc URL và kiểm tra.",
+    "constraints": [
+      "Lọc theo URL và kiểm tra nội dung",
+      "VM không ra internet trực tiếp",
+      "Dịch vụ GCP-native, được quản lý"
+    ],
+    "testedKnowledge": "Secure Web Proxy (explicit proxy, URL filtering, TLS inspection) so với Cloud NAT, Cloud Armor, firewall egress."
+  },
+  "keywords": [
+    {
+      "term": "outbound HTTP/HTTPS traffic",
+      "noteVi": "→ egress web → Secure Web Proxy"
+    },
+    {
+      "term": "URL filtering and inspection",
+      "noteVi": "→ cần proxy L7, không phải NAT/firewall"
+    },
+    {
+      "term": "should NOT be able to access the internet directly",
+      "noteVi": "→ chặn egress trừ tới proxy"
+    },
+    {
+      "term": "GCP-native service",
+      "noteVi": "→ Secure Web Proxy"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud NAT chỉ dịch địa chỉ để VM private ra internet; không lọc URL, không kiểm tra nội dung, và không có rule theo đích như mô tả.",
+      "whenToUse": "Phù hợp khi VM private chỉ cần ra internet (tải bản vá, gọi API) mà không có yêu cầu kiểm tra L7."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Secure Web Proxy là proxy egress được quản lý, hỗ trợ chính sách theo URL/host (SessionMatcher/ApplicationMatcher), TLS inspection; VM cấu hình explicit proxy, đồng thời gỡ route internet và chặn egress trừ tới SWP để không thể vượt qua.",
+      "whenToUse": "Là lựa chọn tốt nhất khi cần kiểm soát và ghi log truy cập web ra ngoài theo URL cho workload trong VPC."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor bảo vệ lưu lượng INBOUND tới load balancer; không lọc lưu lượng outbound từ VM.",
+      "whenToUse": "Phù hợp để bảo vệ ứng dụng public khỏi tấn công web (WAF, DDoS, rate limiting)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VPC firewall rule thông thường lọc theo IP/port, không lọc URL hay kiểm tra nội dung; tên miền phân giải ra IP động, dùng chung.",
+      "whenToUse": "Phù hợp để chặn egress theo dải IP/port; Cloud NGFW với FQDN object có thể lọc theo tên miền ở mức L3/L4 nhưng vẫn không lọc URL đầy đủ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Secure Web Proxy**: proxy egress được quản lý, explicit proxy mode, URL filtering, TLS inspection, log chi tiết.",
+    "Kết hợp chặn egress `0.0.0.0/0` bằng firewall để VM không vượt qua proxy.",
+    "Cloud NAT không lọc; Cloud Armor chỉ cho ingress.",
+    "Cloud NGFW có FQDN object và (bản Enterprise) IPS, nhưng lọc URL đầy đủ là Secure Web Proxy."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Secure Web Proxy vs Cloud NAT",
+      "differenceVi": "SWP kiểm tra và lọc URL; Cloud NAT chỉ dịch địa chỉ."
+    },
+    {
+      "services": "Secure Web Proxy vs Cloud Armor",
+      "differenceVi": "SWP cho egress từ workload; Cloud Armor cho ingress vào load balancer."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Egress + URL filtering/inspection → Secure Web Proxy.",
+    "eliminationKeywords": [
+      "Cloud Armor → ingress, loại",
+      "Cloud NAT → không lọc, loại"
+    ],
+    "traps": [
+      "Nghĩ firewall egress có thể lọc theo URL"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Egress web qua Secure Web Proxy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM trong VPC",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Firewall chặn egress trực tiếp",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Secure Web Proxy",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "URL được phép?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Truy cập internet",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Bị chặn",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "explicit proxy"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Secure Web Proxy overview",
+      "url": "https://cloud.google.com/secure-web-proxy/docs/overview"
+    },
+    {
+      "title": "Cloud NAT overview",
+      "url": "https://cloud.google.com/nat/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "B đúng. Lưu ý phát biểu trong đáp án D hơi cũ: Cloud NGFW nay hỗ trợ FQDN object trong firewall policy, nhưng vẫn không thay thế được lọc URL/kiểm tra của Secure Web Proxy."
+  }
+}

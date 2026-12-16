@@ -1,0 +1,62 @@
+{
+  "id": "M05-Q01",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Nhóm bảo mật của một công ty đang kiểm toán việc sử dụng service account. Họ phát hiện một service account key được tạo 2 năm trước và chưa từng được sử dụng (không có lời gọi API, không có trao đổi token). Key vẫn đang active. Tình huống này cho thấy điều gì, và hành động phù hợp là gì?",
+  "questionAnalysisVi": {
+    "problem": "Đánh giá rủi ro của SA key tồn tại lâu nhưng không dùng và chọn hành động xử lý.",
+    "constraints": ["Key **chưa từng dùng** nhưng vẫn **active**", "Không nên phá vỡ service account có thể vẫn cần cho việc khác"],
+    "testedKnowledge": "Quản lý vòng đời SA key, rủi ro key lâu năm, Recommender/Activity Analyzer cho key không dùng."
+  },
+  "keywords": [
+    {"term": "never been used", "noteVi": "→ không có lý do vận hành để giữ key"},
+    {"term": "still active", "noteVi": "→ vẫn là credential hợp lệ nếu bị lộ"},
+    {"term": "created 2 years ago", "noteVi": "→ vi phạm chính sách xoay vòng key"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Key không dùng vẫn là credential hợp lệ; nếu file key đã bị lộ, kẻ tấn công có thể dùng bất cứ lúc nào. 'Không dùng' không có nghĩa là 'không rủi ro'.", "whenToUse": "Không có tình huống an toàn nào để giữ key không dùng; chỉ chấp nhận khi key vừa tạo và sắp được triển khai có kế hoạch."},
+    "B": {"isCorrect": true, "explanation": "Key active không dùng là bề mặt tấn công thường trực, không được giám sát; xóa ngay loại bỏ rủi ro mà không ảnh hưởng gì vì key chưa từng được dùng. Bổ sung giám sát (Recommender cho key không dùng, cảnh báo key quá 90 ngày) để ngăn tái diễn.", "whenToUse": "Khi phát hiện SA key không dùng hoặc quá hạn xoay vòng trong kiểm toán định kỳ."},
+    "C": {"isCorrect": false, "explanation": "Key không dùng không chứng minh service account không cần thiết; SA có thể được dùng qua cách khác (gắn vào VM, impersonation). Xóa SA có thể làm gãy workload.", "whenToUse": "Khi chính service account (không chỉ key) được xác nhận không hoạt động qua Activity Analyzer/Recommender trong thời gian dài, có thể disable rồi mới xóa."},
+    "D": {"isCorrect": false, "explanation": "Đã có bằng chứng key chưa từng dùng trong 2 năm; chờ thêm 30 ngày chỉ kéo dài thời gian credential có thể bị lạm dụng.", "whenToUse": "Phù hợp khi chưa có dữ liệu sử dụng và việc xóa có thể gây gián đoạn; khi đó có thể disable key trước để kiểm chứng."}
+  },
+  "coreKnowledgeVi": [
+    "SA key là credential tồn tại lâu dài, rủi ro cao; ưu tiên **Workload Identity Federation**, attached SA, impersonation.",
+    "**Activity Analyzer** và **Recommender** (unused SA key insights) giúp tìm key/SA không dùng.",
+    "Org Policy `iam.disableServiceAccountKeyCreation` và `iam.serviceAccountKeyExpiryHours` hạn chế tạo key và đặt thời hạn.",
+    "Có thể **disable** key trước khi xóa để kiểm tra ảnh hưởng an toàn."
+  ],
+  "confusingServicesVi": [
+    {"services": "Xóa SA key vs xóa service account", "differenceVi": "Xóa key chỉ loại bỏ một credential; xóa SA làm mất danh tính và các IAM binding, có thể gãy workload."}
+  ],
+  "examTipVi": {
+    "recognize": "Key không dùng/lâu năm → xóa (hoặc disable) key, không xóa SA, không chờ đợi.",
+    "eliminationKeywords": ["harmless → loại", "wait 30 days → loại vì kéo dài rủi ro"],
+    "traps": ["Chọn xóa cả service account vì nghe triệt để hơn."]
+  },
+  "flowDiagram": {
+    "title": "Xử lý SA key không sử dụng",
+    "nodes": [
+      {"id": "n1", "label": "Kiểm toán / Recommender", "kind": "actor"},
+      {"id": "n2", "label": "Key 2 năm, chưa từng dùng", "kind": "resource"},
+      {"id": "n3", "label": "Key có thể đã bị lộ", "kind": "threat"},
+      {"id": "n4", "label": "Xóa key ngay", "kind": "control"},
+      {"id": "n5", "label": "Cảnh báo key > 90 ngày", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "phát hiện"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Best practices for managing service account keys", "url": "https://cloud.google.com/iam/docs/best-practices-for-managing-service-account-keys"},
+    {"title": "Service accounts overview", "url": "https://cloud.google.com/iam/docs/service-account-overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

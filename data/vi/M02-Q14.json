@@ -1,0 +1,158 @@
+{
+  "id": "M02-Q14",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một tổ chức có nhiều project GCP cho các môi trường khác nhau (dev, staging, prod). Họ muốn bắt buộc rằng KHÔNG người dùng nào trong tổ chức có thể tắt VPC Flow Logs trên bất kỳ subnet nào trong môi trường prod, kể cả project owner. Cơ chế nào đạt được duy nhất việc thực thi 'cao hơn owner' này?",
+  "questionAnalysisVi": {
+    "problem": "Cần một cơ chế ngăn chặn (preventive) việc tắt VPC Flow Logs trên subnet prod, có hiệu lực ngay cả với project owner.",
+    "constraints": [
+      "Áp dụng cho MỌI người dùng, kể cả project owner",
+      "Phạm vi: mọi subnet trong môi trường prod",
+      "Phải ngăn chặn trước, không chỉ phát hiện"
+    ],
+    "testedKnowledge": "Organization Policy (managed/custom constraint) là guardrail cấu hình tài nguyên đặt ở org/folder, nằm ngoài quyền IAM của project owner."
+  },
+  "keywords": [
+    {
+      "term": "not even project owners",
+      "noteVi": "→ IAM ở cấp project không đủ, cần guardrail ở cấp cao hơn"
+    },
+    {
+      "term": "disable VPC Flow Logs",
+      "noteVi": "→ ràng buộc về CẤU HÌNH tài nguyên → Organization Policy"
+    },
+    {
+      "term": "above-owner",
+      "noteVi": "→ chính sách đặt ở org/folder, owner project không sửa được"
+    },
+    {
+      "term": "prod environment",
+      "noteVi": "→ áp policy ở folder prod"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Giới hạn roles/compute.networkAdmin chỉ kiểm soát ai được gán vai trò đó; project owner vẫn có sẵn quyền compute.subnetworks.update và có thể tự gán thêm vai trò, nên không đáp ứng yêu cầu 'kể cả owner'.",
+      "whenToUse": "Phù hợp khi chỉ cần phân quyền least privilege thông thường cho đội mạng, không có yêu cầu chặn cả owner."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "IAM Deny Policy thực sự có thể chặn cả owner, nhưng nó chặn theo QUYỀN (mọi thao tác update subnet, kể cả thay đổi hợp lệ khác) chứ không ràng buộc trạng thái cấu hình 'Flow Logs phải bật'. Đề muốn cơ chế chuẩn cho tuân thủ cấu hình tài nguyên, đó là Organization Policy.",
+      "whenToUse": "Phù hợp khi muốn cấm hẳn một nhóm principal thực hiện một permission cụ thể bất kể họ được grant gì, ví dụ cấm mọi người trừ break-glass xoá project."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Organization Policy được thực thi bởi Resource Manager tại cấp org/folder; project owner không có quyền orgpolicy.policyAdmin nên không thể ghi đè. Constraint yêu cầu VPC Flow Logs (managed constraint hoặc custom constraint bằng CEL trên compute.googleapis.com/Subnetwork) sẽ từ chối mọi request tạo/sửa subnet tắt Flow Logs trong folder prod.",
+      "whenToUse": "Là lựa chọn tốt nhất khi cần guardrail cấu hình tài nguyên mang tính ngăn chặn, áp dụng cho cả owner, kế thừa xuống toàn bộ folder prod."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Security Command Center chỉ là kiểm soát phát hiện (detective): finding xuất hiện SAU khi Flow Logs đã bị tắt, không ngăn được hành động.",
+      "whenToUse": "Phù hợp để giám sát/cảnh báo drift cấu hình, bổ sung cho guardrail ngăn chặn hoặc khi chưa thể áp policy cứng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Organization Policy** giới hạn CẤU HÌNH tài nguyên; **IAM** giới hạn AI được làm gì.",
+    "Org Policy đặt ở org/folder được kế thừa xuống project; chỉ người có `roles/orgpolicy.policyAdmin` mới sửa được.",
+    "Có thể dùng managed constraint hoặc **custom constraint** (CEL) cho các thuộc tính tài nguyên như `logConfig.enable` của subnet.",
+    "IAM Deny Policy chặn permission bất kể allow policy, nhưng không kiểm tra giá trị cấu hình.",
+    "SCC/Security Health Analytics là detective control, không phải preventive."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs IAM Deny Policy",
+      "differenceVi": "Org Policy ràng buộc GIÁ TRỊ cấu hình tài nguyên; Deny Policy chặn PERMISSION của principal."
+    },
+    {
+      "services": "Org Policy vs SCC",
+      "differenceVi": "Org Policy ngăn chặn trước; SCC phát hiện sau khi sự việc xảy ra."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói 'không ai, kể cả owner, được thay đổi cấu hình X' → Organization Policy.",
+    "eliminationKeywords": [
+      "notify/findings → detective, loại",
+      "grant role cho nhóm → owner vẫn vượt qua, loại"
+    ],
+    "traps": [
+      "Chọn IAM Deny Policy vì nó cũng chặn được owner, nhưng nó không ràng buộc cấu hình"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn tắt Flow Logs ở prod",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Project owner",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Sửa subnet: tắt Flow Logs",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Org Policy ở folder prod",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Flow Logs bật?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Request bị từ chối",
+        "kind": "threat"
+      },
+      {
+        "id": "n6",
+        "label": "Cập nhật hợp lệ",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "API call"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Introduction to the Organization Policy Service",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/overview"
+    },
+    {
+      "title": "Creating and managing custom constraints",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/creating-managing-custom-constraints"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án C đúng về nguyên tắc. Tên constraint chính xác có thể khác (có thể dùng custom constraint cho Subnetwork kiểm tra Flow Logs) nhưng cơ chế Organization Policy là đúng."
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "id": "M02-Q16",
+  "subdomain": "2.1",
+  "topic": "Certificate Authority Service & TLS",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty cần cho phép các tổ chức đối tác publish message vào các topic Cloud Pub/Sub của họ qua internet, nhưng hệ thống của đối tác không thể dùng thông tin xác thực Google IAM (họ dùng xác thực dựa trên chứng chỉ). Các message phải được nhận một cách an toàn mà không để lộ URL nội bộ của topic Pub/Sub. Giải pháp GCP nào cho phép điều này?",
+  "questionAnalysisVi": {
+    "problem": "Nhận message từ đối tác bên ngoài xác thực bằng chứng chỉ và đẩy vào Pub/Sub mà không lộ topic.",
+    "constraints": [
+      "Đối tác không dùng được IAM credential",
+      "Xác thực bằng chứng chỉ client",
+      "Không lộ URL nội bộ của topic Pub/Sub"
+    ],
+    "testedKnowledge": "mTLS trên Application Load Balancer, Certificate Authority Service, mẫu proxy dùng service account để publish."
+  },
+  "keywords": [
+    {
+      "term": "certificate-based authentication",
+      "noteVi": "→ mTLS + CA (CAS)"
+    },
+    {
+      "term": "cannot use Google IAM credentials",
+      "noteVi": "→ cần thành phần trung gian publish bằng service account"
+    },
+    {
+      "term": "without exposing the Pub/Sub topic's internal URL",
+      "noteVi": "→ load balancer + backend làm proxy"
+    },
+    {
+      "term": "over the internet",
+      "noteVi": "→ cần điểm vào public an toàn"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Mở topic công khai (allUsers) cho phép bất kỳ ai publish, dễ bị lạm dụng/spam và vẫn lộ topic; khoá đối xứng chia sẻ không xác thực được từng đối tác.",
+      "whenToUse": "Hầu như không bao giờ phù hợp cho dữ liệu nhạy cảm; chỉ cân nhắc cho dữ liệu công khai thử nghiệm không có rủi ro."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "API Gateway/Cloud Endpoints xác thực chủ yếu bằng API key, JWT/OIDC; chúng không hỗ trợ native xác thực chứng chỉ client (mTLS) với private CA như mô tả.",
+      "whenToUse": "Phù hợp khi đối tác có thể dùng API key hoặc JWT (ví dụ Google ID token, Auth0) để gọi API được quản lý."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Pub/Sub không có cơ chế đổi chứng chỉ lấy OIDC token; OIDC trong Pub/Sub dùng cho push subscription để xác thực tới endpoint nhận.",
+      "whenToUse": "Phù hợp khi cấu hình push subscription gửi OIDC token tới Cloud Run/endpoint để endpoint xác minh người gửi là Pub/Sub."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "Application Load Balancer hỗ trợ mTLS: chứng chỉ client do CAS cấp được xác minh qua TrustConfig ngay tại LB. Request hợp lệ chuyển tới Cloud Run, nơi publish vào Pub/Sub bằng service account riêng; đối tác không cần IAM và URL topic không bị lộ.",
+      "whenToUse": "Là lựa chọn tốt nhất khi client bên ngoài chỉ xác thực bằng chứng chỉ và backend cần gọi Google API bằng danh tính riêng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Application Load Balancer hỗ trợ **mTLS** với `TrustConfig` (Certificate Manager) để xác minh chứng chỉ client.",
+    "**Certificate Authority Service** là private CA được quản lý để cấp chứng chỉ cho đối tác/thiết bị.",
+    "Mẫu proxy: backend (Cloud Run) dùng service account để publish, che giấu tài nguyên nội bộ.",
+    "OIDC trong Pub/Sub dùng cho push subscription, không cho publisher bên ngoài."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "API Gateway vs Load Balancer mTLS",
+      "differenceVi": "API Gateway xác thực bằng API key/JWT; Load Balancer mới hỗ trợ native mTLS chứng chỉ client."
+    },
+    {
+      "services": "Certificate Authority Service vs Certificate Manager",
+      "differenceVi": "CAS phát hành chứng chỉ (private CA); Certificate Manager quản lý/triển khai chứng chỉ và trust config cho LB."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Client bên ngoài 'dùng chứng chỉ, không dùng IAM' → mTLS tại load balancer + CAS.",
+    "eliminationKeywords": [
+      "publicly accessible → loại",
+      "OIDC từ chứng chỉ → không tồn tại"
+    ],
+    "traps": [
+      "Nghĩ API Gateway hỗ trợ mTLS chứng chỉ client như LB"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đối tác publish qua mTLS",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Hệ thống đối tác",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Chứng chỉ client (CAS)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Load Balancer mTLS",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Run (service account)",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Pub/Sub topic",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "TLS handshake"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "request hợp lệ"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "publish"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Mutual TLS overview",
+      "url": "https://cloud.google.com/load-balancing/docs/mtls"
+    },
+    {
+      "title": "Certificate Authority Service overview",
+      "url": "https://cloud.google.com/certificate-authority-service/docs/ca-service-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

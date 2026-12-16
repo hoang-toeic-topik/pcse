@@ -1,0 +1,143 @@
+{
+  "id": "M03-Q23",
+  "subdomain": "3.2",
+  "topic": "Key rotation, destruction & lifecycle",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty cần tuân thủ quy định yêu cầu mọi object Cloud Storage chứa dữ liệu PCI phải được mã hoá bằng khoá CMEK được xoay vòng ít nhất 365 ngày một lần. Sau khi xoay khoá, các object mới phải dùng key version mới. Các object hiện có phải được mã hoá lại bằng key version mới trong vòng 30 ngày. Cần triển khai như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần cơ chế xoay khoá CMEK định kỳ và đảm bảo object cũ được mã hoá lại bằng key version mới trong 30 ngày.",
+    "constraints": [
+      "Xoay khoá ít nhất mỗi 365 ngày",
+      "Object mới dùng key version mới",
+      "Object cũ phải được mã hoá lại trong 30 ngày"
+    ],
+    "testedKnowledge": "Hành vi của Cloud KMS automatic rotation với Cloud Storage: không tự re-encrypt dữ liệu cũ, cần rewrite object."
+  },
+  "keywords": [
+    {
+      "term": "rotated at least every 365 days",
+      "noteVi": "→ bật automatic rotation với rotation period 365 ngày"
+    },
+    {
+      "term": "new key version",
+      "noteVi": "→ primary version mới tự áp dụng cho object mới"
+    },
+    {
+      "term": "re-encrypted with the new key version within 30 days",
+      "noteVi": "→ phải chủ động rewrite object cũ"
+    },
+    {
+      "term": "CMEK",
+      "noteVi": "→ khoá do khách hàng quản lý trong Cloud KMS"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Automatic rotation tạo key version mới và đặt làm primary, nên object mới tự dùng version mới. Object cũ vẫn được mã hoá bằng version cũ cho tới khi được rewrite, nên chạy rewrite (gsutil rewrite -k, nay là `gcloud storage objects update --encryption-key`) trong 30 ngày đáp ứng đúng quy định.",
+      "whenToUse": "Phù hợp khi quy định yêu cầu cả dữ liệu cũ cũng phải dùng key version mới. Có thể tự động hoá bước rewrite bằng script/Workflows sau mỗi lần xoay khoá."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Cloud Storage KHÔNG tự động mã hoá lại object cũ khi khoá CMEK được xoay; object cũ vẫn dùng version cũ cho tới khi bị rewrite. Đây là hiểu lầm phổ biến.",
+      "whenToUse": "Không có tình huống mà Cloud Storage tự re-encrypt; nếu quy định chỉ yêu cầu dữ liệu mới dùng khoá mới thì chỉ cần bật rotation (không cần bước re-encrypt)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Tạo khoá mới thủ công mỗi năm không phải automatic rotation, dễ quên, và để object cũ dùng khoá cũ vô thời hạn vi phạm yêu cầu re-encrypt trong 30 ngày.",
+      "whenToUse": "Phù hợp khi cần thay hẳn khoá (vd: chuyển sang khoá ở location khác hoặc Cloud HSM) chứ không chỉ xoay version."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Không có 'Cloud Storage Bucket Trigger' nào kích hoạt theo sự kiện xoay khoá KMS. Đáp án dựa trên tính năng không tồn tại.",
+      "whenToUse": "Nếu cần tự động hoá, có thể dùng Cloud Scheduler hoặc Workflows chạy script rewrite theo lịch xoay khoá, không phải trigger của bucket."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Xoay khoá Cloud KMS tạo **key version mới** làm primary; version cũ vẫn dùng để giải mã dữ liệu cũ.",
+    "Xoay khoá **không** tự mã hoá lại dữ liệu đã có; với Cloud Storage phải rewrite object.",
+    "Lệnh hiện tại: `gcloud storage objects update gs://BUCKET/** --encryption-key=KEY` (thay cho `gsutil rewrite -k`).",
+    "Không nên destroy key version cũ khi còn object dùng nó, nếu không dữ liệu sẽ không đọc được."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Key rotation vs re-encryption",
+      "differenceVi": "Rotation chỉ tạo version mới cho mã hoá về sau; re-encryption là chủ động mã hoá lại dữ liệu cũ bằng version mới."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi dữ liệu cũ sau khi xoay khoá → nhớ: KMS không tự re-encrypt, cần rewrite.",
+    "eliminationKeywords": [
+      "automatically re-encrypted → sai",
+      "Bucket Trigger cho key rotation → không tồn tại"
+    ],
+    "traps": [
+      "Nghĩ rotation tự mã hoá lại toàn bộ dữ liệu",
+      "Destroy version cũ quá sớm"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Xoay khoá CMEK và mã hoá lại object",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud KMS auto rotation (365 ngày)",
+        "kind": "control"
+      },
+      {
+        "id": "n2",
+        "label": "Key version mới (primary)",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Object mới",
+        "kind": "result"
+      },
+      {
+        "id": "n4",
+        "label": "Rewrite object cũ (≤ 30 ngày)",
+        "kind": "actor"
+      },
+      {
+        "id": "n5",
+        "label": "Object cũ dùng version mới",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "tự áp dụng"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Key rotation",
+      "url": "https://cloud.google.com/kms/docs/key-rotation"
+    },
+    {
+      "title": "Use customer-managed encryption keys",
+      "url": "https://cloud.google.com/storage/docs/encryption/using-customer-managed-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án đúng; lưu ý `gsutil` đã được khuyến nghị thay bằng `gcloud storage`."
+  }
+}

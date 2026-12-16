@@ -1,0 +1,144 @@
+{
+  "id": "M03-Q18",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy ứng dụng web HTTPS công khai phía sau Global Load Balancer có Cloud Armor. Họ nhận thấy các rule WAF của Cloud Armor đang chặn một số API request hợp lệ. Họ muốn xem xét an toàn hiệu quả của TẤT CẢ các rule trên lưu lượng thực tế trước khi bất kỳ thay đổi rule nào có hiệu lực vĩnh viễn. Quy trình vận hành là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần đánh giá toàn bộ rule Cloud Armor trên lưu lượng thật mà không để các rule sai tiếp tục chặn request hợp lệ.",
+    "constraints": [
+      "Đánh giá TẤT CẢ rule",
+      "Dùng lưu lượng thực tế",
+      "An toàn, không tạo hạ tầng phụ hay tắt bảo vệ"
+    ],
+    "testedKnowledge": "Chế độ preview của rule Cloud Armor và cách đọc kết quả preview trong Cloud Logging."
+  },
+  "keywords": [
+    {
+      "term": "blocking some legitimate API requests",
+      "noteVi": "→ false positive, cần tinh chỉnh rule"
+    },
+    {
+      "term": "ALL rules",
+      "noteVi": "→ đánh giá đồng thời, loại cách làm từng rule"
+    },
+    {
+      "term": "real traffic",
+      "noteVi": "→ dùng preview mode trên production, không phải môi trường riêng"
+    },
+    {
+      "term": "before any rule change takes effect permanently",
+      "noteVi": "→ preview ghi log nhưng không thực thi"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Preview mode khiến rule chỉ ghi log hành động nó SẼ thực hiện (previewSecurityPolicy) mà không thực thi, nên request hợp lệ không còn bị chặn trong lúc đánh giá. Bật preview cho tất cả rule cùng lúc cho phép quan sát toàn bộ trên lưu lượng thật trong Cloud Logging, sau đó bật enforce lại cho rule đã xác nhận đúng.",
+      "whenToUse": "Phù hợp khi cần rà soát tổng thể bộ rule WAF trên production nhanh chóng. Lưu ý trong thời gian preview, ứng dụng tạm thời giảm mức bảo vệ nên nên rút ngắn giai đoạn này."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Tạo load balancer 'shadow' song song và chia traffic đòi hỏi dựng thêm cả một stack hạ tầng, phức tạp và chỉ thấy 5% lưu lượng. Cloud Armor đã có sẵn preview mode cho mục đích này.",
+      "whenToUse": "Phù hợp khi cần thử nghiệm thay đổi lớn về kiến trúc backend hoặc cấu hình LB (canary), không phải chỉ đánh giá rule WAF."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Tắt hoàn toàn Cloud Armor làm ứng dụng public mất bảo vệ WAF/DDoS, vi phạm yêu cầu 'an toàn'. Hơn nữa log thô không cho biết rule nào sẽ khớp.",
+      "whenToUse": "Hầu như không phù hợp với production; chỉ có thể chấp nhận trong môi trường test không có dữ liệu thật."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Preview từng rule một là cách hợp lệ nhưng rất chậm khi cần đánh giá toàn bộ, và tương tác giữa các rule (thứ tự ưu tiên) khó quan sát. Đề yêu cầu xem xét tất cả rule nên A hiệu quả hơn.",
+      "whenToUse": "Phù hợp khi chỉ thêm mới hoặc chỉnh sửa một rule cụ thể và muốn giữ nguyên thực thi cho các rule còn lại."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Rule Cloud Armor có cờ **--preview**: đánh giá và ghi log nhưng không thực thi hành động.",
+    "Kết quả preview xuất hiện trong log của load balancer ở trường `previewSecurityPolicy`.",
+    "Bật logging cho backend service để xem quyết định của Cloud Armor; dùng verbose logging để xem chi tiết khớp rule WAF.",
+    "Giảm false positive của preconfigured WAF rule bằng cách chọn sensitivity level thấp hơn hoặc loại trừ signature/field."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Preview mode vs rule priority",
+      "differenceVi": "Preview chỉ ghi log mà không thực thi; priority quyết định thứ tự đánh giá, rule khớp đầu tiên sẽ được áp dụng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói Cloud Armor chặn nhầm và muốn thử trên lưu lượng thật trước khi thực thi → preview mode.",
+    "eliminationKeywords": [
+      "shadow load balancer → quá phức tạp",
+      "disable Cloud Armor → mất bảo vệ",
+      "one at a time → chậm khi cần ALL"
+    ],
+    "traps": [
+      "Chọn D vì nghe 'an toàn hơn' trong khi đề nhấn mạnh ALL rules"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đánh giá rule Cloud Armor bằng preview",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Request từ internet",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Global Load Balancer",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Armor rule (preview)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Logging: previewSecurityPolicy",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Bật enforce rule đã xác nhận",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "ghi log, không chặn"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "phân tích"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Armor security policy overview",
+      "url": "https://cloud.google.com/armor/docs/security-policy-overview"
+    },
+    {
+      "title": "Use request logging",
+      "url": "https://cloud.google.com/armor/docs/request-logging"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

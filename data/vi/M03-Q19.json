@@ -1,0 +1,148 @@
+{
+  "id": "M03-Q19",
+  "subdomain": "4.2",
+  "topic": "Network logs (VPC Flow Logs, Firewall logs, Packet Mirroring, Cloud IDS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có VPC GCP với nhiều subnet ở các region khác nhau. Họ muốn bật VPC Flow Logs trên tất cả subnet hiện tại và tương lai với tỷ lệ lấy mẫu tối thiểu 50% và khoảng thời gian tổng hợp 5 phút, mà không phải cấu hình từng subnet riêng lẻ mỗi khi subnet mới được tạo. Cách tiếp cận nào đạt được cấu hình Flow Logs tự động và nhất quán?",
+  "questionAnalysisVi": {
+    "problem": "Cần bảo đảm mọi subnet, kể cả subnet tạo sau, đều tự động bật VPC Flow Logs với tham số cụ thể.",
+    "constraints": [
+      "Áp dụng cho subnet hiện tại VÀ tương lai",
+      "Sampling tối thiểu 50%, aggregation interval 5 phút",
+      "Không cấu hình thủ công từng subnet"
+    ],
+    "testedKnowledge": "Tự động khắc phục theo sự kiện bằng Cloud Asset Inventory real-time feed + Cloud Functions; giới hạn của Org Policy và quy trình thủ công."
+  },
+  "keywords": [
+    {
+      "term": "current and future subnets",
+      "noteVi": "→ cần phản ứng theo sự kiện tạo tài nguyên"
+    },
+    {
+      "term": "50% sampling rate",
+      "noteVi": "→ tham số cụ thể flowSampling=0.5"
+    },
+    {
+      "term": "5-minute aggregation interval",
+      "noteVi": "→ tham số aggregationInterval=INTERVAL_5_MIN"
+    },
+    {
+      "term": "without configuring each subnet individually",
+      "noteVi": "→ loại các cách làm thủ công"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cảnh báo Cloud Monitoring chỉ thông báo, việc bật Flow Logs vẫn phụ thuộc con người, có độ trễ và dễ sót. Trái với yêu cầu tự động và không cấu hình thủ công.",
+      "whenToUse": "Phù hợp khi chỉ cần phát hiện và để con người quyết định (ví dụ thay đổi cần phê duyệt) thay vì tự khắc phục."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Real-time feed của Cloud Asset Inventory phát hiện sự kiện tạo subnet trong vài giây và đẩy qua Pub/Sub để kích hoạt Cloud Function. Function gọi Compute API bật Flow Logs với flowSampling=0.5 và aggregationInterval=INTERVAL_5_MIN, nên mọi subnet mới đều được cấu hình tự động và nhất quán.",
+      "whenToUse": "Phù hợp khi cần tự động khắc phục (auto-remediation) gần thời gian thực cho cấu hình mà Org Policy không kiểm soát được tham số chi tiết. Mẫu CAI feed → Pub/Sub → Function rất hay gặp trong đề."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Theo đáp án gốc, Org Policy chỉ có thể yêu cầu bật Flow Logs chứ không cấu hình được tham số như sampling rate hay aggregation interval, và Org Policy chặn tạo tài nguyên vi phạm chứ không tự cấu hình. Lưu ý: hiện Google đã có constraint quản lý VPC Flow Logs nên đáp án này cần xem lại.",
+      "whenToUse": "Phù hợp khi muốn ngăn chặn (preventive) việc tạo subnet không đạt chuẩn, buộc người tạo phải tự cấu hình đúng, thay vì tự động sửa sau khi tạo."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chạy Terraform hàng tuần để lại tới 7 ngày subnet mới không có Flow Logs, không đáp ứng yêu cầu nhất quán. Ngoài ra subnet tạo ngoài Terraform có thể gây drift.",
+      "whenToUse": "Phù hợp khi toàn bộ subnet được quản lý bằng IaC và đưa cấu hình Flow Logs vào module subnet, áp dụng qua CI/CD mỗi lần thay đổi."
+    }
+  },
+  "coreKnowledgeVi": [
+    "VPC Flow Logs được cấu hình **theo subnet** với các tham số: sampling (`flowSampling`), aggregation interval, metadata, filter.",
+    "**Cloud Asset Inventory real-time feed** gửi thông báo thay đổi tài nguyên qua Pub/Sub, lọc được theo asset type (vd: `compute.googleapis.com/Subnetwork`).",
+    "Mẫu auto-remediation: CAI feed → Pub/Sub → Cloud Functions/Cloud Run gọi API sửa cấu hình.",
+    "Org Policy là kiểm soát phòng ngừa: chặn tạo/cập nhật tài nguyên vi phạm, không tự sửa tài nguyên."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Org Policy vs auto-remediation",
+      "differenceVi": "Org Policy chặn cấu hình sai từ đầu; auto-remediation phát hiện thay đổi rồi tự sửa sau khi tạo."
+    },
+    {
+      "services": "CAI real-time feed vs Cloud Monitoring alert",
+      "differenceVi": "CAI feed phát sự kiện thay đổi tài nguyên để tự động hoá; Monitoring alert dựa trên metric/log và thường để thông báo con người."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu cấu hình tự động cho tài nguyên 'tương lai' với tham số cụ thể → CAI feed + Function.",
+    "eliminationKeywords": [
+      "notification/manually → loại",
+      "weekly → có khoảng trống thời gian"
+    ],
+    "traps": [
+      "Nghĩ Org Policy có thể tự cấu hình tham số cho tài nguyên"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tự động bật Flow Logs cho subnet mới",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kỹ sư tạo subnet mới",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Asset Inventory feed",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Pub/Sub topic",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Function (Compute API)",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Flow Logs 50%, 5 phút",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "sự kiện tạo"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "trigger"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "patch subnet"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "VPC Flow Logs",
+      "url": "https://cloud.google.com/vpc/docs/flow-logs"
+    },
+    {
+      "title": "Monitoring asset changes",
+      "url": "https://cloud.google.com/asset-inventory/docs/monitoring-asset-changes"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B vẫn là cách hợp lệ và linh hoạt. Tuy nhiên Google hiện đã bổ sung managed constraint cho Organization Policy liên quan đến VPC Flow Logs (yêu cầu bật Flow Logs và mức cấu hình tối thiểu cho subnet), nên lập luận 'Org Policy không kiểm soát được tham số' trong C có thể đã lỗi thời. Dù vậy Org Policy chỉ chặn chứ không tự cấu hình, nên B vẫn là đáp án hợp lý nhất cho yêu cầu 'tự động cấu hình'."
+  }
+}

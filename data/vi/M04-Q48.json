@@ -1,0 +1,63 @@
+{
+  "id": "M04-Q48",
+  "subdomain": "2.2",
+  "topic": "Cloud NGFW / VPC firewall rules & policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai microsegmentation cho VPC production, trong đó VM của mỗi tầng ứng dụng CHỈ được giao tiếp với tầng kế tiếp, KHÔNG được giao tiếp với nhau trong cùng một tầng. Họ cũng muốn đảm bảo các thay đổi firewall rule được ghi audit log và cần phê duyệt. Tổ hợp kiểm soát GCP nào đạt được cả hai mục tiêu?",
+  "questionAnalysisVi": {
+    "problem": "Phân đoạn vi mô giữa các tầng VM và đảm bảo thay đổi firewall có audit log cùng quy trình phê duyệt.",
+    "constraints": ["Chặn giao tiếp **trong cùng tầng**", "Chỉ cho phép tầng N → tầng N+1", "Thay đổi rule phải được log và **phê duyệt**", "Workload là VM (không phải GKE)"],
+    "testedKnowledge": "Firewall rule theo service account, Admin Activity audit logs, quản lý firewall bằng IaC."
+  },
+  "keywords": [
+    {"term": "microsegmentation", "noteVi": "→ firewall rule theo danh tính (service account)"},
+    {"term": "NOT with each other in the same tier", "noteVi": "→ cần rule deny cùng tầng"},
+    {"term": "audit-logged and require approval", "noteVi": "→ Admin Activity logs + IaC có review"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": true, "explanation": "Firewall rule dùng target/source service account cho phép tier1-SA → tier2-SA và chặn cùng tầng, khó giả mạo hơn network tag. Thay đổi firewall tự động vào Admin Activity audit logs; quản lý rule bằng Terraform với PR review cung cấp bước phê duyệt.", "whenToUse": "Khi cần phân đoạn theo danh tính giữa các nhóm VM trong cùng VPC và quản trị thay đổi theo GitOps."},
+    "B": {"isCorrect": false, "explanation": "Cloud NAT chỉ dịch địa chỉ cho lưu lượng ra Internet, không kiểm soát lưu lượng VM-to-VM nội bộ và không có 'egress policy' phân đoạn tầng.", "whenToUse": "Khi VM không có IP public cần truy cập Internet ra ngoài."},
+    "C": {"isCorrect": false, "explanation": "Tách VPC theo tầng và dùng Private Service Connect làm thay đổi kiến trúc lớn, phức tạp, và không tự giải quyết yêu cầu audit log và phê duyệt thay đổi.", "whenToUse": "Khi cần công bố dịch vụ giữa các VPC/tổ chức khác nhau mà không peering, ví dụ mô hình producer-consumer."},
+    "D": {"isCorrect": false, "explanation": "Kubernetes NetworkPolicy chỉ áp dụng cho pod trong cluster Kubernetes, không thể kiểm soát VM Compute Engine.", "whenToUse": "Khi cần phân đoạn lưu lượng giữa các pod trong GKE."}
+  },
+  "coreKnowledgeVi": [
+    "Firewall rule có thể dùng **source/target service account** thay cho network tag; tag có thể bị người có quyền sửa instance thay đổi.",
+    "Mỗi VM chỉ có một service account, giúp phân đoạn theo danh tính rõ ràng.",
+    "Mọi thao tác tạo/sửa/xóa firewall được ghi trong **Admin Activity audit logs** (luôn bật, miễn phí).",
+    "Quản lý firewall bằng IaC (Terraform) + branch protection/PR review tạo quy trình phê duyệt; có thể dùng network firewall policies với secure tags."
+  ],
+  "confusingServicesVi": [
+    {"services": "Network tag vs service account trong firewall", "differenceVi": "Tag là metadata ai có quyền sửa VM cũng đổi được; service account gắn với danh tính và cần quyền iam.serviceAccountUser."},
+    {"services": "VPC firewall vs Kubernetes NetworkPolicy", "differenceVi": "VPC firewall áp dụng cho VM/node; NetworkPolicy áp dụng cho pod trong cluster."}
+  ],
+  "examTipVi": {
+    "recognize": "Microsegmentation giữa các tầng VM → firewall theo service account (hoặc secure tags).",
+    "eliminationKeywords": ["Cloud NAT → chỉ egress Internet", "NetworkPolicies for VMs → loại"],
+    "traps": ["Chọn tách VPC vì nghe 'an toàn hơn' nhưng không đáp ứng yêu cầu phê duyệt và quá phức tạp."]
+  },
+  "flowDiagram": {
+    "title": "Phân đoạn tầng bằng firewall theo service account",
+    "nodes": [
+      {"id": "n1", "label": "Kỹ sư mở PR Terraform", "kind": "actor"},
+      {"id": "n2", "label": "Review và phê duyệt PR", "kind": "decision"},
+      {"id": "n3", "label": "Firewall rule theo SA", "kind": "control"},
+      {"id": "n4", "label": "Admin Activity audit log", "kind": "service"},
+      {"id": "n5", "label": "Tier N chỉ tới Tier N+1", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2"},
+      {"from": "n2", "to": "n3", "label": "apply"},
+      {"from": "n3", "to": "n4", "label": "ghi log"},
+      {"from": "n3", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "VPC firewall rules", "url": "https://cloud.google.com/firewall/docs/firewalls"},
+    {"title": "Cloud Audit Logs overview", "url": "https://cloud.google.com/logging/docs/audit"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

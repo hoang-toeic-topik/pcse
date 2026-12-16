@@ -1,0 +1,148 @@
+{
+  "id": "M02-Q19",
+  "subdomain": "2.3",
+  "topic": "Cloud SQL & database security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có cơ sở dữ liệu Cloud SQL for PostgreSQL trong một VPC. Các ứng dụng nội bộ kết nối qua IP private. Đội bảo mật muốn CŨNG cho phép một công cụ báo cáo on-premises cụ thể kết nối tới Cloud SQL mà không để lộ Cloud SQL ra internet. Mạng on-premises được kết nối qua HA VPN. Công cụ báo cáo dùng giao thức PostgreSQL tiêu chuẩn (cổng 5432). Cấu hình nào là ĐÚNG?",
+  "questionAnalysisVi": {
+    "problem": "Cho công cụ on-prem kết nối Cloud SQL private IP qua HA VPN mà không mở public IP.",
+    "constraints": [
+      "Không lộ Cloud SQL ra internet",
+      "Kết nối qua HA VPN sẵn có",
+      "Giao thức PostgreSQL chuẩn cổng 5432"
+    ],
+    "testedKnowledge": "Cloud SQL private IP (private services access/VPC peering), quảng bá route qua Cloud Router, authorized networks chỉ cho public IP."
+  },
+  "keywords": [
+    {
+      "term": "without exposing Cloud SQL to the internet",
+      "noteVi": "→ loại authorized networks/public IP"
+    },
+    {
+      "term": "HA VPN",
+      "noteVi": "→ dùng route BGP qua Cloud Router"
+    },
+    {
+      "term": "private IP",
+      "noteVi": "→ private services access, cần quảng bá dải về on-prem"
+    },
+    {
+      "term": "port 5432",
+      "noteVi": "→ firewall cho phép TCP 5432"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Authorized networks chỉ áp dụng cho kết nối tới PUBLIC IP của Cloud SQL; dùng nó đồng nghĩa phải bật public IP, trái yêu cầu không lộ ra internet.",
+      "whenToUse": "Phù hợp khi Cloud SQL buộc phải có public IP và cần giới hạn một vài IP nguồn tĩnh (tốt hơn nữa là kết hợp Auth Proxy/SSL)."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud SQL private IP nằm trong dải private services access được peering với VPC; Cloud Router quảng bá dải này (custom route advertisement) qua HA VPN tới on-prem, firewall cho phép TCP 5432 từ IP công cụ báo cáo. Lưu lượng đi hoàn toàn riêng tư: on-prem → VPN → VPC → peering → Cloud SQL.",
+      "whenToUse": "Là cấu hình chuẩn để client on-prem truy cập Cloud SQL private IP qua VPN/Interconnect mà không cần public IP."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud SQL Auth Proxy là lựa chọn bảo mật tốt (IAM + TLS) nhưng không BẮT BUỘC khi đã có private IP + VPN; nó thêm một VM phải vận hành và một điểm lỗi.",
+      "whenToUse": "Phù hợp khi cần xác thực IAM và mã hoá TLS tự động cho client, hoặc khi client không thể định tuyến trực tiếp tới private IP."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud SQL không có tính năng VPN server tích hợp; phương án này không tồn tại.",
+      "whenToUse": "Không có tình huống nào phù hợp; kết nối hybrid luôn đi qua Cloud VPN/Interconnect của VPC."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud SQL private IP dùng **private services access** (VPC peering với service producer).",
+    "Để on-prem tới được, Cloud Router phải **custom advertise** dải private services access.",
+    "**Authorized networks** chỉ dành cho public IP.",
+    "Cloud SQL Auth Proxy/Connectors thêm xác thực IAM và TLS nhưng không bắt buộc.",
+    "Peering không bắc cầu, nhưng route học từ VPN có thể export sang peering khi bật export custom routes."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Authorized networks vs private IP",
+      "differenceVi": "Authorized networks lọc IP nguồn cho public IP; private IP không có internet exposure."
+    },
+    {
+      "services": "Cloud SQL Auth Proxy vs VPN",
+      "differenceVi": "Auth Proxy là lớp xác thực/mã hoá ở ứng dụng; VPN là đường kết nối mạng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "On-prem + Cloud SQL + không lộ internet → private IP + route qua VPN/Interconnect.",
+    "eliminationKeywords": [
+      "authorized networks → public IP, loại",
+      "built-in VPN server → không tồn tại"
+    ],
+    "traps": [
+      "Chọn Auth Proxy vì nghe an toàn hơn dù đề chỉ hỏi cấu hình cần thiết"
+    ]
+  },
+  "flowDiagram": {
+    "title": "On-prem tới Cloud SQL private IP",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Công cụ báo cáo on-prem",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "HA VPN + Cloud Router",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Firewall cho TCP 5432",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Peering private services",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Cloud SQL private IP",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "route quảng bá"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "PostgreSQL"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud SQL private IP",
+      "url": "https://cloud.google.com/sql/docs/postgres/private-ip"
+    },
+    {
+      "title": "HA VPN overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/vpn/concepts/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "B đúng về hướng. Chi tiết thực tế: cần quảng bá dải private services access qua Cloud Router và bật export custom routes trên peering; firewall VPC không áp dụng trực tiếp cho instance Cloud SQL."
+  }
+}

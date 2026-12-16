@@ -1,0 +1,149 @@
+{
+  "id": "M02-Q23",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty xử lý giao dịch tài chính thời gian thực trong Pub/Sub và lưu bản ghi cuối cùng trong BigQuery. Đội dữ liệu phát hiện một số message Pub/Sub chứa đầy đủ số thẻ tín dụng trong payload. Đội bảo mật muốn che (redact) số thẻ trong message Pub/Sub theo thời gian thực TRƯỚC KHI chúng được ghi vào BigQuery, mà không sửa đổi các publisher phía upstream. Kiến trúc nào đạt được điều này?",
+  "questionAnalysisVi": {
+    "problem": "Che số thẻ tín dụng trong luồng streaming Pub/Sub trước khi vào BigQuery.",
+    "constraints": [
+      "Thời gian thực",
+      "Phải che TRƯỚC khi ghi vào BigQuery",
+      "Không sửa publisher upstream"
+    ],
+    "testedKnowledge": "Dataflow streaming kết hợp Sensitive Data Protection (DLP) deidentifyContent với infoType CREDIT_CARD_NUMBER."
+  },
+  "keywords": [
+    {
+      "term": "real-time",
+      "noteVi": "→ cần xử lý streaming: Dataflow"
+    },
+    {
+      "term": "BEFORE they're written to BigQuery",
+      "noteVi": "→ loại các phương án xử lý sau khi ghi"
+    },
+    {
+      "term": "without modifying the upstream publishers",
+      "noteVi": "→ chèn lớp xử lý ở giữa"
+    },
+    {
+      "term": "credit card numbers",
+      "noteVi": "→ infoType CREDIT_CARD_NUMBER"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "BigQuery Data Transfer Service không có nguồn Pub/Sub kèm biến đổi DLP trong quá trình chuyển; phương án này không tồn tại như mô tả.",
+      "whenToUse": "BigQuery Data Transfer phù hợp để nạp dữ liệu định kỳ từ SaaS, Cloud Storage, các kho dữ liệu khác vào BigQuery."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Dataflow đọc Pub/Sub, gọi `deidentifyContent` của Sensitive Data Protection với infoType CREDIT_CARD_NUMBER để che/mask số thẻ cho từng message, rồi ghi dữ liệu đã làm sạch vào BigQuery. Đáp ứng thời gian thực, trước khi lưu và không đụng tới publisher.",
+      "whenToUse": "Là kiến trúc chuẩn để khử nhận dạng dữ liệu nhạy cảm trong pipeline streaming (Google cung cấp sẵn Dataflow template cho DLP)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Quét DLP trên BigQuery chỉ phát hiện và báo cáo finding, không tự sửa dữ liệu tại chỗ; và dữ liệu thô đã nằm trong BigQuery, vi phạm yêu cầu 'trước khi ghi'.",
+      "whenToUse": "Phù hợp để khám phá/phân loại dữ liệu nhạy cảm đang có trong BigQuery (discovery, data profiling)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Pub/Sub subscription filter chỉ lọc theo ATTRIBUTE của message, không đọc payload; và việc bỏ message làm mất giao dịch thay vì che số thẻ.",
+      "whenToUse": "Phù hợp để chỉ nhận một tập con message theo attribute, ví dụ region=eu."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Sensitive Data Protection** (trước là Cloud DLP) cung cấp inspect, de-identify (masking, redaction, tokenization).",
+    "Pipeline chuẩn: Pub/Sub → **Dataflow** (gọi DLP) → BigQuery.",
+    "De-identification template giúp tái sử dụng cấu hình biến đổi.",
+    "Pub/Sub filter chỉ dựa trên attribute.",
+    "Quét BigQuery bằng DLP là phát hiện, không tự redact tại chỗ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "DLP inspect vs de-identify",
+      "differenceVi": "Inspect chỉ tìm và báo cáo; de-identify biến đổi dữ liệu (mask, redact, tokenize)."
+    },
+    {
+      "services": "Dataflow vs BigQuery Data Transfer",
+      "differenceVi": "Dataflow xử lý streaming/batch tuỳ biến; Data Transfer chỉ nạp dữ liệu định kỳ từ nguồn hỗ trợ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Streaming + che PII trước khi lưu → Dataflow + DLP deidentify.",
+    "eliminationKeywords": [
+      "after ingestion → vi phạm 'trước khi ghi'",
+      "message filter → chỉ attribute"
+    ],
+    "traps": [
+      "Nghĩ DLP có thể tự redact dữ liệu trong BigQuery tại chỗ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Redact số thẻ trong streaming",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Publisher upstream",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Pub/Sub topic",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Dataflow streaming",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "DLP deidentifyContent",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "BigQuery (đã che số thẻ)",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "message thô"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "CREDIT_CARD_NUMBER"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "ghi dữ liệu sạch"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Sensitive Data Protection overview",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    },
+    {
+      "title": "De-identifying sensitive data",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/deidentify-sensitive-data"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B vẫn đúng. Cloud DLP nay mang tên **Sensitive Data Protection** (API vẫn là DLP API, phương thức `deidentifyContent`)."
+  }
+}

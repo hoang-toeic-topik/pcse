@@ -1,0 +1,156 @@
+{
+  "id": "M03-Q24",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Dataproc để chạy Spark job trên dữ liệu y tế nhạy cảm lưu trong Cloud Storage. Đội bảo mật muốn đảm bảo rằng: (1) Các node của Dataproc cluster không thể truy cập bất kỳ API GCP nào ngoại trừ Cloud Storage, và (2) Dữ liệu lưu trên HDFS cục bộ của Dataproc cluster được mã hoá bằng CMEK. Cần những thành phần cấu hình nào?",
+  "questionAnalysisVi": {
+    "problem": "Cần giới hạn node Dataproc chỉ gọi được Cloud Storage và mã hoá đĩa/HDFS của cluster bằng CMEK.",
+    "constraints": [
+      "Node chỉ được truy cập Cloud Storage API",
+      "HDFS cục bộ phải dùng CMEK",
+      "Dữ liệu y tế nhạy cảm"
+    ],
+    "testedKnowledge": "Least privilege cho service account của cluster, private IP + Private Google Access, và cấu hình CMEK cho persistent disk của Dataproc."
+  },
+  "keywords": [
+    {
+      "term": "cannot access any GCP API except Cloud Storage",
+      "noteVi": "→ giới hạn quyền IAM của service account cluster"
+    },
+    {
+      "term": "local HDFS is encrypted with CMEK",
+      "noteVi": "→ chỉ định Cloud KMS key cho đĩa cluster"
+    },
+    {
+      "term": "Dataproc",
+      "noteVi": "→ cluster gồm các VM Compute Engine có persistent disk"
+    },
+    {
+      "term": "sensitive healthcare data",
+      "noteVi": "→ cần cả kiểm soát truy cập lẫn mã hoá"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Không có external IP kèm service account chỉ có quyền Cloud Storage khiến node không thể gọi thành công API GCP khác, trong khi vẫn tới được Cloud Storage qua Private Google Access. Chỉ định Cloud KMS key trong cấu hình cluster (`--gce-pd-kms-key`) mã hoá persistent disk nơi chứa HDFS bằng CMEK, đáp ứng cả hai yêu cầu.",
+      "whenToUse": "Phù hợp khi cần cluster xử lý dữ liệu nhạy cảm với least privilege và CMEK. Thực tế SA còn cần roles/dataproc.worker và quyền ghi output nếu job ghi ra bucket."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls kiểm soát việc ra/vào perimeter chứ không tự giới hạn node chỉ gọi Cloud Storage, và Google-managed encryption không phải CMEK. Vi phạm yêu cầu (2).",
+      "whenToUse": "Phù hợp như lớp bổ sung chống data exfiltration, kết hợp với CMEK, khi lo ngại dữ liệu bị sao chép sang project ngoài tổ chức."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Secure Boot (Shielded VM) chỉ xác minh tính toàn vẹn của boot chain, không giới hạn truy cập API và không mã hoá HDFS bằng CMEK.",
+      "whenToUse": "Phù hợp khi cần chống rootkit/bootkit trên node, như một phần của hardening VM."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Confidential VM mã hoá bộ nhớ (RAM) khi đang xử lý, không phải mã hoá đĩa bằng CMEK và không giới hạn truy cập API.",
+      "whenToUse": "Phù hợp khi yêu cầu bảo vệ dữ liệu đang sử dụng (data in use) khỏi cả nhà cung cấp hạ tầng, Dataproc có hỗ trợ Confidential Compute."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Dataproc hỗ trợ CMEK cho persistent disk của cluster (boot disk và dữ liệu HDFS) qua tuỳ chọn `--gce-pd-kms-key`.",
+    "Service agent của Compute Engine cần `roles/cloudkms.cryptoKeyEncrypterDecrypter` trên khoá KMS.",
+    "Cluster chỉ có internal IP (`--no-address`) cần **Private Google Access** trên subnet để gọi Google API.",
+    "Dùng service account riêng với quyền tối thiểu cho VM của cluster thay cho default compute SA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CMEK vs Confidential VM",
+      "differenceVi": "CMEK kiểm soát khoá mã hoá dữ liệu lưu trữ (at rest); Confidential VM mã hoá bộ nhớ khi xử lý (in use)."
+    },
+    {
+      "services": "IAM least privilege vs VPC Service Controls",
+      "differenceVi": "IAM giới hạn danh tính được gọi API nào; VPC-SC giới hạn dữ liệu được di chuyển qua ranh giới perimeter."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu 'chỉ gọi được API X' + 'CMEK cho đĩa' → SA quyền tối thiểu + KMS key trong cấu hình cluster.",
+    "eliminationKeywords": [
+      "Google-managed encryption → không phải CMEK",
+      "Secure Boot / Confidential VM → không liên quan CMEK đĩa"
+    ],
+    "traps": [
+      "Nhầm Confidential VM là mã hoá đĩa",
+      "Nghĩ VPC-SC thay được IAM least privilege"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Dataproc bảo mật cho dữ liệu y tế",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Node Dataproc (no external IP)",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "SA chỉ có quyền Cloud Storage",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Private Google Access",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Storage (dữ liệu y tế)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Đĩa HDFS mã hoá CMEK",
+        "kind": "control"
+      },
+      {
+        "id": "n6",
+        "label": "Truy cập tối thiểu, CMEK",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n1",
+        "to": "n5",
+        "label": "Cloud KMS key"
+      },
+      {
+        "from": "n4",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Customer managed encryption keys (CMEK) for Dataproc",
+      "url": "https://cloud.google.com/dataproc/docs/concepts/configuring-clusters/customer-managed-encryption"
+    },
+    {
+      "title": "Private Google Access",
+      "url": "https://cloud.google.com/vpc/docs/private-google-access"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

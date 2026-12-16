@@ -1,0 +1,156 @@
+{
+  "id": "M02-Q18",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Armor trên Global HTTPS Load Balancer. Họ muốn chặn request từ các exit node của mạng Tor và các dải IP độc hại đã biết vốn thay đổi thường xuyên, mà không phải tự duy trì danh sách thủ công. Tính năng Cloud Armor nào xử lý việc này một cách động?",
+  "questionAnalysisVi": {
+    "problem": "Chặn Tor exit node và IP độc hại bằng danh sách được cập nhật tự động.",
+    "constraints": [
+      "Danh sách IP thay đổi thường xuyên",
+      "Không duy trì danh sách thủ công",
+      "Áp dụng trên Cloud Armor cho Global HTTPS LB"
+    ],
+    "testedKnowledge": "Cloud Armor Threat Intelligence (Cloud Armor Enterprise) và hàm evaluateThreatIntelligence()."
+  },
+  "keywords": [
+    {
+      "term": "Tor network exit nodes",
+      "noteVi": "→ danh sách iplist-tor-exit-nodes của Threat Intelligence"
+    },
+    {
+      "term": "change frequently",
+      "noteVi": "→ cần danh sách do Google cập nhật"
+    },
+    {
+      "term": "without manually maintaining the list",
+      "noteVi": "→ loại custom rule CIDR + script"
+    },
+    {
+      "term": "dynamically",
+      "noteVi": "→ Threat Intelligence, không phải Adaptive Protection"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Custom rule CIDR cập nhật hàng tuần bằng script là duy trì thủ công, vi phạm yêu cầu; Tor exit node đổi hàng ngày nên sẽ có khoảng hở.",
+      "whenToUse": "Phù hợp khi cần chặn một tập IP cố định ít thay đổi (ví dụ dải IP của đối thủ/đối tác cụ thể) hoặc không có gói Enterprise."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Threat Intelligence của Cloud Armor cung cấp các danh sách IP do Google duy trì (Tor exit nodes, known malicious IPs, search engines, public cloud...) dùng trong rule với `evaluateThreatIntelligence('iplist-tor-exit-nodes')`; danh sách tự cập nhật nên không cần bảo trì.",
+      "whenToUse": "Là lựa chọn tốt nhất khi muốn chặn/cho phép theo danh tiếng IP thay đổi liên tục mà không tự quản lý danh sách."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud DNS response policy chỉ tác động việc phân giải DNS trong VPC của bạn; client Tor dùng resolver khác và kết nối trực tiếp tới IP của LB nên không bị chặn.",
+      "whenToUse": "Phù hợp để chặn workload nội bộ phân giải các domain độc hại (DNS sinkhole cho egress)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Adaptive Protection dùng ML để phát hiện tấn công L7 DDoS bất thường và đề xuất rule; nó không phải là danh sách Tor/IP xấu được duy trì.",
+      "whenToUse": "Phù hợp khi cần phát hiện và giảm thiểu tấn công L7 flood/volumetric bất thường vào ứng dụng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Threat Intelligence** cho Cloud Armor cần gói **Cloud Armor Enterprise** (trước là Managed Protection Plus).",
+    "Dùng trong rule bằng `evaluateThreatIntelligence('iplist-tor-exit-nodes')`, `iplist-known-malicious-ips`.",
+    "**Adaptive Protection**: ML phát hiện tấn công L7, không phải danh sách IP.",
+    "Address groups dùng cho danh sách IP do bạn tự quản lý."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Threat Intelligence vs Adaptive Protection",
+      "differenceVi": "Threat Intelligence: danh sách IP danh tiếng do Google cập nhật; Adaptive Protection: phát hiện bất thường lưu lượng bằng ML."
+    },
+    {
+      "services": "Cloud Armor vs DNS response policy",
+      "differenceVi": "Cloud Armor lọc request tới LB; DNS response policy chỉ đổi kết quả phân giải trong VPC."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá Tor/known malicious IPs + tự cập nhật → Threat Intelligence.",
+    "eliminationKeywords": [
+      "update weekly via script → thủ công, loại",
+      "ML/attack pattern → Adaptive Protection, không phải danh sách"
+    ],
+    "traps": [
+      "Nhầm Adaptive Protection 'tự động' là chặn Tor"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn Tor bằng Threat Intelligence",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client từ Tor",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Global HTTPS LB",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Rule evaluateThreatIntelligence",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "IP trong danh sách?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Trả 403",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Chuyển tới backend",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Apply Google Threat Intelligence / Cloud Armor threat intelligence",
+      "url": "https://cloud.google.com/armor/docs/threat-intelligence"
+    },
+    {
+      "title": "Cloud Armor overview",
+      "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B vẫn đúng. Tuy nhiên 'Cloud Armor Managed Protection Plus' đã đổi tên thành **Cloud Armor Enterprise**; Threat Intelligence nay thuộc gói Enterprise."
+  }
+}

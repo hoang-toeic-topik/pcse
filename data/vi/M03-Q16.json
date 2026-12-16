@@ -1,0 +1,147 @@
+{
+  "id": "M03-Q16",
+  "subdomain": "2.3",
+  "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dịch vụ tài chính cần đảm bảo lưu lượng giữa các hệ thống giao dịch on-premises và một cơ sở dữ liệu Cloud SQL trên GCP được mã hoá VÀ độ trễ đáp ứng yêu cầu SLA dưới 10ms. Kết nối HA VPN hiện tại có độ trễ không ổn định, dao động 15-25ms. Giải pháp TỐT NHẤT là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cần kết nối hybrid vừa được mã hoá vừa có độ trễ thấp, ổn định (dưới 10ms) thay cho HA VPN chạy qua internet.",
+    "constraints": [
+      "Lưu lượng BẮT BUỘC được mã hoá",
+      "Độ trễ phải ổn định dưới 10ms",
+      "HA VPN qua internet hiện không đáp ứng được độ trễ"
+    ],
+    "testedKnowledge": "Khác biệt giữa HA VPN và Dedicated Interconnect, và cách mã hoá trên Interconnect bằng MACsec."
+  },
+  "keywords": [
+    {
+      "term": "encrypted",
+      "noteVi": "→ cần cơ chế mã hoá: IPsec (VPN) hoặc MACsec (Interconnect)"
+    },
+    {
+      "term": "sub-10ms SLA",
+      "noteVi": "→ cần đường truyền riêng, không đi qua internet công cộng"
+    },
+    {
+      "term": "inconsistent latency",
+      "noteVi": "→ vấn đề nằm ở internet, thêm tunnel VPN không giải quyết được"
+    },
+    {
+      "term": "BEST solution",
+      "noteVi": "→ chọn đáp án đáp ứng CẢ HAI yêu cầu"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Dedicated Interconnect là kết nối vật lý riêng giữa data center và Google, không đi qua internet nên độ trễ thấp và ổn định. MACsec mã hoá ở Layer 2 trên đường link, đáp ứng yêu cầu mã hoá mà không có overhead của IPsec, nên thoả mãn cả hai ràng buộc.",
+      "whenToUse": "Phù hợp khi cần băng thông lớn, độ trễ thấp ổn định và mã hoá đường truyền cho kết nối hybrid quan trọng. Đây là lựa chọn chuẩn cho workload tài chính nhạy cảm về độ trễ."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Thêm tunnel HA VPN chạy ECMP chỉ tăng tổng băng thông, mọi tunnel vẫn đi qua internet công cộng nên độ trễ vẫn dao động. Không có cơ chế nào đưa độ trễ ổn định xuống dưới 10ms.",
+      "whenToUse": "Phù hợp khi vấn đề là thiếu băng thông (mỗi tunnel khoảng 3 Gbps) chứ không phải độ trễ. Khi đó thêm tunnel song song giúp tăng throughput."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud CDN cache nội dung HTTP(S) phía sau external Application Load Balancer cho người dùng internet, không cache kết quả truy vấn Cloud SQL cho hệ thống on-premises. Đáp án này không giải quyết cả độ trễ lẫn mã hoá.",
+      "whenToUse": "Phù hợp khi cần tăng tốc phân phối nội dung web tĩnh hoặc có thể cache tới người dùng toàn cầu."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Chuyển region giúp giảm khoảng cách nhưng HA VPN vẫn đi qua internet nên độ trễ vẫn không ổn định, không đảm bảo SLA dưới 10ms. Ngoài ra di chuyển Cloud SQL tốn công và rủi ro.",
+      "whenToUse": "Phù hợp khi region hiện tại ở quá xa và yêu cầu độ trễ không khắt khe, chỉ cần cải thiện độ trễ trung bình."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**HA VPN** chạy IPsec qua internet: có mã hoá nhưng độ trễ phụ thuộc internet, mỗi tunnel khoảng 3 Gbps.",
+    "**Dedicated Interconnect** là kết nối vật lý riêng 10/100 Gbps, có SLA về khả dụng, độ trễ thấp ổn định.",
+    "Interconnect mặc định KHÔNG mã hoá; dùng **MACsec for Cloud Interconnect** (Layer 2) hoặc **HA VPN over Cloud Interconnect** (IPsec) để mã hoá.",
+    "Partner Interconnect phù hợp khi không thể đặt thiết bị tại colocation facility của Google."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "MACsec vs HA VPN over Interconnect",
+      "differenceVi": "MACsec mã hoá Layer 2 ở tốc độ đường truyền, overhead thấp; HA VPN over Interconnect mã hoá IPsec Layer 3, giới hạn throughput theo tunnel."
+    },
+    {
+      "services": "Dedicated vs Partner Interconnect",
+      "differenceVi": "Dedicated nối trực tiếp tới Google tại colocation; Partner đi qua nhà cung cấp dịch vụ, linh hoạt dung lượng nhỏ hơn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nêu cả yêu cầu mã hoá và độ trễ thấp/ổn định cho kết nối on-prem → nghĩ đến Interconnect + MACsec.",
+    "eliminationKeywords": [
+      "latency + internet → loại mọi đáp án giữ VPN",
+      "Cloud CDN → loại khi đối tượng là database"
+    ],
+    "traps": [
+      "Nghĩ Interconnect tự động mã hoá",
+      "Nghĩ thêm tunnel VPN sẽ giảm độ trễ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kết nối on-prem tới Cloud SQL",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Hệ thống giao dịch on-prem",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Dedicated Interconnect",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "MACsec mã hoá Layer 2",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "VPC + Cloud SQL (private IP)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Mã hoá, độ trễ < 10ms",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "link riêng"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Dedicated Interconnect overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/dedicated-overview"
+    },
+    {
+      "title": "MACsec for Cloud Interconnect overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/macsec-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

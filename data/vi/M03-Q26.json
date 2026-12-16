@@ -1,0 +1,159 @@
+{
+  "id": "M03-Q26",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang xây dựng pipeline dữ liệu: dữ liệu thô từ thiết bị IoT được ingest qua Pub/Sub, xử lý bởi Dataflow và lưu vào BigQuery. Đội bảo mật muốn đảm bảo dữ liệu được bảo vệ trong suốt pipeline. HAI kiểm soát nào đảm bảo mã hoá end-to-end bằng khoá do khách hàng quản lý trên pipeline này?",
+  "questionAnalysisVi": {
+    "problem": "Cần chọn hai kiểm soát CMEK bao phủ dữ liệu ở các điểm lưu trữ chính của pipeline Pub/Sub → Dataflow → BigQuery.",
+    "constraints": [
+      "Chọn đúng HAI đáp án",
+      "Dùng customer-managed keys",
+      "Bao phủ pipeline từ ingest đến lưu trữ"
+    ],
+    "testedKnowledge": "Hỗ trợ CMEK của Pub/Sub, Dataflow và BigQuery; hiểu rằng Dataflow không tự kế thừa khoá từ nguồn."
+  },
+  "keywords": [
+    {
+      "term": "Pub/Sub",
+      "noteVi": "→ tầng ingest, hỗ trợ CMEK ở mức topic"
+    },
+    {
+      "term": "BigQuery",
+      "noteVi": "→ tầng lưu trữ, hỗ trợ CMEK ở mức dataset/table"
+    },
+    {
+      "term": "customer-managed keys",
+      "noteVi": "→ Cloud KMS key cấu hình cho từng dịch vụ"
+    },
+    {
+      "term": "Which TWO controls",
+      "noteVi": "→ chọn hai điểm cuối của pipeline"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Pub/Sub hỗ trợ CMEK ở mức topic: message lưu tại Pub/Sub được mã hoá bằng khoá Cloud KMS của khách hàng. Đây là lớp bảo vệ cho tầng ingest của pipeline.",
+      "whenToUse": "Phù hợp khi quy định yêu cầu mọi dữ liệu lưu tạm trong hệ thống messaging cũng phải dùng khoá do khách hàng kiểm soát."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "BigQuery hỗ trợ CMEK ở mức dataset (khoá mặc định) hoặc table: dữ liệu lưu trữ lâu dài được mã hoá bằng khoá của khách hàng. Đây là lớp bảo vệ cho tầng lưu trữ cuối, nơi dữ liệu nằm lâu nhất.",
+      "whenToUse": "Phù hợp cho mọi kho dữ liệu phân tích chứa dữ liệu nhạy cảm cần kiểm soát khoá, xoay khoá và khả năng thu hồi truy cập."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Dataflow KHÔNG tự kế thừa khoá KMS từ topic Pub/Sub nguồn; không có 'streaming engine encryption' nào tự dùng chung khoá như mô tả. Đáp án dựa trên hành vi không tồn tại.",
+      "whenToUse": "Không có tình huống thực tế; muốn Dataflow dùng CMEK phải chỉ định rõ khoá khi chạy job."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Đây thực ra cũng là một kiểm soát CMEK hợp lệ (tham số `--dataflowKmsKey` cho trạng thái pipeline, shuffle và file tạm), nhưng đề chỉ chọn HAI và A+B bao phủ trực tiếp hai điểm lưu trữ chính. Theo đáp án gốc, D không được chọn.",
+      "whenToUse": "Phù hợp khi yêu cầu CMEK bao phủ cả dữ liệu trung gian trong quá trình xử lý; trong thực tế nên dùng cả A, B và D để mã hoá trọn vẹn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Mỗi dịch vụ cấu hình CMEK riêng; khoá **không** tự lan truyền qua các bước của pipeline.",
+    "Pub/Sub: CMEK theo topic; BigQuery: CMEK theo dataset (mặc định) hoặc table.",
+    "Dataflow: chỉ định khoá bằng `--dataflowKmsKey` cho state, shuffle và dữ liệu tạm.",
+    "Service agent của từng dịch vụ cần `roles/cloudkms.cryptoKeyEncrypterDecrypter` trên khoá."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CMEK vs Google default encryption",
+      "differenceVi": "Mặc định Google mã hoá mọi dữ liệu at rest bằng khoá Google quản lý; CMEK cho khách hàng kiểm soát khoá (xoay, vô hiệu hoá, audit)."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi CMEK cho pipeline nhiều dịch vụ → cấu hình khoá ở từng dịch vụ lưu trữ dữ liệu.",
+    "eliminationKeywords": [
+      "automatically uses the same KMS key → sai, không kế thừa khoá"
+    ],
+    "traps": [
+      "Nghĩ khoá được kế thừa giữa các dịch vụ",
+      "Bối rối vì D cũng hợp lệ trong thực tế"
+    ]
+  },
+  "flowDiagram": {
+    "title": "CMEK cho pipeline IoT",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Thiết bị IoT",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Pub/Sub topic (CMEK)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Dataflow xử lý",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "BigQuery dataset (CMEK)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Cloud KMS key",
+        "kind": "control"
+      },
+      {
+        "id": "n6",
+        "label": "Dữ liệu mã hoá bằng khoá KH",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "publish"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n5",
+        "to": "n2"
+      },
+      {
+        "from": "n5",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Configure message encryption (Pub/Sub CMEK)",
+      "url": "https://cloud.google.com/pubsub/docs/encryption"
+    },
+    {
+      "title": "Customer-managed Cloud KMS keys (BigQuery)",
+      "url": "https://cloud.google.com/bigquery/docs/customer-managed-encryption"
+    },
+    {
+      "title": "Use customer-managed encryption keys (Dataflow)",
+      "url": "https://cloud.google.com/dataflow/docs/guides/customer-managed-encryption-keys"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án A+B hợp lý; D cũng là kiểm soát CMEK hợp lệ cho Dataflow nhưng đề chỉ yêu cầu hai."
+  }
+}

@@ -1,0 +1,152 @@
+{
+  "id": "M02-Q15",
+  "subdomain": "2.3",
+  "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang triển khai một GKE cluster mới để xử lý dữ liệu tài chính nhạy cảm. Cluster cần giao tiếp với một cơ sở dữ liệu on-premises qua kết nối riêng (không có lưu lượng internet). Môi trường on-premises được kết nối với GCP qua Cloud Interconnect. Các pod GKE cần truy cập DB on-premises tại 192.168.1.50:5432. Cấu hình mạng nào là bắt buộc?",
+  "questionAnalysisVi": {
+    "problem": "Cho pod GKE kết nối riêng tư tới DB on-premises qua Cloud Interconnect đã có sẵn.",
+    "constraints": [
+      "Không đi qua internet",
+      "Dùng Cloud Interconnect hiện có",
+      "Pod phải truy cập 192.168.1.50:5432 và nhận được lưu lượng trả về"
+    ],
+    "testedKnowledge": "Định tuyến động qua Cloud Router/BGP, VPC-native GKE (alias IP), quảng bá dải pod về on-prem và firewall hai phía."
+  },
+  "keywords": [
+    {
+      "term": "private connectivity",
+      "noteVi": "→ loại Cloud NAT (dùng để ra internet)"
+    },
+    {
+      "term": "Cloud Interconnect",
+      "noteVi": "→ đã có đường riêng, không cần thêm VPN"
+    },
+    {
+      "term": "GKE pods",
+      "noteVi": "→ pod IP phải định tuyến được: VPC-native"
+    },
+    {
+      "term": "192.168.1.50:5432",
+      "noteVi": "→ đích tuỳ ý on-prem, PSC không áp dụng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Cloud NAT chỉ dịch địa chỉ cho lưu lượng egress ra INTERNET từ tài nguyên không có IP ngoài; nó không tạo đường định tuyến qua Interconnect tới mạng on-prem.",
+      "whenToUse": "Phù hợp khi pod/VM private cần tải bản vá hoặc gọi API công cộng trên internet mà không cần IP public."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud Router học route 192.168.1.0/24 từ on-prem qua BGP trên VLAN attachment; GKE VPC-native cấp pod IP từ dải secondary có thể định tuyến trong VPC và được quảng bá về on-prem (có thể cần custom advertisement) để DB trả lời; firewall on-prem cho phép 5432 từ dải pod. Toàn bộ đi qua Interconnect, không ra internet.",
+      "whenToUse": "Là cấu hình chuẩn để workload GKE kết nối riêng tư tới hệ thống on-prem qua Interconnect/HA VPN."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Interconnect đã cung cấp kết nối riêng; thêm VPN tunnel là dư thừa, tăng chi phí và độ phức tạp, đồng thời không giải quyết việc định tuyến pod IP.",
+      "whenToUse": "Phù hợp khi chưa có Interconnect, hoặc dùng HA VPN làm đường dự phòng/mã hoá IPsec trên Interconnect."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Private Service Connect dùng để truy cập dịch vụ được publish qua service attachment (Google API hoặc dịch vụ producer), không dùng để định tuyến chung tới một IP DB tuỳ ý on-prem.",
+      "whenToUse": "Phù hợp khi tiêu thụ một dịch vụ được producer publish qua PSC, hoặc truy cập Google APIs qua endpoint riêng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Router trao đổi route với on-prem qua **BGP** cho Interconnect và HA VPN.",
+    "GKE **VPC-native** (alias IP) giúp pod IP định tuyến được trong VPC và qua hybrid link.",
+    "Cần quảng bá dải pod/service về on-prem (custom route advertisement) để có lưu lượng trả về.",
+    "Cloud NAT chỉ cho egress ra internet, không dùng cho đích on-prem qua Interconnect.",
+    "Firewall cần mở ở cả phía VPC (egress) và phía on-prem (ingress 5432)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud NAT vs Cloud Router",
+      "differenceVi": "Cloud NAT dịch địa chỉ ra internet; Cloud Router trao đổi route BGP với mạng on-prem."
+    },
+    {
+      "services": "Private Service Connect vs Interconnect",
+      "differenceVi": "PSC truy cập dịch vụ đã publish; Interconnect là đường kết nối mạng L3 tới on-prem."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Workload trên GCP cần tới IP on-prem qua Interconnect/VPN → route BGP qua Cloud Router + firewall.",
+    "eliminationKeywords": [
+      "Cloud NAT → chỉ cho internet",
+      "thêm VPN khi đã có Interconnect → dư thừa"
+    ],
+    "traps": [
+      "Quên quảng bá dải pod về on-prem nên lưu lượng trả về bị mất"
+    ]
+  },
+  "flowDiagram": {
+    "title": "GKE pod tới DB on-prem",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "GKE pod (VPC-native)",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "VPC route 192.168.1.0/24",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Router + Interconnect",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Firewall on-prem cho 5432",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "DB 192.168.1.50",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "BGP route"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "TCP 5432"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Interconnect overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/overview"
+    },
+    {
+      "title": "Cloud Router overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/router/concepts/overview"
+    },
+    {
+      "title": "VPC-native clusters",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/alias-ips"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

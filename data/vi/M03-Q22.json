@@ -1,0 +1,148 @@
+{
+  "id": "M03-Q22",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng BigQuery để lưu dữ liệu giao dịch tài chính. Đội tuân thủ yêu cầu các cột cụ thể (account_number, ssn) phải được tokenize, tức là thay thế bằng một token nhất quán và có thể đảo ngược, trước khi hiển thị cho analyst, trong khi giá trị gốc vẫn được lưu trữ và có thể khôi phục bởi đội data engineering. Cách tiếp cận DLP nào tạo token nhất quán và có thể đảo ngược bởi người dùng được uỷ quyền?",
+  "questionAnalysisVi": {
+    "problem": "Cần chọn kỹ thuật de-identification tạo token nhất quán (cùng input → cùng token) và có thể re-identify bởi người có quyền.",
+    "constraints": [
+      "Token phải NHẤT QUÁN",
+      "Token phải ĐẢO NGƯỢC được",
+      "Chỉ người được uỷ quyền mới khôi phục giá trị gốc"
+    ],
+    "testedKnowledge": "Các phương pháp transformation của Sensitive Data Protection: redaction, masking, deterministic encryption, FPE, date shift."
+  },
+  "keywords": [
+    {
+      "term": "tokenized",
+      "noteVi": "→ pseudonymization bằng crypto, không phải masking/redaction"
+    },
+    {
+      "term": "consistent, reversible token",
+      "noteVi": "→ deterministic encryption (AES-SIV) hoặc FPE"
+    },
+    {
+      "term": "recoverable",
+      "noteVi": "→ cần khoá để re-identify, loại phương pháp một chiều"
+    },
+    {
+      "term": "authorized users",
+      "noteVi": "→ kiểm soát quyền qua IAM trên khoá Cloud KMS"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Redaction thay mọi giá trị bằng cùng một chuỗi nên không nhất quán theo từng giá trị (không join được) và không thể đảo ngược. Vi phạm cả hai yêu cầu.",
+      "whenToUse": "Phù hợp khi chỉ cần loại bỏ hoàn toàn dữ liệu nhạy cảm và không bao giờ cần khôi phục, ví dụ xoá PII trong log."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Deterministic encryption (AES-SIV) cho cùng một plaintext luôn ra cùng một token với cùng khoá, nên analyst vẫn join/đếm được. Khoá được wrap bằng Cloud KMS nên chỉ ai có quyền dùng khoá mới re-identify được, đáp ứng yêu cầu đảo ngược có kiểm soát.",
+      "whenToUse": "Phù hợp khi cần pseudonymize để phân tích mà vẫn khôi phục được, và token không cần giữ định dạng gốc. Nếu cần giữ định dạng/độ dài thì cân nhắc FPE (FFX)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Character masking thay ký tự bằng '*' là một chiều, không khôi phục được giá trị gốc, và các giá trị khác nhau có thể cho ra cùng kết quả. Vi phạm yêu cầu đảo ngược.",
+      "whenToUse": "Phù hợp khi chỉ cần hiển thị một phần (vd: 4 số cuối thẻ) cho nhân viên hỗ trợ khách hàng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Date shifting chỉ áp dụng cho trường ngày tháng, không áp dụng cho account_number hay ssn. Mô tả 'format-preserving tokenization bằng date shift' cũng nhầm lẫn hai kỹ thuật khác nhau.",
+      "whenToUse": "Phù hợp khi cần ẩn danh ngày tháng (ngày sinh, ngày khám) mà vẫn giữ khoảng cách thời gian tương đối giữa các sự kiện."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud DLP nay là **Sensitive Data Protection**; các transformation chính: redaction, masking, replace, crypto hash, deterministic encryption, FPE, date shift, bucketing.",
+    "**Deterministic encryption (AES-SIV)** và **FPE (FFX)**: nhất quán và đảo ngược được (re-identify bằng `reidentifyContent`).",
+    "**Crypto hash (SHA-256 HMAC)**: nhất quán nhưng KHÔNG đảo ngược.",
+    "Dùng **KMS-wrapped key** để bảo vệ khoá tokenization; quyền re-identify được kiểm soát qua IAM trên khoá KMS."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Deterministic encryption vs crypto hash",
+      "differenceVi": "Cả hai đều nhất quán; deterministic encryption đảo ngược được, crypto hash thì không."
+    },
+    {
+      "services": "Deterministic encryption vs FPE",
+      "differenceVi": "FPE giữ nguyên định dạng và độ dài (vd: chuỗi số); deterministic encryption cho token dạng base64 kèm surrogate."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu token 'consistent' và 'reversible' → deterministic encryption hoặc FPE với KMS-wrapped key.",
+    "eliminationKeywords": [
+      "irreversible / masking / redaction → loại",
+      "date shift → chỉ cho ngày tháng"
+    ],
+    "traps": [
+      "Chọn crypto hash vì nhất quán nhưng quên yêu cầu đảo ngược"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tokenize cột nhạy cảm trong BigQuery",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Dữ liệu gốc BigQuery",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "SDP deterministic encryption",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Khoá wrap bằng Cloud KMS",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Analyst thấy token nhất quán",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Data engineer re-identify",
+        "kind": "actor"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "de-identify"
+      },
+      {
+        "from": "n3",
+        "to": "n2",
+        "label": "unwrap khoá"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      },
+      {
+        "from": "n5",
+        "to": "n3",
+        "label": "quyền IAM"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Pseudonymization",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/pseudonymization"
+    },
+    {
+      "title": "Transformation reference",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/transformations-reference"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B vẫn đúng. Tuy nhiên tên sản phẩm 'Cloud DLP' đã được đổi thành Sensitive Data Protection (DLP API vẫn tồn tại bên trong); khái niệm deterministic encryption AES-SIV và KMS-wrapped key không thay đổi."
+  }
+}

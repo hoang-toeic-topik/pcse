@@ -1,0 +1,149 @@
+{
+  "id": "M03-Q17",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang triển khai microsegmentation bên trong GKE cluster. Yêu cầu bảo mật là: Service A có thể gọi Service B và Service C; Service B chỉ có thể gọi Service C; Service C không được gọi bất kỳ service nào khác. Không service nào được có lưu lượng egress ra internet ngoài ý muốn. Cách tiếp cận mạng GKE nào thực thi được điều này với chi phí vận hành THẤP NHẤT?",
+  "questionAnalysisVi": {
+    "problem": "Cần kiểm soát lưu lượng pod-to-pod theo ma trận cho phép cụ thể và chặn egress internet, với công sức vận hành tối thiểu.",
+    "constraints": [
+      "Quy tắc ở mức service/pod trong cùng cluster",
+      "Chặn egress internet ngoài ý muốn",
+      "Ưu tiên chi phí vận hành thấp nhất"
+    ],
+    "testedKnowledge": "Kubernetes NetworkPolicy (ingress/egress, default deny) trên GKE so với service mesh, firewall VPC và Cloud Armor."
+  },
+  "keywords": [
+    {
+      "term": "microsegmentation",
+      "noteVi": "→ kiểm soát lưu lượng giữa các workload trong cluster"
+    },
+    {
+      "term": "unintended internet egress",
+      "noteVi": "→ cần chính sách egress deny-all mặc định"
+    },
+    {
+      "term": "LEAST operational overhead",
+      "noteVi": "→ chọn cơ chế native, loại service mesh/node pool riêng"
+    },
+    {
+      "term": "Service C cannot call any other service",
+      "noteVi": "→ cần cả quy tắc egress, không chỉ ingress"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "NetworkPolicy là cơ chế native của Kubernetes/GKE (Dataplane V2) để giới hạn lưu lượng giữa pod theo label. Ingress policy cho B chỉ nhận từ A, C nhận từ A và B; egress deny-all kèm allow cụ thể chặn C gọi ra ngoài và chặn internet. Chỉ là vài manifest YAML nên chi phí vận hành thấp nhất.",
+      "whenToUse": "Phù hợp khi cần microsegmentation L3/L4 trong cluster mà không muốn vận hành thêm thành phần. Đây là lựa chọn mặc định cho yêu cầu cách ly pod-to-pod."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Tách mỗi service ra node pool riêng và dùng firewall VPC tốn tài nguyên, khó mở rộng, và firewall theo node không phân biệt chính xác pod khi lịch trình thay đổi. Chi phí vận hành cao, trái với yêu cầu.",
+      "whenToUse": "Phù hợp khi cần cách ly ở mức node cho workload có độ tin cậy khác nhau (ví dụ chạy code không tin cậy với GKE Sandbox trên node pool riêng)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor gắn với external load balancer để bảo vệ lưu lượng từ internet vào, không kiểm soát lưu lượng nội bộ pod-to-pod hay egress. Không đáp ứng được yêu cầu.",
+      "whenToUse": "Phù hợp khi cần WAF, chống DDoS và lọc theo IP/geo cho ứng dụng public phía sau Application Load Balancer."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Service mesh với mTLS và AuthorizationPolicy L7 cũng làm được và mạnh hơn (xác thực danh tính service), nhưng phải vận hành sidecar/control plane nên tốn công hơn NetworkPolicy. Đề hỏi chi phí vận hành thấp nhất nên D không phải đáp án.",
+      "whenToUse": "Phù hợp khi cần mTLS, phân quyền theo danh tính service và theo phương thức/đường dẫn HTTP (L7), hoặc yêu cầu zero-trust giữa các service."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**NetworkPolicy** chọn pod theo label, điều khiển ingress và egress ở L3/L4; cần bật enforcement (GKE Dataplane V2 hoặc Calico).",
+    "Mẫu chuẩn: policy **default deny-all** cho ingress và egress, rồi thêm allow cụ thể.",
+    "Khi chặn egress, nhớ cho phép DNS (kube-dns, cổng 53) nếu không ứng dụng sẽ lỗi phân giải tên.",
+    "Cloud Service Mesh (Anthos Service Mesh) bổ sung mTLS và chính sách L7 nhưng tăng chi phí vận hành."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "NetworkPolicy vs Service Mesh AuthorizationPolicy",
+      "differenceVi": "NetworkPolicy lọc theo IP/port/label ở L3/L4, native và nhẹ; AuthorizationPolicy dựa trên danh tính mTLS và thuộc tính L7, cần sidecar."
+    },
+    {
+      "services": "VPC firewall vs NetworkPolicy",
+      "differenceVi": "VPC firewall áp dụng cho VM/node; NetworkPolicy áp dụng cho pod bên trong cluster."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nói pod-to-pod/microsegmentation trong GKE và 'least operational overhead' → NetworkPolicy.",
+    "eliminationKeywords": [
+      "Cloud Armor → chỉ cho lưu lượng từ internet qua LB",
+      "node pool riêng → tốn kém"
+    ],
+    "traps": [
+      "Chọn service mesh vì 'mạnh hơn' trong khi đề hỏi chi phí vận hành thấp nhất",
+      "Quên egress policy"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Microsegmentation bằng NetworkPolicy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Service A (pod)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "NetworkPolicy ingress/egress",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Đích được phép?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Tới Service B/C",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị chặn (internet/khác)",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "kết nối"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Control communication between Pods and Services using network policies",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy"
+    },
+    {
+      "title": "GKE Dataplane V2",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/dataplane-v2"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "id": "M02-Q25",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai Customer-Managed Encryption Keys (CMEK) cho một topic Pub/Sub mới. Đội bảo mật hỏi phát biểu nào sau đây KHÔNG đúng về CMEK cho Pub/Sub.",
+  "questionAnalysisVi": {
+    "problem": "Chọn phát biểu SAI về CMEK cho Pub/Sub.",
+    "constraints": [
+      "Câu hỏi dạng NOT true",
+      "Phạm vi: CMEK cho Pub/Sub topic"
+    ],
+    "testedKnowledge": "CMEK chỉ bảo vệ dữ liệu at rest; mã hoá in transit do TLS đảm nhiệm; hậu quả khi vô hiệu hoá khoá."
+  },
+  "keywords": [
+    {
+      "term": "Customer-Managed Encryption Keys (CMEK)",
+      "noteVi": "→ mã hoá at rest bằng khoá Cloud KMS"
+    },
+    {
+      "term": "Pub/Sub topic",
+      "noteVi": "→ CMEK cấu hình ở cấp topic"
+    },
+    {
+      "term": "NOT true",
+      "noteVi": "→ chọn phát biểu sai"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Phát biểu ĐÚNG: CMEK của Pub/Sub mã hoá dữ liệu message at rest bằng khoá Cloud KMS của khách hàng (envelope encryption). Vì đề hỏi phát biểu sai nên không chọn.",
+      "whenToUse": "Đây là mục đích chính của CMEK: khách hàng kiểm soát khoá bảo vệ dữ liệu lưu trữ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Phát biểu SAI nên là đáp án: CMEK chỉ áp dụng cho dữ liệu at rest; lưu lượng giữa publisher và Pub/Sub luôn được bảo vệ bởi TLS, không dùng khoá CMEK để mã hoá in transit.",
+      "whenToUse": "Ghi nhớ: CMEK = at rest, TLS = in transit; nếu cần bảo vệ end-to-end thì mã hoá ở tầng ứng dụng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Phát biểu ĐÚNG theo nguồn: khi khoá bị vô hiệu hoá, Pub/Sub không thể mã hoá/giải mã nên publish và nhận message đều thất bại cho tới khi khoá được bật lại.",
+      "whenToUse": "Hành vi này là cơ chế 'kill switch' của CMEK, giúp khách hàng chặn truy cập dữ liệu khi cần."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Theo nguồn đây là phát biểu ĐÚNG về việc đặt khoá cùng vị trí. Tuy nhiên đây là điểm gây tranh cãi: Pub/Sub topic là tài nguyên toàn cục và tài liệu không bắt buộc cứng khoá phải cùng region như mô tả (dù nên khớp với message storage policy để đảm bảo data residency).",
+      "whenToUse": "Phù hợp khi có yêu cầu data residency: đặt khoá KMS và message storage policy trong cùng vùng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**CMEK** bảo vệ dữ liệu **at rest**; **TLS** bảo vệ dữ liệu in transit tới Google API.",
+    "Pub/Sub dùng envelope encryption: DEK được wrap bằng khoá Cloud KMS (KEK).",
+    "Service agent Pub/Sub cần `roles/cloudkms.cryptoKeyEncrypterDecrypter` trên khoá.",
+    "Disable/destroy khoá làm dịch vụ không đọc/ghi được dữ liệu đã mã hoá.",
+    "Câu hỏi NOT true: đáp án đúng là phát biểu sai."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Encryption at rest vs in transit",
+      "differenceVi": "At rest: CMEK/Google default; in transit: TLS (và ALTS nội bộ Google)."
+    },
+    {
+      "services": "CMEK vs mã hoá tầng ứng dụng",
+      "differenceVi": "CMEK do dịch vụ thực hiện khi lưu; mã hoá ứng dụng bảo vệ payload end-to-end."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Phát biểu gán CMEK cho 'in transit' là sai.",
+    "eliminationKeywords": [
+      "in transit + CMEK → sai",
+      "at rest + CMEK → đúng"
+    ],
+    "traps": [
+      "Đọc vế sau của B (publisher không gửi được khi khoá bị disable) có vẻ đúng nên bỏ qua vế sai đầu tiên"
+    ]
+  },
+  "flowDiagram": {
+    "title": "CMEK cho Pub/Sub",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Publisher",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "TLS (in transit)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Pub/Sub topic",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Khoá Cloud KMS (CMEK)",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Message lưu đã mã hoá",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "wrap DEK"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "at rest"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Configure message encryption (Pub/Sub CMEK)",
+      "url": "https://cloud.google.com/pubsub/docs/encryption"
+    },
+    {
+      "title": "Customer-managed encryption keys",
+      "url": "https://cloud.google.com/kms/docs/cmek"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B chắc chắn là phát biểu sai nên đáp án B hợp lý. Tuy nhiên D cũng đáng nghi: Pub/Sub topic là tài nguyên toàn cục và tài liệu Pub/Sub không quy định cứng rằng khoá phải cùng region với topic; nếu D cũng bị coi là sai thì câu hỏi có hai đáp án. Nên giữ B nhưng cần rà lại D."
+  }
+}

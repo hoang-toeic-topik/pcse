@@ -1,0 +1,63 @@
+{
+  "id": "M04-Q49",
+  "subdomain": "2.3",
+  "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn cho phép người dùng on-premises truy cập một ứng dụng web nội bộ chạy trên GKE trong một VPC của GCP mà không để lộ ứng dụng ra Internet công cộng. Mạng on-premises được kết nối qua Cloud Interconnect. Ứng dụng dùng HTTP cổng 80. Cấu hình load balancer nào cung cấp truy cập riêng tư từ on-premises qua Interconnect?",
+  "questionAnalysisVi": {
+    "problem": "Công bố ứng dụng GKE chỉ cho mạng on-premises qua Interconnect, không có IP public.",
+    "constraints": ["**Không** lộ ra Internet công cộng", "Truy cập qua Cloud Interconnect", "Giao thức HTTP cổng 80"],
+    "testedKnowledge": "Internal Application Load Balancer, Cloud Router quảng bá route qua BGP tới on-premises."
+  },
+  "keywords": [
+    {"term": "without exposing the application to the public internet", "noteVi": "→ loại mọi external/global LB"},
+    {"term": "Cloud Interconnect", "noteVi": "→ định tuyến IP nội bộ qua BGP Cloud Router"},
+    {"term": "private access from on-premises", "noteVi": "→ load balancer nội bộ với IP private"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "Global external HTTPS LB dùng IP anycast public, ứng dụng vẫn lộ ra Internet; Interconnect không dùng để quảng bá IP public của LB theo cách này.", "whenToUse": "Khi ứng dụng cần phục vụ người dùng trên Internet toàn cầu."},
+    "B": {"isCorrect": true, "explanation": "Internal Application Load Balancer (regional) nhận IP private từ subnet VPC, không có IP public. Cloud Router quảng bá dải subnet đó qua BGP trên VLAN attachment, nên người dùng on-premises truy cập IP private qua Interconnect.", "whenToUse": "Khi cần công bố ứng dụng nội bộ cho mạng hybrid (Interconnect/VPN) mà không có điểm tiếp xúc Internet."},
+    "C": {"isCorrect": false, "explanation": "Không thể dựng VPN tunnel tới IP anycast của external LB; Cloud VPN kết thúc tại VPN gateway. Phương án này vẫn dùng LB public.", "whenToUse": "Cloud VPN phù hợp khi cần kết nối hybrid mã hóa qua Internet tới HA VPN gateway, không phải tới LB."},
+    "D": {"isCorrect": false, "explanation": "Allowlist IP bằng Cloud Armor vẫn để LB có IP public trên Internet, vi phạm yêu cầu không lộ ứng dụng.", "whenToUse": "Khi ứng dụng buộc phải public nhưng chỉ muốn chấp nhận một số dải IP nguồn."}
+  },
+  "coreKnowledgeVi": [
+    "**Internal Application Load Balancer** (trước gọi là Internal HTTP(S) LB) dùng IP nội bộ của VPC, dựa trên Envoy, cần proxy-only subnet.",
+    "Cloud Router quảng bá subnet VPC tới on-premises qua **BGP** trên Interconnect hoặc HA VPN.",
+    "Với GKE, có thể tạo internal ALB qua Ingress/Gateway class nội bộ.",
+    "Nếu client on-premises truy cập từ region khác, cần bật **global access** cho internal LB hoặc dùng cross-region internal ALB."
+  ],
+  "confusingServicesVi": [
+    {"services": "Internal ALB vs External ALB", "differenceVi": "Internal: IP private, chỉ truy cập trong VPC/hybrid; External: IP public, truy cập từ Internet."},
+    {"services": "Cloud Armor IP allowlist vs load balancer nội bộ", "differenceVi": "Allowlist chỉ lọc nguồn nhưng vẫn public; LB nội bộ không có IP public."}
+  ],
+  "examTipVi": {
+    "recognize": "'On-premises qua Interconnect/VPN' + 'không lộ Internet' → internal load balancer.",
+    "eliminationKeywords": ["Global/External → loại", "Cloud Armor allowlist → vẫn public"],
+    "traps": ["Nghĩ rằng giới hạn IP nguồn bằng Cloud Armor tương đương với 'không lộ ra Internet'."]
+  },
+  "flowDiagram": {
+    "title": "Truy cập ứng dụng GKE riêng tư từ on-premises",
+    "nodes": [
+      {"id": "n1", "label": "Người dùng on-premises", "kind": "actor"},
+      {"id": "n2", "label": "Cloud Interconnect + BGP", "kind": "service"},
+      {"id": "n3", "label": "Internal ALB (IP private)", "kind": "control"},
+      {"id": "n4", "label": "Ứng dụng web trên GKE", "kind": "resource"},
+      {"id": "n5", "label": "Không có IP public", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "HTTP :80"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Internal Application Load Balancer overview", "url": "https://cloud.google.com/load-balancing/docs/l7-internal"},
+    {"title": "Cloud Interconnect overview", "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/overview"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

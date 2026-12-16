@@ -1,0 +1,149 @@
+{
+  "id": "M02-Q17",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang triển khai kiến trúc microservices mới trong đó Service A gọi Service B, cả hai chạy trên GKE. Service B là nội bộ và CHỈ được chấp nhận request từ Service A — không service hay client bên ngoài nào khác được gọi trực tiếp Service B, kể cả khi chúng ở cùng VPC. Service B không có IP ngoài. Cách tiếp cận nào thực thi việc xác thực service-to-service này?",
+  "questionAnalysisVi": {
+    "problem": "Đảm bảo chỉ Service A được gọi Service B, dựa trên danh tính chứ không chỉ mạng.",
+    "constraints": [
+      "Chặn cả service khác trong cùng VPC",
+      "Cần XÁC THỰC service-to-service",
+      "Service B chỉ nội bộ, không IP ngoài"
+    ],
+    "testedKnowledge": "Cloud Service Mesh: mTLS, danh tính SPIFFE từ Kubernetes service account, AuthorizationPolicy."
+  },
+  "keywords": [
+    {
+      "term": "service-to-service authentication",
+      "noteVi": "→ cần danh tính mã hoá: mTLS"
+    },
+    {
+      "term": "ONLY accept requests from Service A",
+      "noteVi": "→ AuthorizationPolicy theo service account"
+    },
+    {
+      "term": "even if they're in the same VPC",
+      "noteVi": "→ kiểm soát theo IP/mạng không đủ"
+    },
+    {
+      "term": "does not have an external IP",
+      "noteVi": "→ Cloud Armor không áp dụng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "NetworkPolicy lọc theo label/namespace/CIDR ở L3/L4, không xác thực danh tính; pod khác có label phù hợp hoặc pod bị chiếm quyền vẫn gọi được, và pod CIDR thay đổi khi lập lịch.",
+      "whenToUse": "Phù hợp làm lớp phân đoạn mạng cơ bản (defense in depth) giữa namespace khi chưa cần xác thực danh tính."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Cloud Service Mesh (trước đây Anthos Service Mesh) cấp chứng chỉ X.509/SPIFFE cho mỗi workload dựa trên Kubernetes service account, bật mTLS giữa sidecar; AuthorizationPolicy chỉ cho principal của Service A gọi Service B. Đây là kiểm soát dựa trên danh tính, không phụ thuộc IP.",
+      "whenToUse": "Là lựa chọn tốt nhất cho zero-trust giữa microservices cần xác thực và phân quyền theo danh tính workload."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "ClusterIP chỉ ngăn truy cập từ bên ngoài cluster; mọi pod trong cluster vẫn gọi được. Kubernetes RBAC kiểm soát truy cập Kubernetes API, không kiểm soát lưu lượng giữa service.",
+      "whenToUse": "ClusterIP phù hợp để ẩn service nội bộ khỏi internet; RBAC phù hợp để giới hạn ai được tạo/sửa tài nguyên Kubernetes."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Cloud Armor gắn với backend service của load balancer bên ngoài (và một số LB được hỗ trợ), không áp dụng cho lưu lượng pod-to-pod nội bộ; allowlist IP pod cũng không phải xác thực.",
+      "whenToUse": "Phù hợp để bảo vệ ứng dụng public sau External Application Load Balancer khỏi tấn công web/DDoS."
+    }
+  },
+  "coreKnowledgeVi": [
+    "**Cloud Service Mesh** (Istio-based, trước là Anthos Service Mesh) cung cấp mTLS tự động giữa sidecar.",
+    "Danh tính workload dạng SPIFFE gắn với Kubernetes service account.",
+    "`AuthorizationPolicy` cho phép/chặn theo principal, namespace, method, path.",
+    "NetworkPolicy là L3/L4, không xác thực danh tính.",
+    "Kubernetes RBAC chỉ áp dụng cho Kubernetes API."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "NetworkPolicy vs AuthorizationPolicy",
+      "differenceVi": "NetworkPolicy lọc theo IP/label; AuthorizationPolicy của mesh phân quyền theo danh tính đã xác thực qua mTLS."
+    },
+    {
+      "services": "Kubernetes RBAC vs service mesh",
+      "differenceVi": "RBAC: ai được thao tác API Kubernetes; mesh: service nào được gọi service nào."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu 'xác thực service-to-service' hoặc 'chỉ service X được gọi' kể cả cùng mạng → service mesh mTLS + AuthorizationPolicy.",
+    "eliminationKeywords": [
+      "Cloud Armor → chỉ cho LB bên ngoài",
+      "RBAC → Kubernetes API"
+    ],
+    "traps": [
+      "Chọn NetworkPolicy vì nghĩ phân đoạn mạng là đủ"
+    ]
+  },
+  "flowDiagram": {
+    "title": "mTLS giữa Service A và B",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Service A (KSA a)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Sidecar mTLS",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "AuthorizationPolicy",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Service B nhận request",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Service khác bị từ chối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "chứng chỉ SPIFFE"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "principal = A"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "khác A"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Service Mesh overview",
+      "url": "https://cloud.google.com/service-mesh/docs/overview"
+    },
+    {
+      "title": "GKE network policies",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Anthos Service Mesh nay đã được hợp nhất thành Cloud Service Mesh; đáp án B vẫn đúng."
+  }
+}

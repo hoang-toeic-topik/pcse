@@ -1,0 +1,148 @@
+{
+  "id": "M02-Q20",
+  "subdomain": "2.2",
+  "topic": "VPC design, Shared VPC & VPC peering",
+  "difficulty": "hard",
+  "questionTranslationVi": "Kiến trúc mạng của một công ty dùng Shared VPC. Host project chứa toàn bộ tài nguyên mạng. Các service project chứa workload. Đội bảo mật cần đảm bảo rằng các firewall rule bảo vệ toàn bộ môi trường CHỈ được quản lý bởi đội network admin của host project — KHÔNG phải bởi các đội của từng service project. Phát biểu nào KHÔNG đúng về quản lý firewall trong Shared VPC?",
+  "questionAnalysisVi": {
+    "problem": "Chọn phát biểu SAI về quản lý firewall trong Shared VPC.",
+    "constraints": [
+      "Câu hỏi dạng NOT true",
+      "Firewall chỉ do network admin host project quản lý",
+      "Service project chỉ chứa workload"
+    ],
+    "testedKnowledge": "Mô hình quản trị Shared VPC: firewall rule thuộc mạng trong host project, hierarchical firewall policy, vai trò Compute Security Admin."
+  },
+  "keywords": [
+    {
+      "term": "Shared VPC",
+      "noteVi": "→ mạng và firewall thuộc host project"
+    },
+    {
+      "term": "ONLY by the host project's network admin team",
+      "noteVi": "→ quản trị tập trung"
+    },
+    {
+      "term": "Which is NOT true",
+      "noteVi": "→ chọn phát biểu sai"
+    },
+    {
+      "term": "service project teams",
+      "noteVi": "→ không tạo được firewall trong host VPC"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Phát biểu ĐÚNG: firewall rule tạo trong VPC của host project áp dụng cho VM ở mọi service project dùng subnet của Shared VPC đó. Vì đề hỏi phát biểu sai nên không chọn.",
+      "whenToUse": "Đây là hành vi mặc định cần nhớ khi thiết kế Shared VPC: firewall trong host VPC là điểm kiểm soát chung."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đây là phát biểu SAI nên là đáp án: firewall rule thuộc về mạng VPC nằm trong host project; Service Project Admin (compute.networkUser) chỉ dùng subnet, không tạo/ghi đè được firewall trong host VPC. Đây chính là lợi ích kiểm soát tập trung của Shared VPC.",
+      "whenToUse": "Ghi nhớ: muốn service project tự quản firewall thì phải cấp quyền ở host project (không nên), hoặc dùng VPC riêng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Phát biểu ĐÚNG: cấp `roles/compute.securityAdmin` trong host project cho đội network admin là cách quản lý firewall tập trung theo least privilege.",
+      "whenToUse": "Dùng khi cần tách quyền quản lý firewall/SSL khỏi quyền quản lý toàn bộ mạng (Network Admin)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Phát biểu ĐÚNG: VM trong service project chịu cả hierarchical firewall policy ở org/folder lẫn firewall rule của host VPC; policy cấp cao được đánh giá trước.",
+      "whenToUse": "Dùng khi cần guardrail toàn tổ chức (chặn/cho phép bắt buộc) đặt trên rule của từng VPC."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Trong Shared VPC, mạng, subnet, route và firewall đều thuộc **host project**.",
+    "Service Project Admin cần `roles/compute.networkUser` trên subnet để dùng mạng, không quản lý firewall.",
+    "`roles/compute.securityAdmin` quản lý firewall rule và SSL certificate.",
+    "Thứ tự đánh giá: hierarchical firewall policy (org → folder) → VPC firewall rules/network firewall policy.",
+    "Câu hỏi NOT true: đáp án đúng là phát biểu sai."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Compute Network Admin vs Compute Security Admin",
+      "differenceVi": "Network Admin quản lý tài nguyên mạng nhưng không sửa firewall; Security Admin quản lý firewall và SSL."
+    },
+    {
+      "services": "Hierarchical firewall policy vs VPC firewall rule",
+      "differenceVi": "Hierarchical áp từ org/folder cho mọi VPC bên dưới; VPC rule chỉ áp cho một mạng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu dạng 'Which is NOT true' về Shared VPC → tìm phát biểu cho service project quyền quá mức.",
+    "eliminationKeywords": [
+      "override host project rules → sai về Shared VPC",
+      "hierarchical policy áp cho VM service project → đúng"
+    ],
+    "traps": [
+      "Quên đề hỏi NOT true và chọn phát biểu đúng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Firewall tập trung trong Shared VPC",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Network admin host project",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Hierarchical firewall policy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Firewall rule host VPC",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "VM service project",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Lưu lượng được kiểm soát",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "label": "quản lý"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "đánh giá trước"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Shared VPC overview",
+      "url": "https://cloud.google.com/vpc/docs/shared-vpc"
+    },
+    {
+      "title": "Hierarchical firewall policies",
+      "url": "https://cloud.google.com/firewall/docs/firewall-policies"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "id": "M02-Q24",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Spanner để lưu dữ liệu hồ sơ người dùng phân tán toàn cầu. Một số trường hồ sơ chứa PII (số điện thoại, số căn cước quốc gia). Đội quyền riêng tư yêu cầu: (1) Lập trình viên ứng dụng truy vấn trực tiếp Spanner không thể đọc được PII, (2) Dữ liệu phải tìm kiếm được bởi ứng dụng (có thể truy vấn theo số điện thoại đã mã hoá), (3) Phép biến đổi phải đảo ngược được cho các nghiệp vụ hợp lệ. Cách tiếp cận nào thoả mãn cả ba yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Chọn phép biến đổi PII vừa che với developer, vừa tìm kiếm được, vừa đảo ngược được.",
+    "constraints": [
+      "Developer không đọc được PII",
+      "Tìm kiếm bằng so khớp bằng nhau trên giá trị đã mã hoá",
+      "Phải đảo ngược được",
+      "Dữ liệu ở Cloud Spanner, không phải BigQuery"
+    ],
+    "testedKnowledge": "Mã hoá tất định (deterministic) / Format-Preserving Encryption của Sensitive Data Protection với khoá wrap bằng Cloud KMS; so sánh với AES-GCM ngẫu nhiên và hash."
+  },
+  "keywords": [
+    {
+      "term": "searchable",
+      "noteVi": "→ cần mã hoá tất định (cùng input → cùng output)"
+    },
+    {
+      "term": "reversible",
+      "noteVi": "→ loại hashing"
+    },
+    {
+      "term": "cannot be read by application developers",
+      "noteVi": "→ lưu ciphertext/token"
+    },
+    {
+      "term": "Cloud Spanner",
+      "noteVi": "→ Policy Tags của BigQuery không áp dụng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "AES-256-GCM dùng IV/nonce ngẫu nhiên nên cùng plaintext cho ra ciphertext khác nhau; không thể tìm kiếm bằng cách mã hoá giá trị truy vấn rồi so sánh, vi phạm yêu cầu (2).",
+      "whenToUse": "Phù hợp để mã hoá field nhạy cảm cần bảo mật mạnh nhất khi không cần tìm kiếm theo giá trị."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "SHA-256 tìm kiếm được (so sánh hash) nhưng không đảo ngược được, vi phạm yêu cầu (3); hash số điện thoại không salt còn dễ bị brute-force.",
+      "whenToUse": "Phù hợp khi chỉ cần so khớp/join mà không bao giờ cần lấy lại giá trị gốc (nên dùng HMAC có khoá thay vì hash trần)."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Format-Preserving Encryption (FFX) của Sensitive Data Protection với khoá được wrap bằng Cloud KMS là tất định: cùng khoá và giá trị cho cùng ciphertext, nên ứng dụng mã hoá giá trị tìm kiếm rồi so khớp bằng nhau; developer chỉ thấy ciphertext; dịch vụ được cấp quyền KMS gọi reidentifyContent để giải mã.",
+      "whenToUse": "Là lựa chọn tốt nhất khi cần pseudonymization đảo ngược được, giữ định dạng và cho phép tìm kiếm bằng nhau."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Policy Tags (column-level security) là tính năng của BigQuery, không áp dụng cho Cloud Spanner; cũng không cung cấp tìm kiếm trên dữ liệu mã hoá.",
+      "whenToUse": "Phù hợp khi dữ liệu nằm trong BigQuery và cần giới hạn ai được đọc cột PII theo taxonomy."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Sensitive Data Protection hỗ trợ **CryptoReplaceFfxFpeConfig** (FPE) và **CryptoDeterministicConfig** (AES-SIV), đều đảo ngược và tất định.",
+    "Khoá dùng cho de-identify nên là **KMS-wrapped key** để kiểm soát truy cập qua IAM của Cloud KMS.",
+    "Mã hoá ngẫu nhiên (AES-GCM) không cho phép tìm kiếm bằng nhau.",
+    "Hash/HMAC không đảo ngược; crypto hash có khoá tốt hơn hash trần.",
+    "Policy Tags chỉ dành cho BigQuery."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "FPE vs deterministic encryption (AES-SIV)",
+      "differenceVi": "FPE giữ nguyên định dạng/độ dài; AES-SIV không giữ định dạng nhưng hỗ trợ mọi ký tự, cả hai đều tất định và đảo ngược."
+    },
+    {
+      "services": "Tokenization vs hashing",
+      "differenceVi": "Tokenization/mã hoá tất định đảo ngược được; hashing một chiều."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Ba yêu cầu che + tìm kiếm + đảo ngược → mã hoá tất định/FPE của DLP.",
+    "eliminationKeywords": [
+      "hash → không đảo ngược",
+      "random IV/GCM → không tìm kiếm được",
+      "Policy Tags → chỉ BigQuery"
+    ],
+    "traps": [
+      "Chọn AES-GCM vì nghe mạnh nhất, quên tính ngẫu nhiên phá vỡ tìm kiếm"
+    ]
+  },
+  "flowDiagram": {
+    "title": "FPE cho PII trong Spanner",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Ứng dụng ghi hồ sơ",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "DLP FPE (khoá Cloud KMS)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Spanner lưu ciphertext",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Developer chỉ thấy ciphertext",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Dịch vụ được cấp quyền giải mã",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "deidentify"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "reidentify"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Pseudonymization",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/pseudonymization"
+    },
+    {
+      "title": "Sensitive Data Protection overview",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án C đúng. Cloud DLP nay là **Sensitive Data Protection**; ngoài ra FPE trong dịch vụ dùng thuật toán FFX (không phải FF3-1 như nguồn nêu), và AES-SIV là kiểu mã hoá tất định khác chứ không phải FPE."
+  }
+}

@@ -1,0 +1,159 @@
+{
+  "id": "M03-Q21",
+  "subdomain": "2.2",
+  "topic": "Cloud NGFW / VPC firewall rules & policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty gần đây gặp sự cố bảo mật: kẻ tấn công chiếm quyền một VM GCE và dùng nó để quét các VM khác trên cùng subnet VPC (lateral movement). Đội bảo mật muốn triển khai các kiểm soát giúp phát hiện và ngăn chặn lateral movement bằng quét mạng trong cùng VPC trong tương lai. Đáp án nào cung cấp bộ kiểm soát đầy đủ TỐT NHẤT?",
+  "questionAnalysisVi": {
+    "problem": "Cần cả kiểm soát ngăn chặn và phát hiện việc quét mạng giữa các VM trong cùng VPC.",
+    "constraints": [
+      "Phải PHÁT HIỆN và NGĂN CHẶN",
+      "Lưu lượng trong cùng VPC/subnet",
+      "Bộ kiểm soát đầy đủ nhất"
+    ],
+    "testedKnowledge": "Kết hợp VPC firewall rules (least privilege east-west) và Cloud IDS để phát hiện mối đe doạ mạng."
+  },
+  "keywords": [
+    {
+      "term": "lateral movement",
+      "noteVi": "→ cần hạn chế lưu lượng east-west giữa VM"
+    },
+    {
+      "term": "detect and prevent",
+      "noteVi": "→ cần cả kiểm soát detective lẫn preventive"
+    },
+    {
+      "term": "same VPC subnet",
+      "noteVi": "→ firewall VPC vẫn áp dụng giữa VM cùng subnet"
+    },
+    {
+      "term": "BEST complete set of controls",
+      "noteVi": "→ chọn đáp án kết hợp nhiều lớp"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Firewall rule VPC được thực thi ở tầng hạ tầng cho từng VM, kể cả VM cùng subnet, nên mặc định chặn VM-to-VM và chỉ cho phép luồng ứng dụng cần thiết giữa các VM được gắn tag là kiểm soát ngăn chặn. Cloud IDS phân tích lưu lượng được mirror và phát hiện signature quét/khai thác là kiểm soát phát hiện. Đây là đáp án duy nhất có đủ cả hai.",
+      "whenToUse": "Phù hợp khi cần phòng thủ nhiều lớp cho lưu lượng east-west. Thực tế nên ưu tiên secure tags và network firewall policy thay cho network tags để phân quyền tốt hơn."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Review Flow Logs hàng tuần không phải phát hiện gần thời gian thực và hoàn toàn không ngăn chặn. Không đáp ứng yêu cầu 'detect and prevent'.",
+      "whenToUse": "Phù hợp cho phân tích forensic sau sự cố hoặc kiểm tra định kỳ xu hướng lưu lượng, thường kết hợp với BigQuery."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Tách mỗi VM ra VPC riêng loại bỏ lateral movement nhưng gây phức tạp vận hành rất lớn (peering, routing) và không có kiểm soát phát hiện.",
+      "whenToUse": "Phù hợp khi cần cách ly mạnh giữa các môi trường hoặc đơn vị khác nhau (prod/dev, tenant khác nhau), không phải giữa từng VM."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Firewall trên host (iptables) có thể bị kẻ tấn công có quyền root vô hiệu hoá, khó quản lý tập trung, và không có khả năng phát hiện. Firewall VPC thực thi ngoài VM nên an toàn hơn.",
+      "whenToUse": "Phù hợp như một lớp bổ sung defense-in-depth trên host, không thay thế firewall mạng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Firewall VPC được thực thi cho từng VM nên chặn được lưu lượng giữa các VM **cùng subnet**.",
+    "Implied rule mặc định: allow egress, deny ingress; nhưng default network có rule `default-allow-internal` cho phép mọi lưu lượng nội bộ, cần thay thế.",
+    "**Cloud IDS** (dựa trên Palo Alto) dùng Packet Mirroring để phát hiện malware, spyware, quét cổng, khai thác.",
+    "Cloud NGFW Enterprise có thể ngăn chặn (IPS) trực tiếp bằng threat prevention trong firewall policy."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud IDS vs Cloud NGFW Enterprise (IPS)",
+      "differenceVi": "Cloud IDS chỉ phát hiện và cảnh báo; NGFW Enterprise kiểm tra lưu lượng inline và có thể chặn."
+    },
+    {
+      "services": "VPC Flow Logs vs Cloud IDS",
+      "differenceVi": "Flow Logs ghi metadata kết nối để phân tích; Cloud IDS kiểm tra nội dung gói để phát hiện mối đe doạ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu 'detect and prevent' → chọn đáp án có cả firewall (prevent) và IDS (detect).",
+    "eliminationKeywords": [
+      "weekly review → không real-time",
+      "iptables → có thể bị root vô hiệu hoá"
+    ],
+    "traps": [
+      "Nghĩ VM cùng subnet không thể bị firewall VPC chặn",
+      "Chọn đáp án chỉ có phát hiện"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ngăn chặn và phát hiện lateral movement",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM bị chiếm quyền",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "VPC firewall: chỉ allow luồng app",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Đúng luồng ứng dụng?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Tới VM đích",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị chặn",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Cloud IDS cảnh báo quét",
+        "kind": "control"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "quét cổng"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      },
+      {
+        "from": "n1",
+        "to": "n6",
+        "label": "mirror lưu lượng"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "VPC firewall rules",
+      "url": "https://cloud.google.com/firewall/docs/firewalls"
+    },
+    {
+      "title": "Cloud IDS overview",
+      "url": "https://cloud.google.com/intrusion-detection-system/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

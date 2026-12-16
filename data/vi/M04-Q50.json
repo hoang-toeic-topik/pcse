@@ -1,0 +1,62 @@
+{
+  "id": "M04-Q50",
+  "subdomain": "5.1",
+  "topic": "Shared responsibility model",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang hoàn tất đánh giá rủi ro bảo mật đám mây. Người đánh giá rủi ro hỏi: 'Vì dữ liệu của bạn được lưu trên hạ tầng dùng chung của Google, làm thế nào để ngăn các khách hàng Google Cloud khác truy cập dữ liệu của bạn?' Câu trả lời nào mô tả đúng các cơ chế cô lập kỹ thuật trong GCP?",
+  "questionAnalysisVi": {
+    "problem": "Mô tả đúng cách GCP cô lập dữ liệu giữa các tenant trên hạ tầng dùng chung.",
+    "constraints": ["Hạ tầng là **multi-tenant** dùng chung", "Cần cơ chế **kỹ thuật**, không phải cam kết pháp lý"],
+    "testedKnowledge": "Cô lập logic và mật mã: mã hóa at rest, IAM, cô lập hypervisor, Confidential VM."
+  },
+  "keywords": [
+    {"term": "shared infrastructure", "noteVi": "→ multi-tenant, loại phương án cô lập vật lý"},
+    {"term": "technical isolation mechanisms", "noteVi": "→ loại phương án dựa trên ToS"},
+    {"term": "other Google Cloud customers", "noteVi": "→ cô lập giữa các tenant"}
+  ],
+  "optionExplanationsVi": {
+    "A": {"isCorrect": false, "explanation": "GCP mặc định là hạ tầng dùng chung; khách hàng không có phần cứng riêng trừ khi chọn sole-tenant node. Phát biểu 'mỗi khách hàng có phần cứng riêng' là sai.", "whenToUse": "Gần đúng khi khách hàng chủ động dùng sole-tenant nodes vì yêu cầu license hoặc tuân thủ cô lập vật lý."},
+    "B": {"isCorrect": true, "explanation": "Mô tả đúng các lớp cô lập: dữ liệu được mã hóa at rest (có thể dùng CMEK), project và IAM cưỡng chế quyền ở tầng API, VM chạy trong cô lập hypervisor có hỗ trợ phần cứng, Confidential VM mã hóa thêm bộ nhớ. Tenant khác không có quyền IAM thì không truy cập được.", "whenToUse": "Dùng làm câu trả lời chuẩn cho đánh giá rủi ro về multi-tenancy trên Google Cloud."},
+    "C": {"isCorrect": false, "explanation": "Điều khoản dịch vụ là cam kết pháp lý, không phải cơ chế kỹ thuật ngăn truy cập chéo tenant; khách hàng cũng không 'tin nhau'.", "whenToUse": "Hợp đồng/ToS chỉ có vai trò bổ sung về trách nhiệm pháp lý, không thay thế kiểm soát kỹ thuật."},
+    "D": {"isCorrect": false, "explanation": "Mỗi data center của Google phục vụ nhiều khách hàng; không có data center riêng cho từng organization.", "whenToUse": "Lựa chọn region (data residency) giúp kiểm soát vị trí địa lý nhưng không phải cô lập theo organization."}
+  },
+  "coreKnowledgeVi": [
+    "Google Cloud là **multi-tenant**: cô lập bằng logic (IAM, project) và mật mã (mã hóa mặc định, CMEK).",
+    "Mọi dữ liệu at rest được mã hóa mặc định bằng envelope encryption (DEK/KEK).",
+    "Hypervisor được hardening; VM không đọc được bộ nhớ của VM khác trên cùng host.",
+    "**Confidential VM** mã hóa bộ nhớ bằng khóa trong phần cứng CPU; **sole-tenant nodes** cho cô lập vật lý khi cần."
+  ],
+  "confusingServicesVi": [
+    {"services": "Sole-tenant nodes vs Confidential VM", "differenceVi": "Sole-tenant: phần cứng vật lý riêng; Confidential VM: vẫn dùng chung host nhưng bộ nhớ được mã hóa."}
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi 'làm sao tenant khác không thấy dữ liệu' → cô lập logic + mật mã, không phải vật lý.",
+    "eliminationKeywords": ["dedicated physical hardware → loại", "Terms of Service → không phải kỹ thuật"],
+    "traps": ["Chọn cô lập vật lý vì nghe an toàn nhất, nhưng sai với mô hình mặc định của GCP."]
+  },
+  "flowDiagram": {
+    "title": "Các lớp cô lập giữa tenant trong GCP",
+    "nodes": [
+      {"id": "n1", "label": "Khách hàng khác (tenant B)", "kind": "threat"},
+      {"id": "n2", "label": "IAM kiểm tra quyền ở API", "kind": "control"},
+      {"id": "n3", "label": "Cô lập hypervisor / Confidential", "kind": "control"},
+      {"id": "n4", "label": "Mã hóa at rest (CMEK)", "kind": "control"},
+      {"id": "n5", "label": "Dữ liệu tenant A an toàn", "kind": "result"}
+    ],
+    "edges": [
+      {"from": "n1", "to": "n2", "label": "không có quyền"},
+      {"from": "n2", "to": "n3"},
+      {"from": "n3", "to": "n4"},
+      {"from": "n4", "to": "n5"}
+    ]
+  },
+  "references": [
+    {"title": "Google infrastructure security design overview", "url": "https://cloud.google.com/docs/security/infrastructure/design"},
+    {"title": "Default encryption at rest", "url": "https://cloud.google.com/docs/security/encryption/default-encryption"}
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}
