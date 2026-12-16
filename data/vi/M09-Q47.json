@@ -1,0 +1,164 @@
+{
+  "id": "M09-Q47",
+  "subdomain": "5.1",
+  "topic": "Image hardening, VM Manager & patching",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang chuẩn bị tuân thủ PCI-DSS v4.0. QSA hỏi về Requirement 6.3.3: 'Mọi thành phần hệ thống được bảo vệ khỏi các lỗ hổng đã biết bằng cách cài đặt các bản vá/bản cập nhật bảo mật phù hợp.' Môi trường production của công ty gồm GKE cluster, GCE VM và Cloud SQL instance. Những kiểm soát nào chứng minh tuân thủ PCI-DSS v4.0 Requirement 6.3.3 trên cả ba loại tài nguyên tính toán?",
+  "questionAnalysisVi": {
+    "problem": "Cần chứng minh việc vá lỗi được thực hiện và theo dõi trên GKE, GCE và Cloud SQL trong môi trường CDE.",
+    "constraints": [
+      "Áp dụng cho MỌI thành phần hệ thống trong CDE",
+      "Ba loại dịch vụ có mức quản lý khác nhau",
+      "Cần bằng chứng về thời hạn vá (critical trong 1 tháng)"
+    ],
+    "testedKnowledge": "Mô hình chia sẻ trách nhiệm trong vá lỗi: GKE auto-upgrade/release channel, VM Manager OS patch, Cloud SQL maintenance."
+  },
+  "keywords": [
+    {
+      "term": "Requirement 6.3.3",
+      "noteVi": "→ vá lỗ hổng đã biết cho mọi thành phần"
+    },
+    {
+      "term": "across all three compute types",
+      "noteVi": "→ cần cơ chế riêng cho GKE, GCE, Cloud SQL"
+    },
+    {
+      "term": "GKE clusters, GCE VMs, and Cloud SQL instances",
+      "noteVi": "→ mức độ managed khác nhau"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: 6.3.3 áp dụng cho mọi thành phần hệ thống (OS, ứng dụng, phần mềm nền, thiết bị mạng), không chỉ hệ điều hành.",
+      "whenToUse": "Không có tình huống PCI nào giới hạn vá lỗi chỉ ở OS; phạm vi luôn là toàn bộ thành phần trong CDE."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: mỗi loại tài nguyên có cơ chế và bằng chứng riêng — GKE release channel + auto-upgrade (lịch sử nâng cấp), VM Manager OS patch jobs và báo cáo compliance cho GCE, maintenance window/lịch sử bảo trì cho Cloud SQL — và đối chiếu với SLA vá của PCI.",
+      "whenToUse": "Khi cần chứng minh quản lý bản vá trong môi trường lai giữa IaaS, container và dịch vụ quản lý."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: GCE VM là IaaS — khách hàng tự vá OS; GKE node cần khách hàng chọn release channel/auto-upgrade; Cloud SQL cần cấu hình maintenance window. Khách hàng vẫn phải cung cấp bằng chứng.",
+      "whenToUse": "Chỉ với dịch vụ fully managed/serverless (ví dụ Cloud Run runtime) thì Google chịu phần vá nền tảng, nhưng image ứng dụng vẫn là trách nhiệm khách hàng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: báo cáo quét lỗ hổng là bằng chứng cho phát hiện (Req 11.3), không chứng minh đã cài bản vá, và không phải 'bằng chứng duy nhất được chấp nhận'; cũng không áp dụng cho Cloud SQL.",
+      "whenToUse": "Quét lỗ hổng định kỳ phù hợp cho PCI Req 11.3 và để xác minh hiệu quả của việc vá."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Mô hình chia sẻ trách nhiệm: IaaS (GCE) khách hàng vá OS; GKE khách hàng chọn release channel và bật auto-upgrade node; Cloud SQL Google vá nhưng khách hàng chọn maintenance window.",
+    "VM Manager (OS Config) hỗ trợ patch job, patch deployment theo lịch và báo cáo patch compliance.",
+    "PCI-DSS v4.0: bản vá critical/high phải cài trong vòng một tháng kể từ khi phát hành.",
+    "Lưu lịch sử nâng cấp/bảo trì trong Cloud Logging làm bằng chứng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "VM Manager patch vs vulnerability scanning",
+      "differenceVi": "Patch = khắc phục; scanning = phát hiện lỗ hổng còn tồn tại."
+    },
+    {
+      "services": "GKE auto-upgrade vs node auto-repair",
+      "differenceVi": "Auto-upgrade cập nhật phiên bản; auto-repair tạo lại node không khoẻ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu compliance hỏi 'across all X types' → chọn đáp án đưa ra cơ chế riêng cho từng loại theo mô hình chia sẻ trách nhiệm.",
+    "eliminationKeywords": [
+      "'Google handles all patching' → loại C",
+      "'only OS' → loại A",
+      "'only acceptable evidence' → loại D"
+    ],
+    "traps": [
+      "Tưởng mọi dịch vụ GCP đều fully managed",
+      "Nhầm scan report với bằng chứng đã vá"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Bằng chứng vá lỗi PCI 6.3.3",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Lỗ hổng đã biết",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "GKE release channel + auto-upgrade",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "VM Manager OS patch",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud SQL maintenance window",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Lịch sử vá trong Cloud Logging",
+        "kind": "resource"
+      },
+      {
+        "id": "n6",
+        "label": "Bằng chứng cho QSA",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n1",
+        "to": "n3"
+      },
+      {
+        "from": "n1",
+        "to": "n4"
+      },
+      {
+        "from": "n2",
+        "to": "n5"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "VM Manager overview",
+      "url": "https://cloud.google.com/compute/docs/vm-manager"
+    },
+    {
+      "title": "GKE release channels",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/release-channels"
+    },
+    {
+      "title": "PCI DSS compliance",
+      "url": "https://cloud.google.com/security/compliance/pci-dss"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

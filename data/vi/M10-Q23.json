@@ -1,0 +1,153 @@
+{
+  "id": "M10-Q23",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Google Cloud Armor với một security policy. Một kỹ sư bảo mật muốn chặn các request từ Tor exit node tới HTTPS load balancer công khai của họ. Cloud Armor không có quy tắc dựng sẵn 'Tor exit node'. Cách tiếp cận được khuyến nghị là gì?",
+  "questionAnalysisVi": {
+    "problem": "Chặn lưu lượng từ Tor exit node tới load balancer mà không phải tự duy trì danh sách IP.",
+    "constraints": [
+      "Load balancer HTTPS công khai",
+      "Muốn chặn Tor exit node",
+      "Giải pháp được khuyến nghị (ít vận hành)"
+    ],
+    "testedKnowledge": "Named IP lists / Threat Intelligence của Cloud Armor (sourceiplist-tor-exit-nodes)."
+  },
+  "keywords": [
+    {
+      "term": "Tor exit nodes",
+      "noteVi": "→ dùng danh sách IP do Google duy trì"
+    },
+    {
+      "term": "security policy",
+      "noteVi": "→ thêm rule evaluatePreConfiguredExpr"
+    },
+    {
+      "term": "recommended approach",
+      "noteVi": "→ ưu tiên tính năng managed, không thủ công"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: tự duy trì danh sách IP Tor tốn công, dễ lỗi thời vì exit node thay đổi liên tục, và rule IP có giới hạn số lượng.",
+      "whenToUse": "Chỉ cân nhắc khi không có Cloud Armor Enterprise và cần chặn một số ít IP cụ thể."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Cloud Armor Threat Intelligence cung cấp danh sách `sourceiplist-tor-exit-nodes` được Google cập nhật liên tục; tạo rule với expression này và action deny(403) là xong, không cần cập nhật thủ công.",
+      "whenToUse": "Phù hợp khi muốn chặn nhóm IP rủi ro (Tor, IP độc hại, crypto miner, VPN công khai) với chi phí vận hành thấp; cần gói Cloud Armor Enterprise."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: DNS RPZ chặn phân giải tên cho client của bạn, không ảnh hưởng tới kết nối inbound từ Tor exit node vào load balancer.",
+      "whenToUse": "Phù hợp để ngăn VM nội bộ truy cập domain độc hại ra bên ngoài (kiểm soát egress)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: thêm NGFW bên thứ ba phía trước LB gây phức tạp, tốn chi phí và không phải cách khuyến nghị khi Cloud Armor đã có sẵn tính năng.",
+      "whenToUse": "Chỉ hợp lý khi tổ chức bắt buộc tiêu chuẩn hoá trên một NGFW bên thứ ba cho mọi môi trường."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Armor Threat Intelligence cung cấp named IP lists như `iplist-known-malicious-ips`, `iplist-tor-exit-nodes`.",
+    "Rule dùng `evaluateThreatIntelligence('iplist-tor-exit-nodes')` hoặc biểu thức tương đương, action `deny(403)`.",
+    "Tính năng threat intelligence yêu cầu **Cloud Armor Enterprise**.",
+    "Cloud Armor áp dụng tại edge cho external Application Load Balancer."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Armor vs Cloud NGFW",
+      "differenceVi": "Cloud Armor bảo vệ ứng dụng sau load balancer (L7, edge); Cloud NGFW kiểm soát lưu lượng tới VM trong VPC."
+    },
+    {
+      "services": "Named IP lists vs custom IP rules",
+      "differenceVi": "Named list do Google/nhà cung cấp duy trì; custom rule phải tự cập nhật."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Chặn một nhóm IP biến động (Tor, IP độc hại) ở LB → threat intelligence của Cloud Armor.",
+    "eliminationKeywords": [
+      "manually maintain → loại A",
+      "DNS RPZ → loại C",
+      "third-party NGFW → loại D"
+    ],
+    "traps": [
+      "Chọn giải pháp thủ công vì nghĩ Cloud Armor không hỗ trợ Tor"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Chặn Tor exit node bằng Cloud Armor",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client từ Tor exit node",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "External HTTPS LB",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Armor threat intel rule",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "IP nằm trong danh sách Tor?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Trả về 403",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Tới backend",
+        "kind": "resource"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Google Cloud Armor overview",
+      "url": "https://cloud.google.com/armor/docs/cloud-armor-overview"
+    },
+    {
+      "title": "Apply threat intelligence",
+      "url": "https://cloud.google.com/armor/docs/threat-intelligence"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Đáp án đúng; lưu ý tên chính xác của danh sách là iplist-tor-exit-nodes dùng với evaluateThreatIntelligence() và cần Cloud Armor Enterprise, cú pháp trong đáp án có thể khác."
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "id": "M09-Q31",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy nhiều dịch vụ Cloud Run ghi sự kiện audit vào Pub/Sub. Yêu cầu tuân thủ: mọi sự kiện audit phải được đảm bảo tới kho lưu trữ audit log phía sau (BigQuery) ngay cả khi BigQuery tạm thời không khả dụng — không được mất sự kiện nào. Kiến trúc hiện tại có một Cloud Function subscribe Pub/Sub và ghi vào BigQuery một cách đồng bộ. Rủi ro là gì và nên cải thiện kiến trúc như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Đảm bảo không mất sự kiện audit khi BigQuery gặp sự cố.",
+    "constraints": [
+      "Không được mất sự kiện audit",
+      "BigQuery có thể tạm thời không khả dụng",
+      "Cloud Function ghi đồng bộ"
+    ],
+    "testedKnowledge": "Ngữ nghĩa ack của Pub/Sub, retry, dead-letter topic, message retention."
+  },
+  "keywords": [
+    {
+      "term": "guaranteed to reach",
+      "noteVi": "→ at-least-once + ack đúng thời điểm"
+    },
+    {
+      "term": "temporarily unavailable",
+      "noteVi": "→ retry + retention"
+    },
+    {
+      "term": "no audit events should be lost",
+      "noteVi": "→ dead-letter topic"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Pub/Sub chỉ đảm bảo giao tới subscriber; nếu function ack trước khi ghi BigQuery thành công thì message bị mất vĩnh viễn.",
+      "whenToUse": "Đúng nếu subscriber chỉ ack sau khi xử lý thành công và có retry/DLQ phù hợp."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: rủi ro nằm ở thời điểm ack. Chỉ ack sau khi ghi BigQuery thành công, cấu hình dead-letter topic cho message thất bại nhiều lần, tăng message retention (tối đa 7 ngày) và giám sát DLQ.",
+      "whenToUse": "Mẫu chuẩn cho pipeline sự kiện quan trọng cần độ bền cao."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: thay Cloud Run bằng Dataflow không giải quyết điểm cốt lõi (nhà sản xuất sự kiện không phải là vấn đề); exactly-once của Dataflow không thay thế cơ chế retry/DLQ.",
+      "whenToUse": "Dataflow phù hợp khi cần xử lý stream khối lượng lớn với biến đổi phức tạp."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: ghi thẳng vào BigQuery bỏ mất lớp đệm bền vững; khi BigQuery lỗi sự kiện sẽ mất nếu dịch vụ không tự retry.",
+      "whenToUse": "Ghi trực tiếp (hoặc BigQuery subscription) chấp nhận được khi có retry và yêu cầu độ bền thấp hơn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Pub/Sub là at-least-once; message chỉ bị xoá khi đã ack.",
+    "Dead-letter topic nhận message vượt quá max delivery attempts.",
+    "Message retention tối đa 7 ngày (subscription) và có thể bật topic retention tới 31 ngày.",
+    "Cần xử lý idempotent vì có thể nhận trùng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Dead-letter topic vs retry policy",
+      "differenceVi": "Retry policy điều chỉnh backoff khi redeliver; dead-letter topic chứa message thất bại vĩnh viễn để xử lý sau."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Hỏi 'không mất message khi đích lỗi' → ack sau khi xử lý + DLQ + retention.",
+    "eliminationKeywords": [
+      "sufficient → loại A",
+      "bypassing Pub/Sub → loại D"
+    ],
+    "traps": [
+      "Tin rằng Pub/Sub tự đảm bảo mọi thứ bất kể ack"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Pipeline audit bền vững",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Run services",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Pub/Sub topic",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Function (ack sau ghi)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Ghi BigQuery OK?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "BigQuery audit store",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Dead-letter topic",
+        "kind": "control"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "publish"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có → ack"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Thất bại nhiều lần"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Pub/Sub dead-letter topics",
+      "url": "https://cloud.google.com/pubsub/docs/handling-failures"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

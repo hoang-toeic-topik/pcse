@@ -1,0 +1,137 @@
+{
+  "id": "M08-Q25",
+  "subdomain": "2.1",
+  "topic": "Secure Web Proxy & egress control",
+  "difficulty": "hard",
+  "questionTranslationVi": "Ứng dụng của một công ty chạy trên GKE gọi HTTPS tới một bộ xử lý thanh toán bên ngoài tại https://api.payment.com. Họ muốn triển khai certificate pinning: ứng dụng CHỈ tin tưởng certificate cụ thể của bộ xử lý thanh toán và từ chối mọi certificate khác. Nên triển khai certificate pinning ở đâu và cần lưu ý gì riêng cho GCP liên quan tới Secure Web Proxy?",
+  "questionAnalysisVi": {
+    "problem": "Xác định nơi đặt certificate pinning và tác động của TLS inspection trên Secure Web Proxy.",
+    "constraints": [
+      "Chỉ tin certificate của api.payment.com",
+      "Ứng dụng chạy trên GKE",
+      "Có thể có Secure Web Proxy trên đường egress"
+    ],
+    "testedKnowledge": "Xác thực TLS diễn ra ở client; TLS inspection (MITM) làm hỏng pinning."
+  },
+  "keywords": [
+    {
+      "term": "certificate pinning",
+      "noteVi": "→ thực hiện trong TLS client, tức là code ứng dụng"
+    },
+    {
+      "term": "Secure Web Proxy",
+      "noteVi": "→ TLS inspection ký lại cert, cần bypass"
+    },
+    {
+      "term": "rejecting any other certificate",
+      "noteVi": "→ cert do proxy ký lại sẽ bị từ chối"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: pinning phải nằm trong HTTP/TLS client của ứng dụng (so khớp fingerprint SHA-256 của cert hoặc public key). Nếu SWP bật TLS inspection, proxy ký lại cert bằng CA của nó nên pin sẽ không khớp; cần rule bỏ qua TLS inspection cho api.payment.com.",
+      "whenToUse": "Dùng khi kết nối tới đối tác nhạy cảm (thanh toán) cần chống MITM ở mức cao; nên pin public key (SPKI) và có kế hoạch xoay vòng cert."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: NetworkPolicy hoạt động ở L3/L4 (IP, port, label), không có trường certificate và không thể xác thực TLS.",
+      "whenToUse": "NetworkPolicy dùng để giới hạn pod nào được gửi traffic egress tới đâu ở mức IP/port."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor chỉ bảo vệ ingress tại load balancer; nó không nằm trên đường egress và không xác thực cert của server bên ngoài.",
+      "whenToUse": "Dùng Cloud Armor để bảo vệ ứng dụng của chính công ty khỏi tấn công web từ Internet."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: allowlist IP không xác thực danh tính TLS. IP có thể bị chiếm đoạt hoặc dùng chung CDN, và không ngăn MITM nằm trên đường truyền.",
+      "whenToUse": "Firewall egress theo IP là lớp phòng thủ bổ sung để giới hạn đích, nhưng không thay thế xác thực cert."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Certificate pinning được thực hiện trong TLS client của ứng dụng.",
+    "TLS inspection (SWP, proxy doanh nghiệp) ký lại cert nên phá vỡ pinning.",
+    "Secure Web Proxy hỗ trợ cấu hình rule có/không TLS inspection theo host.",
+    "Nên pin public key và chuẩn bị pin dự phòng để tránh sự cố khi xoay vòng cert."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Secure Web Proxy TLS inspection vs pinning",
+      "differenceVi": "TLS inspection giải mã/ký lại để kiểm tra nội dung; pinning yêu cầu đúng cert gốc. Hai cơ chế xung đột nên cần bypass."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi về pinning/mTLS ở client → câu trả lời nằm ở code ứng dụng, không phải firewall/policy mạng.",
+    "eliminationKeywords": [
+      "\"NetworkPolicy\" với cert → loại B",
+      "\"Cloud Armor on the egress\" → loại C",
+      "\"implicitly enforces\" → loại D"
+    ],
+    "traps": [
+      "Quên TLS inspection phá pinning",
+      "Nghĩ thiết bị mạng có thể pin cert thay ứng dụng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Certificate pinning qua Secure Web Proxy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "App trên GKE (pinned cert)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Secure Web Proxy",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "TLS inspection cho host?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Cert gốc api.payment.com",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Cert ký lại, pin lỗi",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Bypass"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Inspect"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Secure Web Proxy overview",
+      "url": "https://cloud.google.com/secure-web-proxy/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

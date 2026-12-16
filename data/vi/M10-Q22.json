@@ -1,0 +1,145 @@
+{
+  "id": "M10-Q22",
+  "subdomain": "2.2",
+  "topic": "Cloud DNS security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud DNS private zone cho service discovery nội bộ. Họ có private zone 'internal.company.com' với các bản ghi cho microservice (api.internal.company.com → 10.0.1.5). Đội bảo mật phát hiện các VM GCE ở một VPC KHÁC (không được ủy quyền cho private zone) vẫn phân giải được 'api.internal.company.com' thành 10.0.1.5. Điều này xảy ra như thế nào và cần khắc phục ra sao?",
+  "questionAnalysisVi": {
+    "problem": "Tìm nguyên nhân một VPC không được phép vẫn phân giải được private zone và cách sửa.",
+    "constraints": [
+      "Private zone chỉ dành cho các VPC được ủy quyền",
+      "VPC khác vẫn phân giải được",
+      "Cần sửa mà vẫn giữ service discovery"
+    ],
+    "testedKnowledge": "Danh sách authorized networks (visibility) của Cloud DNS private zone."
+  },
+  "keywords": [
+    {
+      "term": "private zones",
+      "noteVi": "→ chỉ hiển thị với các VPC trong danh sách networks"
+    },
+    {
+      "term": "DIFFERENT VPC",
+      "noteVi": "→ kiểm tra danh sách authorized networks"
+    },
+    {
+      "term": "not authorized",
+      "noteVi": "→ có thể đã bị thêm nhầm"
+    },
+    {
+      "term": "how should it be fixed",
+      "noteVi": "→ gỡ VPC khỏi danh sách"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: private zone không công khai; chỉ VPC được liệt kê trong cấu hình zone mới truy vấn được.",
+      "whenToUse": "Mô tả đúng public zone, nơi bản ghi được phục vụ cho mọi resolver trên Internet."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: quyền phân giải private zone do danh sách networks của zone quyết định. Nếu VPC lạ được thêm vào (hoặc thông qua DNS peering được cấu hình), VM trong đó sẽ phân giải được. Kiểm tra bằng `gcloud dns managed-zones describe` và gỡ VPC không hợp lệ.",
+      "whenToUse": "Áp dụng khi rà soát rò rỉ DNS nội bộ; cũng nên kiểm tra thêm DNS peering zone và forwarding có trỏ tới VPC này."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: VPC Network Peering KHÔNG tự động chia sẻ private zone; muốn chia sẻ phải ủy quyền VPC hoặc cấu hình DNS peering riêng. Tắt peering cũng có thể làm gián đoạn kết nối hợp lệ.",
+      "whenToUse": "Đúng hướng nếu nguyên nhân là một DNS peering zone được tạo ra để chia sẻ; khi đó xoá DNS peering zone đó."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: private zone không tự động hiển thị cho mọi VPC trong organization; khả năng hiển thị luôn có thể giới hạn theo từng VPC.",
+      "whenToUse": "Không có tình huống thực tế nào mà điều này đúng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Private zone chỉ trả lời truy vấn từ các VPC trong danh sách **authorized networks**.",
+    "VPC peering không chia sẻ private DNS; cần DNS peering hoặc ủy quyền VPC trực tiếp.",
+    "Kiểm tra cấu hình bằng `gcloud dns managed-zones describe ZONE_NAME`.",
+    "Trong Shared VPC, ủy quyền cho host network để mọi service project dùng chung."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "DNS peering vs VPC Network Peering",
+      "differenceVi": "DNS peering chia sẻ phân giải tên giữa các VPC; VPC peering chia sẻ định tuyến IP nhưng không chia sẻ private zone."
+    },
+    {
+      "services": "Private zone vs forwarding zone",
+      "differenceVi": "Private zone tự chứa bản ghi; forwarding zone chuyển truy vấn tới DNS server khác (vd: on-prem)."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Rò rỉ phân giải DNS nội bộ sang VPC khác → kiểm tra authorized networks.",
+    "eliminationKeywords": [
+      "publicly accessible → loại A",
+      "peering tự động chia sẻ → loại C",
+      "always resolve → loại D"
+    ],
+    "traps": [
+      "Nhầm VPC peering với DNS peering"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kiểm soát phân giải private zone",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM ở VPC khác",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud DNS private zone",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "VPC có trong networks?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Trả về 10.0.1.5",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "NXDOMAIN",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "truy vấn"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud DNS zones overview",
+      "url": "https://cloud.google.com/dns/docs/zones/zones-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

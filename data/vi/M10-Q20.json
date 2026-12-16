@@ -1,0 +1,141 @@
+{
+  "id": "M10-Q20",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng GKE và muốn triển khai Kubernetes NetworkPolicy nhưng có các workload cần pod thực hiện tra cứu DNS (UDP cổng 53 tới kube-dns trong kube-system). Họ áp dụng một chính sách mặc định 'deny all egress' nghiêm ngặt và thấy pod không còn phân giải được tên service nội bộ. Quy tắc egress NetworkPolicy đúng để cho phép DNS mà vẫn chặn mọi thứ khác là gì?",
+  "questionAnalysisVi": {
+    "problem": "Mở DNS cho pod trong khi giữ chính sách chặn toàn bộ egress.",
+    "constraints": [
+      "Giữ default deny-all egress",
+      "Pod phải phân giải được tên service nội bộ",
+      "Chặn mọi egress khác"
+    ],
+    "testedKnowledge": "Cách NetworkPolicy cộng dồn (additive) và quy tắc egress tối thiểu cho DNS (UDP/TCP 53 tới kube-system)."
+  },
+  "keywords": [
+    {
+      "term": "deny all egress",
+      "noteVi": "→ giữ chính sách nền, thêm allow riêng"
+    },
+    {
+      "term": "UDP port 53",
+      "noteVi": "→ nhớ thêm cả TCP 53"
+    },
+    {
+      "term": "kube-system",
+      "noteVi": "→ dùng namespaceSelector giới hạn đích"
+    },
+    {
+      "term": "blocking everything else",
+      "noteVi": "→ loại 0.0.0.0/0"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: bỏ deny-all làm mất kiểm soát egress, vi phạm yêu cầu chặn mọi thứ khác. DNS không đòi hỏi mở toàn bộ UDP.",
+      "whenToUse": "Chỉ chấp nhận tạm thời trong môi trường dev khi đang chẩn đoán sự cố, không phải giải pháp cho production."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: NetworkPolicy có tính cộng dồn, nên giữ deny-all và thêm policy cho phép egress tới namespace kube-system trên UDP/53 và TCP/53. Mọi đích khác vẫn bị chặn, đáp ứng đúng ràng buộc.",
+      "whenToUse": "Mẫu chuẩn khi áp dụng default-deny egress trên GKE: luôn kèm một policy allow-dns giới hạn tới kube-dns/CoreDNS (có thể thêm podSelector k8s-app: kube-dns)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: cho phép UDP/53 tới 0.0.0.0/0 mở cho pod gửi DNS tới bất kỳ resolver ngoài nào, tạo kênh DNS tunneling/exfiltration và trái yêu cầu chặn mọi thứ khác; lại thiếu TCP/53.",
+      "whenToUse": "Có thể chấp nhận khi workload bắt buộc dùng resolver bên ngoài, nhưng nên giới hạn tới đúng IP resolver đó."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: lưu lượng DNS từ pod tới kube-dns vẫn chịu NetworkPolicy egress; chính vì vậy pod mới mất khả năng phân giải tên.",
+      "whenToUse": "Chỉ gần đúng nếu dùng NodeLocal DNSCache với cấu hình đặc biệt, nhưng vẫn cần policy cho phép tới địa chỉ cache local."
+    }
+  },
+  "coreKnowledgeVi": [
+    "NetworkPolicy là allow-list cộng dồn: khi đã có policy chọn pod, chỉ lưu lượng khớp ít nhất một rule mới được phép.",
+    "Default deny egress phải kèm rule cho DNS (UDP và TCP 53) tới kube-dns trong `kube-system`.",
+    "Label `kubernetes.io/metadata.name` được gắn tự động cho mỗi namespace, tiện cho namespaceSelector.",
+    "Trên GKE, NetworkPolicy được thực thi bởi Dataplane V2 hoặc Calico."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "NetworkPolicy vs VPC firewall rules",
+      "differenceVi": "NetworkPolicy kiểm soát lưu lượng giữa pod ở tầng Kubernetes; VPC firewall kiểm soát lưu lượng ở mức node/VM và mạng VPC."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Default deny + một chức năng hệ thống bị hỏng (DNS) → thêm policy allow hẹp nhất.",
+    "eliminationKeywords": [
+      "remove deny-all → loại A",
+      "0.0.0.0/0 → loại C",
+      "exempt from policy → loại D"
+    ],
+    "traps": [
+      "Chỉ mở UDP/53 mà quên TCP/53",
+      "Mở DNS tới mọi đích tạo kênh exfiltration"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Egress DNS với default deny",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod ứng dụng",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "NetworkPolicy allow-dns",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Đích là kube-system:53?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "CoreDNS phân giải tên",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị deny-all chặn",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "GKE network policy",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

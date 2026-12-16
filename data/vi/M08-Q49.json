@@ -1,0 +1,142 @@
+{
+  "id": "M08-Q49",
+  "subdomain": "5.1",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty xử lý dữ liệu cá nhân theo GDPR và dùng Cloud Logging để lưu log vận hành. Một chủ thể dữ liệu gửi yêu cầu 'Right of Access' (GDPR Điều 15) để lấy mọi bản ghi log chứa địa chỉ email của họ (john.doe@example.com). Nhóm privacy phải xác định và cung cấp toàn bộ các bản ghi đó. Cách nào xác định hiệu quả các bản ghi log này ở quy mô lớn?",
+  "questionAnalysisVi": {
+    "problem": "Tìm toàn bộ log chứa email của một chủ thể dữ liệu trên quy mô tổ chức để đáp ứng yêu cầu GDPR Điều 15.",
+    "constraints": [
+      "Phải tìm ở quy mô lớn, hiệu quả",
+      "Log nằm trong Cloud Logging",
+      "Kết quả cần review/redact trước khi cung cấp"
+    ],
+    "testedKnowledge": "Log Analytics / export log sang BigQuery và truy vấn SQL trên log."
+  },
+  "keywords": [
+    {
+      "term": "Right of Access",
+      "noteVi": "→ GDPR Art.15 áp dụng cho mọi dữ liệu cá nhân, kể cả log"
+    },
+    {
+      "term": "at scale",
+      "noteVi": "→ cần SQL trên log, không thủ công"
+    },
+    {
+      "term": "email address",
+      "noteVi": "→ tìm chuỗi trong textPayload/jsonPayload"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Duyệt thủ công từng bucket ở mọi dự án không khả thi với khối lượng log lớn và dễ bỏ sót, trái yêu cầu 'efficiently at scale'.",
+      "whenToUse": "Chỉ chấp nhận khi có rất ít log, một dự án duy nhất."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Log Analytics (bucket nâng cấp) hoặc export sang BigQuery cho phép truy vấn SQL/REGEXP trên khối lượng log lớn, gom kết quả trên nhiều bucket để review và redact trước khi trả cho chủ thể dữ liệu.",
+      "whenToUse": "Phù hợp nhất khi cần tìm kiếm dữ liệu cá nhân trong log ở quy mô tổ chức cho DSAR, điều tra hay audit."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sensitive Data Protection (Cloud DLP) không quét trực tiếp log bucket của Cloud Logging và không tự 'compile' kết quả theo một email cụ thể; DLP phù hợp để tìm loại infoType, không phải tra cứu một cá nhân.",
+      "whenToUse": "Dùng DLP khi muốn phát hiện/che PII nói chung trong dữ liệu GCS/BigQuery, ví dụ quét log đã export để redact email."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "GDPR Điều 15 bao phủ mọi dữ liệu cá nhân được xử lý, bao gồm log vận hành chứa email; không có miễn trừ cho log.",
+      "whenToUse": "Không có; nhận định pháp lý sai."
+    }
+  },
+  "coreKnowledgeVi": [
+    "GDPR Art.15: chủ thể có quyền nhận bản sao mọi dữ liệu cá nhân về họ.",
+    "Log Analytics cho phép SQL trên log bucket, có thể liên kết dataset BigQuery.",
+    "Sink cấp tổ chức (aggregated sink) gom log nhiều dự án về một nơi.",
+    "Nên giảm PII trong log từ đầu (data minimization)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Log Analytics vs Logs Explorer",
+      "differenceVi": "Logs Explorer phù hợp tìm kiếm tương tác; Log Analytics dùng SQL để phân tích quy mô lớn."
+    },
+    {
+      "services": "Sensitive Data Protection vs truy vấn SQL",
+      "differenceVi": "SDP phát hiện loại dữ liệu nhạy cảm; SQL tìm chính xác giá trị cụ thể."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Tìm một giá trị cụ thể trong lượng log lớn → BigQuery/Log Analytics.",
+    "eliminationKeywords": [
+      "manually → loại",
+      "logs are exempt → sai pháp lý"
+    ],
+    "traps": [
+      "Nghĩ DLP tự tổng hợp DSAR",
+      "Nghĩ log nằm ngoài phạm vi GDPR"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tìm log cho yêu cầu GDPR Art.15",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Chủ thể dữ liệu gửi yêu cầu",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Aggregated sink / Log Analytics",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Truy vấn SQL theo email",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Review & redact",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Phản hồi chủ thể dữ liệu",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Log Analytics overview",
+      "url": "https://cloud.google.com/logging/docs/log-analytics"
+    },
+    {
+      "title": "Routing and storage overview",
+      "url": "https://cloud.google.com/logging/docs/routing/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

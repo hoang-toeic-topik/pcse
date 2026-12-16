@@ -1,0 +1,149 @@
+{
+  "id": "M10-Q21",
+  "subdomain": "1.3",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đang triển khai mạng Zero Trust cho các workload GCP. Một yêu cầu: mọi giao tiếp service-to-service trong GCP phải được xác thực lẫn nhau VÀ danh tính của bên gọi phải được ghi vào audit log. Họ dùng các service Cloud Run. Tổ hợp nào đạt được việc gọi service-to-service có xác thực với danh tính trong audit log?",
+  "questionAnalysisVi": {
+    "problem": "Xác thực các lời gọi giữa các service Cloud Run và ghi lại danh tính bên gọi trong audit log.",
+    "constraints": [
+      "Mọi lời gọi service-to-service phải được xác thực",
+      "Danh tính bên gọi phải có trong audit log",
+      "Môi trường là Cloud Run"
+    ],
+    "testedKnowledge": "Xác thực Cloud Run bằng OIDC ID token, IAM roles/run.invoker và Data Access audit log."
+  },
+  "keywords": [
+    {
+      "term": "mutually authenticated",
+      "noteVi": "→ IAM xác thực token của bên gọi"
+    },
+    {
+      "term": "caller's identity",
+      "noteVi": "→ principalEmail trong audit log"
+    },
+    {
+      "term": "audit logs",
+      "noteVi": "→ bật Data Access log cho Cloud Run"
+    },
+    {
+      "term": "Cloud Run services",
+      "noteVi": "→ dùng ID token với audience là URL callee"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: cho phép unauthenticated và dùng API key không gắn với danh tính principal; API key không chứng minh service account nào gọi và không xuất hiện thành principalEmail trong audit log.",
+      "whenToUse": "API key chỉ phù hợp để định danh project/quota cho một số Google API công khai, không phải để xác thực service-to-service."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: bên gọi lấy OIDC ID token từ metadata server với audience là URL callee; callee yêu cầu xác thực và chỉ cấp roles/run.invoker cho đúng service account. Cloud Run kiểm tra token và IAM, còn Data Access audit log ghi principalEmail của bên gọi.",
+      "whenToUse": "Cách native, không cần quản lý bí mật, phù hợp mọi kiến trúc microservice trên Cloud Run cần Zero Trust và truy vết danh tính."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: một API key dùng chung cho mọi service không phân biệt được bên gọi, không ghi danh tính vào audit log, và rò rỉ một key là lộ toàn hệ thống.",
+      "whenToUse": "Chỉ tạm chấp nhận cho hệ thống legacy không hỗ trợ OAuth/OIDC, khi chưa thể chuyển sang IAM."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Run không tự kiểm tra chứng chỉ client mTLS tự ký cho lời gọi giữa các service; quản lý chứng chỉ tự ký cũng không tạo bản ghi danh tính trong Cloud Audit Logs.",
+      "whenToUse": "mTLS phù hợp trong service mesh (Cloud Service Mesh) hoặc khi load balancer được cấu hình mTLS với trust config."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Run xác thực bên gọi bằng **ID token** (OIDC) có `aud` là URL service đích.",
+    "Phân quyền gọi bằng `roles/run.invoker` cho đúng service account; không cấp cho `allUsers`.",
+    "Mỗi service nên dùng service account riêng (không dùng Compute default SA).",
+    "Data Access audit log ghi `protoPayload.authenticationInfo.principalEmail` của bên gọi; cần bật cho Cloud Run."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "ID token vs access token",
+      "differenceVi": "ID token chứng minh danh tính để gọi Cloud Run/IAP; access token dùng để gọi Google API."
+    },
+    {
+      "services": "API key vs service account",
+      "differenceVi": "API key không đại diện cho principal; service account là danh tính IAM có thể được phân quyền và ghi log."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi service-to-service trên Cloud Run + audit danh tính → ID token + run.invoker.",
+    "eliminationKeywords": [
+      "API key → loại A, C",
+      "self-signed mTLS → loại D"
+    ],
+    "traps": [
+      "Nghĩ API key là cơ chế xác thực danh tính",
+      "Quên bật Data Access log"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Gọi service-to-service trên Cloud Run",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Service A (SA caller)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Metadata server cấp ID token",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "IAM run.invoker",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Service B được gọi",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Cloud Audit Logs (principalEmail)",
+        "kind": "resource"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "Bearer token"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Cho phép"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "ghi log"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Authenticating service-to-service",
+      "url": "https://cloud.google.com/run/docs/authenticating/service-to-service"
+    },
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

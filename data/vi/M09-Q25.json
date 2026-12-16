@@ -1,0 +1,150 @@
+{
+  "id": "M09-Q25",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy workload trên GKE và muốn triển khai traffic shaping và circuit breaking cho các microservice — nếu một dịch vụ downstream trở nên không khoẻ hoặc chậm, dịch vụ gọi nên ngừng gửi request và trả lỗi nhanh (fail fast), thay vì chờ timeout và làm quá tải dịch vụ đang gặp sự cố. Mẫu resilience này phải được triển khai KHÔNG thay đổi code ứng dụng. Thành phần GCP/GKE nào triển khai circuit breaking ở tầng hạ tầng?",
+  "questionAnalysisVi": {
+    "problem": "Cần circuit breaking/outlier detection cho microservice mà không sửa code.",
+    "constraints": [
+      "Không thay đổi code ứng dụng",
+      "Fail fast khi downstream lỗi/chậm",
+      "Chạy trên GKE"
+    ],
+    "testedKnowledge": "Service mesh (Istio/Cloud Service Mesh) DestinationRule: outlierDetection và connectionPool."
+  },
+  "keywords": [
+    {
+      "term": "circuit breaking",
+      "noteVi": "→ DestinationRule của Istio"
+    },
+    {
+      "term": "WITHOUT changing application code",
+      "noteVi": "→ sidecar Envoy"
+    },
+    {
+      "term": "fail fast",
+      "noteVi": "→ connectionPool/outlier detection"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: NetworkPolicy chỉ allow/deny lưu lượng L3/L4, không có timeout hay circuit breaker.",
+      "whenToUse": "Dùng NetworkPolicy để phân đoạn lưu lượng giữa pod theo label/namespace."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: HPA tăng số pod theo tải, không làm dịch vụ gọi fail fast khi downstream lỗi; thêm pod không chữa được lỗi do phụ thuộc chậm.",
+      "whenToUse": "HPA phù hợp khi dịch vụ quá tải do lưu lượng tăng và cần thêm năng lực xử lý."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng: DestinationRule với outlierDetection loại backend lỗi khỏi pool, connectionPool giới hạn kết nối/request chờ; Envoy sidecar thực hiện ở tầng proxy, không cần sửa code.",
+      "whenToUse": "Lựa chọn tốt nhất cho resilience microservice trên GKE: kết hợp thêm retries và timeouts trong VirtualService."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor Adaptive Protection phát hiện tấn công DDoS L7, không làm circuit breaking cho lưu lượng service-to-service.",
+      "whenToUse": "Dùng Adaptive Protection để phát hiện và đề xuất rule chống tấn công L7 vào dịch vụ public."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Circuit breaking trong Istio cấu hình ở DestinationRule (trafficPolicy).",
+    "outlierDetection: consecutive5xxErrors, interval, baseEjectionTime.",
+    "connectionPool: maxConnections, http1MaxPendingRequests.",
+    "Sidecar Envoy được inject tự động, ứng dụng không cần biết."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "DestinationRule vs VirtualService",
+      "differenceVi": "VirtualService định tuyến (retry, timeout, split); DestinationRule áp dụng chính sách sau định tuyến (LB, circuit breaker, mTLS)."
+    },
+    {
+      "services": "Service mesh vs HPA",
+      "differenceVi": "Mesh điều khiển hành vi lưu lượng; HPA điều chỉnh số lượng pod."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Circuit breaker/outlier detection không sửa code → service mesh DestinationRule.",
+    "eliminationKeywords": [
+      "NetworkPolicies timeout → loại A",
+      "Autoscaler → loại B",
+      "Cloud Armor → loại D"
+    ],
+    "traps": [
+      "Nhầm Adaptive Protection với circuit breaking",
+      "Nghĩ autoscaling giải quyết lỗi downstream"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Circuit breaking bằng service mesh",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Service A",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Envoy sidecar",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "DestinationRule (outlier)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Backend khoẻ?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Gửi request",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Eject + fail fast",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Service Mesh overview",
+      "url": "https://cloud.google.com/service-mesh/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án C vẫn đúng về kỹ thuật, nhưng Anthos Service Mesh nay là Cloud Service Mesh (thương hiệu Anthos đã được thay bằng GKE Enterprise)."
+  }
+}

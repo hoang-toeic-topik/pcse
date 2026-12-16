@@ -1,0 +1,153 @@
+{
+  "id": "M09-Q30",
+  "subdomain": "3.1",
+  "topic": "Cloud Storage security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Storage để lưu trữ tài liệu quy định. Yêu cầu tuân thủ quy định: tài liệu phải được giữ ĐÚNG 7 năm — không được xoá trước 7 năm VÀ phải tự động xoá SAU 7 năm. Công ty cũng cần tài liệu bất biến trong suốt thời gian lưu giữ (không được sửa đổi). Tổ hợp tính năng Cloud Storage nào thoả mãn TẤT CẢ yêu cầu?",
+  "questionAnalysisVi": {
+    "problem": "Kết hợp tính năng để vừa WORM 7 năm vừa tự động xoá sau 7 năm.",
+    "constraints": [
+      "Không xoá trước 7 năm",
+      "Tự động xoá sau 7 năm",
+      "Bất biến trong thời gian lưu giữ"
+    ],
+    "testedKnowledge": "Bucket Lock (retention policy locked) và Object Lifecycle Management."
+  },
+  "keywords": [
+    {
+      "term": "EXACTLY 7 years",
+      "noteVi": "→ cần cả chặn xoá sớm và xoá tự động"
+    },
+    {
+      "term": "automatically deleted",
+      "noteVi": "→ lifecycle rule"
+    },
+    {
+      "term": "immutable",
+      "noteVi": "→ locked retention policy"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: retention policy đã lock ngăn xoá/ghi đè object trước 7 năm (WORM); lifecycle rule Delete với age 2555 ngày tự động xoá sau khi hết hạn.",
+      "whenToUse": "Mẫu chuẩn cho lưu trữ hồ sơ quy định (SEC 17a-4, FINRA) cần cả giữ tối thiểu và xoá đúng hạn."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: retention policy chỉ ngăn xoá trước hạn, không tự động xoá object khi hết hạn.",
+      "whenToUse": "Chỉ dùng retention policy khi yêu cầu giữ tối thiểu, không có yêu cầu xoá tự động."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Object Versioning giữ các phiên bản cũ khi ghi đè nhưng không ngăn xoá và không có 'retention period'.",
+      "whenToUse": "Dùng versioning để khôi phục sau khi ghi đè/xoá nhầm."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Soft delete giữ object đã bị xoá trong thời gian giới hạn (tối đa 90 ngày) để khôi phục, không ngăn xoá và không đảm bảo bất biến.",
+      "whenToUse": "Dùng soft delete để bảo vệ trước xoá nhầm hoặc độc hại trong thời gian ngắn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Retention policy: object không thể xoá/ghi đè trước khi đủ tuổi.",
+    "Lock retention policy là vĩnh viễn: không giảm thời gian hay gỡ được.",
+    "Lifecycle rule Delete theo age thực hiện xoá tự động.",
+    "Lifecycle không thể xoá object còn trong thời gian retention."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Retention policy vs Object hold",
+      "differenceVi": "Retention áp cho cả bucket theo thời gian; hold (event-based/temporary) áp cho từng object đến khi gỡ."
+    },
+    {
+      "services": "Soft delete vs Versioning",
+      "differenceVi": "Soft delete giữ object đã xoá trong thời hạn cố định; versioning giữ phiên bản noncurrent."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Không xoá trước X' + 'tự động xoá sau X' → retention policy (lock) + lifecycle.",
+    "eliminationKeywords": [
+      "retention policy only → loại B",
+      "Versioning → loại C",
+      "Soft Delete → loại D"
+    ],
+    "traps": [
+      "Nghĩ retention policy tự xoá object khi hết hạn"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Lưu trữ 7 năm WORM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Tài liệu quy định",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Locked retention 7 năm",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Đủ 7 năm?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Lifecycle Delete",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Bị chặn xoá/sửa",
+        "kind": "threat"
+      },
+      {
+        "id": "n6",
+        "label": "Object bị xoá",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Chưa"
+      },
+      {
+        "from": "n4",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Bucket Lock",
+      "url": "https://cloud.google.com/storage/docs/bucket-lock"
+    },
+    {
+      "title": "Object Lifecycle Management",
+      "url": "https://cloud.google.com/storage/docs/lifecycle"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

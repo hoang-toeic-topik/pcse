@@ -124,7 +124,7 @@ function rubric(){
 function rbSel(sd,df){RB.sd=sd;RB.df=df;RB.page=0;rubric();document.getElementById('rblist')?.scrollIntoView({behavior:'smooth'})}
 /* ---------- exams ---------- */
 function exams(){
-  const G=[['mock','10 đề Mock gốc (giữ nguyên)'],['guide','Đề theo tỷ trọng Exam Guide (25/22/23/19/11%)'],['extra','Luyện tập bổ sung']];
+  const G=[['mock','10 đề Mock gốc (giữ nguyên)'],['guide','Đề theo tỷ trọng Exam Guide (25/22/23/19/11%)'],];
   M(`<h1>📝 Mock Exams</h1><p class="sub">50 câu · 120 phút · không pause · tự nộp khi hết giờ. Mục tiêu cá nhân: 80%.</p>`+G.map(([g,t])=>`<h2>${t}</h2><div class="grid g3 examlist">${D.exams.filter(e=>e.g===g).map(e=>{
     const act=Object.values(S.sess).find(s=>s.kind==='exam'&&s.ex===e.id&&s.status==='active'),best=Math.max(-1,...Object.values(S.sess).filter(s=>s.ex===e.id&&s.res).map(s=>s.res.pct));
     return `<div class="card"><div class="row"><b>${e.t}</b><span class="sp"></span>${e.ready===e.qs.length?'<span class="pill ok">Lời giải VI đủ</span>':`<span class="pill warn">VI ${e.ready}/${e.qs.length}</span>`}</div>

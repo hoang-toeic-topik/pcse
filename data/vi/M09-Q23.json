@@ -1,0 +1,142 @@
+{
+  "id": "M09-Q23",
+  "subdomain": "2.1",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty triển khai phòng thủ nhiều lớp cho các dịch vụ Cloud Run phục vụ người dùng bên ngoài. Các dịch vụ xử lý dữ liệu tài chính. Đội bảo mật muốn thêm lớp Web Application Firewall (WAF) phía trước Cloud Run VÀ đảm bảo lưu lượng từ WAF tới Cloud Run không thể bị replay hay bị man-in-the-middle chặn bắt trên mạng nội bộ của Google. Kiến trúc nào đạt được cả bảo vệ WAF lẫn mã hoá end-to-end từ WAF tới Cloud Run?",
+  "questionAnalysisVi": {
+    "problem": "Đặt WAF trước Cloud Run và đảm bảo chặng LB → Cloud Run được mã hoá.",
+    "constraints": [
+      "Cần WAF trước Cloud Run",
+      "Chặng WAF → Cloud Run phải được mã hoá",
+      "Dữ liệu tài chính"
+    ],
+    "testedKnowledge": "Global external Application LB + serverless NEG + Cloud Armor, backend HTTPS."
+  },
+  "keywords": [
+    {
+      "term": "Web Application Firewall",
+      "noteVi": "→ Cloud Armor trên load balancer"
+    },
+    {
+      "term": "end-to-end encryption",
+      "noteVi": "→ backend protocol HTTPS"
+    },
+    {
+      "term": "man-in-the-middle",
+      "noteVi": "→ cần TLS ở chặng backend"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: dùng HTTP ở chặng LB → backend vi phạm yêu cầu mã hoá từ WAF tới Cloud Run.",
+      "whenToUse": "HTTP backend chỉ chấp nhận được với backend nội bộ không nhạy cảm khi không có yêu cầu mã hoá chặng sau."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Cloud Armor kiểm tra request tại LB sau khi giải mã TLS từ client, sau đó LB gửi tới Cloud Run qua serverless NEG bằng HTTPS, nên cả hai yêu cầu đều thoả.",
+      "whenToUse": "Kiến trúc chuẩn cho Cloud Run hướng internet cần WAF; kết hợp ingress 'internal-and-cloud-load-balancing' để chặn truy cập trực tiếp URL run.app."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: WAF tự quản trên GCE thêm gánh nặng vận hành, điểm lỗi, và không đơn giản hơn; Cloud Armor đã đáp ứng yêu cầu.",
+      "whenToUse": "Cân nhắc WAF bên thứ ba khi có yêu cầu tính năng hoặc chứng nhận đặc thù mà Cloud Armor không có."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor không có 'passthrough mode' kiểm tra HTTPS mà không giải mã; WAF L7 phải giải mã tại LB để kiểm tra nội dung.",
+      "whenToUse": "Không có tình huống tương ứng; với passthrough (Network LB) chỉ dùng được các tính năng L3/L4 như Advanced Network DDoS Protection."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Armor gắn vào backend service của Application Load Balancer.",
+    "Cloud Run đứng sau LB qua serverless NEG; Cloud Run chỉ nhận HTTPS.",
+    "Đặt ingress của Cloud Run là internal-and-cloud-load-balancing để bắt buộc đi qua LB/WAF.",
+    "Google cũng mã hoá lưu lượng giữa các thành phần trong hạ tầng của mình."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Armor vs Cloud NGFW",
+      "differenceVi": "Cloud Armor: WAF/DDoS L7 tại edge LB; Cloud NGFW: firewall cho lưu lượng VPC."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "WAF + Cloud Run → LB + Cloud Armor; nếu đề nhắc mã hoá chặng sau → backend HTTPS.",
+    "eliminationKeywords": [
+      "HTTP (not HTTPS) → loại A",
+      "passthrough mode → loại D",
+      "GCE VM WAF → loại C"
+    ],
+    "traps": [
+      "Nghĩ Cloud Armor không giải mã TLS",
+      "Chọn WAF tự quản vì 'full control'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "WAF và mã hoá tới Cloud Run",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng internet",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Global HTTPS LB",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Armor WAF",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Serverless NEG (HTTPS)",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Cloud Run service",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "TLS"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "cho phép"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "TLS"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Armor security policy overview",
+      "url": "https://cloud.google.com/armor/docs/security-policy-overview"
+    },
+    {
+      "title": "Serverless NEG overview",
+      "url": "https://cloud.google.com/load-balancing/docs/negs/serverless-neg-concepts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

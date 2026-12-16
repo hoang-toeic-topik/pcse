@@ -1,0 +1,143 @@
+{
+  "id": "M10-Q19",
+  "subdomain": "2.3",
+  "topic": "Cloud Run / serverless security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có một service Cloud Run cần gọi một REST API on-premises chỉ truy cập được qua IP riêng (10.1.0.50) thông qua Dedicated Cloud Interconnect. Mặc định, các service Cloud Run không có kết nối VPC. Kiến trúc đúng để Cloud Run có thể truy cập API on-premises là gì?",
+  "questionAnalysisVi": {
+    "problem": "Cho phép Cloud Run (serverless, mặc định không có VPC) đi tới một IP riêng on-premises qua Interconnect.",
+    "constraints": [
+      "API chỉ truy cập qua IP riêng",
+      "Kết nối on-prem là Dedicated Interconnect",
+      "Cloud Run mặc định không có kết nối VPC"
+    ],
+    "testedKnowledge": "Serverless VPC Access connector / Direct VPC egress cho Cloud Run và định tuyến hybrid qua Cloud Router (BGP)."
+  },
+  "keywords": [
+    {
+      "term": "only via private IP",
+      "noteVi": "→ cần đi qua VPC, loại NAT/public IP"
+    },
+    {
+      "term": "Dedicated Cloud Interconnect",
+      "noteVi": "→ route on-prem học qua Cloud Router BGP"
+    },
+    {
+      "term": "no VPC connectivity by default",
+      "noteVi": "→ phải bật Direct VPC egress hoặc VPC connector"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Run mặc định chỉ có egress ra Internet, không nằm trong VPC nên không dùng được route của Interconnect tới IP RFC 1918.",
+      "whenToUse": "Chỉ đúng với tài nguyên vốn nằm trong VPC (VM Compute Engine, GKE) đã có route học được từ Cloud Router."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Direct VPC egress hoặc Serverless VPC Access connector đưa lưu lượng Cloud Run vào VPC; VPC đó có route tới 10.1.0.0/x do Cloud Router quảng bá qua BGP trên Interconnect. Đặt egress là all-traffic hoặc private-ranges-only để gói tin tới 10.1.0.50 đi qua VPC.",
+      "whenToUse": "Mẫu chuẩn khi workload serverless (Cloud Run, Cloud Run functions) cần truy cập tài nguyên riêng trong VPC hoặc on-prem qua VPN/Interconnect."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud NAT chỉ dịch địa chỉ cho lưu lượng ra Internet công cộng; API on-prem chỉ có IP riêng nên không truy cập được qua đường public. Ngoài ra vẫn phải có kết nối VPC thì mới dùng Cloud NAT.",
+      "whenToUse": "Phù hợp khi Cloud Run cần IP egress tĩnh để bên thứ ba (API public) allowlist; kết hợp Direct VPC egress + Cloud NAT."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: sidecar vẫn chạy trong môi trường Cloud Run không có VPC, nên không đến được IP riêng; dựng đường hầm SSH ra ngoài còn tạo rủi ro bảo mật và vận hành.",
+      "whenToUse": "Hầu như không phải lựa chọn tốt; chỉ dùng tạm khi có máy chủ trung gian public được kiểm soát chặt, điều không áp dụng ở đây."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Run mặc định chỉ có egress ra Internet; muốn vào VPC cần **Direct VPC egress** (khuyến nghị) hoặc **Serverless VPC Access connector**.",
+    "Egress setting: `private-ranges-only` chỉ đưa dải RFC 1918 vào VPC; `all-traffic` đưa mọi lưu lượng vào VPC.",
+    "Route tới on-prem qua Interconnect/VPN được Cloud Router học và quảng bá bằng BGP.",
+    "Firewall on-prem phải cho phép dải IP subnet mà Cloud Run dùng trong VPC."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Direct VPC egress vs Serverless VPC Access connector",
+      "differenceVi": "Direct VPC egress gắn Cloud Run trực tiếp vào subnet, không cần VM connector, hiệu năng tốt và chi phí thấp hơn; connector là cách cũ dùng instance trung gian."
+    },
+    {
+      "services": "Cloud NAT vs VPC egress",
+      "differenceVi": "Cloud NAT dùng để ra Internet công cộng; VPC egress dùng để tới IP riêng trong VPC/on-prem."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Serverless cần tới IP riêng (VPC, on-prem) → nghĩ ngay tới Direct VPC egress / VPC connector.",
+    "eliminationKeywords": [
+      "no additional configuration → loại A",
+      "Cloud NAT public IP → loại C",
+      "SSH tunnel sidecar → loại D"
+    ],
+    "traps": [
+      "Nghĩ Interconnect tự áp dụng cho mọi dịch vụ trong project",
+      "Dùng Cloud NAT cho đích là IP riêng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cloud Run tới API on-prem",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Run service",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "Direct VPC egress / connector",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "VPC + Cloud Router (BGP)",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Dedicated Interconnect",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "API on-prem 10.1.0.50",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Direct VPC egress with a VPC network",
+      "url": "https://cloud.google.com/run/docs/configuring/vpc-direct-vpc"
+    },
+    {
+      "title": "Dedicated Interconnect overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/dedicated-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

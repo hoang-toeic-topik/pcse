@@ -1,0 +1,156 @@
+{
+  "id": "M08-Q27",
+  "subdomain": "3.1",
+  "topic": "Sensitive Data Protection (DLP)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai quét Data Loss Prevention (DLP) cho TẤT CẢ object mới được tải lên BẤT KỲ bucket Cloud Storage nào trong GCP organization, không chỉ một số bucket cụ thể. Các nhóm khác nhau thường xuyên tạo bucket mới. Làm thế nào để tự động kích hoạt quét DLP cho mọi object mới trên tất cả bucket hiện tại và tương lai trên toàn organization mà không cần từng nhóm cấu hình trigger?",
+  "questionAnalysisVi": {
+    "problem": "Tự động quét DLP mọi object mới trên toàn organization, bao gồm cả bucket tạo sau này.",
+    "constraints": [
+      "Toàn bộ bucket hiện tại và tương lai",
+      "Không yêu cầu từng nhóm cấu hình",
+      "Kích hoạt theo từng object mới"
+    ],
+    "testedKnowledge": "Aggregated log sink cấp organization + Eventarc/Pub/Sub để xử lý sự kiện theo hướng event-driven."
+  },
+  "keywords": [
+    {
+      "term": "ALL new objects",
+      "noteVi": "→ cần nguồn sự kiện bao phủ toàn org"
+    },
+    {
+      "term": "current and future buckets",
+      "noteVi": "→ không phụ thuộc cấu hình từng bucket"
+    },
+    {
+      "term": "organization-wide",
+      "noteVi": "→ aggregated sink ở cấp org"
+    },
+    {
+      "term": "without requiring each team to configure triggers",
+      "noteVi": "→ loại notification từng bucket"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Pub/Sub notification phải cấu hình trên từng bucket, nên bucket mới sẽ bị bỏ sót trừ khi từng nhóm tự cấu hình, vi phạm yêu cầu của đề.",
+      "whenToUse": "Phù hợp khi chỉ cần quét một vài bucket cố định, đã biết trước."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: Pub/Sub notifications của Cloud Storage chỉ cấu hình ở cấp bucket; không có notification cấp organization.",
+      "whenToUse": "Không áp dụng; nếu chỉ có ít bucket thì dùng notification cấp bucket như đáp án A."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng (theo đáp án gốc): audit log ghi nhận tạo object được sinh ra bất kể cấu hình bucket. Một aggregated log sink cấp organization (includeChildren) đưa các sự kiện này vào Pub/Sub, Cloud Function nhận sự kiện và tạo job DLP cho từng object. Bucket mới được bao phủ tự động. Cần bật Data Access audit log (DATA_WRITE) cho Cloud Storage.",
+      "whenToUse": "Mẫu event-driven cấp org khi cần phản ứng gần thời gian thực với mọi object mới mà không phụ thuộc vào từng nhóm."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai theo đáp án gốc: discovery của Sensitive Data Protection tạo data profile định kỳ ở cấp bucket, không quét ngay lập tức từng object khi tải lên. Tuy nhiên đây là tính năng hiện có và rất phù hợp cho nhu cầu bao phủ toàn org.",
+      "whenToUse": "Dùng SDP discovery cho Cloud Storage ở cấp organization khi cần bức tranh liên tục về độ nhạy cảm dữ liệu mà không cần quét từng object ngay lập tức."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Aggregated sink cấp org/folder với includeChildren thu log của mọi project con.",
+    "Tạo object trong Cloud Storage được ghi vào Data Access audit log (DATA_WRITE), phải bật trước.",
+    "Cloud DLP nay thuộc **Sensitive Data Protection**.",
+    "SDP discovery có thể profile Cloud Storage/BigQuery trên toàn organization."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Bucket notification vs audit log sink",
+      "differenceVi": "Notification cấu hình cho từng bucket; aggregated sink bao phủ mọi bucket trong org."
+    },
+    {
+      "services": "Inspection job vs Discovery",
+      "differenceVi": "Inspection job quét chi tiết từng đối tượng; discovery tạo profile định kỳ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Mọi tài nguyên hiện tại và tương lai trên toàn org' → aggregated log sink cấp org hoặc dịch vụ cấp org.",
+    "eliminationKeywords": [
+      "\"on each bucket\" → loại A",
+      "\"organization level\" Pub/Sub notification không tồn tại → loại B"
+    ],
+    "traps": [
+      "Quên bật Data Access logs",
+      "Tin rằng có notification Cloud Storage cấp org"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Quét DLP mọi object mới toàn org",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Nhóm tải object lên",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Audit Logs",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Aggregated sink cấp org",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Pub/Sub + Cloud Function",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "DLP inspection job",
+        "kind": "control"
+      },
+      {
+        "id": "n6",
+        "label": "Phát hiện dữ liệu nhạy cảm",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "objects.create"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Sensitive Data Protection overview",
+      "url": "https://cloud.google.com/sensitive-data-protection/docs/sensitive-data-protection-overview"
+    },
+    {
+      "title": "Aggregated sinks overview",
+      "url": "https://cloud.google.com/logging/docs/export/aggregated_sinks"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Cloud DLP đã được đổi tên thành Sensitive Data Protection, và hiện có tính năng discovery cấp organization cho Cloud Storage (lựa chọn D gần với thực tế hơn, dù nó profile định kỳ chứ không quét từng object ngay khi upload). Sự kiện tạo object thuộc loại DATA_WRITE chứ không phải DATA_ACCESS/DATA_READ. Kiến trúc C vẫn hợp lệ cho nhu cầu quét gần thời gian thực."
+  }
+}

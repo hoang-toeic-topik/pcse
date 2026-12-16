@@ -1,0 +1,145 @@
+{
+  "id": "M09-Q22",
+  "subdomain": "1.4",
+  "topic": "Identity-Aware Proxy (IAP)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Môi trường GCP của một công ty có một Cloud SQL instance với private IP truy cập qua VPC. Đội database muốn kết nối từ laptop cá nhân (bên ngoài GCP) tới private IP của Cloud SQL để làm tác vụ quản trị. Công ty dùng Identity-Aware Proxy TCP tunneling để truy cập an toàn. IAP TCP tunneling cho phép truy cập Cloud SQL private từ laptop như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Giải thích cách IAP TCP forwarding giúp kết nối an toàn tới tài nguyên private (Cloud SQL) từ laptop mà không cần VPN.",
+    "constraints": [
+      "Cloud SQL chỉ có private IP",
+      "Laptop nằm ngoài GCP",
+      "Dùng IAP TCP tunneling, không VPN"
+    ],
+    "testedKnowledge": "IAP TCP forwarding và cách kết hợp với bastion/Cloud SQL Auth Proxy."
+  },
+  "keywords": [
+    {
+      "term": "private IP",
+      "noteVi": "→ không expose Cloud SQL ra internet"
+    },
+    {
+      "term": "local laptops",
+      "noteVi": "→ client bên ngoài VPC"
+    },
+    {
+      "term": "Identity-Aware Proxy TCP tunneling",
+      "noteVi": "→ xác thực danh tính Google trước khi mở tunnel"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: IAP không tạo VPN; nó chuyển tiếp từng kết nối TCP qua HTTPS/WebSocket sau khi xác thực danh tính, không định tuyến toàn bộ lưu lượng laptop vào VPC.",
+      "whenToUse": "Nếu cần truy cập toàn mạng VPC từ một văn phòng/site thì dùng Cloud VPN hoặc Interconnect."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: IAP TCP forwarding không chỉ cho SSH; nó chuyển tiếp mọi cổng TCP tới VM, nên có thể đi qua một VM trung gian để tới Cloud SQL.",
+      "whenToUse": "Đúng một phần khi chỉ xét chức năng SSH/RDP trực tiếp tới VM; tuy nhiên IAP không kết nối trực tiếp tới Cloud SQL (không phải VM)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: không cần Cloud Shell; gcloud trên laptop có thể mở tunnel IAP trực tiếp.",
+      "whenToUse": "Cloud Shell hữu ích khi không cài được gcloud trên máy cục bộ."
+    },
+    "D": {
+      "isCorrect": true,
+      "explanation": "Đúng theo đáp án: tunnel được xác thực qua hạ tầng Google, danh tính kiểm tra bởi IAP (có thể kèm Context-Aware Access), không mở firewall cho IP laptop, không VPN. Lưu ý: thực tế IAP tunnel tới một VM (bastion chạy Cloud SQL Auth Proxy), và cờ --enable-iam-login thuộc IAM database authentication chứ không phải IAP (xem answerCheck).",
+      "whenToUse": "Phù hợp nhất cho quản trị viên cần truy cập tài nguyên private ad-hoc với kiểm soát danh tính và không muốn duy trì VPN."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAP TCP forwarding: `gcloud compute start-iap-tunnel` chuyển tiếp cổng TCP tới VM qua dải 35.235.240.0/20.",
+    "Cần firewall cho phép ingress từ 35.235.240.0/20 và role roles/iap.tunnelResourceAccessor.",
+    "Với Cloud SQL private IP: IAP tunnel tới bastion VM, rồi bastion chạy Cloud SQL Auth Proxy hoặc kết nối private IP.",
+    "Cloud SQL Auth Proxy dùng IAM để ủy quyền và mã hoá TLS, khác với IAP."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "IAP TCP forwarding vs Cloud SQL Auth Proxy",
+      "differenceVi": "IAP mở tunnel tới VM theo danh tính; Auth Proxy tạo kết nối TLS được IAM ủy quyền tới Cloud SQL."
+    },
+    {
+      "services": "IAP vs Cloud VPN",
+      "differenceVi": "IAP: truy cập theo từng người/từng tài nguyên; VPN: kết nối mạng site-to-site."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Truy cập tài nguyên private từ laptop, không VPN, theo danh tính → IAP TCP forwarding.",
+    "eliminationKeywords": [
+      "VPN connection → loại A",
+      "Cloud Shell first → loại C"
+    ],
+    "traps": [
+      "Tin rằng IAP chỉ dành cho SSH",
+      "Nghĩ IAP tạo VPN"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy cập Cloud SQL private qua IAP",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "DBA trên laptop",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "IAP (xác thực danh tính)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Bastion VM + Auth Proxy",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud SQL private IP",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Phiên quản trị an toàn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "start-iap-tunnel"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "TCP forward"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "private IP"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Using IAP for TCP forwarding",
+      "url": "https://cloud.google.com/iap/docs/using-tcp-forwarding"
+    },
+    {
+      "title": "Cloud SQL Auth Proxy",
+      "url": "https://cloud.google.com/sql/docs/postgres/sql-proxy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "D là đáp án tốt nhất trong các lựa chọn nhưng mô tả kỹ thuật chưa chính xác: Cloud SQL Auth Proxy không có 'IAP flag', và --enable-iam-login dùng cho IAM database authentication. Cách thực tế là IAP TCP forwarding tới một bastion VM trong VPC, từ đó kết nối Cloud SQL private IP (có thể qua Auth Proxy)."
+  }
+}

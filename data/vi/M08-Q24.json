@@ -1,0 +1,145 @@
+{
+  "id": "M08-Q24",
+  "subdomain": "2.3",
+  "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty đã mua lại một công ty khác có GCP organization riêng. Cả hai organization đều dùng chung không gian địa chỉ RFC 1918 10.0.0.0/8 bị trùng lặp. Họ cần các dịch vụ ở hai organization giao tiếp với nhau mà không phải đánh lại địa chỉ IP (re-IP) cho bên nào. Cách tiếp cận mạng GCP nào cho phép giao tiếp giữa các không gian IP trùng lặp?",
+  "questionAnalysisVi": {
+    "problem": "Kết nối hai organization có dải IP trùng nhau mà không đổi địa chỉ.",
+    "constraints": [
+      "Dải IP 10.0.0.0/8 trùng lặp",
+      "Không được re-IP bên nào",
+      "Hai organization khác nhau"
+    ],
+    "testedKnowledge": "Các giải pháp cho IP trùng lặp: NAT tại biên và Private Service Connect."
+  },
+  "keywords": [
+    {
+      "term": "overlapping",
+      "noteVi": "→ peering/VPN định tuyến thông thường không dùng được"
+    },
+    {
+      "term": "without re-IP'ing either side",
+      "noteVi": "→ loại re-addressing"
+    },
+    {
+      "term": "separate GCP organization",
+      "noteVi": "→ PSC hoạt động xuyên org"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: VPC Network Peering không cho phép dải subnet trùng lặp; việc tạo peering sẽ thất bại hoặc route bị xung đột, dù hai bên có đồng ý.",
+      "whenToUse": "Dùng VPC peering khi hai VPC có dải IP không trùng và cần kết nối toàn mạng độ trễ thấp."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: NAT tại biên dịch IP mỗi bên sang dải transit không trùng; hoặc Private Service Connect expose từng dịch vụ qua một endpoint IP nằm trong dải của chính consumer, nên không quan tâm trùng lặp. Cả hai đều không cần re-IP.",
+      "whenToUse": "Phù hợp sau sáp nhập/mua lại hoặc khi kết nối với đối tác có dải IP trùng; PSC là cách ưu tiên khi chỉ cần chia sẻ một số dịch vụ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: re-IP vi phạm ràng buộc của đề, và câu này cũng tự mâu thuẫn khi thừa nhận NAT vẫn là giải pháp.",
+      "whenToUse": "Re-IP là lựa chọn dài hạn khi hợp nhất hoàn toàn hai mạng và chấp nhận chi phí di chuyển."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: NAT-T chỉ đóng gói IPsec trong UDP để đi qua thiết bị NAT; nó không dịch các dải IP trùng lặp giữa hai mạng.",
+      "whenToUse": "NAT-T cần thiết khi peer VPN on-prem nằm sau một thiết bị NAT."
+    }
+  },
+  "coreKnowledgeVi": [
+    "VPC peering yêu cầu dải IP không trùng lặp.",
+    "PSC: consumer truy cập dịch vụ qua IP thuộc dải của mình; producer dùng subnet PSC NAT.",
+    "NAT tại biên (NAT appliance hoặc Private NAT/hybrid NAT) giải quyết IP trùng.",
+    "NAT-T không phải là cơ chế dịch địa chỉ giữa các mạng."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PSC vs VPC Peering",
+      "differenceVi": "PSC chia sẻ dịch vụ, chịu được IP trùng; peering nối toàn mạng, cần IP không trùng."
+    },
+    {
+      "services": "NAT-T vs NAT",
+      "differenceVi": "NAT-T giúp IPsec đi qua NAT; NAT thực sự dịch địa chỉ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'overlapping IP' + 'không re-IP' → PSC hoặc NAT.",
+    "eliminationKeywords": [
+      "\"supports overlapping\" với peering → loại A",
+      "\"Re-IP\" → loại C",
+      "\"NAT-T\" → loại D"
+    ],
+    "traps": [
+      "Nhầm NAT-T với NAT",
+      "Tin rằng peering chấp nhận IP trùng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Kết nối hai org có IP trùng lặp",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Dịch vụ ở Org B (10.x)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "PSC endpoint trong dải Org B",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Service attachment ở Org A",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Dịch vụ Org A (10.x)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Giao tiếp không cần re-IP",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "mạng Google"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "NAT"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Private Service Connect",
+      "url": "https://cloud.google.com/vpc/docs/private-service-connect"
+    },
+    {
+      "title": "VPC Network Peering",
+      "url": "https://cloud.google.com/vpc/docs/vpc-peering"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

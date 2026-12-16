@@ -1,0 +1,142 @@
+{
+  "id": "M08-Q22",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Trong một GKE cluster, các pod Tier 2 (API) có label 'tier: api' phải: (1) chỉ nhận ingress từ Tier 1 (label 'tier: web') trên port 8080, (2) KHÔNG có egress ra Internet. Cấu trúc NetworkPolicy nào nhắm vào pod Tier 2 đáp ứng cả hai yêu cầu trong một policy duy nhất?",
+  "questionAnalysisVi": {
+    "problem": "Viết một NetworkPolicy duy nhất cho pod Tier 2 vừa giới hạn ingress, vừa chặn egress.",
+    "constraints": [
+      "Chỉ ingress từ pod tier: web, port 8080",
+      "Không có egress ra Internet",
+      "Chỉ dùng MỘT policy"
+    ],
+    "testedKnowledge": "Ngữ nghĩa policyTypes và việc bỏ trống danh sách rule trong Kubernetes NetworkPolicy."
+  },
+  "keywords": [
+    {
+      "term": "only accept ingress from Tier 1",
+      "noteVi": "→ ingress rule với podSelector tier: web"
+    },
+    {
+      "term": "NO egress access to the internet",
+      "noteVi": "→ khai báo Egress không có rule = deny all"
+    },
+    {
+      "term": "single policy",
+      "noteVi": "→ policyTypes: [Ingress, Egress]"
+    },
+    {
+      "term": "port 8080",
+      "noteVi": "→ giới hạn port trong ingress rule"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: một NetworkPolicy chọn pod tier: api với policyTypes [Ingress, Egress]. Ingress chỉ có rule từ podSelector tier: web port 8080, nên các nguồn khác bị chặn. Egress được khai báo nhưng không có rule nên mọi egress bị chặn. Traffic phản hồi của kết nối đã được cho phép vẫn đi được vì NetworkPolicy là stateful.",
+      "whenToUse": "Mẫu chuẩn để cô lập một tier: allow ingress có chọn lọc + default deny egress. Thực tế thường cần thêm egress rule cho DNS (kube-dns, port 53) nếu pod cần phân giải tên."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: đề yêu cầu một policy duy nhất. Ngoài ra không cần rule egress tới tier: web cho traffic phản hồi vì NetworkPolicy là stateful; rule đó chỉ mở thêm luồng không cần thiết.",
+      "whenToUse": "Tách policy theo chức năng hợp lý khi nhiều đội quản lý hoặc khi tái sử dụng một policy default-deny chung cho cả namespace."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: policy egress trên Tier 1 không kiểm soát egress của Tier 2, và cách này dùng nhiều policy trên nhiều nhóm pod, không đáp ứng yêu cầu chặn Internet của Tier 2.",
+      "whenToUse": "Phù hợp khi muốn đồng thời giới hạn Tier 1 chỉ được gọi tới Tier 2 (kiểm soát egress phía client)."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: GKE Dataplane V2 (eBPF/Cilium) là engine thực thi NetworkPolicy, không tự suy ra và áp dụng giới hạn theo label nếu không có tài nguyên NetworkPolicy.",
+      "whenToUse": "Bật Dataplane V2 khi cần thực thi NetworkPolicy hiệu năng cao và network policy logging trên GKE."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Pod chưa bị policy nào chọn thì cho phép mọi traffic; khi bị chọn với một policyType thì mặc định deny cho chiều đó.",
+    "policyTypes: [Egress] không kèm rule egress = deny toàn bộ egress.",
+    "NetworkPolicy là stateful: traffic phản hồi được tự động cho phép.",
+    "Nhớ allow DNS nếu chặn toàn bộ egress."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "NetworkPolicy vs Dataplane V2",
+      "differenceVi": "NetworkPolicy là đặc tả quy tắc; Dataplane V2 là cơ chế thực thi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề yêu cầu 'trong một policy' + 'không egress' → policyTypes có Egress nhưng danh sách egress rỗng.",
+    "eliminationKeywords": [
+      "\"Two separate NetworkPolicies\" → loại B",
+      "\"automatically enforces\" → loại D",
+      "policy trên Tier 1 → loại C"
+    ],
+    "traps": [
+      "Nghĩ cần rule egress cho traffic phản hồi",
+      "Nhầm engine thực thi với policy"
+    ]
+  },
+  "flowDiagram": {
+    "title": "NetworkPolicy cho Tier 2",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod tier: web",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "NetworkPolicy (Ingress+Egress)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Pod tier: api :8080",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Egress ra Internet",
+        "kind": "threat"
+      },
+      {
+        "id": "n5",
+        "label": "Chỉ Tier 1 truy cập được",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "TCP 8080"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "allow"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "deny"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Configure network policies (GKE)",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/network-policy"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

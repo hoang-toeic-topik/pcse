@@ -1,0 +1,145 @@
+{
+  "id": "M09-Q03",
+  "subdomain": "1.4",
+  "topic": "IAM roles & least privilege",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Resource Manager của Google Cloud để tổ chức môi trường GCP. Họ muốn áp dụng nguyên tắc 'least privilege ở đúng cấp tài nguyên' — role nên được cấp ở cấp THẤP nhất có thể trong resource hierarchy, không cấp ở cấp org hay folder khi không cần thiết. HAI thực hành nào áp dụng đúng nguyên tắc này?",
+  "questionAnalysisVi": {
+    "problem": "Chọn hai thực hành cấp quyền ở cấp tài nguyên thấp nhất cần thiết.",
+    "constraints": [
+      "Chọn đúng HAI đáp án",
+      "Cấp role ở cấp thấp nhất có thể",
+      "Tránh grant org/folder không cần thiết"
+    ],
+    "testedKnowledge": "Kế thừa IAM policy trong resource hierarchy và least privilege."
+  },
+  "keywords": [
+    {
+      "term": "least privilege at the right resource level",
+      "noteVi": "→ cấp ở project/resource"
+    },
+    {
+      "term": "as LOW in the resource hierarchy as possible",
+      "noteVi": "→ loại grant ở org"
+    },
+    {
+      "term": "Which TWO practices",
+      "noteVi": "→ chọn 2"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Cấp roles/cloudsql.editor ở project dev thay vì org/folder giới hạn quyền vào đúng nơi cần, tránh kế thừa xuống các project khác.",
+      "whenToUse": "Áp dụng khi quyền chỉ cần trong một hoặc vài project cụ thể."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "roles/viewer ở cấp org cho mọi developer quyền đọc mọi project, có thể lộ dữ liệu cấu hình nhạy cảm; 'chỉ đọc' không đồng nghĩa least privilege.",
+      "whenToUse": "Grant viewer rộng có thể hợp lý cho nhóm audit/bảo mật cần quan sát toàn tổ chức (thường dùng roles/iam.securityReviewer)."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Cấp role cho SA ở cấp tài nguyên (bucket cụ thể) thu hẹp blast radius: SA bị xâm phạm chỉ truy cập đúng bucket đó.",
+      "whenToUse": "Áp dụng khi workload chỉ cần truy cập một vài tài nguyên cụ thể hỗ trợ IAM ở cấp resource."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Đây là thực hành hợp lý về quản lý, nhưng nó KHÔNG phải ví dụ của việc cấp ở cấp thấp nhất; grant folder cũng sẽ kế thừa sang mọi project mới được thêm vào folder sau này, nên không 'tương đương' grant từng project.",
+      "whenToUse": "Grant ở folder phù hợp khi team thực sự cần quyền trên mọi project hiện tại và tương lai trong folder."
+    }
+  },
+  "coreKnowledgeVi": [
+    "IAM policy kế thừa từ org → folder → project → resource; quyền được cộng dồn.",
+    "Cấp ở cấp thấp nhất cần thiết để giảm blast radius.",
+    "Nhiều dịch vụ hỗ trợ IAM ở cấp resource (bucket, dataset, secret, topic).",
+    "Dùng IAM Recommender để thu hẹp quyền dư thừa."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Grant folder vs grant từng project",
+      "differenceVi": "Folder tiện quản lý nhưng tự động mở rộng quyền sang project mới thêm vào."
+    },
+    {
+      "services": "roles/viewer vs roles/browser",
+      "differenceVi": "viewer đọc được cấu hình tài nguyên; browser chỉ xem hierarchy."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu least privilege theo hierarchy → chọn grant ở project/resource.",
+    "eliminationKeywords": [
+      "organization level → loại",
+      "'equivalent to per-project grants' → sai do kế thừa"
+    ],
+    "traps": [
+      "Nghĩ quyền read-only luôn an toàn",
+      "Nghĩ folder grant tương đương per-project"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Cấp quyền ở cấp thấp nhất",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Organization",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Folder",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Project dev (developer)",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Bucket cụ thể (SA)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Blast radius tối thiểu",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "kế thừa"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "kế thừa"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "kế thừa"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Resource hierarchy for access management",
+      "url": "https://cloud.google.com/iam/docs/resource-hierarchy-access-control"
+    },
+    {
+      "title": "Using IAM securely",
+      "url": "https://cloud.google.com/iam/docs/using-iam-securely"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

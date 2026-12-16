@@ -1,0 +1,150 @@
+{
+  "id": "M08-Q29",
+  "subdomain": "4.2",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Dataplex để tổ chức data lake trên GCP. Họ muốn triển khai các quy tắc chất lượng dữ liệu tự động đánh dấu các bản ghi có trường 'customer_id' bị NULL hoặc trùng lặp trong một bảng BigQuery, và hiển thị các phát hiện này trong Security Command Center. Khả năng nào của Dataplex cung cấp giám sát chất lượng dữ liệu tự động có tích hợp SCC?",
+  "questionAnalysisVi": {
+    "problem": "Tự động kiểm tra NULL/trùng lặp trên customer_id và đưa kết quả tới nơi đội bảo mật giám sát.",
+    "constraints": [
+      "Kiểm tra NULL và uniqueness",
+      "Tự động, theo lịch",
+      "Hiển thị kết quả trong SCC"
+    ],
+    "testedKnowledge": "Dataplex Auto Data Quality (data quality scan) và các loại rule."
+  },
+  "keywords": [
+    {
+      "term": "data quality rules",
+      "noteVi": "→ Dataplex data quality scan"
+    },
+    {
+      "term": "NULL values or duplicates",
+      "noteVi": "→ NON_NULL và UNIQUENESS expectation"
+    },
+    {
+      "term": "Security Command Center",
+      "noteVi": "→ điểm gây tranh cãi về tích hợp"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Data Catalog chỉ quản lý metadata; chú thích thủ công không phải giám sát tự động và không đánh giá được dữ liệu.",
+      "whenToUse": "Dùng Data Catalog (nay là Dataplex Universal Catalog) để tìm kiếm, gắn tag nghiệp vụ và quản lý metadata."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng (theo đáp án gốc): Dataplex data quality scan định nghĩa rule NON_NULL và UNIQUENESS trên customer_id, chạy theo lịch và tạo kết quả cho từng rule. Lưu ý: kết quả được xuất ra BigQuery, Dataplex/Catalog và Cloud Logging để cảnh báo; việc đưa vào SCC không phải tính năng gốc được tài liệu hoá.",
+      "whenToUse": "Dùng Dataplex Auto Data Quality khi cần rule chất lượng dữ liệu khai báo, chạy định kỳ, có lịch sử kết quả và cảnh báo."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: ràng buộc PRIMARY KEY/UNIQUE trong BigQuery là NOT ENFORCED, chỉ dùng cho tối ưu truy vấn; BigQuery không chặn khi ghi và không báo vi phạm tới SCC. NOT NULL (REQUIRED) chỉ áp dụng cho schema.",
+      "whenToUse": "Dùng cột REQUIRED khi muốn chặn NULL ngay từ schema; dùng primary key không enforced để tối ưu join."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: tự viết Cloud Function gọi SCC API khả thi nhưng tốn công bảo trì; đề hỏi khả năng có sẵn của Dataplex.",
+      "whenToUse": "Phù hợp khi cần logic tuỳ biến mà Dataplex không hỗ trợ và cần tạo finding SCC tuỳ chỉnh qua SCC API."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Dataplex data quality scan hỗ trợ rule: NON_NULL, UNIQUENESS, RANGE, REGEX, SET, SQL tuỳ chỉnh.",
+    "Kết quả scan có thể xuất ra bảng BigQuery và cảnh báo qua Cloud Logging/Monitoring.",
+    "Ràng buộc khoá trong BigQuery không được enforce.",
+    "SCC tập trung vào finding bảo mật; có thể tạo finding tuỳ chỉnh qua API."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Dataplex data quality vs Data profiling",
+      "differenceVi": "Data quality kiểm tra rule cụ thể (đạt/không đạt); profiling thống kê đặc điểm dữ liệu."
+    },
+    {
+      "services": "Dataplex vs Sensitive Data Protection",
+      "differenceVi": "Dataplex quản lý chất lượng và metadata; SDP phát hiện dữ liệu nhạy cảm."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'data quality rules' + Dataplex → Auto Data Quality / data quality scan.",
+    "eliminationKeywords": [
+      "\"manually\" → loại A",
+      "BigQuery enforce UNIQUE → loại C",
+      "tự viết Cloud Function → loại D khi có tính năng managed"
+    ],
+    "traps": [
+      "Tin rằng BigQuery enforce UNIQUE",
+      "Nhầm Data Catalog với data quality"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Dataplex data quality scan",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Lịch scan hằng ngày",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Dataplex data quality scan",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Rule NON_NULL / UNIQUENESS",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Bảng BigQuery",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Rule thất bại?",
+        "kind": "decision"
+      },
+      {
+        "id": "n6",
+        "label": "Kết quả + cảnh báo",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "đánh giá"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Auto data quality overview",
+      "url": "https://cloud.google.com/dataplex/docs/auto-data-quality-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Dataplex Auto Data Quality đúng là công cụ phù hợp, nhưng không có tích hợp gốc gửi kết quả chất lượng dữ liệu vào Security Command Center; kết quả được xuất sang BigQuery, Dataplex/Catalog và Cloud Logging. Muốn hiện trong SCC phải tự tạo finding qua SCC API (gần với ý của D)."
+  }
+}

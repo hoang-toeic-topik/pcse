@@ -1,0 +1,145 @@
+{
+  "id": "M09-Q20",
+  "subdomain": "2.3",
+  "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty thiết kế triển khai Cloud VPN có tính sẵn sàng cao nối data center on-premises với GCP. Họ muốn không downtime trong bảo trì định kỳ và đạt throughput tối đa. Kiến trúc sư mạng đề xuất dùng HA VPN với 4 tunnel thay vì 2 tunnel tiêu chuẩn. Đâu là hiểu biết đúng về cấu hình tunnel và throughput của HA VPN?",
+  "questionAnalysisVi": {
+    "problem": "Đánh giá đề xuất dùng 4 tunnel HA VPN: có được hỗ trợ không, lợi ích về throughput và availability ra sao.",
+    "constraints": [
+      "Zero downtime khi bảo trì",
+      "Throughput tối đa",
+      "HA VPN với 4 tunnel"
+    ],
+    "testedKnowledge": "Kiến trúc HA VPN: 2 interface, nhiều tunnel, ECMP qua Cloud Router."
+  },
+  "keywords": [
+    {
+      "term": "HA VPN with 4 tunnels",
+      "noteVi": "→ hai interface × hai thiết bị on-prem"
+    },
+    {
+      "term": "maximum throughput",
+      "noteVi": "→ ECMP active-active cộng dồn băng thông"
+    },
+    {
+      "term": "zero downtime",
+      "noteVi": "→ dự phòng nhiều tunnel/thiết bị"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: HA VPN không giới hạn 2 tunnel; mỗi interface có thể có tunnel tới nhiều peer, và thêm tunnel giúp tăng throughput qua ECMP.",
+      "whenToUse": "2 tunnel (mỗi interface một tunnel) là mức tối thiểu để đạt SLA 99.99% khi chỉ có một thiết bị on-prem."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng theo đáp án: HA VPN có interface 0 và 1, mỗi interface có thể tạo tunnel tới 2 thiết bị on-prem; Cloud Router dùng ECMP active-active nên băng thông cộng dồn và một thiết bị hỏng vẫn còn tunnel khác. Lưu ý: chi tiết 'tối thiểu 4 tunnel cho SLA 99.99%' không chính xác hoàn toàn (xem answerCheck).",
+      "whenToUse": "Phù hợp khi on-prem có 2 thiết bị VPN và cần cả dự phòng thiết bị lẫn băng thông lớn hơn một tunnel (~3 Gbps)."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: tunnel bổ sung chạy active-active qua ECMP, tăng dự phòng chứ không giảm độ tin cậy.",
+      "whenToUse": "Không có tình huống hợp lý; chỉ đúng nếu các tunnel nối tiếp nhau (series), điều HA VPN không làm."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: với BGP routes cùng MED, Cloud Router phân tải ECMP active-active, không phải active-passive.",
+      "whenToUse": "Active-passive xảy ra khi cố ý đặt MED/route priority khác nhau để một tunnel chỉ làm dự phòng."
+    }
+  },
+  "coreKnowledgeVi": [
+    "HA VPN gateway có 2 interface với 2 external IP riêng.",
+    "SLA 99.99% yêu cầu tunnel từ CẢ HAI interface và Cloud Router dùng BGP.",
+    "Mỗi tunnel giới hạn khoảng 3 Gbps (250.000 pps); thêm tunnel + ECMP để tăng băng thông.",
+    "Topology khuyến nghị cho 2 thiết bị peer: 4 tunnel."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "HA VPN vs Classic VPN",
+      "differenceVi": "HA VPN: 2 interface, SLA 99.99%, BGP động; Classic VPN: 1 interface, SLA 99.9%, phần lớn đã deprecated."
+    },
+    {
+      "services": "HA VPN vs Dedicated Interconnect",
+      "differenceVi": "VPN chạy qua internet có IPsec; Interconnect là kết nối vật lý riêng, băng thông 10/100 Gbps."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Hỏi về số tunnel/throughput HA VPN → nhớ 2 interface, ECMP, ~3 Gbps/tunnel.",
+    "eliminationKeywords": [
+      "exactly 2 tunnels → loại A",
+      "active-passive → loại D",
+      "decreases reliability → loại C"
+    ],
+    "traps": [
+      "Tin rằng HA VPN chỉ có 2 tunnel",
+      "Nhầm ECMP với active-passive"
+    ]
+  },
+  "flowDiagram": {
+    "title": "HA VPN 4 tunnel với ECMP",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "On-prem VPN device 1",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "On-prem VPN device 2",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "HA VPN (if0, if1)",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Router (BGP, ECMP)",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "VPC workloads",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "label": "2 tunnel"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "2 tunnel"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "HA VPN topologies",
+      "url": "https://cloud.google.com/network-connectivity/docs/vpn/concepts/topologies"
+    },
+    {
+      "title": "Cloud VPN overview",
+      "url": "https://cloud.google.com/network-connectivity/docs/vpn/concepts/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án B là lựa chọn tốt nhất nhưng có chi tiết không chính xác: SLA 99.99% chỉ yêu cầu tunnel từ cả hai interface HA VPN (tối thiểu 2 tunnel), không bắt buộc 4 tunnel; 4 tunnel là topology khuyến nghị khi có 2 thiết bị on-prem. Throughput mỗi tunnel phụ thuộc kích thước gói (tối đa khoảng 3 Gbps)."
+  }
+}

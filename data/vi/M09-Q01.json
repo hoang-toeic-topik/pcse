@@ -1,0 +1,133 @@
+{
+  "id": "M09-Q01",
+  "subdomain": "1.2",
+  "topic": "Service account impersonation & short-lived credentials",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng GCP với cấu trúc nhiều dự án. Một developer cần tạo VM Compute Engine trong project-A dùng một service account từ project-B (dùng SA chéo dự án). Developer gặp lỗi: 'The user does not have access to service account cross-sa@project-b.iam.gserviceaccount.com'. Developer có roles/compute.instanceAdmin trong project-A. Cần thêm quyền gì và trên tài nguyên nào?",
+  "questionAnalysisVi": {
+    "problem": "Developer cần quyền gắn (attach) SA của project-B vào VM ở project-A.",
+    "constraints": [
+      "Developer đã có roles/compute.instanceAdmin ở project-A",
+      "SA nằm ở project-B",
+      "Least privilege: chỉ trên SA cụ thể"
+    ],
+    "testedKnowledge": "Quyền iam.serviceAccounts.actAs (roles/iam.serviceAccountUser) khi gắn SA vào tài nguyên."
+  },
+  "keywords": [
+    {
+      "term": "cross-project SA usage",
+      "noteVi": "→ cần actAs trên SA + bỏ chặn org policy nếu có"
+    },
+    {
+      "term": "does not have access to service account",
+      "noteVi": "→ thiếu iam.serviceAccounts.actAs"
+    },
+    {
+      "term": "roles/compute.instanceAdmin",
+      "noteVi": "→ đã có quyền tạo VM"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "serviceAccountAdmin cho phép quản lý SA (tạo, xoá, sửa IAM policy) nhưng KHÔNG có actAs, và cấp ở cấp project là quá rộng.",
+      "whenToUse": "Dùng khi người dùng cần quản lý vòng đời SA, không phải để gắn SA vào VM."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "serviceAccountUser trên đúng SA cross-sa cấp quyền iam.serviceAccounts.actAs cần để gắn SA vào VM, theo least privilege.",
+      "whenToUse": "Phù hợp mọi khi một người cần triển khai tài nguyên chạy với danh tính của một SA cụ thể."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "TokenCreator cho phép tạo token để impersonate SA, không phải quyền actAs để gắn SA vào VM; cấp trên toàn project-B còn quá rộng.",
+      "whenToUse": "Dùng khi người dùng cần impersonate SA trực tiếp (vd: gcloud --impersonate-service-account) trên SA cụ thể."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "VM được tạo ở project-A nên không cần instanceAdmin ở project-B; thiếu sót thực sự là quyền actAs trên SA.",
+      "whenToUse": "Cần instanceAdmin ở project-B chỉ khi developer phải tạo VM trong project-B."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Gắn SA vào tài nguyên cần **iam.serviceAccounts.actAs** (roles/iam.serviceAccountUser).",
+    "Cấp trên SA cụ thể thay vì cả project để least privilege.",
+    "Dùng SA chéo dự án cần tắt org policy constraint iam.disableCrossProjectServiceAccountUsage ở project chứa SA.",
+    "Service agent Compute Engine của project-A cũng cần roles/iam.serviceAccountTokenCreator trên SA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "serviceAccountUser vs serviceAccountTokenCreator",
+      "differenceVi": "User: actAs để gắn SA vào tài nguyên; TokenCreator: tạo token để impersonate."
+    },
+    {
+      "services": "serviceAccountAdmin vs serviceAccountUser",
+      "differenceVi": "Admin quản lý SA; User sử dụng SA."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Lỗi 'does not have access to service account' khi tạo tài nguyên → thiếu serviceAccountUser.",
+    "eliminationKeywords": [
+      "serviceAccountAdmin → không có actAs",
+      "cấp ở project → quá rộng"
+    ],
+    "traps": [
+      "Nhầm TokenCreator với User",
+      "Quên org policy chặn dùng SA chéo dự án"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Gắn SA chéo dự án vào VM",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "compute.instanceAdmin (project-A)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "serviceAccountUser trên cross-sa",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "VM chạy với cross-sa",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Attaching service accounts to resources",
+      "url": "https://cloud.google.com/iam/docs/attach-service-accounts"
+    },
+    {
+      "title": "Service accounts overview",
+      "url": "https://cloud.google.com/iam/docs/service-account-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

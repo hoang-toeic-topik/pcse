@@ -1,0 +1,141 @@
+{
+  "id": "M10-Q25",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud CDN với Global HTTPS Load Balancer để phân phối nội dung. Đội bảo mật muốn đảm bảo nội dung đã cache chỉ được phục vụ cho người dùng đã xác thực — người dùng chưa xác thực KHÔNG được nhận phản hồi từ cache, kể cả khi cùng nội dung đó trước đó đã được một người dùng đã xác thực tải về. Cách tiếp cận đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Đảm bảo cache hit của Cloud CDN cũng được kiểm soát quyền truy cập.",
+    "constraints": [
+      "Chỉ người dùng đã xác thực nhận nội dung cache",
+      "Áp dụng cả khi cache hit",
+      "Vẫn muốn dùng CDN"
+    ],
+    "testedKnowledge": "Signed URL và signed cookie của Cloud CDN."
+  },
+  "keywords": [
+    {
+      "term": "only served to authenticated users",
+      "noteVi": "→ cần cơ chế kiểm tra tại edge"
+    },
+    {
+      "term": "cached responses",
+      "noteVi": "→ kiểm tra phải xảy ra cả khi cache hit"
+    },
+    {
+      "term": "Cloud CDN",
+      "noteVi": "→ signed URL/cookie"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud CDN không tự kiểm tra xác thực người dùng; nếu không cấu hình gì, cache hit được trả cho bất kỳ ai.",
+      "whenToUse": "Không có trường hợp đúng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: bật yêu cầu signed request, backend phát hành signed URL/cookie (HMAC với signing key) cho người dùng đã xác thực. Cloud CDN kiểm tra chữ ký ở mọi request, kể cả cache hit; request không có chữ ký hợp lệ bị từ chối.",
+      "whenToUse": "Phù hợp cho nội dung trả phí/riêng tư (video, file tải) cần hiệu năng CDN nhưng giới hạn theo thời gian và người dùng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: tắt cache đáp ứng an toàn nhưng mất toàn bộ lợi ích CDN, trái mục tiêu dùng CDN để phân phối nội dung.",
+      "whenToUse": "Phù hợp với nội dung cá nhân hoá theo từng người dùng, không thể chia sẻ giữa người dùng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: `Cache-Control: private` khiến Cloud CDN không cache phản hồi, không tạo bản cache riêng cho từng người dùng.",
+      "whenToUse": "Dùng cho phản hồi chứa dữ liệu cá nhân, không được lưu ở cache dùng chung."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud CDN **signed URL** và **signed cookie** giới hạn truy cập có thời hạn tới nội dung cache.",
+    "Chữ ký được kiểm tra tại edge cho mọi request, kể cả cache hit.",
+    "Signing key được cấu hình trên backend service/backend bucket và nên được xoay vòng.",
+    "`Cache-Control: private` = không cache tại CDN."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Signed URL vs signed cookie",
+      "differenceVi": "Signed URL cho từng đối tượng; signed cookie cấp quyền cho nhiều đối tượng theo prefix (vd: HLS/DASH)."
+    },
+    {
+      "services": "Cloud CDN signed URL vs IAP",
+      "differenceVi": "IAP xác thực người dùng trước backend nhưng không kết hợp với cache CDN; signed URL được thiết kế cho cache."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "CDN + chỉ người dùng hợp lệ được xem → signed URL/cookie.",
+    "eliminationKeywords": [
+      "automatically checks → loại A",
+      "disable caching → loại C",
+      "Cache-Control private → loại D"
+    ],
+    "traps": [
+      "Hiểu nhầm Cache-Control: private tạo cache theo người dùng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phục vụ cache có kiểm soát",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud CDN edge",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Chữ ký hợp lệ?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Trả nội dung từ cache",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Từ chối 403",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "request"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Signed URLs and signed cookies overview",
+      "url": "https://cloud.google.com/cdn/docs/private-content"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

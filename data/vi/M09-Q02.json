@@ -1,0 +1,132 @@
+{
+  "id": "M09-Q02",
+  "subdomain": "4.2",
+  "topic": "Incident response & forensics",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một kỹ sư bảo mật phát hiện một service account GCP (exfil-sa@project.iam.gserviceaccount.com) đang export dữ liệu BigQuery sang một bucket Cloud Storage bên ngoài thuộc một tổ chức GCP khác (attacker-org). SA có roles/bigquery.dataViewer và roles/storage.objectCreator trên bucket bên ngoài. Kỹ sư muốn NGAY LẬP TỨC dừng exfiltration đang diễn ra và ngăn các lần thử sau, mà không xoá SA (cần cho điều tra). Hành động tức thời đúng là gì?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn chặn ngay SA bị lạm dụng đang exfiltrate dữ liệu trong khi vẫn giữ SA để điều tra.",
+    "constraints": [
+      "Phải dừng NGAY",
+      "Không được xoá SA",
+      "Không kiểm soát được bucket của attacker-org"
+    ],
+    "testedKnowledge": "Incident containment cho SA: disable SA, gỡ IAM binding, xử lý key."
+  },
+  "keywords": [
+    {
+      "term": "IMMEDIATELY stop ongoing exfiltration",
+      "noteVi": "→ disable SA là nhanh nhất"
+    },
+    {
+      "term": "without deleting the SA",
+      "noteVi": "→ disable thay vì delete"
+    },
+    {
+      "term": "external Cloud Storage bucket",
+      "noteVi": "→ không sửa được IAM bên attacker"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Công ty không có quyền trên tổ chức của kẻ tấn công nên không thể gỡ binding trên bucket đó; đáp án tự thừa nhận là không khả thi.",
+      "whenToUse": "Gỡ binding trên bucket là hợp lệ khi bucket thuộc tổ chức của chính bạn."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Disable SA chặn SA xác thực với mọi API Google ngay lập tức, gỡ dataViewer ngăn tái diễn nếu SA được bật lại, xử lý key loại bỏ credential bị lộ; SA vẫn còn để phục vụ điều tra.",
+      "whenToUse": "Đây là playbook ngăn chặn chuẩn khi một SA bị xâm phạm và cần giữ bằng chứng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "VPC Service Controls là biện pháp phòng ngừa tốt về lâu dài, nhưng thiết lập perimeter cần thời gian, có nguy cơ gián đoạn và không phải hành động 'immediate'; SA vẫn hoạt động với các dịch vụ khác.",
+      "whenToUse": "VPC SC (có egress rule chặn tổ chức bên ngoài) là biện pháp hậu sự cố để ngăn exfiltration sang dự án ngoài perimeter."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Đổi display name không ảnh hưởng gì tới token hay quyền; SA vẫn tiếp tục exfiltrate.",
+      "whenToUse": "Đổi tên/nhãn chỉ dùng để đánh dấu tài nguyên sau khi đã ngăn chặn."
+    }
+  },
+  "coreKnowledgeVi": [
+    "`gcloud iam service-accounts disable` chặn SA xác thực mà vẫn giữ SA để điều tra.",
+    "Delete SA khó khôi phục và làm mất ngữ cảnh điều tra.",
+    "Sau ngăn chặn: thu hồi IAM, vô hiệu hóa/xoá key, rà soát audit log.",
+    "VPC Service Controls ngăn exfiltration sang dự án ngoài perimeter về lâu dài."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Disable SA vs Delete SA",
+      "differenceVi": "Disable có thể đảo ngược, giữ bằng chứng; delete mất danh tính (undelete trong 30 ngày, rủi ro)."
+    },
+    {
+      "services": "Containment vs Prevention",
+      "differenceVi": "Disable SA là ngăn chặn tức thì; VPC SC là phòng ngừa dài hạn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có 'immediately' + 'without deleting' → disable SA.",
+    "eliminationKeywords": [
+      "display name → vô tác dụng",
+      "bucket bên ngoài → không có quyền"
+    ],
+    "traps": [
+      "Chọn VPC SC vì nghe 'mạnh' nhưng không tức thời"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ngăn chặn SA bị xâm phạm",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "exfil-sa export dữ liệu",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Disable service account",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Gỡ IAM binding + xử lý key",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Exfiltration dừng, SA còn để điều tra",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Disable service accounts",
+      "url": "https://cloud.google.com/iam/docs/service-accounts-disable-enable"
+    },
+    {
+      "title": "Best practices for using service accounts",
+      "url": "https://cloud.google.com/iam/docs/best-practices-service-accounts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

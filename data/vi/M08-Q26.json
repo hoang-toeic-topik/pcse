@@ -1,0 +1,150 @@
+{
+  "id": "M08-Q26",
+  "subdomain": "3.1",
+  "topic": "BigQuery security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng BigQuery ML (BQML) để huấn luyện mô hình phân loại trên một dataset chứa hồ sơ bệnh nhân. Dataset có cột 'diagnosis' cực kỳ nhạy cảm. Các data scientist cần huấn luyện và đánh giá mô hình nhưng KHÔNG được SELECT giá trị thô của cột 'diagnosis' từ bảng huấn luyện. Họ ĐƯỢC xem đầu ra của mô hình (dự đoán). Cấu hình BigQuery nào thực thi điều này?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn data scientist đọc giá trị thô của một cột nhạy cảm trong khi vẫn cho phép quy trình huấn luyện BQML.",
+    "constraints": [
+      "Không được SELECT cột diagnosis",
+      "Vẫn huấn luyện/đánh giá được mô hình",
+      "Được xem dự đoán"
+    ],
+    "testedKnowledge": "Bảo mật cấp cột trong BigQuery bằng Policy Tag và Fine-Grained Reader."
+  },
+  "keywords": [
+    {
+      "term": "must NOT be able to SELECT the raw 'diagnosis' column",
+      "noteVi": "→ column-level security"
+    },
+    {
+      "term": "BigQuery ML",
+      "noteVi": "→ việc huấn luyện cần đọc cột nhãn"
+    },
+    {
+      "term": "highly sensitive",
+      "noteVi": "→ policy tag, data masking"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: roles/bigquery.dataViewer cho phép đọc toàn bộ dữ liệu bảng, kể cả cột diagnosis, nên vi phạm yêu cầu cốt lõi.",
+      "whenToUse": "Phù hợp khi người dùng được phép đọc toàn bộ dataset và không có cột nào cần bảo vệ riêng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng (theo đáp án gốc): gắn Policy Tag cho cột diagnosis và không cấp Fine-Grained Reader trên tag đó cho data scientist, nên truy vấn chọn cột này bị từ chối (hoặc trả về giá trị đã mask nếu cấu hình dynamic data masking). Việc huấn luyện trên toàn cột phải chạy dưới một danh tính đã được cấp Fine-Grained Reader. Lưu ý: job BQML chạy dưới danh tính của người gửi job, nên quy trình huấn luyện cần được thiết kế phù hợp.",
+      "whenToUse": "Dùng Policy Tag khi cần kiểm soát truy cập theo từng cột nhạy cảm (PII, PHI) trên nhiều bảng một cách tập trung qua taxonomy."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: authorized view bỏ cột diagnosis khiến data scientist không thể huấn luyện mô hình dùng cột này làm nhãn, nên không đáp ứng yêu cầu train/evaluate.",
+      "whenToUse": "Authorized view phù hợp khi chỉ cần chia sẻ một tập con cột/dòng cố định và không cần cột bị loại."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: CMEK mã hoá ở cấp bảng/dataset và trong suốt với người có quyền IAM đọc bảng; nó không mã hoá riêng từng cột.",
+      "whenToUse": "Dùng CMEK khi yêu cầu tuân thủ đòi hỏi tự quản lý khoá mã hoá at-rest. Mã hoá cấp cột cần AEAD functions của BigQuery."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Policy Tag (Data Catalog/Dataplex taxonomy) + Fine-Grained Reader = column-level access control.",
+    "Dynamic data masking trả về giá trị đã che cho người có Masked Reader.",
+    "Authorized view chia sẻ tập con dữ liệu mà không cấp quyền bảng gốc.",
+    "CMEK không phân quyền theo cột."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Policy Tag vs Authorized View",
+      "differenceVi": "Policy Tag kiểm soát cột tập trung trên bảng gốc; authorized view tạo một khung nhìn cố định."
+    },
+    {
+      "services": "Column-level security vs Row-level security",
+      "differenceVi": "Policy Tag ẩn CỘT; row access policy lọc DÒNG."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "'Không được thấy cột X' trong BigQuery → Policy Tag/column-level security.",
+    "eliminationKeywords": [
+      "\"dataViewer\" → loại A",
+      "\"CMEK\" cho cột → loại D",
+      "view loại bỏ cột cần cho huấn luyện → loại C"
+    ],
+    "traps": [
+      "Nghĩ CMEK có thể phân quyền theo cột",
+      "Quên rằng query vào cột bị tag mà không có quyền sẽ lỗi chứ không tự trả NULL (trừ khi có masking)"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Bảo vệ cột diagnosis bằng Policy Tag",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Data scientist",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "BigQuery query/BQML",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Policy Tag trên diagnosis",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Có Fine-Grained Reader?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Đọc được giá trị",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Bị từ chối / mask",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Introduction to column-level access control",
+      "url": "https://cloud.google.com/bigquery/docs/column-level-security-intro"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "B là đáp án tốt nhất, nhưng có điểm thiếu chính xác: không có Fine-Grained Reader thì truy vấn chứa cột bị tag sẽ lỗi (chỉ trả giá trị mask nếu cấu hình data masking), và job BQML chạy dưới danh tính người gửi job chứ không tự chạy bằng một SA đặc quyền."
+  }
+}

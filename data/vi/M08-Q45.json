@@ -1,0 +1,147 @@
+{
+  "id": "M08-Q45",
+  "subdomain": "5.1",
+  "topic": "Compliance frameworks & control mapping",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty xử lý dữ liệu thẻ thanh toán và đang chuẩn bị đánh giá PCI-DSS v4.0. QSA hỏi về Requirement 3.5.1: 'Số tài khoản chính (PAN) được bảo vệ bằng mật mã mạnh.' Công ty lưu PAN trong Cloud SQL for PostgreSQL. Tổ hợp kiểm soát nào chứng minh tuân thủ PCI-DSS Req 3.5.1 cho việc lưu PAN trong Cloud SQL?",
+  "questionAnalysisVi": {
+    "problem": "Chọn bộ kiểm soát làm PAN không đọc được bằng mật mã mạnh khi lưu trong Cloud SQL, kèm bằng chứng quản lý khóa.",
+    "constraints": [
+      "PAN lưu trong Cloud SQL for PostgreSQL",
+      "Phải dùng 'strong cryptography'",
+      "Cần bằng chứng cho QSA"
+    ],
+    "testedKnowledge": "PCI-DSS 3.5.1, CMEK cho Cloud SQL, mã hóa tầng ứng dụng (Tink + Cloud KMS) và quản lý khóa."
+  },
+  "keywords": [
+    {
+      "term": "Requirement 3.5.1",
+      "noteVi": "→ PAN phải unreadable khi lưu"
+    },
+    {
+      "term": "strong cryptography",
+      "noteVi": "→ loại MD5, loại chỉ dựa vào backup"
+    },
+    {
+      "term": "Cloud SQL for PostgreSQL",
+      "noteVi": "→ CMEK + field-level encryption"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Backup tự động chỉ là cơ chế sao lưu; mã hóa mặc định bằng key Google quản lý không chứng minh PAN được bảo vệ ở mức cột và không có quy trình quản lý khóa riêng cho QSA.",
+      "whenToUse": "Bật backup hợp lý cho yêu cầu khả dụng/khôi phục dữ liệu, không phải cho Req 3.5.1."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Kết hợp CMEK HSM (AES-256) cho đĩa và mã hóa trường PAN bằng Tink với key Cloud KMS; PCI v4.0 lưu ý mã hóa ở mức đĩa đơn thuần chưa đủ (3.5.1.2), nên lớp mã hóa ứng dụng là then chốt. IAM giới hạn key và tài liệu quản lý khóa cung cấp bằng chứng.",
+      "whenToUse": "Phù hợp khi phải lưu PAN đầy đủ và cần chứng minh mật mã mạnh, tách quyền khóa và quy trình key management."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "MD5 là hàm băm đã bị phá vỡ, không phải 'strong cryptography'; băm PAN không salt/keyed còn dễ bị brute-force vì không gian PAN nhỏ.",
+      "whenToUse": "Băm có khóa mạnh (vd: HMAC-SHA-256) chỉ hợp lý khi chỉ cần so khớp PAN mà không cần khôi phục giá trị gốc."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Đây là masking để hiển thị; nếu hệ thống vẫn lưu PAN đầy đủ thì masking không đáp ứng 3.5.1. Đề bài cho thấy công ty đang lưu PAN.",
+      "whenToUse": "Truncation hợp lý khi doanh nghiệp không cần PAN đầy đủ và chỉ giữ 6 đầu/4 cuối, giảm phạm vi PCI."
+    }
+  },
+  "coreKnowledgeVi": [
+    "PCI-DSS 3.5.1: PAN phải unreadable khi lưu (hashing có khóa, truncation, tokenization, mã hóa mạnh).",
+    "PCI v4.0 3.5.1.2: mã hóa mức đĩa chỉ được chấp nhận cho media rời; cho DB cần lớp bổ sung.",
+    "Tink + Cloud KMS (envelope encryption) cho mã hóa field-level.",
+    "CMEK cho Cloud SQL dùng key Cloud KMS, có thể là HSM protection level."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Mã hóa đĩa (CMEK) vs mã hóa tầng ứng dụng",
+      "differenceVi": "CMEK bảo vệ khi lưu trên đĩa nhưng DB vẫn thấy plaintext; mã hóa ứng dụng giữ ciphertext ngay trong cột."
+    },
+    {
+      "services": "Masking vs Truncation vs Tokenization",
+      "differenceVi": "Masking chỉ ẩn khi hiển thị; truncation xoá vĩnh viễn chữ số; tokenization thay bằng token."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu PCI về PAN 'at rest' → tìm đáp án có nhiều lớp: mã hóa mạnh + quản lý khóa + IAM.",
+    "eliminationKeywords": [
+      "MD5 → yếu, loại",
+      "chỉ backup → loại",
+      "display masking → không bảo vệ dữ liệu lưu"
+    ],
+    "traps": [
+      "Nhầm masking với lưu trữ an toàn",
+      "Nghĩ mã hóa đĩa là đủ cho PCI v4.0"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Bảo vệ PAN trong Cloud SQL",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Ứng dụng thanh toán (SA)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Tink + Cloud KMS key",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "PAN ciphertext trong cột",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud SQL + CMEK HSM",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Bằng chứng cho QSA",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud SQL CMEK overview",
+      "url": "https://cloud.google.com/sql/docs/postgres/cmek"
+    },
+    {
+      "title": "Cloud KMS overview",
+      "url": "https://cloud.google.com/kms/docs/key-management-service"
+    },
+    {
+      "title": "PCI DSS compliance on Google Cloud",
+      "url": "https://cloud.google.com/security/compliance/pci-dss"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

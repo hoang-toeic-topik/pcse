@@ -1,0 +1,159 @@
+{
+  "id": "M09-Q43",
+  "subdomain": "4.2",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty vừa triển khai một revision Cloud Run mới. Chỉ vài phút sau, SCC Event Threat Detection tạo ra finding 'Malware: Cryptomining Bad Domain' — dịch vụ Cloud Run đang thực hiện các truy vấn DNS tới những domain pool đào tiền mã hoá đã biết. Đội bảo mật cần phản ứng. Finding này cho biết điều gì và các hành động ứng phó phù hợp là gì?",
+  "questionAnalysisVi": {
+    "problem": "Một revision Cloud Run mới phát sinh truy vấn DNS tới domain cryptomining; cần hiểu ý nghĩa finding và quy trình ứng phó sự cố đúng.",
+    "constraints": [
+      "Revision mới vừa triển khai (nghi ngờ image bị nhiễm)",
+      "Cần ngăn chặn ngay nhưng vẫn giữ bằng chứng để điều tra",
+      "Phải phòng ngừa tái diễn qua chuỗi cung ứng phần mềm"
+    ],
+    "testedKnowledge": "Ý nghĩa finding Event Threat Detection và quy trình incident response cho Cloud Run (contain → investigate → remediate → prevent)."
+  },
+  "keywords": [
+    {
+      "term": "Cryptomining Bad Domain",
+      "noteVi": "→ DNS khớp threat intelligence của Google, không phải lỗi cấu hình"
+    },
+    {
+      "term": "new Cloud Run revision",
+      "noteVi": "→ nghi ngờ image/CI-CD bị xâm phạm"
+    },
+    {
+      "term": "Within minutes",
+      "noteVi": "→ mã độc chạy ngay khi khởi động container"
+    },
+    {
+      "term": "appropriate response actions",
+      "noteVi": "→ cần đủ chuỗi ngăn chặn, điều tra, khắc phục, phòng ngừa"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Run hoàn toàn có thể truy vấn DNS và gọi ra Internet (egress mặc định được phép). Coi đây là false positive sẽ bỏ qua một máy đào coin đang chạy trong image vừa triển khai.",
+      "whenToUse": "Chỉ nghĩ tới false positive khi đã xác minh domain bị gắn nhầm (ví dụ domain dùng chung CDN) và có bằng chứng từ log rằng không có tiến trình lạ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: ETD so khớp truy vấn DNS với threat intelligence của Google nên finding cho thấy image nhiều khả năng chứa cryptominer. Quy trình đầy đủ: chuyển 0% traffic khỏi revision bị nhiễm (giữ revision làm bằng chứng), phân tích image trong môi trường cô lập, rà soát CI/CD và git, triển khai image sạch, rồi phòng ngừa bằng Binary Authorization và quét liên tục Artifact Registry.",
+      "whenToUse": "Phù hợp mọi tình huống ETD báo malware/cryptomining trên workload serverless: ngăn chặn nhanh nhưng không phá huỷ bằng chứng, sau đó xử lý tận gốc chuỗi cung ứng."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: truy vấn tới domain pool đào coin không bao giờ là hành vi bình thường của một ứng dụng gọi API. Dismiss finding là bỏ qua sự cố thật và vi phạm yêu cầu phải ứng phó.",
+      "whenToUse": "Chỉ mute finding khi workload được phép đào coin có chủ đích (ví dụ dự án nghiên cứu blockchain được phê duyệt) và đã ghi nhận ngoại lệ chính thức."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Run không cho max-instances = 0 để dừng dịch vụ, và chỉ 'chờ' mà không điều tra, không khắc phục là thiếu các bước bắt buộc. Cách đúng để ngăn chặn là traffic splitting về revision sạch.",
+      "whenToUse": "Tạm dừng hoàn toàn dịch vụ (xoá traffic, gỡ quyền invoker) có thể hợp lý khi không có revision sạch nào để chuyển traffic sang, nhưng vẫn phải kèm điều tra."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Event Threat Detection (SCC Premium/Enterprise) phát hiện mối đe doạ từ log, gồm truy vấn DNS tới domain/IP độc hại theo threat intelligence của Google.",
+    "Cloud Run cho phép egress ra Internet mặc định, nên mã độc trong image có thể liên lạc ra ngoài.",
+    "Ngăn chặn trên Cloud Run: dùng traffic splitting chuyển 0% traffic khỏi revision bị nhiễm, giữ lại revision/image làm bằng chứng.",
+    "Phòng ngừa: Binary Authorization chỉ cho phép image đã được attest, Artifact Analysis quét lỗ hổng, bảo vệ pipeline CI/CD."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Event Threat Detection vs Security Health Analytics",
+      "differenceVi": "ETD phát hiện HÀNH VI tấn công từ log (runtime); SHA phát hiện CẤU HÌNH sai."
+    },
+    {
+      "services": "Traffic splitting vs xoá service",
+      "differenceVi": "Traffic splitting ngăn chặn mà vẫn giữ bằng chứng; xoá service làm mất dữ liệu điều tra."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi đưa ra một finding cụ thể của SCC và hỏi 'nghĩa là gì + làm gì' — đáp án đúng thường là quy trình nhiều bước có ngăn chặn và điều tra.",
+    "eliminationKeywords": [
+      "false positive / dismiss → loại A, C",
+      "chỉ 'wait' không điều tra → loại D"
+    ],
+    "traps": [
+      "Tưởng serverless không thể bị nhiễm mã độc",
+      "Ngăn chặn bằng cách xoá tài nguyên làm mất bằng chứng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ứng phó cryptominer trên Cloud Run",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Revision Cloud Run mới",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "DNS tới pool đào coin",
+        "kind": "threat"
+      },
+      {
+        "id": "n3",
+        "label": "SCC Event Threat Detection",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Traffic 0% cho revision nhiễm",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Điều tra image & CI/CD",
+        "kind": "service"
+      },
+      {
+        "id": "n6",
+        "label": "Image sạch + Binary Authorization",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "egress"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "phát hiện"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "ngăn chặn"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "khắc phục"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Event Threat Detection overview",
+      "url": "https://cloud.google.com/security-command-center/docs/concepts-event-threat-detection-overview"
+    },
+    {
+      "title": "Binary Authorization overview",
+      "url": "https://cloud.google.com/binary-authorization/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

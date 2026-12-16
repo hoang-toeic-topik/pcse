@@ -1,0 +1,133 @@
+{
+  "id": "M08-Q46",
+  "subdomain": "4.2",
+  "topic": "Security Command Center & threat detection",
+  "difficulty": "hard",
+  "questionTranslationVi": "Chương trình bảo mật đám mây của một công ty dùng khung MITRE ATT&CK để ánh xạ các mối đe dọa phát hiện được với kỹ thuật của đối thủ. Môi trường GCP của họ tạo finding từ SCC Event Threat Detection. Nhóm bảo mật muốn biết: những finding ETD nào ánh xạ tới MITRE ATT&CK Technique T1078 (Valid Accounts) — khi đối thủ dùng thông tin đăng nhập hợp lệ để xác thực?",
+  "questionAnalysisVi": {
+    "problem": "Xác định các finding của Event Threat Detection thể hiện việc kẻ tấn công dùng credential hợp lệ (T1078).",
+    "constraints": [
+      "Dùng MITRE ATT&CK để phân loại",
+      "Nguồn finding là SCC Event Threat Detection",
+      "Tập trung T1078 Valid Accounts"
+    ],
+    "testedKnowledge": "Hiểu SCC ETD và việc finding có trường MITRE ATT&CK (tactic/technique)."
+  },
+  "keywords": [
+    {
+      "term": "MITRE ATT&CK",
+      "noteVi": "→ SCC finding có trường mitreAttack"
+    },
+    {
+      "term": "T1078 (Valid Accounts)",
+      "noteVi": "→ credential bị đánh cắp, SA bất thường"
+    },
+    {
+      "term": "Event Threat Detection",
+      "noteVi": "→ phân tích log để phát hiện bất thường danh tính"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "T1078 có sub-technique T1078.004 Cloud Accounts dành riêng cho môi trường đám mây, nên khẳng định chỉ áp dụng AD on-prem là sai.",
+      "whenToUse": "Không có tình huống thực tế nào phù hợp; ATT&CK có ma trận Cloud/IaaS riêng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Các phát hiện về SA dùng bất thường, credential bị lộ, tài khoản dormant đột nhiên hoạt động đều thể hiện việc dùng credential hợp lệ, khớp T1078. Tuy nhiên tên finding trong đáp án không trùng tuyệt đối với tên ETD hiện tại (ví dụ ETD có 'Dormant service account action', 'Account has leaked credentials').",
+      "whenToUse": "Phù hợp khi cần ánh xạ finding liên quan danh tính/credential sang T1078 để báo cáo theo ATT&CK."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Brute force là T1110, không phải T1078; T1078 nói về dùng credential hợp lệ đã có, không phải đoán mật khẩu.",
+      "whenToUse": "Brute force SSH sẽ là đáp án nếu câu hỏi hỏi về T1110 Brute Force."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "SCC finding có trường mitreAttack ghi primaryTactic/primaryTechniques, nên ETD có ánh xạ sẵn sang ATT&CK.",
+      "whenToUse": "Không có; đây là nhận định sai về tính năng SCC."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Finding SCC chứa trường **mitreAttack** (tactic, technique).",
+    "T1078.004 Cloud Accounts: dùng tài khoản đám mây hợp lệ bị đánh cắp.",
+    "ETD phát hiện SA key bị lộ, hành động của SA dormant, IAM anomalous grant.",
+    "Phản ứng: vô hiệu hóa SA/key, thu hồi token, điều tra audit log."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Event Threat Detection vs Security Health Analytics",
+      "differenceVi": "ETD phát hiện hành vi đe dọa từ log gần thời gian thực; SHA phát hiện cấu hình sai."
+    },
+    {
+      "services": "T1078 vs T1110",
+      "differenceVi": "T1078 dùng credential hợp lệ; T1110 đoán/brute force credential."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề hỏi ánh xạ ATT&CK → chọn đáp án liệt kê finding về credential/danh tính.",
+    "eliminationKeywords": [
+      "'cannot be mapped' → sai, SCC có mitreAttack",
+      "brute force → T1110"
+    ],
+    "traps": [
+      "Nhầm T1078 với brute force",
+      "Tin rằng ATT&CK không áp dụng cho cloud"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ánh xạ finding ETD sang T1078",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Kẻ tấn công có credential SA",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Audit Logs",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Event Threat Detection",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Finding: mitreAttack T1078",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Event Threat Detection overview",
+      "url": "https://cloud.google.com/security-command-center/docs/concepts-event-threat-detection-overview"
+    },
+    {
+      "title": "Security Command Center overview",
+      "url": "https://cloud.google.com/security-command-center/docs/security-command-center-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án B đúng về ý tưởng, nhưng một số tên finding ('Anomalous Service Account Usage', 'Unexpected Cloud Account Activity') không khớp chính xác danh mục ETD hiện tại; ETD có các finding như 'Dormant service account action', 'Account has leaked credentials', 'Anomalous IAM grant'."
+  }
+}

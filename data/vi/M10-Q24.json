@@ -1,0 +1,155 @@
+{
+  "id": "M10-Q24",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty triển khai các cụm GKE và muốn bật NetworkPolicy dựa trên FQDN (Fully Qualified Domain Name) — thay vì quy tắc đích theo IP, pod chỉ được kết nối tới 'api.trusted-partner.com' và không tới các IP bên ngoài tuỳ ý. NetworkPolicy chuẩn của Kubernetes chỉ hỗ trợ đích theo IP. Khả năng hoặc add-on nào của GKE cho phép chính sách egress dựa trên FQDN?",
+  "questionAnalysisVi": {
+    "problem": "Giới hạn egress của pod theo tên miền thay vì IP trên GKE.",
+    "constraints": [
+      "Chỉ cho phép tới api.trusted-partner.com",
+      "NetworkPolicy chuẩn chỉ hỗ trợ IP",
+      "Cần tính năng có sẵn trên GKE"
+    ],
+    "testedKnowledge": "GKE Dataplane V2 (eBPF/Cilium) và FQDN network policy."
+  },
+  "keywords": [
+    {
+      "term": "FQDN",
+      "noteVi": "→ cần Dataplane V2"
+    },
+    {
+      "term": "api.trusted-partner.com",
+      "noteVi": "→ đích theo tên miền"
+    },
+    {
+      "term": "only support IP-based destinations",
+      "noteVi": "→ loại các đáp án dùng NetworkPolicy chuẩn"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: spec NetworkPolicy chuẩn không có trường hostname; chỉ có ipBlock, podSelector, namespaceSelector.",
+      "whenToUse": "Không có trường hợp đúng; NetworkPolicy chuẩn chỉ phù hợp khi đích có dải IP cố định."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng (theo đáp án): Dataplane V2 dựa trên Cilium/eBPF theo dõi phản hồi DNS của pod, ánh xạ IP với FQDN được phép và chỉ cho kết nối tới các IP đó. Trên GKE, tính năng chính thức được cung cấp qua CRD `FQDNNetworkPolicy` thay vì CiliumNetworkPolicy trực tiếp.",
+      "whenToUse": "Dùng khi đối tác/API SaaS có IP thay đổi theo thời gian, cần allow-list theo domain cho egress của pod."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor chỉ lọc lưu lượng inbound tới load balancer, không kiểm soát egress của pod.",
+      "whenToUse": "Phù hợp để bảo vệ ứng dụng public khỏi tấn công L7 và DDoS."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: ExternalName Service chỉ tạo bản ghi CNAME, không thực thi kiểm soát truy cập; NetworkPolicy không thể nhắm tới ExternalName.",
+      "whenToUse": "Hữu ích để đặt alias DNS trong cluster cho dịch vụ bên ngoài, không dùng cho bảo mật."
+    }
+  },
+  "coreKnowledgeVi": [
+    "NetworkPolicy chuẩn không hỗ trợ FQDN.",
+    "**GKE Dataplane V2** (eBPF, Cilium) hỗ trợ FQDN network policy qua CRD `FQDNNetworkPolicy`.",
+    "Cơ chế: theo dõi phản hồi DNS, ánh xạ IP ↔ domain, chỉ cho phép IP đã phân giải từ domain hợp lệ.",
+    "Có thể kết hợp Secure Web Proxy hoặc Cloud NGFW FQDN objects cho egress ở mức VPC."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "FQDN network policy vs Cloud NGFW FQDN rules",
+      "differenceVi": "FQDN network policy áp dụng ở mức pod; Cloud NGFW FQDN áp dụng ở mức VM/node trong VPC."
+    },
+    {
+      "services": "Secure Web Proxy vs FQDN policy",
+      "differenceVi": "Secure Web Proxy lọc HTTP(S) egress theo URL/host qua proxy; FQDN policy lọc ở tầng mạng không cần proxy."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Egress theo domain cho pod GKE → Dataplane V2 FQDN policy.",
+    "eliminationKeywords": [
+      "hostname field → loại A",
+      "Cloud Armor egress → loại C",
+      "ExternalName → loại D"
+    ],
+    "traps": [
+      "Nghĩ Cloud Armor kiểm soát egress",
+      "Nhầm ExternalName là cơ chế bảo mật"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Egress FQDN trên Dataplane V2",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod ứng dụng",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "DNS proxy Dataplane V2",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "FQDN policy allow-list",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "IP thuộc domain hợp lệ?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Tới api.trusted-partner.com",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Chặn kết nối",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "DNS"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "GKE Dataplane V2",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/concepts/dataplane-v2"
+    },
+    {
+      "title": "Control Pod egress traffic using FQDN network policies",
+      "url": "https://cloud.google.com/kubernetes-engine/docs/how-to/fqdn-network-policies"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Hướng của B đúng (Dataplane V2), nhưng GKE không hỗ trợ dùng trực tiếp CiliumNetworkPolicy; tính năng chính thức là FQDNNetworkPolicy (yêu cầu GKE Enterprise/Dataplane V2). Vẫn chọn B là đáp án tốt nhất."
+  }
+}

@@ -1,0 +1,143 @@
+{
+  "id": "M09-Q33",
+  "subdomain": "3.2",
+  "topic": "Key rotation, destruction & lifecycle",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dự định xoá một project GCP chứa Cloud KMS key ring được dùng cho CMEK trên nhiều dịch vụ (BigQuery, Cloud SQL, Cloud Storage). Trước khi xoá project, công ty phải làm gì để tránh mất dữ liệu vĩnh viễn, và thời gian chờ tối thiểu trước khi key material bị huỷ hoàn toàn là bao lâu?",
+  "questionAnalysisVi": {
+    "problem": "Quy trình an toàn trước khi xoá project chứa key CMEK, và thời gian scheduled destruction tối thiểu.",
+    "constraints": [
+      "Key ring dùng cho CMEK ở nhiều dịch vụ",
+      "Sắp xoá project",
+      "Không được mất dữ liệu"
+    ],
+    "testedKnowledge": "Vòng đời key Cloud KMS, scheduled destruction, re-encrypt/rotate CMEK."
+  },
+  "keywords": [
+    {
+      "term": "delete a GCP project",
+      "noteVi": "→ key trong project cũng bị huỷ"
+    },
+    {
+      "term": "permanent data loss",
+      "noteVi": "→ phải chuyển dữ liệu sang key mới trước"
+    },
+    {
+      "term": "minimum required waiting period",
+      "noteVi": "→ scheduled destruction tối thiểu 24 giờ"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud KMS không tự chuyển key ring sang project khác; key ring không thể di chuyển.",
+      "whenToUse": "Không có tình huống hợp lý."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: mã hoá lại dữ liệu bằng key ở project khác, cập nhật cấu hình CMEK của từng dịch vụ, xác minh không còn dữ liệu phụ thuộc key cũ, rồi mới huỷ key (scheduled destruction tối thiểu 24 giờ, mặc định 30 ngày) và xoá project.",
+      "whenToUse": "Áp dụng mỗi khi ngừng sử dụng project/key CMEK; tốt nhất là đặt key trong project KMS tập trung riêng ngay từ đầu."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: khi project bị xoá, key bị huỷ cùng project; disable không giữ được key sau khi project bị xoá vĩnh viễn.",
+      "whenToUse": "Disable key hữu ích để thử nghiệm tác động trước khi huỷ, hoặc chặn truy cập tạm thời khi có sự cố."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud KMS không cho export key material (kể cả software key) — không có 'CryptoKeyVersion export API'.",
+      "whenToUse": "Nếu cần sở hữu bản sao key, phải tạo key bên ngoài rồi import vào Cloud KMS ngay từ đầu."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Key ring và key không thể xoá hay di chuyển; chỉ key version mới bị huỷ.",
+    "Scheduled destruction mặc định 30 ngày, có thể cấu hình tối thiểu 24 giờ.",
+    "Dữ liệu CMEK không thể giải mã khi key version đã bị huỷ.",
+    "Best practice: đặt key ở project KMS riêng, tách khỏi project workload."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Disable vs Destroy",
+      "differenceVi": "Disable có thể bật lại; Destroy là vĩnh viễn sau scheduled period."
+    },
+    {
+      "services": "Key ring vs key version",
+      "differenceVi": "Key ring là container không xoá được; key version mang key material và có thể bị huỷ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Xoá project chứa KMS key → phải re-encrypt trước; nhớ con số 24 giờ/30 ngày.",
+    "eliminationKeywords": [
+      "automatically migrates → loại A",
+      "export key material → loại D"
+    ],
+    "traps": [
+      "Tưởng Cloud KMS cho export key",
+      "Nghĩ disable bảo toàn được key"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Ngừng dùng project KMS an toàn",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Security admin",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Re-encrypt sang key mới",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Xác minh không dùng key cũ",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Scheduled destruction ≥24h",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Xoá project an toàn",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "OK"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Destroy and restore key versions",
+      "url": "https://cloud.google.com/kms/docs/destroy-restore"
+    },
+    {
+      "title": "Key states",
+      "url": "https://cloud.google.com/kms/docs/key-states"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

@@ -1,0 +1,458 @@
+[
+ {
+  "id": "S1-010",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A financial services company has 500 partner organizations, each with their own Azure AD. Partners need temporary access to specific Google Cloud Storage buckets. What is the recommended approach?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Workforce Identity Federation is designed for exactly this scenario: external human users with their own IdP who need access to GCP without creating Google accounts. Each partner's Azure AD is added as a provider in the Workforce Identity Pool. Partners authenticate via their own Azure AD and receive short-lived GCP tokens. This avoids creating 500+ Google accounts, managing GCDS sync, and the risk of shared service account keys.\n\nElimination: A: Operational burden and licensing cost for thousands of accounts. B: Would require GCDS installed and configured for 500 separate AD instances — not practical. D: Service account keys are long-lived, hard to rotate, and sharing them with external partners creates significant security risk.",
+  "options": {
+   "A": "Create individual Google accounts for all partner users",
+   "B": "Configure GCDS to sync all partner AD users",
+   "C": "Use Workforce Identity Federation with each partner's Azure AD as an OIDC/SAML provider in a Workforce Identity Pool",
+   "D": "Share service account keys with partner organizations"
+  }
+ },
+ {
+  "id": "S1-012",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "What happens to the Google Cloud access of an SSO user when their account is disabled in the external IdP (e.g., Okta)?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When a user is disabled in the IdP, they can no longer authenticate via SSO — the IdP will not issue new SAML assertions. However, any existing browser sessions in the Google Cloud Console that were established before the IdP account was disabled may remain active until the session expires (based on Google's session timeout settings). To ensure immediate access termination, you should ALSO suspend the user in Cloud Identity AND revoke active OAuth tokens.\n\nElimination: A is wrong — if SSO is enforced, there is no Google password fallback. C is partially wrong — sessions don't automatically terminate upon IdP account disablement without explicit action. D is wrong — GCDS syncing the suspension would require GCDS to run.",
+  "options": {
+   "A": "Nothing — the user can still log in using their Google password",
+   "B": "The user cannot obtain new SAML tokens but existing sessions may remain active until they expire",
+   "C": "All active Google sessions are immediately terminated",
+   "D": "The user is automatically suspended in Cloud Identity"
+  }
+ },
+ {
+  "id": "S1-020",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A company uses Workforce Identity Federation. A data scientist from a partner organization (with their own Okta) needs access to a BigQuery dataset. After the configuration is complete, the data scientist authenticates via Okta and accesses BigQuery. What IAM principal type represents this user in GCP audit logs?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Workforce Identity Federation users are represented as federated principals in IAM and audit logs with the format: principal://iam.googleapis.com/locations/global/workforcePools/[POOL_ID]/subject/[SUBJECT_ID]. They are NOT Google accounts (user:) and are NOT service accounts (serviceAccount:). This unique principal format allows you to audit exactly which external user performed which action.\n\nElimination: A: Service accounts are for machines. B: Google accounts have @google.com format. D: Groups could include federated principals but the individual user is represented as shown in C.",
+  "options": {
+   "A": "serviceAccount:...",
+   "B": "user:dataScientist@google.com",
+   "C": "principal://iam.googleapis.com/locations/global/workforcePools/[POOL]/subject/[USER_ID]",
+   "D": "group:partners@company.com"
+  }
+ },
+ {
+  "id": "S1-021",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "You need to revoke a user's access to all Google Cloud resources immediately upon termination. The user authenticates via ADFS SSO. What is the FASTEST and MOST COMPLETE approach?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Complete and immediate revocation requires multiple steps: (1) Disable AD account → prevents new SSO logins. (2) Disable Cloud Identity account → prevents any Google-native logins. (3) Revoke OAuth tokens via Google Admin Console → terminates active sessions that were established before steps 1-2. Removing from IAM policies (A) alone leaves active sessions intact. Disabling AD (B) alone leaves existing Google sessions active. Deleting from Cloud Identity (D) is too drastic and may lose data.\n\nElimination: A alone: Active sessions remain. B alone: New SAML tokens blocked but existing Google sessions continue. D: Permanent and risks data loss — suspension is preferred.",
+  "options": {
+   "A": "Remove the user from all IAM policies",
+   "B": "Disable the user's AD account",
+   "C": "Disable the user in Cloud Identity AND revoke their OAuth tokens AND disable their AD account",
+   "D": "Delete the user from Cloud Identity"
+  }
+ },
+ {
+  "id": "S1-024",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A company's GCDS configuration accidentally deleted 200 user accounts from Cloud Identity. How can you recover the user data?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When users are deleted (not suspended) from Cloud Identity, there is a grace period (typically 20 days) during which the account and its data can be restored from the Google Admin Console. This is why the default GCDS behavior is to SUSPEND rather than DELETE — to give admins time to catch and correct such errors. After 20 days, deletion may become permanent.\n\nElimination: B: Google does provide a recovery window. C: Restoring AD and running GCDS would recreate accounts but NOT restore existing data (Drive files, emails). D: Cloud Storage Archive is for GCS data, not Cloud Identity user data.",
+  "options": {
+   "A": "Restore from the Google Admin Console Recycle Bin (users suspended for up to 20 days can be restored)",
+   "B": "Contact Google Support — all user data is immediately and permanently deleted",
+   "C": "Restore the AD backup and rerun GCDS",
+   "D": "Use Cloud Storage Archive to restore the user data"
+  }
+ },
+ {
+  "id": "S1-033",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "What configuration change prevents GCDS from creating the default Editor role binding for newly synced user accounts?",
+  "correctAnswers": [
+   "D"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "GCDS NEVER creates IAM role bindings. GCDS only manages user accounts and group memberships in Cloud Identity. The Organization Policy constraints/iam.automaticIamGrantsForDefaultServiceAccounts prevents the Compute Engine DEFAULT SERVICE ACCOUNT from being automatically granted the Editor role — this is about service accounts, not GCDS user sync.\n\nElimination: A, B: There is no 'role assignment' in GCDS — it's purely for user/group management. C: That Org Policy is for SERVICE ACCOUNT defaults, not for user accounts synced via GCDS.",
+  "options": {
+   "A": "This is not controlled by GCDS — it's controlled by an Organization Policy",
+   "B": "Disable the 'Automatic role assignment' setting in GCDS",
+   "C": "Enable the constraints/iam.automaticIamGrantsForDefaultServiceAccounts Org Policy",
+   "D": "GCDS never creates IAM role bindings — only Cloud IAM policies do"
+  }
+ },
+ {
+  "id": "S1-039",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "Which of the following best describes 'Attribute Mapping' in the context of Workforce Identity Federation?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Attribute mapping in Workforce Identity Federation defines how claims in the external identity token (e.g., an Azure AD JWT or SAML assertion) are translated into Google attributes. Example: The 'email' claim in an Azure AD token maps to 'google.email'. The 'groups' claim maps to 'google.groups'. These mapped attributes can then be used in IAM conditions or to identify which users get which Google IAM roles.\n\nElimination: A: IAM roles are granted based on mapped attributes, but attribute mapping translates token claims, not roles. C: That's organizational structure — not attribute mapping. D: That's GCDS functionality, not Workforce Identity Federation.",
+  "options": {
+   "A": "Translating IAM roles from external IdP format to Google Cloud roles",
+   "B": "Mapping claims in external IdP tokens (e.g., Azure AD JWT) to Google IAM attributes for use in policies",
+   "C": "Converting Active Directory OUs to Google Cloud Folders",
+   "D": "Synchronizing user attributes from LDAP to Cloud Identity"
+  }
+ },
+ {
+  "id": "S1-044",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A multinational company has users in the US, EU, and APAC regions, all in the same Cloud Identity organization. They want MFA enforced for EU users only. How is this configured?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "In Google Admin Console, 2SV settings can be configured at the Organizational Unit (OU) level. Cloud Identity OUs correspond to Active Directory OUs (synced via GCDS). You can configure 2SV enforcement (including hardware key requirement) at a specific OU level, which allows different policies for different organizational units (e.g., EU employees vs. US employees).\n\nElimination: A: Org Policies do not have a built-in 2SV enforcement constraint. C: Access Context Manager would enforce access level requirements but the 2SV enrollment and enforcement is still in Admin Console. D: Incorrect — OU-level granularity is supported.",
+  "options": {
+   "A": "Create an Org Policy that applies 2SV only to users in the EU Folder",
+   "B": "Configure 2SV enforcement in Google Admin Console for the EU Organizational Unit only",
+   "C": "Use Access Context Manager to require MFA for EU-region IP addresses",
+   "D": "This is not possible — 2SV enforcement applies to all users in an organization"
+  }
+ },
+ {
+  "id": "S1-047",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A Cloud Identity organization has 3 users: alice@company.com (Super Admin), bob@company.com (regular user), carol@company.com (Organization Admin). The Super Admin's account is compromised. Which account should be used for emergency response?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Both paths are valid for emergency Super Admin recovery. Path 1: If another admin (Organization Admin) exists, they can potentially promote another user to Super Admin. Path 2: Google has an account recovery process for verified domain owners. In practice, the fastest path is to have a SECOND dedicated Super Admin break-glass account (best practice), but failing that, both options in A and B are valid emergency recovery mechanisms.\n\nElimination: A alone: Valid but limited if carol doesn't have sufficient permissions. B alone: Valid but slower due to Google Support verification process. D: The standard account recovery form may not work for organizational accounts.",
+  "options": {
+   "A": "Use carol@company.com (Organization Admin) to create a new Super Admin",
+   "B": "Contact Google Support with proof of ownership to regain Super Admin access",
+   "C": "Both A and B are correct paths — use whichever is faster",
+   "D": "Use the account recovery form on accounts.google.com"
+  }
+ },
+ {
+  "id": "S1-049",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "What is the SCIM protocol and when would you use it with Cloud Identity?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "SCIM (System for Cross-domain Identity Management) is an open standard (RFC 7642/7643/7644) for user provisioning and deprovisioning between identity systems. Cloud Identity supports SCIM provisioning from identity providers like Okta, Azure AD, and others. When an IdP supports SCIM, it can automatically push user create/update/delete events to Cloud Identity without needing GCDS or custom Admin SDK scripts.\n\nElimination: A: SCIM has nothing to do with security content management. C: GCDS and SCIM are different approaches — GCDS is a Google-specific tool; SCIM is an open standard. D: SCIM is for provisioning, not authentication.",
+  "options": {
+   "A": "SCIM (Security Content Information Management) is used for threat intelligence sharing",
+   "B": "SCIM (System for Cross-domain Identity Management) is an open standard for automating user provisioning between identity providers and cloud services",
+   "C": "SCIM is Google's proprietary sync protocol, similar to GCDS",
+   "D": "SCIM is a replacement for SAML in modern SSO configurations"
+  }
+ },
+ {
+  "id": "S1-050",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A developer added allUsers to a Cloud Storage bucket's IAM policy, making it publicly accessible. The Organization Admin wants to prevent this from EVER happening again. What is the MOST EFFECTIVE control?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The constraints/storage.publicAccessPrevention Org Policy constraint prevents Cloud Storage buckets from being made public — meaning allUsers and allAuthenticatedUsers cannot be added to bucket IAM policies. This works even if someone has storage.buckets.setIamPolicy permission (A). An IAM Deny Policy (B) can be bypassed by Project Owners. VPC-SC (D) is for API-level perimeter control, not specifically public access.\n\nElimination: A: Reducing permissions reduces risk but a developer with Storage Admin could still make buckets public. B: Deny Policies can have exemptions and don't prevent admins from bypassing. C: Org Policy sits ABOVE IAM — even Project Owners cannot create public buckets when this constraint is enforced. D: VPC-SC is primarily for preventing data exfiltration across service perimeters, not for preventing public access.",
+  "options": {
+   "A": "Grant developers the Storage Object Viewer role instead of Storage Admin",
+   "B": "Apply an IAM Deny Policy preventing storage.buckets.setIamPolicy for all developers",
+   "C": "Enable the Org Policy constraint: constraints/storage.publicAccessPrevention at the Organization level",
+   "D": "Use VPC Service Controls to protect the Cloud Storage API"
+  }
+ },
+ {
+  "id": "S1-052",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "A company wants to federate their Azure AD users so they can access the GCP Console. They do NOT want to create Cloud Identity accounts. What is needed in the GCP configuration?",
+  "correctAnswers": [
+   "A"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "The correct Workforce Identity Federation setup: (1) Create a Workforce Identity Pool (container for external IdPs). (2) Add Azure AD as a Provider — Azure AD supports OIDC, so use OIDC provider type with Azure AD's OIDC discovery URL. (3) Configure attribute mapping (e.g., azure.email → google.email, azure.groups → google.groups). (4) Grant IAM roles using the federated principal format. Users can then log in via a special URL.\n\nElimination: B: GCDS creates accounts — this would create Cloud Identity accounts, which the company doesn't want. C: Workload Identity Federation is for MACHINES, not human console access. D: The company explicitly doesn't want Cloud Identity accounts.",
+  "options": {
+   "A": "1. Create a Workforce Identity Pool, 2. Add Azure AD as an OIDC Provider, 3. Configure attribute mapping, 4. Grant IAM roles to the federated principal identities",
+   "B": "1. Configure GCDS with Azure AD source, 2. Sync accounts, 3. Configure SSO",
+   "C": "1. Create Workload Identity Pool, 2. Configure Azure as provider, 3. Bind to a Service Account",
+   "D": "1. Purchase Cloud Identity Premium licenses, 2. Configure SCIM from Azure AD"
+  }
+ },
+ {
+  "id": "S1-054",
+  "domain": "1",
+  "subdomain": "1.1",
+  "sourceTopic": "Cloud Identity",
+  "difficulty": "hard",
+  "question": "In the context of Workforce Identity Federation attribute conditions, what is their purpose?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Attribute conditions are CEL expressions that act as a filter on incoming tokens. Only tokens where the condition evaluates to TRUE are accepted. Example: assertion.account == '123456789' ensures only tokens from AWS account ID 123456789 are accepted (even if other accounts in the same pool provider attempt to authenticate). This prevents unauthorized federation by being more restrictive than just configuring the trust.\n\nElimination: A: Attribute mapping determines which claims become Google attributes. B is correct — conditions filter which identities can authenticate. C: Session duration is set separately. D: IAM roles are granted separately in IAM policies.",
+  "options": {
+   "A": "To filter which token claims are mapped to Google attributes",
+   "B": "To restrict which external identities can authenticate — only tokens satisfying the condition are accepted",
+   "C": "To define the session duration for federated users",
+   "D": "To specify which IAM roles are granted to federated users"
+  }
+ },
+ {
+  "id": "S1-202",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "What is the OAuth 2.0 Client Credentials grant type used for in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Client Credentials grant type is for M2M authentication with no user involved. A Service Account authenticates directly to get an access token using its own credentials (JWT assertion with its private key). This is how SAs authenticate to Google APIs — not on behalf of any user.\n\nElimination: A: That is the Authorization Code flow with user consent. C: That is the SAML Bearer Assertion flow. D: That is the Refresh Token grant.",
+  "options": {
+   "A": "Allowing users to grant apps access to their Google account",
+   "B": "Machine-to-machine authentication where a service authenticates using its own credentials, not on behalf of a user",
+   "C": "Exchanging SAML assertions for OAuth tokens",
+   "D": "Refreshing expired access tokens"
+  }
+ },
+ {
+  "id": "S1-205",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "When must a user re-authenticate even if their session hasn't expired?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google supports a 'reauthentication required' signal. If an Access Context Manager policy or IAM Condition requires recent authentication (e.g., 'authenticate within the last 4 hours'), Google may prompt for reauthentication even if the session is technically still valid. Used for high-sensitivity resources.\n\nElimination: A: Region changes don't require reauthentication. C: Project switching doesn't require reauthentication. D: No default 5-minute idle reauthentication.",
+  "options": {
+   "A": "When accessing a resource in a different GCP region",
+   "B": "When an IAM Condition or Access Context Manager policy requires reauthentication for high-sensitivity resources",
+   "C": "Whenever they switch between projects in the Console",
+   "D": "When the session idle time exceeds 5 minutes"
+  }
+ },
+ {
+  "id": "S1-207",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "Which control prevents users from creating OAuth tokens with overly broad scopes?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Google Admin Console's App Access Control allows: blocking specific OAuth scopes org-wide, trusting only specific OAuth client IDs, restricting apps to approved scopes, preventing users from consenting to apps requesting sensitive scopes.\n\nElimination: A: IAM Conditions work with access levels, not OAuth scope restrictions. C: VPC-SC controls API perimeter access. D: Audit logs observe but don't prevent.",
+  "options": {
+   "A": "IAM Conditions restricting OAuth scope",
+   "B": "App Access Control in Google Admin Console — restrict which OAuth apps are trusted and what scopes they can request",
+   "C": "VPC Service Controls to limit API calls",
+   "D": "Cloud Audit Logs to monitor scope usage"
+  }
+ },
+ {
+  "id": "S1-210",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "What is the maximum number of hours an OAuth access token can be valid for a user?",
+  "correctAnswers": [
+   "C"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For user-delegated access tokens, the maximum token lifetime can be extended up to 12 hours for specific applications with admin approval in Google Admin Console. Standard access tokens last 1 hour by default and can be extended with the offline_access scope. SA access tokens are limited to 1 hour regardless.\n\nElimination: A: 1 hour is the default but not the maximum. B: Not the maximum. D: 24 hours exceeds the platform limit.",
+  "options": {
+   "A": "1 hour (3600 seconds)",
+   "B": "8 hours",
+   "C": "12 hours",
+   "D": "24 hours"
+  }
+ },
+ {
+  "id": "S1-211",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "An on-premises application needs to access a GCP API. It cannot use Workload Identity Federation. What is recommended?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "For on-premises applications: WIF is the recommended approach — exchange existing on-prem OIDC identity for short-lived GCP SA token. If on-prem environment doesn't have an OIDC-capable IdP, SA keys with proper controls are the fallback: store in Secret Manager, set expiry, rotate regularly, grant minimal permissions, monitor usage.\n\nElimination: A: SA keys work but not recommended when federation is possible. C: User accounts are for humans. D: SAML is for human SSO.",
+  "options": {
+   "A": "Create a Service Account key, store in application directory",
+   "B": "If possible, use Workload Identity Federation to exchange on-prem workload identity for GCP SA token — if truly not possible, use a key with compensating controls",
+   "C": "Create a Cloud Identity user account for the application",
+   "D": "Use SAML federation for application authentication"
+  }
+ },
+ {
+  "id": "S1-212",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "What happens when a user's Google session control policy requires re-authentication and the IdP is down?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "If SSO is enforced and the IdP is unavailable, users who need to re-authenticate cannot do so — they are effectively locked out. This is why Super Admin accounts MUST NOT use SSO. For regular users, this is an acceptable availability trade-off. Organizations should have IdP high availability as a separate concern.\n\nElimination: A: If SSO is enforced, no Google password fallback for SSO users. C: Google does not cache credentials for bypass. D: No standard bypass code mechanism for session expiry in SSO-enforced environments.",
+  "options": {
+   "A": "Google falls back to a Google password login",
+   "B": "The user is locked out until the IdP recovers",
+   "C": "Google uses cached credentials for up to 24 hours",
+   "D": "An admin can generate a bypass code"
+  }
+ },
+ {
+  "id": "S1-214",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "An application uses SA impersonation. The impersonated SA has a specific IAM role. The user doing the impersonation has only roles/iam.serviceAccountTokenCreator. What can the application do?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "When impersonating a SA, the generated token is for the SA. API calls made with this token are subject to the SA's IAM roles, not the original user's roles. The user only needs serviceAccountTokenCreator to generate the token. The generated token's API permissions are determined entirely by the SA's roles.\n\nElimination: A: User's permissions don't combine with the SA's. C: Not a union — only SA permissions apply. D: The user doesn't need matching permissions — they need serviceAccountTokenCreator.",
+  "options": {
+   "A": "Anything the user can do",
+   "B": "Only what the impersonated SA's IAM roles permit — the app acts as the SA",
+   "C": "Everything both user and SA can do (union)",
+   "D": "Nothing — impersonation requires matching permissions"
+  }
+ },
+ {
+  "id": "S1-220",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "When is Authorization Code with PKCE vs Client Credentials flow appropriate in GCP?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Key distinction is human vs. machine: Authorization Code + PKCE involves a USER who must consent and authenticate — app acts ON BEHALF OF the user (web apps, mobile apps accessing user data). Client Credentials has no user involvement — the application authenticates directly with its own credentials (server-to-server, SA-style calls).\n\nElimination: A: Client Credentials is related to SA auth patterns but GCP SAs use JWT Assertion flow specifically. C/D: Not the distinguishing factor.",
+  "options": {
+   "A": "Both are used for Service Account authentication",
+   "B": "Auth Code + PKCE: human user authenticating an app to act on their behalf. Client Credentials: service/machine authenticating itself without user involvement",
+   "C": "Auth Code: for internal services; Client Credentials: for external services",
+   "D": "Auth Code: for reading; Client Credentials: for writing"
+  }
+ },
+ {
+  "id": "S1-223",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "If SSO is enforced and the external IdP goes down, what happens to users needing re-authentication?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "If SSO is enforced, users cannot re-authenticate without the IdP. This is why Super Admin accounts MUST NOT use SSO — they need direct Google authentication as a break-glass path.\n\nElimination: A: If SSO is enforced, no Google password fallback for those users. C: No credential caching for bypass. D: No standard bypass code mechanism for session expiry.",
+  "options": {
+   "A": "Google falls back to Google password login",
+   "B": "Users are locked out — they cannot re-authenticate until the IdP recovers",
+   "C": "Google caches credentials for up to 24 hours",
+   "D": "Admins can generate bypass codes"
+  }
+ },
+ {
+  "id": "S1-225",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "Application uses SA impersonation. The impersonated SA has roles/bigquery.dataViewer. What can the application do?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Impersonation → the generated token is for the SA. API calls are governed by the SA's IAM roles, not the original user's roles.\n\nElimination: A: User permissions don't combine with SA's. C: Not a union — only SA permissions apply. D: Impersonating user only needs serviceAccountTokenCreator, not matching permissions.",
+  "options": {
+   "A": "Everything the impersonating user can do",
+   "B": "Only what the impersonated SA's IAM roles permit — the application acts as the SA, not as the user",
+   "C": "Union of both user's and SA's permissions",
+   "D": "Nothing — impersonation requires matching permissions"
+  }
+ },
+ {
+  "id": "S1-231",
+  "domain": "1",
+  "subdomain": "1.3",
+  "sourceTopic": "Authentication",
+  "difficulty": "hard",
+  "question": "When is Auth Code + PKCE appropriate vs Client Credentials?",
+  "correctAnswers": [
+   "B"
+  ],
+  "selectionCount": 1,
+  "sourceExplanation": "Human vs machine: Auth Code + PKCE → user must be present to consent. Client Credentials → no user, service authenticates with its own credentials.\n\nElimination: A: GCP SAs use JWT Assertion flow specifically, not standard Client Credentials. C/D: Not the distinguishing factor.",
+  "options": {
+   "A": "Both are used for SA authentication",
+   "B": "Auth Code + PKCE: human user authenticating an app to act on their behalf. Client Credentials: machine authenticating itself without any user involvement",
+   "C": "Auth Code for internal; Client Credentials for external",
+   "D": "Auth Code for reading; Client Credentials for writing"
+  }
+ }
+]

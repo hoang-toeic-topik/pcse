@@ -1,0 +1,146 @@
+{
+  "id": "M08-Q43",
+  "subdomain": "4.2",
+  "topic": "Log routing, sinks & log storage",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud Logging cho toàn bộ log GCP. Theo thời gian, chi phí Cloud Logging tăng đáng kể. Nhóm bảo mật xác định rằng log ứng dụng mức DEBUG rất chi tiết từ một dịch vụ Cloud Run lưu lượng cao chiếm 60% chi phí ingestion log, nhưng các log này không có giá trị bảo mật. Nhóm muốn giảm chi phí trong khi VẪN GIỮ toàn bộ log liên quan đến bảo mật (audit log, error log, security finding). Cách tiếp cận nào giảm chi phí log mà không làm giảm khả năng quan sát bảo mật?",
+  "questionAnalysisVi": {
+    "problem": "Cần cắt chi phí do log DEBUG của một dịch vụ Cloud Run gây ra mà không làm mất audit log, error log và finding bảo mật.",
+    "constraints": [
+      "Chỉ loại bỏ log DEBUG không có giá trị bảo mật",
+      "PHẢI giữ audit log, error log, security finding",
+      "Mục tiêu là giảm chi phí ingestion"
+    ],
+    "testedKnowledge": "Exclusion filter trên sink _Default của Cloud Logging, và việc bucket _Required không bị ảnh hưởng bởi exclusion."
+  },
+  "keywords": [
+    {
+      "term": "DEBUG-level application logs",
+      "noteVi": "→ nhắm chính xác severity=DEBUG, không phải toàn bộ log"
+    },
+    {
+      "term": "RETAINING all security-relevant logs",
+      "noteVi": "→ loại đáp án tắt log hoặc sampling toàn bộ"
+    },
+    {
+      "term": "ingestion costs",
+      "noteVi": "→ cần chặn TRƯỚC khi ingest: exclusion filter"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Tắt hoàn toàn log của dịch vụ Cloud Run sẽ làm mất cả error log và log ứng dụng có thể chứa dấu hiệu tấn công, vi phạm ràng buộc giữ log liên quan bảo mật.",
+      "whenToUse": "Chỉ hợp lý khi dịch vụ đã ngừng dùng hoặc là môi trường thử nghiệm tạm thời mà tổ chức chấp nhận không có log nào."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Exclusion filter với điều kiện resource.type, service_name và severity=DEBUG chỉ loại bỏ đúng nhóm log tốn kém và vô ích; log bị loại không tính phí ingestion. Admin Activity audit log nằm trong bucket _Required, không thể bị loại; error log (severity>=ERROR) vẫn được giữ vì không khớp filter.",
+      "whenToUse": "Phù hợp nhất khi cần giảm chi phí log có chọn lọc theo nguồn/severity mà vẫn bảo toàn các log có giá trị điều tra và tuân thủ."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sampling 10% áp dụng cho mọi log, bao gồm cả error log và log bảo mật, nên mất 90% bằng chứng, trái với yêu cầu giữ toàn bộ log liên quan bảo mật.",
+      "whenToUse": "Sampling hợp lý cho log lưu lượng rất cao chỉ dùng để thống kê/xu hướng (vd: request log thành công) khi không cần từng bản ghi."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Log vẫn bị tính phí ingestion khi đi vào Cloud Logging trước khi export, nên export sang BigQuery không giải quyết chi phí ingestion; xoá log ngay lập tức còn làm mất khả năng truy vấn nhanh.",
+      "whenToUse": "Export sang BigQuery phù hợp khi cần phân tích SQL dài hạn hoặc lưu trữ lâu với chi phí kiểm soát, không phải để giảm chi phí ingestion."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Exclusion filter áp dụng trên sink (thường là _Default); log bị loại không bị tính phí ingestion/lưu trữ.",
+    "Bucket **_Required** chứa Admin Activity, System Event, Access Transparency log: miễn phí, giữ 400 ngày, không thể loại trừ.",
+    "Data Access audit log đi qua sink _Default nên thực tế CÓ THỂ bị loại nếu filter khớp; vì vậy filter phải viết hẹp.",
+    "Filter nên kết hợp resource.type, service_name và severity để không loại nhầm error log."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Exclusion filter vs Log sampling",
+      "differenceVi": "Exclusion loại có chọn lọc theo điều kiện; sampling giảm ngẫu nhiên mọi log, kể cả log quan trọng."
+    },
+    {
+      "services": "_Required vs _Default bucket",
+      "differenceVi": "_Required: audit log bắt buộc, không thể chỉnh; _Default: phần còn lại, chịu ảnh hưởng của exclusion và retention tùy chỉnh."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về giảm chi phí log mà vẫn giữ log bảo mật → nghĩ ngay tới exclusion filter hẹp.",
+    "eliminationKeywords": [
+      "disable logging → loại A",
+      "sampling toàn bộ → loại C",
+      "export rồi xoá → vẫn tốn ingestion, loại D"
+    ],
+    "traps": [
+      "Tưởng export sang BigQuery tránh được phí ingestion",
+      "Viết exclusion filter quá rộng làm mất Data Access audit log"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Loại log DEBUG trước khi ingest",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Run service",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Log Router (sink _Default)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Exclusion: severity=DEBUG?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Bị loại, không tính phí",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Lưu vào bucket log",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "ghi log"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Routing and storage overview",
+      "url": "https://cloud.google.com/logging/docs/routing/overview"
+    },
+    {
+      "title": "Cloud Logging pricing",
+      "url": "https://cloud.google.com/stackdriver/pricing"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

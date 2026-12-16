@@ -1,0 +1,139 @@
+{
+  "id": "M09-Q28",
+  "subdomain": "4.2",
+  "topic": "BigQuery security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty muốn triển khai theo dõi data lineage end-to-end trong môi trường dữ liệu GCP. Họ cần hiểu: khi dữ liệu đi từ Cloud Storage → Dataflow → BigQuery, những phép biến đổi nào đã được áp dụng, và dữ liệu nguồn nào đóng góp vào bản ghi đầu ra nào. Hai đội tuân thủ có yêu cầu khác nhau: Đội A cần lineage ở cấp DATASET (dataset nào cấp dữ liệu cho dataset nào), Đội B cần lineage ở cấp CỘT (cột nguồn nào ánh xạ sang cột đầu ra nào). HAI năng lực GCP nào đáp ứng các yêu cầu này?",
+  "questionAnalysisVi": {
+    "problem": "Chọn hai cơ chế lineage: cấp dataset/process và cấp cột.",
+    "constraints": [
+      "Luồng GCS → Dataflow → BigQuery",
+      "Đội A: lineage cấp dataset",
+      "Đội B: lineage cấp cột",
+      "Chọn HAI đáp án"
+    ],
+    "testedKnowledge": "Dataplex Data Lineage API và tích hợp OpenLineage."
+  },
+  "keywords": [
+    {
+      "term": "data lineage",
+      "noteVi": "→ Data Lineage API của Dataplex"
+    },
+    {
+      "term": "DATASET level",
+      "noteVi": "→ lineage tự động process/run"
+    },
+    {
+      "term": "COLUMN level",
+      "noteVi": "→ column-level lineage/OpenLineage"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: Data Lineage tự động ghi nhận lineage từ BigQuery jobs, Dataflow và các dịch vụ hỗ trợ ở cấp process/run, cho thấy bảng/dataset nguồn và đích, đáp ứng Đội A.",
+      "whenToUse": "Dùng khi cần đồ thị lineage tự động giữa các bảng/dataset mà không sửa code."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: sự kiện OpenLineage (ví dụ từ pipeline Beam/Dataflow) có thể gửi vào Lineage API kèm thông tin cột, và BigQuery hỗ trợ lineage cấp cột, đáp ứng Đội B.",
+      "whenToUse": "Dùng khi cần ánh xạ cột nguồn → cột đích phục vụ kiểm toán PII hoặc phân tích tác động thay đổi schema."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Data Access audit logs ghi ai đọc/ghi gì nhưng không mô tả quan hệ biến đổi giữa nguồn và đích; suy ra lineage thủ công rất kém tin cậy.",
+      "whenToUse": "Dùng audit logs để trả lời 'ai đã truy cập dữ liệu nào, khi nào' cho mục đích bảo mật/tuân thủ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: time travel cho phép xem trạng thái bảng trong quá khứ (tối đa 7 ngày), không thể hiện dòng chảy dữ liệu giữa hệ thống.",
+      "whenToUse": "Dùng time travel để khôi phục dữ liệu bị xoá/sửa nhầm hoặc so sánh dữ liệu theo thời điểm."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Data Lineage API (Dataplex) ghi nhận lineage tự động cho BigQuery, Dataflow, Cloud Composer...",
+    "Mô hình lineage gồm process, run và lineage event.",
+    "Hỗ trợ nhập sự kiện chuẩn OpenLineage từ công cụ khác.",
+    "Audit logs ≠ lineage; time travel ≠ lineage."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Data Lineage vs Cloud Audit Logs",
+      "differenceVi": "Lineage mô tả dữ liệu chảy từ đâu tới đâu; audit logs mô tả ai thực hiện hành động gì."
+    },
+    {
+      "services": "Lineage vs Data Catalog metadata",
+      "differenceVi": "Catalog mô tả dữ liệu là gì; lineage mô tả nguồn gốc và biến đổi."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có chữ 'lineage' → Dataplex Data Lineage; nếu cần cấp cột → column-level/OpenLineage.",
+    "eliminationKeywords": [
+      "time travel → loại D",
+      "audit logs infer → loại C"
+    ],
+    "traps": [
+      "Chọn audit logs vì nghĩ có thể suy ra lineage"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Lineage từ GCS tới BigQuery",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Storage (nguồn)",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Dataflow pipeline",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "BigQuery table",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Data Lineage API",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Đồ thị dataset + cột",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "lineage events"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "About data lineage",
+      "url": "https://cloud.google.com/dataplex/docs/about-data-lineage"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

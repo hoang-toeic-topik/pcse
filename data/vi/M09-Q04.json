@@ -1,0 +1,148 @@
+{
+  "id": "M09-Q04",
+  "subdomain": "1.5",
+  "topic": "Resource hierarchy & Organization Policies",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng GCP và đã cấu hình organization policy 'constraints/iam.allowedPolicyMemberDomains' để giới hạn IAM binding chỉ cho domain công ty (company.com). Một developer báo rằng họ không thể cấp quyền truy cập một bucket Cloud Storage cho một service account do Google quản lý (ví dụ service-PROJECT_NUMBER@gs-project-accounts.iam.gserviceaccount.com) được Cloud Storage Transfer Service sử dụng. Tại sao việc này thất bại và nên giải quyết thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Giải thích vì sao domain restricted sharing chặn binding cho Google-managed SA và cách khắc phục.",
+    "constraints": [
+      "Org policy iam.allowedPolicyMemberDomains đang bật",
+      "Cần cấp quyền cho Google-managed SA",
+      "Không muốn bỏ hoàn toàn chính sách"
+    ],
+    "testedKnowledge": "Domain restricted sharing và cách xử lý service agent/ngoại lệ."
+  },
+  "keywords": [
+    {
+      "term": "constraints/iam.allowedPolicyMemberDomains",
+      "noteVi": "→ domain restricted sharing"
+    },
+    {
+      "term": "Google-managed service account",
+      "noteVi": "→ không thuộc Cloud Identity của công ty"
+    },
+    {
+      "term": "Cloud Storage Transfer Service",
+      "noteVi": "→ service agent cần quyền trên bucket"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Google-managed SA không thuộc Cloud Identity của company.com; nguyên nhân chính là chính constraint này, không phải policy khác.",
+      "whenToUse": "Đáng xem xét policy khác khi principal thực sự thuộc domain được phép mà vẫn bị chặn."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Constraint chặn principal không thuộc tổ chức được phép, và Google-managed SA không thuộc company.com. Cách khắc phục là thêm ngoại lệ phù hợp (tag/override ở project, hoặc cấu hình allowed principal set). Lưu ý: allowedValues thực tế nhận Cloud Identity customer ID chứ không nhận tên domain như 'gserviceaccount.com'.",
+      "whenToUse": "Phù hợp khi cần giữ domain restricted sharing nhưng vẫn cấp quyền cho service agent hoặc principal bên ngoài cụ thể."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Không phải bug; org policy áp dụng nhất quán và cần cấu hình ngoại lệ bởi người quản trị policy.",
+      "whenToUse": "Liên hệ Support chỉ khi hành vi khác tài liệu."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Developer không cần orgpolicy.policyAdmin để cấp IAM; vấn đề là constraint chặn binding. Có policyAdmin chỉ giúp sửa policy, không thay đổi bản chất.",
+      "whenToUse": "Cần roles/orgpolicy.policyAdmin khi bạn là người phải tạo ngoại lệ/override cho constraint."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Domain restricted sharing chỉ cho phép principal thuộc các Cloud Identity customer ID được liệt kê.",
+    "allowedValues dùng **customer ID** (vd C0xxxxxxx), không phải tên domain.",
+    "Có thể override constraint ở project/folder cụ thể hoặc dùng điều kiện tag.",
+    "Constraint mới iam.managed.allowedPolicyMembers hỗ trợ principal set linh hoạt hơn."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "iam.allowedPolicyMemberDomains vs IAM Deny",
+      "differenceVi": "Org policy chặn tạo binding cho principal ngoài tổ chức; Deny policy chặn quyền dù đã có binding."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Lỗi khi cấp quyền cho principal bên ngoài + có domain restriction → đó là nguyên nhân, cần ngoại lệ.",
+    "eliminationKeywords": [
+      "'GCP bug' → loại",
+      "policyAdmin cho developer → sai trọng tâm"
+    ],
+    "traps": [
+      "Nghĩ allowedValues nhận tên domain",
+      "Nghĩ Google-managed SA thuộc domain công ty"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Domain restricted sharing chặn service agent",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Developer cấp quyền bucket",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Org Policy allowedPolicyMemberDomains",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Principal thuộc customer ID?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Bị chặn",
+        "kind": "threat"
+      },
+      {
+        "id": "n5",
+        "label": "Thêm ngoại lệ / override",
+        "kind": "control"
+      },
+      {
+        "id": "n6",
+        "label": "Binding thành công",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Không"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Restricting identities by domain",
+      "url": "https://cloud.google.com/resource-manager/docs/organization-policy/restricting-domains"
+    },
+    {
+      "title": "Service agents",
+      "url": "https://cloud.google.com/iam/docs/service-agents"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "Đáp án B đúng về nguyên nhân, nhưng cách khắc phục nêu 'thêm gserviceaccount.com vào allowedValues' là không chính xác: constraint này nhận Cloud Identity customer ID, không nhận tên domain. Cách đúng là override policy ở project cụ thể, dùng điều kiện tag, hoặc chuyển sang constraint iam.managed.allowedPolicyMembers."
+  }
+}

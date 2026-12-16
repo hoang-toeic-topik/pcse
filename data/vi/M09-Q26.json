@@ -1,0 +1,141 @@
+{
+  "id": "M09-Q26",
+  "subdomain": "3.1",
+  "topic": "BigQuery security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng BigQuery để phân tích dữ liệu cho nhiều đội. Đội quản trị dữ liệu muốn triển khai kiến trúc 'data mesh' trong đó mỗi đội domain sở hữu các data product của mình. Dataset BigQuery của mỗi domain phải được khám phá (discoverable) trên toàn tổ chức nhưng chỉ các đội được ủy quyền mới truy cập được. Chủ sở hữu dataset phải tự cấp quyền truy cập cho dataset của mình mà không cần admin trung tâm. Năng lực GCP nào cho phép quản lý truy cập phi tập trung nhưng vẫn giữ khả năng khám phá tập trung?",
+  "questionAnalysisVi": {
+    "problem": "Chọn giải pháp data mesh: catalog tập trung, quản trị quyền phi tập trung theo domain.",
+    "constraints": [
+      "Dataset discoverable toàn tổ chức",
+      "Chỉ đội được ủy quyền mới truy cập",
+      "Owner tự cấp quyền, không qua admin trung tâm"
+    ],
+    "testedKnowledge": "Dataplex (lake/zone/asset, catalog, data owner roles) cho data mesh."
+  },
+  "keywords": [
+    {
+      "term": "data mesh",
+      "noteVi": "→ Dataplex lake/zone theo domain"
+    },
+    {
+      "term": "discoverable org-wide",
+      "noteVi": "→ catalog tập trung"
+    },
+    {
+      "term": "without involving central admins",
+      "noteVi": "→ ủy quyền cho data owner"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: cấp roles/bigquery.admin ở cấp tổ chức vi phạm nghiêm trọng least privilege và mọi đội truy cập được mọi dataset.",
+      "whenToUse": "Không có tình huống hợp lý trong production; chỉ một nhóm nhỏ platform admin mới cần quyền rộng như vậy."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Dataplex tổ chức dữ liệu thành lake/zone theo domain, đăng ký dataset làm asset để xuất hiện trong catalog toàn tổ chức, và role dataOwner cho phép domain tự quản quyền truy cập.",
+      "whenToUse": "Phù hợp nhất khi tổ chức theo mô hình data mesh với nhiều domain tự chủ nhưng cần quản trị và khám phá thống nhất."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai một phần: Analytics Hub (data exchange) giúp chia sẻ dataset qua listing, nhưng không phải giải pháp quản trị data mesh toàn diện với lake/zone và catalog như yêu cầu.",
+      "whenToUse": "Dùng Analytics Hub khi cần chia sẻ dataset dạng publish/subscribe giữa các tổ chức hoặc đơn vị, kể cả bên ngoài công ty."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: một dataset chung đi ngược nguyên tắc domain ownership; policy tag chỉ kiểm soát cột, không cho domain tự quản dataset của mình.",
+      "whenToUse": "Policy tags phù hợp khi cần che giấu cột nhạy cảm (PII) trong một dataset dùng chung."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Data mesh: dữ liệu là sản phẩm do domain sở hữu, quản trị liên kết (federated).",
+    "Dataplex: lake → zone → asset (bucket/dataset), catalog và metadata tập trung.",
+    "Role Dataplex (dataOwner, dataReader, dataWriter) gán ở lake/zone và lan xuống asset.",
+    "Analytics Hub dùng cho chia sẻ dữ liệu qua exchange/listing."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Dataplex vs Analytics Hub",
+      "differenceVi": "Dataplex: quản trị, catalog, chất lượng dữ liệu; Analytics Hub: trao đổi/chia sẻ dataset qua listing."
+    },
+    {
+      "services": "Dataplex roles vs BigQuery IAM",
+      "differenceVi": "Dataplex quản lý quyền theo lake/zone và đồng bộ xuống IAM của dataset."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc 'data mesh', 'domain', 'discoverable' → Dataplex.",
+    "eliminationKeywords": [
+      "bigquery.admin at org → loại A",
+      "single shared dataset → loại D"
+    ],
+    "traps": [
+      "Chọn Analytics Hub vì có chữ 'share'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Data mesh với Dataplex",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Domain team (data owner)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Dataplex lake/zone",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "BigQuery dataset (asset)",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Catalog toàn tổ chức",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Đội khác được cấp quyền",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "dataOwner"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "đăng ký"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "metadata"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "khám phá + cấp quyền"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Dataplex overview",
+      "url": "https://cloud.google.com/dataplex/docs/introduction"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án vẫn hợp lý, nhưng Dataplex đã được đổi tên thành Dataplex Universal Catalog và cơ chế quản lý quyền theo lake/zone đang được thay dần bằng các tính năng catalog mới; tên role/khái niệm có thể khác trong đề thi hiện tại."
+  }
+}

@@ -1,0 +1,145 @@
+{
+  "id": "M09-Q29",
+  "subdomain": "4.2",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy Cloud Spanner làm cơ sở dữ liệu giao dịch phân tán toàn cầu. Đội bảo mật muốn triển khai giám sát hoạt động database: mọi câu lệnh SQL thực thi trên Cloud Spanner (SELECT, INSERT, UPDATE, DELETE) phải được ghi log với: principal thực thi, nội dung SQL, bảng bị tác động và thời điểm. Họ cũng muốn cảnh báo khi có câu lệnh DROP TABLE hoặc TRUNCATE được thực thi. Làm thế nào để đạt được điều này trên GCP?",
+  "questionAnalysisVi": {
+    "problem": "Ghi log chi tiết mọi truy vấn Spanner và cảnh báo các lệnh phá huỷ.",
+    "constraints": [
+      "Log principal, SQL text, bảng, thời điểm",
+      "Bao gồm cả SELECT và DML",
+      "Cảnh báo khi DROP TABLE/TRUNCATE"
+    ],
+    "testedKnowledge": "Cloud Audit Logs (Data Access) cho Spanner và log-based alert."
+  },
+  "keywords": [
+    {
+      "term": "database activity monitoring",
+      "noteVi": "→ audit logs"
+    },
+    {
+      "term": "executing principal",
+      "noteVi": "→ authenticationInfo.principalEmail"
+    },
+    {
+      "term": "alert",
+      "noteVi": "→ log-based alerting policy"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng theo đáp án: bật Data Access audit logs (DATA_READ, DATA_WRITE) cho spanner.googleapis.com ghi lại ExecuteSql/Commit kèm principal và câu SQL; tạo log-based alert để phát hiện lệnh nguy hiểm. Lưu ý: DROP TABLE là DDL nằm trong Admin Activity log (UpdateDatabaseDdl), và Spanner không có TRUNCATE (xem answerCheck).",
+      "whenToUse": "Phù hợp khi cần kiểm toán truy cập dữ liệu ở cấp API của dịch vụ managed mà không cài agent."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Spanner không hỗ trợ database trigger để ghi DML vào bảng audit.",
+      "whenToUse": "Trigger audit phù hợp với các DB như PostgreSQL/MySQL tự quản hoặc Cloud SQL."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Query Insights/query statistics phục vụ phân tích hiệu năng, tổng hợp theo mẫu truy vấn và không ghi principal cho từng lệnh.",
+      "whenToUse": "Dùng khi cần tìm truy vấn chậm hoặc tốn CPU."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: metric Cloud Monitoring chỉ là số đếm, không chứa principal hay nội dung SQL.",
+      "whenToUse": "Dùng metric để giám sát sức khoẻ/hiệu năng (CPU, latency) và cảnh báo vận hành."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Admin Activity logs luôn bật (gồm thay đổi DDL như UpdateDatabaseDdl).",
+    "Data Access logs (DATA_READ/DATA_WRITE) phải bật thủ công và có thể tốn chi phí.",
+    "Log-based alerting policy cảnh báo khi một log entry khớp bộ lọc.",
+    "Có thể route audit logs sang BigQuery/SIEM để phân tích lâu dài."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Admin Activity vs Data Access logs",
+      "differenceVi": "Admin Activity: thay đổi cấu hình/metadata (DDL), luôn bật; Data Access: đọc/ghi dữ liệu người dùng, mặc định tắt."
+    },
+    {
+      "services": "Audit logs vs Query Insights",
+      "differenceVi": "Audit logs dành cho kiểm toán ai làm gì; Query Insights dành cho hiệu năng."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Cần 'ai đã chạy câu SQL nào' trên dịch vụ managed → Data Access audit logs + log-based alert.",
+    "eliminationKeywords": [
+      "triggers → loại B",
+      "Query Insights → loại C",
+      "metrics counters → loại D"
+    ],
+    "traps": [
+      "Quên rằng DDL thuộc Admin Activity",
+      "Tưởng Spanner có trigger"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Giám sát hoạt động Spanner",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "User/SA chạy SQL",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Spanner",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Audit Logs",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Log-based alert",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Cảnh báo đội bảo mật",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "ExecuteSql/DDL"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "filter"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Spanner audit logging",
+      "url": "https://cloud.google.com/spanner/docs/audit-logging"
+    },
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "needs-review",
+    "noteVi": "A là đáp án tốt nhất nhưng có điểm chưa chính xác: DROP TABLE là thao tác DDL (UpdateDatabaseDdl) được ghi trong Admin Activity audit logs chứ không phải Data Access; Cloud Spanner không hỗ trợ lệnh TRUNCATE. Cảnh báo nên lọc theo phương thức UpdateDatabaseDdl."
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "id": "M09-Q18",
+  "subdomain": "2.1",
+  "topic": "Cloud Armor & load balancer security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Security policy Cloud Armor của một công ty có 15 custom rule. Đội bảo mật muốn hiểu thứ tự Cloud Armor đánh giá các rule khi một request khớp đồng thời nhiều rule. Một request khớp cả rule priority 500 (action: allow) và rule priority 1000 (action: deny). Kết quả là gì?",
+  "questionAnalysisVi": {
+    "problem": "Xác định kết quả khi một request khớp hai rule có action trái ngược nhau trong cùng một Cloud Armor security policy.",
+    "constraints": [
+      "Request khớp đồng thời rule 500 (allow) và rule 1000 (deny)",
+      "Cần hiểu đúng cơ chế đánh giá theo priority"
+    ],
+    "testedKnowledge": "Mô hình first-match-wins theo priority của Cloud Armor."
+  },
+  "keywords": [
+    {
+      "term": "priority 500",
+      "noteVi": "→ số nhỏ hơn = ưu tiên cao hơn, được đánh giá trước"
+    },
+    {
+      "term": "matches multiple rules",
+      "noteVi": "→ chỉ rule khớp đầu tiên có hiệu lực"
+    },
+    {
+      "term": "order in which Cloud Armor evaluates rules",
+      "noteVi": "→ câu hỏi về thứ tự đánh giá, không phải độ 'nghiêm ngặt'"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor không áp dụng nguyên tắc 'deny thắng' như IAM Deny policy. Thứ tự hoàn toàn do priority quyết định, nên rule 500 allow thắng.",
+      "whenToUse": "Nguyên tắc deny-overrides đúng với IAM Deny policies (deny được đánh giá trước allow). Nếu đề hỏi về IAM thì lựa chọn kiểu này mới hợp lý."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: rule được sắp xếp tăng dần theo số priority; rule khớp đầu tiên quyết định và dừng đánh giá. 500 < 1000 nên action allow được áp dụng, rule 1000 không bao giờ được xét.",
+      "whenToUse": "Luôn dùng mô hình này khi thiết kế policy: đặt các rule allow ngoại lệ (vd: IP đối tác) ở priority số nhỏ và rule deny rộng ở số lớn hơn, default rule ở 2147483647."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor không đánh giá tất cả các rule khớp rồi chọn số priority lớn nhất; ngược lại nó dừng ở rule khớp đầu tiên có số priority nhỏ nhất.",
+      "whenToUse": "Không có tình huống Cloud Armor hoạt động như vậy; một số hệ thống 'last match wins' (vd: một số cấu hình ACL cũ) mới chọn rule cuối cùng."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor không chuyển quyết định cho backend khi có xung đột; quyết định được đưa ra hoàn toàn tại edge/load balancer.",
+      "whenToUse": "Nếu muốn ứng dụng tự quyết định, có thể dùng rule action allow kèm custom header (request header action) để backend xử lý thêm, nhưng đó không phải cơ chế xử lý xung đột."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Armor đánh giá rule theo priority tăng dần (0 là cao nhất, 2147483647 là default rule).",
+    "**First match wins**: khi một rule khớp, action của nó được áp dụng và các rule sau bị bỏ qua.",
+    "Mỗi priority trong một policy phải là duy nhất.",
+    "Nên chừa khoảng trống giữa các priority (vd: 100, 200...) để chèn rule sau này.",
+    "Có thể dùng preview mode để thử rule mà không áp dụng action thật."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud Armor rule priority vs IAM Deny policy",
+      "differenceVi": "Cloud Armor: rule khớp đầu tiên theo priority thắng. IAM: Deny policy được đánh giá trước và ghi đè allow."
+    },
+    {
+      "services": "Cloud Armor vs VPC firewall rules",
+      "differenceVi": "Cả hai đều first-match theo priority, nhưng firewall rule cùng priority thì deny thắng allow; Cloud Armor yêu cầu priority duy nhất."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề cho hai rule khớp với priority và action khác nhau, hỏi kết quả → áp dụng first-match theo số priority nhỏ nhất.",
+    "eliminationKeywords": [
+      "most RESTRICTIVE → loại A",
+      "evaluates ALL matching rules → loại C",
+      "forwarded to the backend → loại D"
+    ],
+    "traps": [
+      "Nhầm số priority lớn = ưu tiên cao",
+      "Áp nguyên tắc deny-overrides của IAM sang Cloud Armor"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đánh giá rule Cloud Armor",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Client gửi request",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Armor policy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Rule 500 khớp?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "Allow → backend",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Rule 1000 (deny)",
+        "kind": "control"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "HTTPS"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Armor security policy overview",
+      "url": "https://cloud.google.com/armor/docs/security-policy-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

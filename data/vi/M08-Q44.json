@@ -1,0 +1,142 @@
+{
+  "id": "M08-Q44",
+  "subdomain": "4.1",
+  "topic": "Infrastructure as Code & landing zones",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Composer (Airflow được quản lý) để điều phối các data pipeline. Một đợt rà soát bảo mật phát hiện mã DAG được lưu trong một bucket Cloud Storage và bất kỳ ai có quyền ghi bucket đều sửa được — kể cả các data engineer vốn chỉ nên chạy DAG chứ không được sửa logic pipeline. Một thay đổi DAG độc hại có thể exfiltrate dữ liệu hoặc tạo tài nguyên trái phép. Nên bảo vệ quyền truy cập mã DAG như thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Ngăn người chỉ có nhu cầu chạy DAG sửa trực tiếp mã DAG trong bucket của Composer, đảm bảo mọi thay đổi được review và kiểm soát.",
+    "constraints": [
+      "Data engineer chỉ được trigger/giám sát DAG, không được sửa logic",
+      "Thay đổi DAG có thể gây exfiltration nên cần review",
+      "Mã DAG nằm trong bucket GCS của Composer"
+    ],
+    "testedKnowledge": "Mô hình GitOps/CI-CD cho Composer: phân tách quyền ghi bucket và quyền vận hành Airflow."
+  },
+  "keywords": [
+    {
+      "term": "can be modified by anyone with bucket write access",
+      "noteVi": "→ vấn đề gốc là quyền ghi bucket quá rộng"
+    },
+    {
+      "term": "only be able to run DAGs",
+      "noteVi": "→ tách quyền vận hành Airflow UI với quyền sửa mã"
+    },
+    {
+      "term": "malicious DAG modification",
+      "noteVi": "→ cần review + scan trước khi deploy"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Airflow không có tính năng 'DAG code encryption' giới hạn quyền sửa; mã hóa at-rest không thay đổi việc ai có quyền ghi bucket, nên không giải quyết rủi ro.",
+      "whenToUse": "Mã hóa at-rest (mặc định hoặc CMEK) phù hợp khi yêu cầu là kiểm soát khóa mã hóa dữ liệu, không phải kiểm soát quyền sửa."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Git với branch protection buộc review, Cloud Build kiểm tra và chỉ SA CI/CD được ghi vào bucket DAG; data engineer chỉ dùng Airflow UI để chạy. Điều này loại bỏ đường sửa trực tiếp và để lại audit trail đầy đủ.",
+      "whenToUse": "Phù hợp nhất khi cần tách quyền 'sửa mã' và 'chạy pipeline' cho Composer, đồng thời có review và lịch sử thay đổi."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Cloud Source Repositories không tự động đồng bộ sang bucket Composer (và đã ngừng nhận khách hàng mới); hơn nữa đáp án không thu hồi quyền ghi bucket hiện có nên rủi ro vẫn còn.",
+      "whenToUse": "Một repo Git chỉ-đọc hợp lý khi kết hợp với pipeline CI/CD đẩy mã vào bucket và thu hồi quyền ghi trực tiếp."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "roles/composer.worker là role dành cho service account chạy môi trường Composer, không phải role người dùng để giới hạn sửa DAG; nó còn bao gồm quyền truy cập bucket.",
+      "whenToUse": "Dùng roles/composer.worker khi cấp quyền cho SA của môi trường Composer; người dùng chạy DAG nên dùng roles/composer.user và quyền Airflow UI."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Mã DAG trong bucket Composer: ai ghi được bucket là sửa được pipeline chạy với quyền của SA môi trường.",
+    "Áp dụng least privilege: chỉ SA CI/CD có roles/storage.objectAdmin trên thư mục dags/.",
+    "Branch protection + review + scan bảo mật trong Cloud Build tạo cổng kiểm soát.",
+    "Người vận hành dùng roles/composer.user và Airflow RBAC để trigger DAG."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "roles/composer.worker vs roles/composer.user",
+      "differenceVi": "worker cho SA chạy môi trường; user cho người dùng xem/vận hành môi trường."
+    },
+    {
+      "services": "Mã hóa vs phân quyền",
+      "differenceVi": "Mã hóa bảo vệ dữ liệu khi lưu; không ngăn người có quyền hợp lệ sửa nội dung."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Khi đề nói 'mã bị sửa trực tiếp bởi người không nên sửa' → đáp án GitOps + CI/CD SA độc quyền ghi.",
+    "eliminationKeywords": [
+      "encryption → không giải quyết phân quyền",
+      "composer.worker → role cho SA, loại"
+    ],
+    "traps": [
+      "Nhầm composer.worker là role người dùng",
+      "Tưởng repo Git tự đồng bộ vào bucket"
+    ]
+  },
+  "flowDiagram": {
+    "title": "GitOps cho mã DAG Composer",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Data engineer mở PR",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Git branch protection + review",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Build: lint, security scan",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "CI/CD SA ghi bucket dags/",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Composer chạy DAG đã duyệt",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Composer access control",
+      "url": "https://cloud.google.com/composer/docs/composer-2/access-control"
+    },
+    {
+      "title": "Cloud Build overview",
+      "url": "https://cloud.google.com/build/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

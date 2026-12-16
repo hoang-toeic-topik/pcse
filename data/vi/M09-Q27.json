@@ -1,0 +1,143 @@
+{
+  "id": "M09-Q27",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Cơ sở dữ liệu Cloud SQL for PostgreSQL của một công ty lưu hồ sơ tài chính khách hàng. Database chạy ở chế độ high availability (HA) với standby replica ở một zone khác. Đội bảo mật hỏi: dữ liệu trên standby replica có được mã hoá bằng cùng CMEK key với primary không, và điều gì xảy ra với standby nếu CMEK key bị disable?",
+  "questionAnalysisVi": {
+    "problem": "Hiểu phạm vi CMEK trong Cloud SQL HA và hệ quả khi key bị disable.",
+    "constraints": [
+      "Cloud SQL HA với standby khác zone",
+      "Dùng CMEK",
+      "Key có thể bị disable"
+    ],
+    "testedKnowledge": "CMEK áp dụng ở cấp instance Cloud SQL và tác động của key không khả dụng."
+  },
+  "keywords": [
+    {
+      "term": "standby replica",
+      "noteVi": "→ thuộc cùng instance HA"
+    },
+    {
+      "term": "same CMEK key",
+      "noteVi": "→ CMEK cấp instance"
+    },
+    {
+      "term": "CMEK key is disabled",
+      "noteVi": "→ toàn bộ instance mất truy cập"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: CMEK áp dụng cho toàn bộ instance, kể cả standby; standby không dùng key Google-managed riêng.",
+      "whenToUse": "Chỉ đúng nếu instance không bật CMEK ngay từ đầu (khi đó mọi thành phần dùng Google default encryption)."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: primary, standby và backup đều mã hoá bằng cùng CMEK key; nếu key bị disable/destroy thì cả primary lẫn standby đều không truy cập được, HA không bảo vệ trước việc mất key.",
+      "whenToUse": "Đây là kiến thức vận hành quan trọng: bảo vệ key bằng IAM chặt, cảnh báo khi key bị disable, và đặt thời gian scheduled destruction đủ dài."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: mọi dữ liệu at rest trên Google Cloud đều được mã hoá; standby không lưu plaintext.",
+      "whenToUse": "Không có tình huống nào Google lưu dữ liệu không mã hoá at rest."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud SQL không tự dùng key version khác nhau cho primary và standby để tránh single point of failure.",
+      "whenToUse": "Key versions khác nhau xuất hiện khi xoay vòng key: dữ liệu mới dùng primary version mới, dữ liệu cũ vẫn giải mã bằng version cũ."
+    }
+  },
+  "coreKnowledgeVi": [
+    "CMEK trong Cloud SQL chọn khi tạo instance và áp dụng cho primary, standby, backup.",
+    "Key phải cùng region với instance; service agent Cloud SQL cần roles/cloudkms.cryptoKeyEncrypterDecrypter.",
+    "Disable/destroy key làm instance không khả dụng cho đến khi khôi phục key.",
+    "HA bảo vệ trước lỗi zone, không bảo vệ trước mất key."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "HA standby vs read replica",
+      "differenceVi": "Standby để failover đồng bộ cùng instance; read replica là instance riêng (có thể dùng key khác, cùng region với key)."
+    },
+    {
+      "services": "Disable vs destroy key version",
+      "differenceVi": "Disable có thể đảo ngược; destroy là vĩnh viễn sau thời gian scheduled destruction."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Hỏi CMEK + HA/replica + key bị disable → mọi thành phần dùng cùng key đều mất truy cập.",
+    "eliminationKeywords": [
+      "separate Google-managed key → loại A",
+      "plaintext → loại C"
+    ],
+    "traps": [
+      "Nghĩ HA giúp sống sót khi mất key"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Tác động khi CMEK key bị disable",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Admin disable CMEK key",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud KMS key",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Primary (zone A)",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Standby (zone B)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Instance không truy cập được",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "không giải mã"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "không giải mã"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud SQL CMEK overview",
+      "url": "https://cloud.google.com/sql/docs/postgres/cmek"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

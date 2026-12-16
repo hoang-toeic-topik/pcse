@@ -1,0 +1,146 @@
+{
+  "id": "M08-Q23",
+  "subdomain": "2.1",
+  "topic": "Secure Web Proxy & egress control",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một GCE VM (không có external IP) cần tải package từ archive.ubuntu.com và pypi.org mà thôi. Mọi egress Internet khác phải bị chặn. Cấu hình nào cung cấp quyền truy cập Internet có chọn lọc theo tên miền?",
+  "questionAnalysisVi": {
+    "problem": "Cho phép VM chỉ truy cập hai tên miền cụ thể ra Internet, chặn tất cả phần còn lại.",
+    "constraints": [
+      "VM không có external IP",
+      "Lọc theo TÊN MIỀN chứ không phải IP",
+      "Mọi egress khác phải bị chặn"
+    ],
+    "testedKnowledge": "Secure Web Proxy để kiểm soát egress HTTP/HTTPS theo domain."
+  },
+  "keywords": [
+    {
+      "term": "archive.ubuntu.com and pypi.org only",
+      "noteVi": "→ allowlist theo domain"
+    },
+    {
+      "term": "All other internet egress must be blocked",
+      "noteVi": "→ default deny"
+    },
+    {
+      "term": "domain-based",
+      "noteVi": "→ Secure Web Proxy, không phải firewall IP"
+    },
+    {
+      "term": "no external IP",
+      "noteVi": "→ cần đường ra Internet được kiểm soát"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud NAT cho phép VM không external IP ra Internet nhưng không lọc theo tên miền, nên toàn bộ egress đều được mở, vi phạm yêu cầu chặn mọi thứ khác.",
+      "whenToUse": "Dùng Cloud NAT khi VM private cần ra Internet tự do (cập nhật, gọi API) mà không cần lọc theo domain."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Secure Web Proxy là proxy managed lọc egress HTTP/HTTPS theo domain/URL. Rule ALLOW cho archive.ubuntu.com và pypi.org kèm default DENY, cấu hình package manager dùng proxy, đồng thời không để đường Cloud NAT tự do để không thể bypass.",
+      "whenToUse": "Lựa chọn chuẩn khi cần allowlist egress theo FQDN/URL cho workload trong VPC, có logging và tuỳ chọn TLS inspection."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: IP của các CDN như pypi.org/archive.ubuntu.com thay đổi liên tục và dùng chung, nên rule theo IP vừa dễ hỏng vừa có thể mở cho domain khác.",
+      "whenToUse": "Firewall theo IP phù hợp khi đích có IP cố định. Cloud NGFW Enterprise/Standard có FQDN objects cũng là một lựa chọn hiện đại."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Armor bảo vệ traffic INGRESS tới load balancer, không lọc traffic egress từ VM ra Internet.",
+      "whenToUse": "Dùng Cloud Armor để bảo vệ ứng dụng công khai sau external load balancer khỏi DDoS/tấn công web."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Secure Web Proxy: proxy egress managed, policy theo host/URL, hỗ trợ TLS inspection.",
+    "Cloud NAT chỉ dịch địa chỉ, không lọc nội dung.",
+    "Firewall theo IP không phù hợp với đích dùng CDN.",
+    "Cloud Armor chỉ dành cho ingress."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Secure Web Proxy vs Cloud NAT",
+      "differenceVi": "SWP lọc theo domain/URL; Cloud NAT chỉ cấp đường ra Internet."
+    },
+    {
+      "services": "Secure Web Proxy vs Cloud Armor",
+      "differenceVi": "SWP kiểm soát egress; Cloud Armor bảo vệ ingress."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Thấy 'chỉ cho phép tên miền X, Y ra Internet' → Secure Web Proxy (hoặc FQDN rule trong Cloud NGFW).",
+    "eliminationKeywords": [
+      "\"Cloud NAT\" không lọc → loại A",
+      "\"Cloud Armor\" cho egress → loại D",
+      "IP của domain → loại C"
+    ],
+    "traps": [
+      "Để lại Cloud NAT khiến traffic bypass proxy",
+      "Dùng IP cho đích CDN"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Egress theo domain qua Secure Web Proxy",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "GCE VM (no external IP)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Secure Web Proxy",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Domain trong allowlist?",
+        "kind": "decision"
+      },
+      {
+        "id": "n4",
+        "label": "archive.ubuntu.com / pypi.org",
+        "kind": "result"
+      },
+      {
+        "id": "n5",
+        "label": "Bị chặn",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "apt/pip"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "Có"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Secure Web Proxy overview",
+      "url": "https://cloud.google.com/secure-web-proxy/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

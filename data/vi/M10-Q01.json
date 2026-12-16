@@ -1,0 +1,156 @@
+{
+  "id": "M10-Q01",
+  "subdomain": "1.2",
+  "topic": "Service accounts & keys",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Run jobs (không phải services) để xử lý theo lô — mỗi lần chạy job xử lý một file từ Cloud Storage và ghi kết quả vào BigQuery. Các job được kích hoạt bởi Cloud Scheduler. Đội bảo mật muốn đảm bảo mỗi lần thực thi Cloud Run job có thể truy vết tới lịch cụ thể đã kích hoạt nó, và SA của job có chính xác các quyền cần thiết, không thừa. Thiết lập IAM tối thiểu là gì và việc truy vết nguồn kích hoạt được thực hiện thế nào?",
+  "questionAnalysisVi": {
+    "problem": "Thiết kế IAM tối thiểu cho Cloud Run job và Cloud Scheduler, đồng thời truy vết được lịch nào đã kích hoạt mỗi lần chạy.",
+    "constraints": [
+      "Least privilege cho SA của job",
+      "Truy vết được nguồn kích hoạt",
+      "Hai thành phần: Scheduler (gọi) và job (chạy)"
+    ],
+    "testedKnowledge": "Tách SA theo vai trò (invoker vs runtime), cấp quyền ở cấp tài nguyên và dùng Cloud Audit Logs để truy vết."
+  },
+  "keywords": [
+    {
+      "term": "Cloud Run jobs (not services)",
+      "noteVi": "→ Scheduler gọi API run job, cần quyền invoker trên job"
+    },
+    {
+      "term": "traceable to the specific schedule",
+      "noteVi": "→ cần danh tính riêng cho Scheduler + audit log"
+    },
+    {
+      "term": "exactly the permissions needed",
+      "noteVi": "→ quyền ở cấp bucket/dataset, SA riêng"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Compute Engine default SA thường có quyền Editor ở cấp project — vi phạm least privilege; Scheduler cũng không tự thêm metadata truy vết.",
+      "whenToUse": "Default SA chỉ chấp nhận được trong môi trường thử nghiệm ngắn hạn, không có dữ liệu thật."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: job-sa chỉ có objectViewer trên đúng bucket và dataEditor trên đúng dataset; scheduler-sa riêng chỉ có quyền gọi job. Cloud Audit Logs ghi lại cả lời gọi của scheduler-sa và hoạt động của job-sa, tạo chuỗi truy vết; dùng mỗi scheduler một SA hoặc tên job/lịch riêng giúp xác định lịch kích hoạt.",
+      "whenToUse": "Mẫu chuẩn cho mọi workload được kích hoạt theo lịch: SA invoker tách biệt với SA runtime, quyền cấp tài nguyên."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: dùng chung SA làm mất khả năng phân biệt bên gọi và bên chạy trong audit log và gộp quyền của cả hai — tăng blast radius.",
+      "whenToUse": "Hầu như không có lý do bảo mật để chia sẻ; chỉ chấp nhận khi một thành phần duy nhất vừa gọi vừa chạy."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: roles/editor ở cấp project cấp hàng nghìn quyền không cần thiết — trái ngược trực tiếp yêu cầu 'không thừa quyền'.",
+      "whenToUse": "Basic role chỉ nên dùng trong sandbox cá nhân; production luôn dùng predefined/custom role hẹp."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Scheduler gọi Cloud Run job qua API với OAuth token của một SA có quyền run.jobs.run (roles/run.invoker hoặc tương đương) trên job.",
+    "Cấp quyền ở cấp tài nguyên (bucket, dataset, job) thay vì cấp project.",
+    "Tách SA theo chức năng giúp audit log phân biệt rõ ai gọi, ai thực thi.",
+    "Tránh dùng Compute Engine default SA (thường có Editor)."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "SA invoker vs SA runtime",
+      "differenceVi": "Invoker là danh tính GỌI dịch vụ; runtime là danh tính dịch vụ dùng để truy cập tài nguyên khác."
+    },
+    {
+      "services": "roles/storage.objectViewer vs roles/storage.admin",
+      "differenceVi": "objectViewer chỉ đọc object; admin quản lý toàn bộ bucket và IAM."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề có 'scheduler triggers' + 'least privilege' + 'traceable' → hai SA riêng, quyền cấp tài nguyên, dựa vào audit log.",
+    "eliminationKeywords": [
+      "default SA / editor → loại A, D",
+      "shared SA → loại C"
+    ],
+    "traps": [
+      "Dùng default Compute SA cho tiện",
+      "Cấp role ở cấp project thay vì tài nguyên"
+    ]
+  },
+  "flowDiagram": {
+    "title": "IAM tối thiểu cho Cloud Run job",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Cloud Scheduler",
+        "kind": "service"
+      },
+      {
+        "id": "n2",
+        "label": "scheduler-sa (run.invoker)",
+        "kind": "control"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud Run job (job-sa)",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "GCS bucket (objectViewer)",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "BigQuery dataset (dataEditor)",
+        "kind": "resource"
+      },
+      {
+        "id": "n6",
+        "label": "Cloud Audit Logs",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "xác thực"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "chạy job"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "đọc"
+      },
+      {
+        "from": "n3",
+        "to": "n5",
+        "label": "ghi"
+      },
+      {
+        "from": "n3",
+        "to": "n6",
+        "label": "ghi vết"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Execute jobs on a schedule",
+      "url": "https://cloud.google.com/run/docs/execute/jobs-on-schedule"
+    },
+    {
+      "title": "Service accounts best practices",
+      "url": "https://cloud.google.com/iam/docs/best-practices-service-accounts"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": "Lưu ý: Cloud Scheduler không tự đưa tên lịch vào header một cách đảm bảo; truy vết dựa chủ yếu vào audit log và việc mỗi lịch dùng tên/SA riêng. B vẫn là đáp án tốt nhất."
+  }
+}

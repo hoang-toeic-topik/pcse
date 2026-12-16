@@ -1,0 +1,131 @@
+{
+  "id": "M09-Q32",
+  "subdomain": "3.2",
+  "topic": "Default encryption & CMEK (Cloud KMS)",
+  "difficulty": "medium",
+  "questionTranslationVi": "Một công ty dùng Cloud KMS để quản lý khoá mã hoá. Một developer hỏi: 'Nếu tôi muốn mã hoá một file 1 GB bằng Cloud KMS, tôi có nên gọi trực tiếp Cloud KMS encrypt API với nội dung file không?' Câu trả lời đúng và mẫu được khuyến nghị là gì?",
+  "questionAnalysisVi": {
+    "problem": "Giải thích giới hạn của Cloud KMS encrypt API và mẫu mã hoá dữ liệu lớn.",
+    "constraints": [
+      "File 1 GB",
+      "Dùng Cloud KMS"
+    ],
+    "testedKnowledge": "Envelope encryption và giới hạn plaintext 64 KiB của Cloud KMS."
+  },
+  "keywords": [
+    {
+      "term": "1 GB file",
+      "noteVi": "→ vượt giới hạn 64 KiB"
+    },
+    {
+      "term": "encrypt API directly",
+      "noteVi": "→ không phù hợp với dữ liệu lớn"
+    },
+    {
+      "term": "recommended pattern",
+      "noteVi": "→ envelope encryption"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: encrypt API giới hạn plaintext 64 KiB, không mã hoá được file 1 GB.",
+      "whenToUse": "Gọi trực tiếp encrypt API phù hợp với dữ liệu nhỏ như secret, DEK, token."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: tạo DEK cục bộ (vd: với Tink), mã hoá file bằng DEK, dùng Cloud KMS chỉ để wrap DEK (KEK), lưu DEK đã mã hoá cùng file; file không bao giờ gửi tới KMS.",
+      "whenToUse": "Mẫu chuẩn cho mọi dữ liệu lớn; cũng chính là cách các dịch vụ Google dùng CMEK bên trong."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: nén vẫn không đưa 1 GB xuống dưới 64 KiB, và đó không phải cách dùng KMS đúng.",
+      "whenToUse": "Không có tình huống hợp lý."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud KMS có thể mã hoá (dữ liệu nhỏ, DEK); không cần tự quản lý khoá mà mất các lợi ích IAM, audit, rotation.",
+      "whenToUse": "Tự quản khoá ngoài Google chỉ cân nhắc khi có yêu cầu kiểm soát tuyệt đối — khi đó dùng Cloud EKM hoặc CSEK."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud KMS encrypt API: plaintext tối đa 64 KiB.",
+    "Envelope encryption: DEK mã hoá dữ liệu, KEK trong KMS mã hoá DEK.",
+    "Tink hỗ trợ envelope encryption với Cloud KMS.",
+    "Xoay vòng KEK không cần mã hoá lại toàn bộ dữ liệu."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "DEK vs KEK",
+      "differenceVi": "DEK mã hoá dữ liệu, lưu cạnh dữ liệu dạng đã wrap; KEK nằm trong Cloud KMS, không rời khỏi KMS."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Dữ liệu lớn + KMS → envelope encryption.",
+    "eliminationKeywords": [
+      "any size → loại A",
+      "compressed → loại C",
+      "cannot encrypt at all → loại D"
+    ],
+    "traps": [
+      "Quên giới hạn 64 KiB"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Envelope encryption với Cloud KMS",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Ứng dụng",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Tạo DEK + mã hoá file",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Cloud KMS (KEK)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "File mã hoá + DEK đã wrap",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "wrap DEK"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "eDEK"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "ciphertext"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Envelope encryption",
+      "url": "https://cloud.google.com/kms/docs/envelope-encryption"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

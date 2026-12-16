@@ -1,0 +1,145 @@
+{
+  "id": "M08-Q30",
+  "subdomain": "3.1",
+  "topic": "BigQuery security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Đội data engineering của một công ty vô tình chạy 'bq rm -r -f --dataset PROJECT:sensitive_dataset', xoá toàn bộ một dataset BigQuery gồm 50 bảng và 2 năm dữ liệu tài chính. Việc xoá xảy ra 4 giờ trước. Có những lựa chọn khôi phục nào trong GCP?",
+  "questionAnalysisVi": {
+    "problem": "Khôi phục dữ liệu sau khi cả dataset BigQuery bị xoá 4 giờ trước.",
+    "constraints": [
+      "Toàn bộ dataset bị xoá, không chỉ một bảng",
+      "Mới 4 giờ, nằm trong cửa sổ time travel",
+      "Cần khôi phục 50 bảng"
+    ],
+    "testedKnowledge": "BigQuery time travel, fail-safe và khôi phục dataset/bảng đã xoá."
+  },
+  "keywords": [
+    {
+      "term": "deleting an entire BigQuery dataset",
+      "noteVi": "→ dataset bị xoá, cần undelete/time travel"
+    },
+    {
+      "term": "4 hours ago",
+      "noteVi": "→ trong cửa sổ time travel 7 ngày"
+    },
+    {
+      "term": "recovery options",
+      "noteVi": "→ time travel, snapshot, bản export"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: BigQuery có time travel (mặc định 7 ngày) và fail-safe 7 ngày sau đó, nên dữ liệu bị xoá 4 giờ trước vẫn có thể khôi phục.",
+      "whenToUse": "Chỉ đúng khi đã vượt quá cả cửa sổ time travel lẫn fail-safe; lúc đó chỉ còn bản sao lưu bên ngoài."
+    },
+    "B": {
+      "isCorrect": false,
+      "explanation": "Sai: không có cơ chế 'snapshot backend 30 ngày' như mô tả. Hỗ trợ của Google chỉ can thiệp được trong giai đoạn fail-safe, không có cam kết khôi phục trong 24 giờ.",
+      "whenToUse": "Liên hệ Support hợp lý khi dữ liệu đã vượt cửa sổ time travel nhưng vẫn nằm trong fail-safe 7 ngày."
+    },
+    "C": {
+      "isCorrect": true,
+      "explanation": "Đúng (theo đáp án gốc): trong cửa sổ time travel, tạo lại dataset rồi khôi phục từng bảng về thời điểm trước khi xoá, hoặc dùng table snapshot/bản export sẵn có. Ngày nay có thể khôi phục trực tiếp dataset đã xoá trong cửa sổ time travel (undelete dataset, `UNDROP SCHEMA`).",
+      "whenToUse": "Áp dụng khi lỡ xoá/ghi đè dữ liệu BigQuery trong vòng cửa sổ time travel; về lâu dài nên dùng snapshot định kỳ."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: BigQuery không có 'console khôi phục backup hằng ngày' tự động; time travel và fail-safe là cơ chế duy nhất có sẵn, ngoài ra phải tự tạo snapshot/export.",
+      "whenToUse": "Nếu cần sao lưu định kỳ, tự lập lịch tạo table snapshot (scheduled query) hoặc export dữ liệu."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Time travel: truy vấn/khôi phục dữ liệu trong 2-7 ngày (mặc định 7) bằng `FOR SYSTEM_TIME AS OF`.",
+    "Fail-safe: thêm 7 ngày sau time travel, chỉ khôi phục qua Google Support.",
+    "Dataset đã xoá có thể được undelete trong cửa sổ time travel (`UNDROP SCHEMA`).",
+    "Nên phân quyền bigquery.datasets.delete chặt chẽ và tạo snapshot định kỳ."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Time travel vs Fail-safe",
+      "differenceVi": "Time travel do người dùng tự khôi phục; fail-safe chỉ khôi phục qua Google."
+    },
+    {
+      "services": "Table snapshot vs Time travel",
+      "differenceVi": "Snapshot lưu lâu dài theo ý muốn; time travel chỉ tối đa 7 ngày."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi khôi phục BigQuery trong vòng vài giờ/ngày → time travel.",
+    "eliminationKeywords": [
+      "\"cannot be recovered\" → loại A",
+      "\"30 days\" → loại B",
+      "\"automatically creates daily backups\" → loại D"
+    ],
+    "traps": [
+      "Nhầm thời gian lưu giữ (30 ngày)",
+      "Không biết dataset có thể được undelete"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Khôi phục dataset BigQuery bị xoá",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Engineer xoá dataset",
+        "kind": "threat"
+      },
+      {
+        "id": "n2",
+        "label": "Trong cửa sổ time travel?",
+        "kind": "decision"
+      },
+      {
+        "id": "n3",
+        "label": "Undelete dataset / time travel",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Fail-safe qua Support",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "Dữ liệu được khôi phục",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "Có (4 giờ)"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "Không"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Data retention with time travel and fail-safe",
+      "url": "https://cloud.google.com/bigquery/docs/time-travel"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Ý chính của C (dùng time travel trong 7 ngày) vẫn đúng, nhưng BigQuery nay hỗ trợ khôi phục trực tiếp dataset đã xoá trong cửa sổ time travel (`UNDROP SCHEMA`), không cần tạo lại dataset rồi khôi phục từng bảng. Ngoài ra còn có fail-safe 7 ngày khôi phục qua Support."
+  }
+}

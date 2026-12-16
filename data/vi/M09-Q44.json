@@ -1,0 +1,160 @@
+{
+  "id": "M09-Q44",
+  "subdomain": "4.2",
+  "topic": "Security posture & drift (SCC, SHA custom modules)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty vận hành môi trường GCP phức tạp với hơn 500 project. Đội bảo mật muốn triển khai chương trình 'phát hiện trôi cấu hình' (configuration drift detection): mọi thay đổi đối với cấu hình quan trọng về bảo mật của tài nguyên GCP (VPC firewall rule, IAM policy của bucket GCS, thiết lập public IP của Cloud SQL) phải được phát hiện trong vòng 5 phút và được so sánh với baseline đã biết là tốt, lưu trong các snapshot của Cloud Asset Inventory. Sai lệch so với baseline phải kích hoạt cảnh báo. Kiến trúc nào hiện thực điều này?",
+  "questionAnalysisVi": {
+    "problem": "Cần phát hiện gần thời gian thực các thay đổi cấu hình bảo mật trên 500+ project và so với baseline để cảnh báo.",
+    "constraints": [
+      "Phát hiện trong 5 phút",
+      "Phạm vi toàn tổ chức (500+ project)",
+      "So sánh với baseline từ snapshot Cloud Asset Inventory",
+      "Chỉ các loại tài nguyên cụ thể"
+    ],
+    "testedKnowledge": "Cloud Asset Inventory real-time feeds + Pub/Sub + xử lý sự kiện để phát hiện drift."
+  },
+  "keywords": [
+    {
+      "term": "configuration drift detection",
+      "noteVi": "→ cần sự kiện thay đổi, không phải quét định kỳ"
+    },
+    {
+      "term": "within 5 minutes",
+      "noteVi": "→ loại phương án export/poll nặng nề"
+    },
+    {
+      "term": "Cloud Asset Inventory snapshots",
+      "noteVi": "→ baseline từ CAI export, thay đổi từ CAI feed"
+    },
+    {
+      "term": "500+ projects",
+      "noteVi": "→ cấu hình ở cấp organization"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: export toàn bộ tài sản của 500+ project mỗi 5 phút rất tốn kém, chậm, dễ chạm quota và vẫn phải tự diff khối dữ liệu lớn; không phải cơ chế hướng sự kiện.",
+      "whenToUse": "Export định kỳ (hằng ngày) phù hợp để TẠO baseline hoặc phục vụ kiểm toán lịch sử, không phải phát hiện gần thời gian thực."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: CAI feed cấu hình ở cấp organization lọc theo asset type sẽ đẩy thông báo thay đổi tới Pub/Sub trong vài giây cho mọi project. Cloud Function so trạng thái mới với baseline trong BigQuery (từ CAI export định kỳ) và cảnh báo khi lệch — đáp ứng cả 5 phút lẫn yêu cầu baseline.",
+      "whenToUse": "Khi cần phát hiện thay đổi cấu hình gần thời gian thực trên toàn tổ chức với logic so sánh tuỳ biến."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Security Health Analytics phát hiện cấu hình sai theo bộ detector định sẵn (và custom module), không so với baseline riêng của công ty từ snapshot CAI; nhiều detector chạy theo lịch quét chứ không đảm bảo 5 phút.",
+      "whenToUse": "Dùng SHA (hoặc Security Posture) khi muốn đánh giá theo best practice/CIS có sẵn mà không cần baseline tự định nghĩa."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud Monitoring không có metric chung 'resource configuration changed' cho mọi loại tài nguyên; Monitoring theo dõi số liệu vận hành, không lưu trạng thái cấu hình để so baseline.",
+      "whenToUse": "Cloud Monitoring phù hợp với log-based alert cho một sự kiện cụ thể (ví dụ ai đó gọi firewalls.insert) khi không cần so sánh trạng thái."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud Asset Inventory feeds gửi thông báo thay đổi tài sản/IAM policy tới Pub/Sub, có thể tạo ở cấp project, folder hoặc organization.",
+    "Feed lọc được theo asset type, content type (RESOURCE, IAM_POLICY) và điều kiện CEL.",
+    "CAI export (sang BigQuery/GCS) tạo snapshot làm baseline; feed cung cấp delta theo thời gian thực.",
+    "Kết hợp Pub/Sub + Cloud Functions/Cloud Run để tự động so sánh và cảnh báo hoặc tự khắc phục."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "CAI feeds vs CAI export",
+      "differenceVi": "Feed = luồng sự kiện thay đổi gần thời gian thực; export = ảnh chụp toàn bộ tại một thời điểm."
+    },
+    {
+      "services": "CAI vs Security Health Analytics",
+      "differenceVi": "CAI cho dữ liệu thô để tự so sánh; SHA đưa ra finding theo detector định sẵn."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'drift', 'within N minutes', 'baseline', 'organization' → Cloud Asset Inventory real-time feed tới Pub/Sub.",
+    "eliminationKeywords": [
+      "poll/export mỗi vài phút → loại A",
+      "'automatically detects all changes' → loại C",
+      "metric chung không tồn tại → loại D"
+    ],
+    "traps": [
+      "Nhầm SHA là công cụ so sánh baseline tuỳ biến",
+      "Chọn giải pháp polling vì tưởng đơn giản hơn"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phát hiện drift với CAI feeds",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Engineer đổi firewall/bucket/SQL",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "CAI feed cấp organization",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Pub/Sub topic",
+        "kind": "service"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud Function so baseline",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Lệch baseline?",
+        "kind": "decision"
+      },
+      {
+        "id": "n6",
+        "label": "Cảnh báo đội bảo mật",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "thay đổi"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "thông báo"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "Có"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Monitoring asset changes (feeds)",
+      "url": "https://cloud.google.com/asset-inventory/docs/monitoring-asset-changes"
+    },
+    {
+      "title": "Cloud Asset Inventory overview",
+      "url": "https://cloud.google.com/asset-inventory/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

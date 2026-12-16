@@ -1,0 +1,137 @@
+{
+  "id": "M09-Q19",
+  "subdomain": "4.2",
+  "topic": "Cloud NAT",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud NAT để các VM GCE không có external IP truy cập internet chiều ra. Đội bảo mật muốn ghi log việc cấp phát cổng source NAT để theo dõi tổ hợp VM/port nội bộ nào được ánh xạ tới tổ hợp external NAT IP/port nào, phục vụ điều tra pháp chứng khi phát hiện một kết nối chiều ra đáng ngờ từ external IP của NAT. Tính năng nào cung cấp ánh xạ này?",
+  "questionAnalysisVi": {
+    "problem": "Cần truy ngược từ một cặp NAT IP:port bên ngoài về đúng VM nội bộ đã khởi tạo kết nối.",
+    "constraints": [
+      "VM không có external IP, đi ra qua Cloud NAT",
+      "Cần ánh xạ internal IP/port ↔ NAT IP/port",
+      "Mục đích forensic"
+    ],
+    "testedKnowledge": "Tính năng Cloud NAT logging (translations/errors)."
+  },
+  "keywords": [
+    {
+      "term": "Cloud NAT",
+      "noteVi": "→ tìm tính năng logging của chính NAT gateway"
+    },
+    {
+      "term": "forensic purposes",
+      "noteVi": "→ cần bản ghi chi tiết từng kết nối"
+    },
+    {
+      "term": "external NAT IP/port",
+      "noteVi": "→ chỉ NAT log có thông tin port sau dịch"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: VPC Flow Logs không ghi thông tin cổng NAT được cấp phát nên không ánh xạ được NAT IP:port về VM. Bản thân đáp án cũng thừa nhận điều đó.",
+      "whenToUse": "Dùng VPC Flow Logs khi cần phân tích lưu lượng tổng quát giữa VM và đích (dung lượng, top talker), không cần thông tin dịch địa chỉ."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Cloud NAT logging với bộ lọc TRANSLATIONS_ONLY hoặc ALL ghi mỗi sự kiện cấp phát gồm src IP/port nội bộ, NAT IP/port, đích và protocol vào Cloud Logging, đáp ứng trực tiếp yêu cầu truy vết.",
+      "whenToUse": "Phù hợp nhất cho điều tra một kết nối đáng ngờ từ NAT IP; bật ERRORS_ONLY khi chỉ cần theo dõi lỗi cạn port."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: Flow Logs ở subnet của VM thấy IP nội bộ và đích nhưng không chứa cổng NAT, nên khi nhiều VM cùng chia sẻ NAT IP thì không xác định chính xác được VM.",
+      "whenToUse": "Hữu ích khi chỉ có một VM gọi tới một đích cụ thể, hoặc để bổ sung ngữ cảnh lưu lượng sau khi đã có NAT log."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Cloud NAT có hỗ trợ logging native, không cần công cụ bên thứ ba.",
+      "whenToUse": "Chỉ cân nhắc công cụ bên thứ ba khi dùng NAT tự quản trên VM (NAT instance) thay vì Cloud NAT."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Cloud NAT logging có 3 bộ lọc: ERRORS_ONLY, TRANSLATIONS_ONLY, ALL.",
+    "Log NAT chứa connection (src_ip, src_port, dest_ip, dest_port, protocol), nat_ip, nat_port và thông tin VM.",
+    "Log được gửi tới Cloud Logging, có thể route sang BigQuery để phân tích lâu dài.",
+    "VPC Flow Logs không có thông tin port sau NAT."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Cloud NAT logs vs VPC Flow Logs",
+      "differenceVi": "NAT logs ghi việc dịch địa chỉ/port; Flow Logs ghi mẫu luồng mạng của VM, không có thông tin NAT port."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhắc 'NAT IP/port mapping' cho forensic → Cloud NAT logging.",
+    "eliminationKeywords": [
+      "not the NAT port allocation → loại A",
+      "does not support logging → loại D"
+    ],
+    "traps": [
+      "Chọn VPC Flow Logs vì quen thuộc",
+      "Nghĩ Cloud NAT không có log"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Truy vết kết nối qua Cloud NAT",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "VM không external IP",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud NAT gateway",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Internet đích",
+        "kind": "resource"
+      },
+      {
+        "id": "n4",
+        "label": "Cloud NAT logs",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Điều tra: NAT IP:port → VM",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2",
+        "label": "egress"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "SNAT"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "TRANSLATIONS"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud NAT logging",
+      "url": "https://cloud.google.com/nat/docs/monitoring"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

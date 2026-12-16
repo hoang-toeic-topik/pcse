@@ -1,0 +1,151 @@
+{
+  "id": "M09-Q21",
+  "subdomain": "4.1",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty chạy GKE cluster với Workload Identity và Anthos Service Mesh (ASM). Các pod giao tiếp qua mTLS (ASM tự xoay vòng certificate). Đội bảo mật muốn áp dụng chính sách mạng hạn chế giao tiếp giữa các pod dựa trên danh tính SERVICE ACCOUNT (không chỉ IP/pod label) — một pod bị giả mạo label vẫn phải bị chặn nếu không xuất trình được mTLS certificate đúng. Tính năng ASM nào cung cấp phân quyền lưu lượng dựa trên danh tính (không dựa trên label)?",
+  "questionAnalysisVi": {
+    "problem": "Cần phân quyền giao tiếp pod-to-pod theo danh tính mật mã của workload thay vì label/IP.",
+    "constraints": [
+      "Đã có ASM với mTLS",
+      "Phải dựa trên service account identity",
+      "Label bị giả mạo vẫn phải bị chặn"
+    ],
+    "testedKnowledge": "Istio AuthorizationPolicy với source principals (SPIFFE ID)."
+  },
+  "keywords": [
+    {
+      "term": "SERVICE ACCOUNT identity",
+      "noteVi": "→ principal trong cert mTLS"
+    },
+    {
+      "term": "compromised label",
+      "noteVi": "→ loại các cơ chế dựa trên label như NetworkPolicy"
+    },
+    {
+      "term": "mTLS certificate",
+      "noteVi": "→ cơ chế của service mesh"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Kubernetes NetworkPolicy chỉ lọc theo pod/namespace label và IP block ở L3/L4, không xác thực danh tính service account qua certificate.",
+      "whenToUse": "Dùng NetworkPolicy cho phân đoạn L3/L4 cơ bản theo label/namespace, đặc biệt khi chưa có service mesh."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: AuthorizationPolicy kiểm tra source principal (cluster.local/ns/NS/sa/SA) lấy từ cert mTLS do mesh CA cấp dựa trên service account thật của pod, nên giả mạo label không vượt qua được.",
+      "whenToUse": "Lựa chọn tốt nhất cho zero-trust giữa microservice: kết hợp PeerAuthentication STRICT với AuthorizationPolicy theo principal, method, path."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: firewall rule với target service account áp dụng cho service account của VM/node, không phân biệt được các pod khác nhau trên cùng node.",
+      "whenToUse": "Phù hợp để kiểm soát lưu lượng giữa các nhóm VM (hoặc node pool) dùng service account khác nhau."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: Kubernetes RBAC điều khiển quyền gọi Kubernetes API, không chặn lưu lượng mạng giữa các pod.",
+      "whenToUse": "Dùng RBAC để giới hạn ai/service account nào được tạo, sửa, đọc tài nguyên Kubernetes."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Trong mesh, mỗi workload có danh tính SPIFFE dựa trên Kubernetes service account.",
+    "PeerAuthentication bật mTLS (STRICT); AuthorizationPolicy quyết định ai được gọi ai.",
+    "AuthorizationPolicy hỗ trợ ALLOW/DENY/CUSTOM theo principals, namespaces, methods, paths.",
+    "NetworkPolicy chỉ ở L3/L4 theo label/IP."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "AuthorizationPolicy vs NetworkPolicy",
+      "differenceVi": "AuthorizationPolicy dựa trên danh tính mTLS (L7); NetworkPolicy dựa trên label/IP (L3/L4)."
+    },
+    {
+      "services": "Kubernetes service account vs IAM service account",
+      "differenceVi": "KSA là danh tính trong cluster (dùng cho mesh); IAM SA dùng truy cập Google API qua Workload Identity."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Đề nhấn mạnh 'identity-based, not label-based' + mTLS → AuthorizationPolicy.",
+    "eliminationKeywords": [
+      "podSelector/labels → loại A",
+      "RBAC → loại D",
+      "VPC firewall → loại C"
+    ],
+    "traps": [
+      "Nghĩ NetworkPolicy lọc được theo service account",
+      "Nhầm RBAC với kiểm soát mạng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Phân quyền theo danh tính trong mesh",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod nguồn (KSA)",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Envoy sidecar + cert mTLS",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "AuthorizationPolicy",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Principal hợp lệ?",
+        "kind": "decision"
+      },
+      {
+        "id": "n5",
+        "label": "Cho phép tới pod đích",
+        "kind": "result"
+      },
+      {
+        "id": "n6",
+        "label": "Bị từ chối (403)",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "mTLS"
+      },
+      {
+        "from": "n3",
+        "to": "n4"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "Có"
+      },
+      {
+        "from": "n4",
+        "to": "n6",
+        "label": "Không"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Service Mesh security overview",
+      "url": "https://cloud.google.com/service-mesh/docs/security/security-overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án vẫn đúng, nhưng Anthos Service Mesh đã được đổi tên/hợp nhất thành Cloud Service Mesh; khái niệm AuthorizationPolicy không đổi."
+  }
+}

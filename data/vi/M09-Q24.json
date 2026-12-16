@@ -1,0 +1,133 @@
+{
+  "id": "M09-Q24",
+  "subdomain": "2.3",
+  "topic": "Hybrid connectivity (Cloud VPN / Interconnect)",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty dùng Cloud Interconnect (Dedicated) để kết nối private giữa data center on-premises và GCP. Họ có yêu cầu tuân thủ: mọi lưu lượng đi qua Cloud Interconnect phải được mã hoá. Dedicated Cloud Interconnect có mã hoá lưu lượng mặc định không, và có lựa chọn nào nếu cần mã hoá?",
+  "questionAnalysisVi": {
+    "problem": "Xác định Interconnect có mã hoá mặc định không và các cách bổ sung mã hoá.",
+    "constraints": [
+      "Dùng Dedicated Interconnect",
+      "Bắt buộc mã hoá lưu lượng qua Interconnect"
+    ],
+    "testedKnowledge": "Đặc tính bảo mật của Interconnect: MACsec và HA VPN over Cloud Interconnect."
+  },
+  "keywords": [
+    {
+      "term": "Dedicated",
+      "noteVi": "→ kết nối vật lý riêng, không mặc định mã hoá"
+    },
+    {
+      "term": "must be encrypted",
+      "noteVi": "→ cần MACsec hoặc IPsec"
+    },
+    {
+      "term": "encrypt traffic by default",
+      "noteVi": "→ câu hỏi bẫy: câu trả lời là KHÔNG"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: Dedicated Interconnect là đường vật lý riêng, mặc định không mã hoá lưu lượng.",
+      "whenToUse": "Mã hoá mặc định áp dụng cho dữ liệu at rest trong Google Cloud, không áp dụng cho đường Interconnect của khách hàng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: Interconnect chỉ đảm bảo đường riêng, không mã hoá. Để mã hoá, bật MACsec (L2) trên các circuit hỗ trợ hoặc chạy HA VPN over Cloud Interconnect (IPsec L3).",
+      "whenToUse": "MACsec khi cần hiệu năng cao ở L2; HA VPN over Interconnect khi cần IPsec end-to-end tới VPC hoặc thiết bị không hỗ trợ MACsec."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: VLAN attachment không dùng TLS và không có mã hoá tự động.",
+      "whenToUse": "TLS là mã hoá tầng ứng dụng mà workload tự thiết lập, có thể dùng thêm trên Interconnect."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: không cần ticket hỗ trợ; MACsec được khách hàng tự cấu hình (khoá pre-shared) và VPN do khách hàng tự triển khai.",
+      "whenToUse": "Chỉ cần liên hệ Google khi đặt hàng circuit mới có hỗ trợ MACsec."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Dedicated/Partner Interconnect không mã hoá mặc định.",
+    "MACsec for Cloud Interconnect mã hoá ở Layer 2 giữa router của bạn và edge Google.",
+    "HA VPN over Cloud Interconnect chạy IPsec trên VLAN attachment mã hoá.",
+    "Ứng dụng vẫn nên dùng TLS cho dữ liệu nhạy cảm."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "MACsec vs HA VPN over Interconnect",
+      "differenceVi": "MACsec: L2, hiệu năng gần line-rate, cần phần cứng hỗ trợ; IPsec VPN: L3, giới hạn băng thông theo tunnel."
+    },
+    {
+      "services": "Dedicated vs Partner Interconnect",
+      "differenceVi": "Dedicated: kết nối vật lý trực tiếp tại colocation; Partner: qua nhà cung cấp dịch vụ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Hỏi 'Interconnect có mã hoá không' → Không; giải pháp MACsec hoặc IPsec.",
+    "eliminationKeywords": [
+      "by default → loại A",
+      "TLS on VLAN → loại C",
+      "support ticket → loại D"
+    ],
+    "traps": [
+      "Nghĩ 'private' đồng nghĩa 'encrypted'"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Mã hoá lưu lượng Interconnect",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Data center on-prem",
+        "kind": "resource"
+      },
+      {
+        "id": "n2",
+        "label": "Dedicated Interconnect",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "MACsec / HA VPN (IPsec)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "VPC trên GCP",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n3",
+        "label": "mã hoá"
+      },
+      {
+        "from": "n3",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n4"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "MACsec for Cloud Interconnect",
+      "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/macsec-overview"
+    },
+    {
+      "title": "HA VPN over Cloud Interconnect",
+      "url": "https://cloud.google.com/network-connectivity/docs/interconnect/concepts/ha-vpn-interconnect"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

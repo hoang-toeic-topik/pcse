@@ -1,0 +1,165 @@
+{
+  "id": "M10-Q18",
+  "subdomain": "2.2",
+  "topic": "GKE security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty có các cụm GKE ở nhiều region. Họ dùng Anthos Service Mesh với tính năng multi-cluster service discovery. Một thành viên đội bảo mật hỏi: khi một pod trong cluster-us gọi tới một service có endpoint ở cả cluster-us và cluster-eu, ASM đảm bảo mTLS được thực thi cho lưu lượng liên cụm (cross-cluster) như thế nào, và danh tính (identity) nào được dùng trong chứng chỉ mTLS liên cụm?",
+  "questionAnalysisVi": {
+    "problem": "Giải thích cơ chế mTLS khi lưu lượng đi giữa hai cụm GKE trong cùng một mesh, và danh tính nào nằm trong chứng chỉ.",
+    "constraints": [
+      "Service có endpoint ở cả hai cụm (multi-cluster)",
+      "Phải đảm bảo mTLS cho cả lưu lượng liên cụm",
+      "Cần chỉ rõ identity trong chứng chỉ"
+    ],
+    "testedKnowledge": "Trust domain, SPIFFE identity và cách CA chung (Mesh CA / CA Service) cho phép mTLS xuyên cụm trong Anthos Service Mesh (nay là Cloud Service Mesh)."
+  },
+  "keywords": [
+    {
+      "term": "multi-cluster service discovery",
+      "noteVi": "→ các cụm thuộc cùng một mesh"
+    },
+    {
+      "term": "mTLS is enforced",
+      "noteVi": "→ cần PeerAuthentication STRICT"
+    },
+    {
+      "term": "cross-cluster traffic",
+      "noteVi": "→ sidecar Envoy vẫn mã hoá đầu-cuối, không qua LB"
+    },
+    {
+      "term": "what identity",
+      "noteVi": "→ SPIFFE ID: spiffe://TRUST_DOMAIN/ns/NS/sa/SA"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: mTLS trong mesh không bị giới hạn trong một cụm. Khi các cụm chia sẻ cùng trust domain và root CA, Envoy ở cụm này xác thực được chứng chỉ của Envoy ở cụm kia, nên lưu lượng liên cụm vẫn được mã hoá và xác thực.",
+      "whenToUse": "Chỉ đúng khi hai cụm thuộc hai mesh độc lập, khác trust domain và không có root CA chung; khi đó cần cấu hình federation hoặc gateway riêng."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: các cụm trong cùng mesh dùng chung trust domain, istiod/Mesh CA cấp chứng chỉ SPIFFE cho pod, sidecar Envoy phía gọi khởi tạo mTLS và Envoy phía nhận xác thực SPIFFE ID dựa trên root CA chung. PeerAuthentication STRICT trên cả hai cụm đảm bảo không chấp nhận plaintext.",
+      "whenToUse": "Đây là mô hình chuẩn cho mesh đa cụm: chung trust domain, chung root CA, danh tính dựa trên Kubernetes service account. Phù hợp mọi kịch bản cần Zero Trust giữa các workload ở nhiều region."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: mô hình được khuyến nghị là dùng CHUNG trust domain và root CA; tách trust domain rồi import root CA thủ công làm tăng độ phức tạp và không phải yêu cầu bắt buộc.",
+      "whenToUse": "Phù hợp khi phải nối hai mesh thuộc hai tổ chức/đơn vị khác nhau, mỗi bên giữ CA riêng và cần trust bundle federation."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: lưu lượng liên cụm trong mesh đi trực tiếp giữa các sidecar (hoặc qua east-west gateway ở chế độ passthrough), không bị Cloud Load Balancing kết thúc mTLS. Kết thúc TLS ở LB sẽ phá vỡ tính đầu-cuối của mTLS.",
+      "whenToUse": "Phù hợp cho lưu lượng north-south từ Internet vào ứng dụng, nơi load balancer kết thúc TLS của client bên ngoài."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Trong service mesh, mỗi workload có danh tính SPIFFE dạng `spiffe://TRUST_DOMAIN/ns/NAMESPACE/sa/SERVICE_ACCOUNT`.",
+    "Các cụm trong cùng mesh phải chung trust domain và root CA (Mesh CA hoặc Certificate Authority Service) để mTLS liên cụm hoạt động liền mạch.",
+    "**PeerAuthentication** mode `STRICT` buộc chỉ chấp nhận mTLS; mode `PERMISSIVE` vẫn nhận plaintext.",
+    "Anthos Service Mesh đã được đổi tên thành **Cloud Service Mesh**."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "PeerAuthentication vs AuthorizationPolicy",
+      "differenceVi": "PeerAuthentication quy định có bắt buộc mTLS hay không; AuthorizationPolicy quy định danh tính nào được phép gọi service nào."
+    },
+    {
+      "services": "Mesh CA vs Certificate Authority Service",
+      "differenceVi": "Mesh CA là CA do Google quản lý cho mesh; CA Service cho phép tự quản lý CA riêng (vd: dùng root CA của doanh nghiệp)."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Câu hỏi về mTLS đa cụm/đa region trong service mesh, hỏi về identity trong chứng chỉ.",
+    "eliminationKeywords": [
+      "bypasses mTLS → loại A",
+      "separate trust domain + manual import → loại C",
+      "Load Balancing terminates mTLS → loại D"
+    ],
+    "traps": [
+      "Nghĩ rằng mTLS chỉ hoạt động trong một cụm",
+      "Nhầm rằng LB tham gia vào mTLS giữa các sidecar"
+    ]
+  },
+  "flowDiagram": {
+    "title": "mTLS liên cụm trong Cloud Service Mesh",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pod ở cluster-us",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Envoy sidecar (client)",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Chứng chỉ SPIFFE chung trust domain",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Envoy sidecar ở cluster-eu",
+        "kind": "service"
+      },
+      {
+        "id": "n5",
+        "label": "PeerAuthentication STRICT?",
+        "kind": "decision"
+      },
+      {
+        "id": "n6",
+        "label": "Kết nối mTLS thành công",
+        "kind": "result"
+      },
+      {
+        "id": "n7",
+        "label": "Từ chối plaintext",
+        "kind": "threat"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "cấp cert"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "mTLS"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      },
+      {
+        "from": "n5",
+        "to": "n6",
+        "label": "Hợp lệ"
+      },
+      {
+        "from": "n5",
+        "to": "n7",
+        "label": "Không mTLS"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Service Mesh overview",
+      "url": "https://cloud.google.com/service-mesh/docs/overview"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "outdated",
+    "noteVi": "Đáp án B đúng về mặt kỹ thuật, nhưng Anthos Service Mesh đã được đổi tên thành Cloud Service Mesh; CA được dùng có thể là Mesh CA hoặc Certificate Authority Service."
+  }
+}

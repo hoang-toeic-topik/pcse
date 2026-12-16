@@ -1,0 +1,147 @@
+{
+  "id": "M08-Q28",
+  "subdomain": "3.1",
+  "topic": "BigQuery security",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty lưu hồ sơ tài chính trong BigQuery. Một cuộc kiểm toán tuân thủ yêu cầu chứng minh rằng dữ liệu trong một số bảng BigQuery không bị sửa đổi kể từ khi được ghi lần đầu (đảm bảo tính bất biến). Mặc định bảng BigQuery có thể thay đổi. Hai cách tiếp cận nào kết hợp với nhau cung cấp đảm bảo bất biến cho dữ liệu BigQuery?",
+  "questionAnalysisVi": {
+    "problem": "Chứng minh dữ liệu BigQuery không bị chỉnh sửa sau khi ghi.",
+    "constraints": [
+      "Bảng BigQuery mặc định có thể thay đổi",
+      "Cần bằng chứng cho kiểm toán",
+      "Chọn HAI đáp án"
+    ],
+    "testedKnowledge": "Table snapshot (read-only) và Cloud Storage Bucket Lock (WORM)."
+  },
+  "keywords": [
+    {
+      "term": "immutability guarantee",
+      "noteVi": "→ cần bản read-only/WORM"
+    },
+    {
+      "term": "has not been modified since it was first written",
+      "noteVi": "→ bằng chứng theo thời điểm"
+    },
+    {
+      "term": "compliance audit",
+      "noteVi": "→ Bucket Lock/retention policy"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": true,
+      "explanation": "Đúng: table snapshot là bản sao read-only tại một thời điểm; không thể cập nhật hay chèn dòng. Thời điểm tạo và nội dung snapshot làm bằng chứng về trạng thái dữ liệu. Lưu ý snapshot vẫn có thể bị xoá nếu có quyền, nên cần kết hợp với B.",
+      "whenToUse": "Dùng table snapshot khi cần lưu trạng thái bảng tại một thời điểm để so sánh, khôi phục hoặc làm bằng chứng với chi phí lưu trữ thấp."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: export sang Cloud Storage với retention policy đã LOCK (Bucket Lock) tạo bản lưu WORM: không object nào bị sửa/xoá trước khi hết hạn lưu giữ, kể cả admin. Đây là bằng chứng chống giả mạo mạnh nhất cho kiểm toán.",
+      "whenToUse": "Dùng Bucket Lock khi quy định (SEC 17a-4, FINRA, ...) yêu cầu lưu trữ WORM không thể xoá trong một khoảng thời gian."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: table expiration chỉ quy định thời điểm bảng tự động bị xoá; trước đó bảng vẫn có thể bị sửa. Nó còn ngược với mục tiêu lưu giữ.",
+      "whenToUse": "Dùng expiration để tự động dọn dữ liệu tạm hoặc tuân thủ chính sách giữ dữ liệu tối đa."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: authorized view chỉ giới hạn người xem; người có quyền trên bảng gốc vẫn sửa được dữ liệu, nên không đảm bảo bất biến.",
+      "whenToUse": "Dùng authorized view để chia sẻ dữ liệu có chọn lọc mà không cấp quyền trực tiếp trên bảng gốc."
+    }
+  },
+  "coreKnowledgeVi": [
+    "BigQuery table snapshot là read-only, chỉ lưu phần khác biệt so với bảng gốc.",
+    "Cloud Storage retention policy + Bucket Lock = WORM, không thể gỡ sau khi lock.",
+    "Table expiration là cơ chế xoá, không phải bảo vệ.",
+    "Time travel chỉ giữ tối đa 7 ngày, không thay thế lưu trữ dài hạn."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Table snapshot vs Table clone",
+      "differenceVi": "Snapshot là read-only; clone là bảng có thể ghi."
+    },
+    {
+      "services": "Retention policy vs Object hold",
+      "differenceVi": "Retention policy áp dụng thời gian lưu cho cả bucket; hold áp dụng cho từng object đến khi gỡ."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Từ khoá 'immutable/WORM/không thể sửa' → snapshot read-only + Bucket Lock.",
+    "eliminationKeywords": [
+      "\"Expiration\" → loại C",
+      "\"Authorized Views\" → loại D"
+    ],
+    "traps": [
+      "Nhầm view read-only với dữ liệu bất biến",
+      "Quên snapshot vẫn có thể bị xoá"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Đảm bảo bất biến dữ liệu tài chính",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Pipeline ghi dữ liệu",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Bảng BigQuery",
+        "kind": "resource"
+      },
+      {
+        "id": "n3",
+        "label": "Table snapshot (read-only)",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Export sang GCS Bucket Lock",
+        "kind": "control"
+      },
+      {
+        "id": "n5",
+        "label": "Bằng chứng cho kiểm toán",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3"
+      },
+      {
+        "from": "n2",
+        "to": "n4",
+        "label": "Parquet/Avro"
+      },
+      {
+        "from": "n3",
+        "to": "n5"
+      },
+      {
+        "from": "n4",
+        "to": "n5"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Introduction to table snapshots",
+      "url": "https://cloud.google.com/bigquery/docs/table-snapshots-intro"
+    },
+    {
+      "title": "Bucket Lock",
+      "url": "https://cloud.google.com/storage/docs/bucket-lock"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}

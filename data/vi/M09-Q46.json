@@ -1,0 +1,163 @@
+{
+  "id": "M09-Q46",
+  "subdomain": "5.1",
+  "topic": "Cloud Audit Logs & data access logs",
+  "difficulty": "hard",
+  "questionTranslationVi": "Một công ty y tế đang trải qua đợt kiểm toán HIPAA Security Rule. Kiểm toán viên hỏi về yêu cầu Technical Safeguard tại 45 CFR 164.312(b): 'Triển khai các cơ chế phần cứng, phần mềm và/hoặc quy trình để ghi lại và xem xét hoạt động trong các hệ thống thông tin chứa hoặc sử dụng thông tin sức khoẻ được bảo vệ dạng điện tử (ePHI).' Công ty dùng Cloud Healthcare API và BigQuery của GCP để xử lý ePHI. Những kiểm soát GCP nào cung cấp bằng chứng cho yêu cầu ghi log hoạt động này?",
+  "questionAnalysisVi": {
+    "problem": "Chứng minh với kiểm toán HIPAA rằng mọi truy cập ePHI trên Cloud Healthcare API và BigQuery được ghi lại và được xem xét.",
+    "constraints": [
+      "Phải 'record' và 'examine' hoạt động",
+      "Phạm vi là hệ thống chứa ePHI (Healthcare API, BigQuery)",
+      "Log cần được lưu giữ an toàn trong thời gian yêu cầu"
+    ],
+    "testedKnowledge": "Data Access audit logs (mặc định tắt) cho Healthcare API/BigQuery, lưu trữ bất biến và quy trình review log."
+  },
+  "keywords": [
+    {
+      "term": "164.312(b)",
+      "noteVi": "→ Audit Controls: ghi lại và xem xét hoạt động"
+    },
+    {
+      "term": "record and examine activity",
+      "noteVi": "→ cần cả log lẫn quy trình review"
+    },
+    {
+      "term": "Cloud Healthcare API",
+      "noteVi": "→ bật Data Access logs cho healthcare.googleapis.com"
+    },
+    {
+      "term": "BigQuery",
+      "noteVi": "→ log truy vấn trên dataset ePHI"
+    }
+  ],
+  "optionExplanationsVi": {
+    "A": {
+      "isCorrect": false,
+      "explanation": "Sai: mã hoá đĩa là biện pháp bảo vệ tính bí mật (liên quan 164.312(a)(2)(iv)/(e)), không ghi lại hay xem xét hoạt động truy cập ePHI.",
+      "whenToUse": "Mã hoá mặc định/CMEK là bằng chứng cho yêu cầu encryption của HIPAA, không phải audit controls."
+    },
+    "B": {
+      "isCorrect": true,
+      "explanation": "Đúng: bật Data Access audit logs (DATA_READ/DATA_WRITE) cho Healthcare API và BigQuery ghi lại ai truy cập dữ liệu bệnh nhân nào, khi nào; xuất sang bucket bị khoá retention để bất biến; kèm quy trình review định kỳ — đáp ứng đủ 'record' và 'examine'.",
+      "whenToUse": "Khi kiểm toán yêu cầu bằng chứng ghi log truy cập dữ liệu nhạy cảm (HIPAA, PCI Req 10) trên dịch vụ quản lý của GCP."
+    },
+    "C": {
+      "isCorrect": false,
+      "explanation": "Sai: chứng chỉ ISO 27001 của Google chỉ bao phủ phần trách nhiệm của Google; việc bật và review audit log cho dữ liệu của khách hàng là trách nhiệm của khách hàng theo mô hình chia sẻ trách nhiệm.",
+      "whenToUse": "Chứng chỉ của Google hữu ích như bằng chứng về kiểm soát của nhà cung cấp (vendor due diligence), ký BAA với Google."
+    },
+    "D": {
+      "isCorrect": false,
+      "explanation": "Sai: cảnh báo Monitoring không phải bản ghi đầy đủ, có thể truy vết của từng truy cập ePHI; cấu hình alert không thay thế audit log.",
+      "whenToUse": "Alert dựa trên log hữu ích để bổ sung phần 'examine' (ví dụ cảnh báo truy cập bất thường) sau khi đã có audit log."
+    }
+  },
+  "coreKnowledgeVi": [
+    "Data Access audit logs mặc định TẮT (trừ BigQuery luôn ghi một phần) — phải bật rõ ràng cho các dịch vụ chứa ePHI.",
+    "Admin Activity logs luôn bật và miễn phí; Data Access logs có thể phát sinh chi phí.",
+    "Dùng log sink sang Cloud Storage có Bucket Lock hoặc log bucket với retention để lưu bất biến.",
+    "HIPAA trên GCP yêu cầu ký BAA và chỉ dùng dịch vụ nằm trong phạm vi BAA."
+  ],
+  "confusingServicesVi": [
+    {
+      "services": "Admin Activity vs Data Access logs",
+      "differenceVi": "Admin Activity ghi thay đổi cấu hình (luôn bật); Data Access ghi việc đọc/ghi dữ liệu (phải bật)."
+    },
+    {
+      "services": "Audit log vs Monitoring alert",
+      "differenceVi": "Audit log là bản ghi đầy đủ; alert chỉ là thông báo dựa trên điều kiện."
+    }
+  ],
+  "examTipVi": {
+    "recognize": "Yêu cầu 'record and examine activity' đối với dữ liệu nhạy cảm → Data Access audit logs + lưu trữ bất biến + review.",
+    "eliminationKeywords": [
+      "encryption → loại A",
+      "chứng chỉ của Google → loại C",
+      "alert thay cho log → loại D"
+    ],
+    "traps": [
+      "Quên rằng Data Access logs mặc định tắt",
+      "Dựa vào chứng chỉ của Google cho trách nhiệm của khách hàng"
+    ]
+  },
+  "flowDiagram": {
+    "title": "Audit controls HIPAA trên GCP",
+    "nodes": [
+      {
+        "id": "n1",
+        "label": "Người dùng truy cập ePHI",
+        "kind": "actor"
+      },
+      {
+        "id": "n2",
+        "label": "Cloud Healthcare API / BigQuery",
+        "kind": "service"
+      },
+      {
+        "id": "n3",
+        "label": "Data Access audit logs",
+        "kind": "control"
+      },
+      {
+        "id": "n4",
+        "label": "Sink tới bucket khoá retention",
+        "kind": "resource"
+      },
+      {
+        "id": "n5",
+        "label": "Review log định kỳ",
+        "kind": "control"
+      },
+      {
+        "id": "n6",
+        "label": "Bằng chứng 164.312(b)",
+        "kind": "result"
+      }
+    ],
+    "edges": [
+      {
+        "from": "n1",
+        "to": "n2"
+      },
+      {
+        "from": "n2",
+        "to": "n3",
+        "label": "ghi lại"
+      },
+      {
+        "from": "n3",
+        "to": "n4",
+        "label": "lưu"
+      },
+      {
+        "from": "n4",
+        "to": "n5",
+        "label": "xem xét"
+      },
+      {
+        "from": "n5",
+        "to": "n6"
+      }
+    ]
+  },
+  "references": [
+    {
+      "title": "Cloud Audit Logs overview",
+      "url": "https://cloud.google.com/logging/docs/audit"
+    },
+    {
+      "title": "Configure Data Access audit logs",
+      "url": "https://cloud.google.com/logging/docs/audit/configure-data-access"
+    },
+    {
+      "title": "HIPAA compliance on Google Cloud",
+      "url": "https://cloud.google.com/security/compliance/hipaa"
+    }
+  ],
+  "answerCheck": {
+    "agreesWithSource": true,
+    "verificationStatus": "verified",
+    "noteVi": ""
+  }
+}
