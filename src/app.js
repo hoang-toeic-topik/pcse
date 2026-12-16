@@ -140,8 +140,10 @@ function examView(id){
   const q=Q[s.qs[s.cur]],sel=s.ans[q.id]||[],ans=Object.keys(s.ans).filter(k=>s.ans[k].length).length;
   M(`<div class="exambar"><b>${esc(s.t)}</b><span class="sp"></span><span class="muted">Đã trả lời ${ans}/${s.qs.length}</span><span class="timer" id="tm"></span><button class="btn" onclick="reviewScreen('${id}')">Review & Submit</button></div>
   <div class="exam"><div class="card q">${qhead(q,s.cur+1)}<p class="qtext">${esc(q.q)}${q.n>1?` <span class="choose">(Choose ${['','ONE','TWO','THREE'][q.n]})</span>`:''}</p>
-  <div class="opts">${q.op.map((o,i)=>`<button class="opt ${q.n>1?'multi':''} ${sel.includes(L(i))?'sel':''}" onclick="exPick('${id}','${L(i)}')"><span class="k">${L(i)}</span><span class="t">${esc(o)}</span></button>`).join('')}</div>
-  <div class="row" style="margin-top:16px"><button class="btn" onclick="exGo('${id}',-1)" ${s.cur?'':'disabled'}>← Previous</button><button class="btn ${s.fl[q.id]?'flagged':''}" onclick="exFlag('${id}')">⚑ ${s.fl[q.id]?'Đã đánh dấu':'Flag for Review'}</button><span class="sp"></span><button class="btn pri" onclick="exGo('${id}',1)">${s.cur<s.qs.length-1?'Next →':'Review →'}</button></div>
+  <div class="opts">${q.op.map((o,i)=>{const k=L(i),lk=(s.chk||{})[q.id];let c=sel.includes(k)?'sel':'';if(lk)c=q.a.includes(k)?'right':sel.includes(k)?'wrong':'';return `<button class="opt ${q.n>1?'multi':''} ${c} ${lk?'locked':''}" onclick="exPick('${id}','${k}')"><span class="k">${k}</span><span class="t">${esc(o)}</span></button>`}).join('')}</div>
+  ${(s.chk||{})[q.id]?`<div class="verdict ${same(sel,q.a)?'ok':'bad'}">${same(sel,q.a)?'✅ Chính xác!':'❌ Chưa đúng.'} Đáp án đúng: ${q.a.join(', ')}</div>`:''}
+  <div class="row" style="margin-top:16px"><button class="btn" onclick="exGo('${id}',-1)" ${s.cur?'':'disabled'}>← Previous</button><button class="btn ${s.fl[q.id]?'flagged':''}" onclick="exFlag('${id}')">⚑ ${s.fl[q.id]?'Đã đánh dấu':'Flag for Review'}</button><span class="sp"></span><button class="btn pri" onclick="exGo('${id}',1)">${s.cur<s.qs.length-1?'Tiếp theo →':'Review →'}</button></div>
+  ${(s.chk||{})[q.id]?explain(q,sel):''}
   <p class="small faint">Phím tắt: <span class="kbd">A</span>-<span class="kbd">D</span> chọn · <span class="kbd">←</span><span class="kbd">→</span> chuyển câu · <span class="kbd">F</span> flag</p></div>
   <div class="card"><b>Bảng điều hướng</b><div class="navgrid" style="margin-top:10px">${s.qs.map((x,i)=>`<button class="nb ${s.ans[x]?.length?'ans':''} ${s.fl[x]?'flag':''} ${i===s.cur?'cur':''}" onclick="exJump('${id}',${i})">${i+1}</button>`).join('')}</div>
   <div class="legend"><span><i style="background:var(--pri-soft);border-color:var(--pri)"></i>Đã trả lời</span><span><i></i>Chưa trả lời</span><span><i style="background:var(--flag);border-color:var(--flag)"></i>Đánh dấu</span></div></div></div>`);
@@ -150,7 +152,7 @@ function examView(id){
 }
 function tick(id){const s=S.sess[id],r=Math.max(0,s.end-now()),el=$('#tm');if(el){el.textContent='⏱ '+fmt(r/1000);el.classList.toggle('low',r<300000)}if(r<=0){clearInterval(timerI);submitExam(id,true)}}
 const fmt=x=>{x=Math.round(x);const h=Math.floor(x/3600),m=Math.floor(x%3600/60),s=x%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0')};
-function exPick(id,k){const s=S.sess[id],q=Q[s.qs[s.cur]],sel=s.ans[q.id]||(s.ans[q.id]=[]);pick(sel,k,q.n);saveNow();examView(id)}
+function exPick(id,k){const s=S.sess[id],q=Q[s.qs[s.cur]];s.chk=s.chk||{};if(s.chk[q.id])return;const sel=s.ans[q.id]||(s.ans[q.id]=[]);pick(sel,k,q.n);if(sel.length===q.n)s.chk[q.id]=1;saveNow();examView(id)}
 function exGo(id,d){const s=S.sess[id];if(s.cur+d>=s.qs.length)return reviewScreen(id);s.cur=Math.max(0,s.cur+d);saveNow();examView(id)}
 function exJump(id,i){S.sess[id].cur=i;saveNow();examView(id)}
 function exFlag(id){const s=S.sess[id],x=s.qs[s.cur];s.fl[x]=!s.fl[x];saveNow();examView(id)}
